@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mangabaka_app/utils/constants/app_constants.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/search_filter_bottom_sheet.dart';
@@ -8,7 +10,6 @@ import 'package:mangabaka_app/utils/settings/settings_manager.dart';
 import 'package:mangabaka_app/utils/localization/localization_service.dart';
 import 'package:mangabaka_app/utils/theme/theme_manager.dart';
 import 'package:mangabaka_app/features/browse/widgets/search_suggestions_panel.dart';
-
 import 'package:mangabaka_app/features/browse/widgets/mb_search_bar_suffix.dart';
 
 class MBSearchBar extends StatefulWidget {
@@ -38,49 +39,199 @@ class MBSearchBar extends StatefulWidget {
 }
 
 class _MBSearchBarState extends State<MBSearchBar> {
-  late final TextEditingController _controller;
+  late final GhostTextEditingController _controller;
   late final FocusNode _focusNode;
   final SeriesAutocompleteService _service = SeriesAutocompleteService();
   late SearchFilters _currentFilters;
 
   List<AutocompleteSeriesResult> _results = [];
   bool _showSuggestions = false;
+  String _ghostSuffix = '';
+  int _selectedIndex = -1;
+  String _originalQuery = '';
+  bool _isNavigatingWithArrows = false;
+  
+  bool _isAutocompleteSuppressed = false;
+  String _suppressedQuery = '';
+  
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
 
   @override
   void initState() {
     super.initState();
-    _controller = widget.controller ?? TextEditingController();
+    _controller = widget.controller is GhostTextEditingController 
+        ? widget.controller as GhostTextEditingController 
+        : GhostTextEditingController();
     _focusNode = widget.focusNode ?? FocusNode();
     _currentFilters = widget.initialFilters ?? SearchFilters();
-    _controller.addListener(() => setState(() {}));
+    _controller.addListener(_onControllerChanged);
     _focusNode.addListener(_onFocusChange);
+    _focusNode.onKeyEvent = _handleKeyEvent;
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+
+    final query = _controller.text;
+    final hasSuggestions = _results.isNotEmpty && _showSuggestions;
+
+    // 1. Navigation (Up/Down) - now fills the search bar
+    if (hasSuggestions) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+        _isNavigatingWithArrows = true;
+        setState(() {
+          _selectedIndex = (_selectedIndex + 1) % _results.length;
+          _controller.text = _results[_selectedIndex].title;
+          _controller.selection = TextSelection.fromPosition(TextPosition(offset: _controller.text.length));
+          _ghostSuffix = '';
+          _controller.ghostSuffix = '';
+        });
+        _updateOverlay();
+        _isNavigatingWithArrows = false;
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+        _isNavigatingWithArrows = true;
+        setState(() {
+          if (_selectedIndex <= 0) {
+            _selectedIndex = -1;
+            _controller.text = _originalQuery;
+          } else {
+            _selectedIndex--;
+            _controller.text = _results[_selectedIndex].title;
+          }
+          _controller.selection = TextSelection.fromPosition(TextPosition(offset: _controller.text.length));
+          _ghostSuffix = '';
+          _controller.ghostSuffix = '';
+        });
+        _updateOverlay();
+        _isNavigatingWithArrows = false;
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        _isNavigatingWithArrows = true;
+        setState(() {
+          _showSuggestions = false;
+          _selectedIndex = -1;
+          _controller.value = _controller.value.copyWith(
+            text: _originalQuery,
+            selection: TextSelection.collapsed(offset: _originalQuery.length),
+          );
+        });
+        _updateOverlay();
+        _isNavigatingWithArrows = false;
+        return KeyEventResult.handled;
+      }
+    }
+
+    // 2. Selection (Enter) - handled by onSubmitted
+    if (event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      // If we have a selection, we'll let onSubmitted handle it using the current text
+      return KeyEventResult.ignored; 
+    }
+
+    // 3. Rejection (Backspace)
+    if (event.logicalKey == LogicalKeyboardKey.backspace && (_ghostSuffix.isNotEmpty || _selectedIndex != -1)) {
+      setState(() {
+        _isAutocompleteSuppressed = true;
+        _suppressedQuery = _originalQuery;
+        _ghostSuffix = '';
+        _controller.ghostSuffix = '';
+        _selectedIndex = -1;
+        _showSuggestions = false;
+        _controller.value = _controller.value.copyWith(
+          text: _originalQuery,
+          selection: TextSelection.collapsed(offset: _originalQuery.length),
+        );
+      });
+      _updateOverlay();
+      return KeyEventResult.handled;
+    }
+
+    // 4. Ghost text acceptance (Tab/ArrowRight)
+    if (_ghostSuffix.isNotEmpty && _selectedIndex == -1) {
+      if (event.logicalKey == LogicalKeyboardKey.tab ||
+          (event.logicalKey == LogicalKeyboardKey.arrowRight &&
+              _controller.selection.baseOffset == query.length)) {
+        _acceptGhostText();
+        return KeyEventResult.handled;
+      }
+    }
+
+    return KeyEventResult.ignored;
   }
 
   @override
   void didUpdateWidget(MBSearchBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.initialFilters != oldWidget.initialFilters && widget.initialFilters != null) {
-      setState(() {
-        _currentFilters = widget.initialFilters!;
-      });
+      setState(() => _currentFilters = widget.initialFilters!);
     }
   }
 
   @override
   void dispose() {
-    if (widget.controller == null) {
-      _controller.dispose();
-    }
+    _hideOverlay();
+    _controller.removeListener(_onControllerChanged);
+    if (widget.controller == null) _controller.dispose();
     _focusNode.removeListener(_onFocusChange);
-    if (widget.focusNode == null) {
-      _focusNode.dispose();
-    }
+    if (widget.focusNode == null) _focusNode.dispose();
     _service.dispose();
     super.dispose();
   }
 
+  void _onControllerChanged() {
+    setState(() {});
+  }
+
+  void _updateGhostText(List<AutocompleteSeriesResult> results) {
+    if (_isAutocompleteSuppressed || _selectedIndex != -1) {
+      _ghostSuffix = '';
+      _controller.ghostSuffix = '';
+      return;
+    }
+    final query = _controller.text;
+    if (results.isEmpty || query.isEmpty || query == _suppressedQuery) {
+      _ghostSuffix = '';
+      _controller.ghostSuffix = '';
+      return;
+    }
+    
+    String? bestGhost;
+    for (var result in results) {
+      for (var t in result.allTitles) {
+        final tLower = t.toLowerCase();
+        final qLower = query.toLowerCase();
+        if (tLower.startsWith(qLower) && t.length > query.length) {
+          bestGhost = t.substring(query.length);
+          break;
+        }
+      }
+      if (bestGhost != null) break;
+    }
+
+    _ghostSuffix = bestGhost ?? '';
+    _controller.ghostSuffix = bestGhost ?? '';
+    _controller.ghostColor = AppConstants.textMutedColor.withValues(alpha: 0.5);
+  }
+
   void _onSearchChanged(String query) {
+    if (_isNavigatingWithArrows) return;
+
+    _originalQuery = query;
     widget.onChanged(query);
+    
+    if (query.isEmpty) {
+      _isAutocompleteSuppressed = false;
+      _suppressedQuery = '';
+      _selectedIndex = -1;
+    }
+    
+    if (!_suppressedQuery.startsWith(query)) {
+      _suppressedQuery = '';
+    }
+
     if (!SettingsManager().autoSuggestBrowse) {
       _setSuggestions([]);
       return;
@@ -93,12 +244,28 @@ class _MBSearchBarState extends State<MBSearchBar> {
       query,
       onResults: (results) {
         if (!mounted) return;
+        
+        final queryLower = query.toLowerCase();
+        results.sort((a, b) {
+          final aLower = a.title.toLowerCase();
+          final bLower = b.title.toLowerCase();
+          
+          bool aExact = aLower == queryLower;
+          bool bExact = bLower == queryLower;
+          if (aExact && !bExact) return -1;
+          if (!aExact && bExact) return 1;
+          
+          bool aStarts = aLower.startsWith(queryLower);
+          bool bStarts = bLower.startsWith(queryLower);
+          if (aStarts && !bStarts) return -1;
+          if (!aStarts && bStarts) return 1;
+          
+          return a.title.length.compareTo(b.title.length);
+        });
+
         _setSuggestions(results);
       },
-      onError: (_) {
-        if (!mounted) return;
-        _setSuggestions([]);
-      },
+      onError: (_) {},
     );
   }
 
@@ -106,31 +273,133 @@ class _MBSearchBarState extends State<MBSearchBar> {
     setState(() {
       _results = results;
       _showSuggestions = results.isNotEmpty && _focusNode.hasFocus;
+      _selectedIndex = -1;
+      _updateGhostText(results);
     });
+    _updateOverlay();
+  }
+
+  void _updateOverlay() {
+    if (_showSuggestions && _originalQuery != _suppressedQuery) {
+      if (_overlayEntry == null) {
+        _overlayEntry = _createOverlayEntry();
+        Overlay.of(context).insert(_overlayEntry!);
+      } else {
+        _overlayEntry!.markNeedsBuild();
+      }
+    } else {
+      _hideOverlay();
+    }
+  }
+
+  void _hideOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  OverlayEntry _createOverlayEntry() {
+    RenderBox renderBox = context.findRenderObject() as RenderBox;
+    var size = renderBox.size;
+
+    return OverlayEntry(
+      builder: (context) => Positioned(
+        width: size.width,
+        child: CompositedTransformFollower(
+          link: _layerLink,
+          showWhenUnlinked: false,
+          offset: Offset(0.0, size.height + 6.0),
+          child: Material(
+            elevation: 8,
+            color: Colors.transparent,
+            child: SearchSuggestionsPanel(
+              results: _results,
+              onResultTapped: _onResultTapped,
+              showSuggestions: true,
+              selectedIndex: _selectedIndex,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _onResultTapped(AutocompleteSeriesResult result) {
+    _isNavigatingWithArrows = true;
     _controller.text = result.title;
+    _originalQuery = result.title;
+    _ghostSuffix = '';
+    _controller.ghostSuffix = '';
     _setSuggestions([]);
     _focusNode.unfocus();
+    _isNavigatingWithArrows = false;
     widget.onResultSelected?.call(result);
   }
 
+  void _acceptGhostText() {
+    if (_ghostSuffix.isEmpty || _results.isEmpty) return;
+    
+    AutocompleteSeriesResult? matchedResult;
+    String? matchedTitle;
+    
+    final query = _controller.text;
+    for (var result in _results) {
+      for (var t in result.allTitles) {
+        if (t.toLowerCase().startsWith(query.toLowerCase()) && t.substring(query.length) == _ghostSuffix) {
+          matchedResult = result;
+          matchedTitle = t;
+          break;
+        }
+      }
+      if (matchedResult != null) break;
+    }
+
+    if (matchedTitle != null) {
+      _isNavigatingWithArrows = true;
+      _controller.value = _controller.value.copyWith(
+        text: matchedTitle,
+        selection: TextSelection.collapsed(offset: matchedTitle.length),
+      );
+      _originalQuery = matchedTitle;
+      _ghostSuffix = '';
+      _controller.ghostSuffix = '';
+      _setSuggestions([]);
+      _isNavigatingWithArrows = false;
+    }
+  }
+
   void _clear() {
+    _isNavigatingWithArrows = true;
     _controller.clear();
+    _originalQuery = '';
     _setSuggestions([]);
+    _suppressedQuery = '';
+    _isAutocompleteSuppressed = false;
+    _selectedIndex = -1;
+    _isNavigatingWithArrows = false;
     widget.onChanged('');
   }
 
   void _onFocusChange() {
     if (!_focusNode.hasFocus) {
-      Future.delayed(const Duration(milliseconds: 120), () {
+      Future.delayed(const Duration(milliseconds: 150), () {
         if (mounted && !_focusNode.hasFocus) {
-          setState(() => _showSuggestions = false);
+          setState(() {
+            _showSuggestions = false;
+            _ghostSuffix = '';
+            _controller.ghostSuffix = '';
+            _selectedIndex = -1;
+          });
+          _updateOverlay();
         }
       });
     } else if (_results.isNotEmpty && SettingsManager().autoSuggestBrowse) {
-      setState(() => _showSuggestions = true);
+      setState(() {
+        _isAutocompleteSuppressed = false;
+        _showSuggestions = true;
+      });
+      _updateOverlay();
+    } else {
+      setState(() => _isAutocompleteSuppressed = false);
     }
   }
 
@@ -142,32 +411,37 @@ class _MBSearchBarState extends State<MBSearchBar> {
         final autoSuggest = SettingsManager().autoSuggestBrowse;
         final effectiveShowSuggestions = _showSuggestions && autoSuggest;
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildTextField(effectiveShowSuggestions),
-            SearchSuggestionsPanel(
-              results: _results,
-              onResultTapped: _onResultTapped,
-              showSuggestions: effectiveShowSuggestions,
-            ),
-          ],
+        return CompositedTransformTarget(
+          link: _layerLink,
+          child: _buildTextField(effectiveShowSuggestions, autoSuggest),
         );
       },
     );
   }
 
-  Widget _buildTextField(bool showSuggestions) {
-    final bottomRadius = showSuggestions ? 0.0 : 40.0;
+  Widget _buildTextField(bool showSuggestions, bool autoSuggest) {
     final l10n = LocalizationService();
+
+    final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
+      color: AppConstants.textColor,
+      fontSize: 16,
+      letterSpacing: 0,
+      fontFeatures: const [FontFeature.disable('kern')],
+    ) ?? TextStyle(
+      color: AppConstants.textColor, 
+      fontSize: 16, 
+      letterSpacing: 0,
+      fontFeatures: const [FontFeature.disable('kern')],
+    );
 
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
       decoration: InputDecoration(
         hintText: l10n.translate('search_hint'),
-        hintStyle: TextStyle(color: AppConstants.textMutedColor),
+        hintStyle: TextStyle(color: AppConstants.textMutedColor, fontSize: 16),
         prefixIcon: Icon(Icons.search, color: AppConstants.textColor),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         suffixIcon: MBSearchBarSuffix(
           controllerText: _controller.text,
           onClear: _clear,
@@ -178,31 +452,33 @@ class _MBSearchBarState extends State<MBSearchBar> {
         filled: true,
         fillColor: AppConstants.secondaryBackground,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.vertical(
-            top: const Radius.circular(40),
-            bottom: Radius.circular(bottomRadius),
-          ),
+          borderRadius: BorderRadius.circular(40),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.vertical(
-            top: const Radius.circular(40),
-            bottom: Radius.circular(bottomRadius),
-          ),
+          borderRadius: BorderRadius.circular(40),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.vertical(
-            top: const Radius.circular(40),
-            bottom: Radius.circular(bottomRadius),
-          ),
+          borderRadius: BorderRadius.circular(40),
           borderSide: BorderSide.none,
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
       ),
-      style: TextStyle(color: AppConstants.textColor),
+      style: baseStyle,
       onChanged: _onSearchChanged,
       onSubmitted: (text) {
+        final ghostResult = _getMatchedResultForGhost();
+        if (ghostResult != null) {
+          _onResultTapped(ghostResult);
+          return;
+        }
+
+        if (_selectedIndex != -1 && _results.isNotEmpty) {
+          _onResultTapped(_results[_selectedIndex]);
+          return;
+        }
+
         _setSuggestions([]);
         widget.onSubmitted?.call(text);
       },
@@ -252,6 +528,51 @@ class _MBSearchBarState extends State<MBSearchBar> {
           },
         );
       },
+    );
+  }
+
+  AutocompleteSeriesResult? _getMatchedResultForGhost() {
+    if (_ghostSuffix.isEmpty || _results.isEmpty) return null;
+    final query = _controller.text;
+    for (var result in _results) {
+      for (var t in result.allTitles) {
+        if (t.toLowerCase().startsWith(query.toLowerCase()) &&
+            t.substring(query.length) == _ghostSuffix) {
+          return result;
+        }
+      }
+    }
+    return null;
+  }
+}
+
+class GhostTextEditingController extends TextEditingController {
+  String ghostSuffix = '';
+  Color? ghostColor;
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    if (ghostSuffix.isEmpty) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+
+    return TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: text),
+        TextSpan(
+          text: ghostSuffix,
+          style: style?.copyWith(color: ghostColor),
+        ),
+      ],
     );
   }
 }
