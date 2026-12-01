@@ -54,13 +54,10 @@ class RenderFitOrElse extends RenderBox
       showsFallback = !fits;
       markNeedsSemanticsUpdate();
     }
-    if (fits) {
-      size = constraints.constrain(primary.size);
-      return;
-    }
+    // A hidden child left unlaid out stays dirty while its parents go clean, and the next markNeedsLayout asserts.
     final fallback = lastChild!;
     fallback.layout(constraints.loosen(), parentUsesSize: true);
-    size = constraints.constrain(fallback.size);
+    size = constraints.constrain(fits ? primary.size : fallback.size);
   }
 
   @override
