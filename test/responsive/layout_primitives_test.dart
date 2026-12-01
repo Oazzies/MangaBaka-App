@@ -178,6 +178,31 @@ void main() {
       await tester.pumpWidget(at(300));
       expect(find.text('wide'), findsOneWidget);
     });
+
+    testWidgets('a hidden fallback survives repeated text scale changes', (
+      tester,
+    ) async {
+      Widget host(double width, double scale) => MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: boxOf(
+          width,
+          Align(
+            alignment: Alignment.topLeft,
+            child: FitOrElse(
+              fallback: const Text('small'),
+              child: const SizedBox(width: 300, height: 20),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(host(200, 1));
+      await tester.pumpWidget(host(400, 1));
+      for (final scale in [1.3, 1.5, 1.0]) {
+        await tester.pumpWidget(host(400, scale));
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('BesideOrBelow', () {
