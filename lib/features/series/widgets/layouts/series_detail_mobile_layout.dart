@@ -11,6 +11,7 @@ import 'package:mangabaka_app/features/series/widgets/series_segmented_control.d
 import 'package:mangabaka_app/features/series/widgets/series_detail_skeleton.dart';
 import 'package:mangabaka_app/features/series/widgets/series_my_list_card.dart';
 import 'package:mangabaka_app/features/series/widgets/series_information_card.dart';
+import 'package:mangabaka_app/features/series/widgets/series_tab_swipe.dart';
 import 'package:mangabaka_app/features/series/widgets/external_ratings_section.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
@@ -80,54 +81,21 @@ class SeriesDetailMobileLayout extends StatelessWidget {
                   horizontalPadding: hPadding,
                 ),
                 Divider(height: 1, thickness: 1, color: context.colors.border),
-                if (selectedTab == 'Info') ...[
-                  const SizedBox(height: 22),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: hPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (entry != null) ...[
-                          SeriesMyListCard(
-                            series: series,
-                            entry: entry!,
-                            l10n: l10n,
-                            onStateChanged: onStateChanged,
-                            onUpdateChapter: onUpdateChapter,
-                            onUpdateVolume: onUpdateVolume,
-                            onUpdateRating: onUpdateRating,
-                            onUpdateNote: onUpdateNote,
-                            listsService: listsService,
-                            onEditLists: onEditLists,
-                          ),
-                          const SizedBox(height: 22),
-                        ],
-                        ExternalRatingsSection(series: series),
-                        if (series.description.isNotEmpty) ...[
-                          SeriesSectionHeader(
-                            title: l10n.translate('description'),
-                          ),
-                          DescriptionSection(description: series.description),
-                          const SizedBox(height: 28),
-                        ],
-                        SeriesGenresSection(
-                          series: series,
-                          l10n: l10n,
-                          metadata: metadata,
-                        ),
-                        const SizedBox(height: 4),
-                        SeriesInformationCard(
-                          series: series,
-                          l10n: l10n,
-                          onAuthorTap: onAuthorTap,
-                          onPublisherTap: onPublisherTap,
-                        ),
+                SeriesTabSwipe(
+                  selectedTab: selectedTab,
+                  onTabChanged: onTabChanged,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (selectedTab == 'Info') ...[
+                        const SizedBox(height: 22),
+                        _infoBlock(hPadding),
                       ],
-                    ),
+                      const SizedBox(height: 32),
+                      buildTabContent(hPadding),
+                    ],
                   ),
-                ],
-                const SizedBox(height: 32),
-                buildTabContent(hPadding),
+                ),
               ],
             )
           : Padding(
@@ -135,6 +103,46 @@ class SeriesDetailMobileLayout extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: hPadding),
               child: const SeriesDetailSkeleton(),
             ),
+    );
+  }
+
+  Widget _infoBlock(double hPadding) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: hPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (entry != null) ...[
+            SeriesMyListCard(
+              series: series,
+              entry: entry!,
+              l10n: l10n,
+              onStateChanged: onStateChanged,
+              onUpdateChapter: onUpdateChapter,
+              onUpdateVolume: onUpdateVolume,
+              onUpdateRating: onUpdateRating,
+              onUpdateNote: onUpdateNote,
+              listsService: listsService,
+              onEditLists: onEditLists,
+            ),
+            const SizedBox(height: 22),
+          ],
+          ExternalRatingsSection(series: series),
+          if (series.description.isNotEmpty) ...[
+            SeriesSectionHeader(title: l10n.translate('description')),
+            DescriptionSection(description: series.description),
+            const SizedBox(height: 28),
+          ],
+          SeriesGenresSection(series: series, l10n: l10n, metadata: metadata),
+          const SizedBox(height: 4),
+          SeriesInformationCard(
+            series: series,
+            l10n: l10n,
+            onAuthorTap: onAuthorTap,
+            onPublisherTap: onPublisherTap,
+          ),
+        ],
+      ),
     );
   }
 }
