@@ -220,14 +220,15 @@ class LibraryScreenState extends State<LibraryScreen>
               _libraryService.syncStatus.value.copyWith(clearError: true),
           onImportFullLibrary: _libraryService.importFullLibrary,
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FilterChipsRow(
-            filters: _filters,
-            onFiltersChanged: updateFilters,
-            metadata: getIt<MetadataService>(),
+        if (!_filters.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: FilterChipsRow(
+              filters: _filters,
+              onFiltersChanged: updateFilters,
+              metadata: getIt<MetadataService>(),
+            ),
           ),
-        ),
         Expanded(
           child: LibraryBody(
             loggedIn: _session.isLoggedIn,
