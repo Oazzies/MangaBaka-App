@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/filter_choice_sheet.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_list_dialog.dart';
 
 class SearchFilterCategoriesSection extends StatelessWidget {
@@ -85,7 +86,6 @@ class SearchFilterCategoriesSection extends StatelessWidget {
               subtitle: filters.tag.isEmpty && filters.tagNot.isEmpty
                   ? l10n.translate('any')
                   : '${filters.tag.length} ${l10n.translate('included')}, ${filters.tagNot.length} ${l10n.translate('excluded')}',
-              isLast: true,
               onTap: () => _showFilterForm(
                 context,
                 title: l10n.translate('tags'),
@@ -97,6 +97,26 @@ class SearchFilterCategoriesSection extends StatelessWidget {
                 excludes: filters.tagNot,
                 onApply: (inc, exc) =>
                     onFiltersChanged(filters.copyWith(tag: inc, tagNot: exc)),
+              ),
+            ),
+            const SettingsDivider(),
+            SettingsItem(
+              icon: Icons.join_inner_outlined,
+              title: l10n.translate('tag_matching'),
+              subtitle: l10n.translate(
+                filters.tagMode == 'or' ? 'match_any' : 'match_all',
+              ),
+              isLast: true,
+              onTap: () => FilterChoiceSheet.show<String>(
+                context: context,
+                title: l10n.translate('tag_matching'),
+                options: [
+                  ('and', l10n.translate('match_all')),
+                  ('or', l10n.translate('match_any')),
+                ],
+                selected: filters.tagMode,
+                onSelected: (mode) =>
+                    onFiltersChanged(filters.copyWith(tagMode: mode)),
               ),
             ),
           ],

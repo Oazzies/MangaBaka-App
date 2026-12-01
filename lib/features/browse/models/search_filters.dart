@@ -64,6 +64,7 @@ class SearchFilters {
     if (publishedYearLower != null || publishedYearUpper != null) count++;
     if (isLicensed != null) count++;
     if (hasAnime != null) count++;
+    if (tagMode != 'and') count++;
     return count;
   }
 

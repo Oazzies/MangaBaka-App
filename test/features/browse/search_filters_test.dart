@@ -62,6 +62,35 @@ void main() {
       expect(map.containsKey('rating_upper'), isFalse); // Default is 100
     });
 
+    test('tag_mode is sent only when matching any tag', () {
+      expect(SearchFilters(tag: ['1', '2']).toMap().containsKey('tag_mode'),
+          isFalse);
+      expect(
+        SearchFilters(tag: ['1', '2'], tagMode: 'or').toMap()['tag_mode'],
+        'or',
+      );
+    });
+
+    test('matching any tag counts as an active filter', () {
+      final filters = SearchFilters(tagMode: 'or');
+
+      expect(filters.isEmpty, isFalse);
+      expect(filters.activeFiltersCount, 1);
+      expect(filters.copyWith(tagMode: 'and').isEmpty, isTrue);
+    });
+
+    test('every copy helper keeps the tag mode', () {
+      final filters = SearchFilters(tagMode: 'or');
+
+      expect(filters.copyWithSortBy('name_asc').tagMode, 'or');
+      expect(filters.copyWithIsLicensed(true).tagMode, 'or');
+      expect(filters.copyWithHasAnime(true).tagMode, 'or');
+      expect(
+        filters.copyWithYear(publishedYearLower: 2020).tagMode,
+        'or',
+      );
+    });
+
     test('toMap adds rating_lower=1 when sorting by community rating if not set', () {
       final filters = SearchFilters(sortBy: 'score_desc');
       final map = filters.toMap();

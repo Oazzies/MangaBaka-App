@@ -74,6 +74,15 @@ extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        DesktopSegmented<String>(
+          value: _f.tagMode,
+          segments: [
+            ('and', l10n.translate('match_all'), null),
+            ('or', l10n.translate('match_any'), null),
+          ],
+          onChanged: (v) => _emit(_f.copyWith(tagMode: v)),
+        ),
+        const SizedBox(height: 10),
         _SearchBox(
           controller: _tagSearch,
           hint: l10n.translate('search_tags'),
@@ -116,18 +125,6 @@ extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
                 },
               ),
           ]),
-          if (_f.tag.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: DesktopSegmented<String>(
-                value: _f.tagMode,
-                segments: [
-                  ('and', l10n.translate('match_all'), null),
-                  ('or', l10n.translate('match_any'), null),
-                ],
-                onChanged: (v) => _emit(_f.copyWith(tagMode: v)),
-              ),
-            ),
         ],
       ],
     );

@@ -84,6 +84,15 @@ List<Widget> buildActiveFilterChips({
       ),
     );
 
+  if (filters.tagMode != 'and') {
+    chips.add(
+      chip(
+        '${l10n.translate('tags')}: ${l10n.translate('match_any')}',
+        () => onChanged(filters.copyWith(tagMode: 'and')),
+      ),
+    );
+  }
+
   for (final v in filters.staff) {
     chips.add(
       chip(

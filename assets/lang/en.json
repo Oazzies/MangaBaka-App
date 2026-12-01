@@ -481,6 +481,7 @@
     "clear_all": "Clear all",
     "match_all": "Match all",
     "match_any": "Match any",
+    "tag_matching": "Tag matching",
     "search_tags": "Search tags...",
     "tri_chip_hint": "Click to include, click again to exclude. Right-click to exclude.",
     "also_filtering_by": "Also filtering by",
