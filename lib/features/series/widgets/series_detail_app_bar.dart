@@ -25,7 +25,7 @@ class SeriesDetailAppBar extends StatefulWidget {
   /// Called with the share button's rect, so landscape can drop a menu from it.
   final ValueChanged<Rect?> onShare;
   final VoidCallback onDelete;
-  final Function(String) onCopy;
+  final ValueChanged<String> onCopy;
   final String? heroTagPrefix;
 
   const SeriesDetailAppBar({
@@ -125,6 +125,7 @@ class _SeriesDetailAppBarState extends State<SeriesDetailAppBar> {
               coverHeight: metrics.coverHeight,
               coverWidth: metrics.coverWidth,
               transitionComplete: _transitionComplete,
+              onCopy: widget.onCopy,
               heroTagPrefix: widget.heroTagPrefix,
             ),
           ),

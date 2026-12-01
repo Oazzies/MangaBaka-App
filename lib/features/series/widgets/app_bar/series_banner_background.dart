@@ -16,6 +16,7 @@ class SeriesBannerBackground extends StatelessWidget {
   final double coverHeight;
   final double coverWidth;
   final String? heroTagPrefix;
+  final ValueChanged<String> onCopy;
 
   /// Holds back the [ImageFiltered] blur, the most expensive thing on this page, until the slide is over.
   final bool transitionComplete;
@@ -33,6 +34,7 @@ class SeriesBannerBackground extends StatelessWidget {
     required this.coverHeight,
     required this.coverWidth,
     required this.transitionComplete,
+    required this.onCopy,
     this.heroTagPrefix,
   });
 
@@ -95,6 +97,7 @@ class SeriesBannerBackground extends StatelessWidget {
                       series: series,
                       title: title,
                       isWide: isWide,
+                      onCopy: onCopy,
                     ),
                   ),
                 ),

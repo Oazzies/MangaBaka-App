@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
@@ -11,6 +10,7 @@ class SeriesTitleBlock extends StatelessWidget {
   final Series series;
   final String title;
   final bool isWide;
+  final ValueChanged<String> onCopy;
   final CrossAxisAlignment crossAxisAlignment;
 
   const SeriesTitleBlock({
@@ -18,6 +18,7 @@ class SeriesTitleBlock extends StatelessWidget {
     required this.series,
     required this.title,
     required this.isWide,
+    required this.onCopy,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
 
@@ -108,7 +109,7 @@ class SeriesTitleBlock extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         GestureDetector(
-          onTap: () => Clipboard.setData(ClipboardData(text: title)),
+          onTap: () => onCopy(title),
           child: Text(
             title.toUpperCase(),
             textAlign: textAlign,
