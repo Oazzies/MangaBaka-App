@@ -78,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) {
       setState(() {
         _loadingRails = true;
-        _loadingTrending = true;
+        _loadingTrending = _trending.isEmpty;
       });
     }
 
