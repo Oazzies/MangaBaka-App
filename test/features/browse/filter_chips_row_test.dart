@@ -51,4 +51,32 @@ void main() {
     await tester.pump();
     expect(filters.isEmpty, isTrue);
   });
+
+  testWidgets('matching any tag shows a chip that resets it', (tester) async {
+    var filters = SearchFilters(tag: const ['1', '2'], tagMode: 'or');
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => FilterChipsRow(
+            filters: filters,
+            onFiltersChanged: (f) => setState(() => filters = f),
+            metadata: _FakeMetadataService(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(FilterChipBadge), findsNWidgets(3));
+    expect(find.textContaining('TAGS: MATCH_ANY'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(RawChip, 'TAGS: MATCH_ANY'),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pump();
+    expect(filters.tagMode, 'and');
+    expect(filters.tag, ['1', '2']);
+  });
 }
