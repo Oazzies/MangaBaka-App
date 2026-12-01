@@ -19,32 +19,32 @@ class EntryListLayoutHelper {
       Radius.circular(12),
     ),
   }) {
-    final heroTag = heroTagPrefix != null
-        ? '${heroTagPrefix}_${series.id}'
-        : 'series_cover_${series.id}';
-
-    return Hero(
-      tag: heroTag,
-      child: ListenableBuilder(
-        listenable: SettingsManager(),
-        builder: (context, _) {
-          final isBlurred = SettingsManager().blurredContentRatings.contains(
-            series.contentRating.toLowerCase(),
-          );
-          return ClipRRect(
-            borderRadius: borderRadius,
-            child: WidgetUtils.networkImage(
-              url: series.coverUrl,
-              width: width,
-              height: height ?? double.infinity,
-              fit: BoxFit.cover,
-              memCacheWidth: 300,
-              blurred: isBlurred,
-            ),
-          );
-        },
-      ),
+    final cover = ListenableBuilder(
+      listenable: SettingsManager(),
+      builder: (context, _) {
+        final isBlurred = SettingsManager().blurredContentRatings.contains(
+          series.contentRating.toLowerCase(),
+        );
+        return ClipRRect(
+          borderRadius: borderRadius,
+          child: WidgetUtils.networkImage(
+            url: series.coverUrl,
+            width: width,
+            height: height ?? double.infinity,
+            fit: BoxFit.cover,
+            memCacheWidth: 300,
+            blurred: isBlurred,
+          ),
+        );
+      },
     );
+
+    // Cover flight into series detail, disabled for now.
+    // final heroTag = heroTagPrefix != null
+    //     ? '${heroTagPrefix}_${series.id}'
+    //     : 'series_cover_${series.id}';
+    // return Hero(tag: heroTag, child: cover);
+    return cover;
   }
 
   static Widget buildPlaceholder(double width, double? height) {

@@ -45,7 +45,9 @@ class MbCover extends StatelessWidget {
         ),
       ),
     );
-    final tag = heroTag;
-    return tag == null ? cover : Hero(tag: tag, child: cover);
+    // Cover flight into series detail, disabled for now.
+    // final tag = heroTag;
+    // return tag == null ? cover : Hero(tag: tag, child: cover);
+    return cover;
   }
 }
