@@ -111,7 +111,7 @@ class _HoverableCoverItemState extends State<HoverableCoverItem> {
                             },
                           ),
                         )
-                      : Container(
+                      : ColoredBox(
                           color: context.colors.surface,
                           child: const Icon(Icons.broken_image_rounded),
                         ),

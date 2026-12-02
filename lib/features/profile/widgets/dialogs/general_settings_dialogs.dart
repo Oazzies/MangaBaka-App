@@ -3,7 +3,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 
-import 'selection_bottom_sheet.dart';
+import 'package:mangabaka_app/features/profile/widgets/dialogs/selection_bottom_sheet.dart';
 
 class GeneralSettingsDialogs {
   static String getAppStartPageName(AppStartPage page) {

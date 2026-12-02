@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'series_table.dart';
+import 'package:mangabaka_app/core/database/tables/series_table.dart';
 
 class LibraryEntriesTable extends Table {
   TextColumn get id => text()();
