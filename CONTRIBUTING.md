@@ -61,7 +61,6 @@ Every commit message is `[type] lowercase summary`:
 - A body is optional and says why, not what.
 - One concern per commit.
 - A dependency change commits its `pubspec.lock` in the same commit.
-- No `Co-Authored-By` or AI attribution trailers.
 
 ## Pull requests
 
