@@ -1,0 +1,9 @@
+# Shrink only: fix the violations, then lower or delete the entry.
+# UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
+lib/core/utils/date_utils.dart date-format-locale 1
+lib/desktop/screens/home/desktop_upcoming_headers_part.dart date-format-locale 2
+lib/desktop/screens/news/desktop_news_cards_part.dart date-format-locale 1
+lib/desktop/shell/desktop_sidebar.dart literal-text 1
+lib/features/home/widgets/home_upcoming_rail.dart date-format-locale 1
+lib/features/home/widgets/upcoming_work_row.dart date-format-locale 2
+lib/features/news/widgets/news_list_item.dart date-format-locale 1
