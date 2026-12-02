@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
-import '../../responsive/support/fake_backend.dart';
+import '../../support/fake_backend.dart';
 
 const phoneLogicalSize = Size(430, 932);
 const phoneDpr = 2.5;

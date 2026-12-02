@@ -119,7 +119,7 @@ class _Sheet extends StatelessWidget {
       snapSizes: [minSize, 0.5, 0.85],
       shouldCloseOnMinExtent: false,
       builder: (context, scrollController) {
-        return Container(
+        return DecoratedBox(
           decoration: BoxDecoration(
             color: context.colors.background,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),

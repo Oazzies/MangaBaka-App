@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: readme-screenshots-${{ github.ref }}
@@ -15,19 +14,28 @@ jobs:
   update-screenshots:
     name: Generate Framed README Screenshots
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Create .env File
-        run: cp .env.example .env
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: 'stable'
           flutter-version: '3.44.3'
           cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+
+      - name: Create .env File
+        run: cp .env.example .env
 
       - name: Install Dependencies
         run: flutter pub get --enforce-lockfile
@@ -36,11 +44,6 @@ jobs:
         env:
           GENERATE_SCREENSHOTS: '1'
         run: flutter test test/screenshots/generate_readme_screenshots_test.dart
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
 
       - name: Install Pillow
         run: pip install --quiet pillow
@@ -67,13 +70,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add .github/readme-images/screens.png
-          git commit -m "chore(readme): refresh store preview screenshots"
+          git commit -m "[chore] refresh readme screenshots"
           git push origin "$BRANCH" --force-with-lease
 
           if ! gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
             gh pr create \
               --base main \
               --head "$BRANCH" \
-              --title "chore(readme): refresh preview screenshots" \
+              --title "[chore] refresh readme screenshots" \
               --body "Automated refresh of \`.github/readme-images/screens.png\` via the \`Update README Screenshots\` workflow."
           fi

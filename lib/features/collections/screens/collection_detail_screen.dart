@@ -224,7 +224,7 @@ class _WorkTile extends StatelessWidget {
                     fit: BoxFit.cover,
                     memCacheWidth: 300,
                   )
-                : Container(
+                : ColoredBox(
                     color: context.colors.surfaceRaised,
                     child: Icon(
                       Icons.book_outlined,

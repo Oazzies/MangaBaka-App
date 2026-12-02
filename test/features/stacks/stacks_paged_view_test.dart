@@ -17,7 +17,7 @@ import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../responsive/support/fake_services.dart';
+import '../../support/fake_services.dart';
 import 'fake_stack_service.dart';
 import 'stack_fixtures.dart';
 

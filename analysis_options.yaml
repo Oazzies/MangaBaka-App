@@ -9,3 +9,14 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+
+linter:
+  rules:
+    - always_use_package_imports
+    - avoid_type_to_string
+    - cancel_subscriptions
+    - close_sinks
+    - prefer_final_locals
+    - prefer_single_quotes
+    - use_colored_box
+    - use_decorated_box

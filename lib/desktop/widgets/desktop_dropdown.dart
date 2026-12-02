@@ -159,7 +159,7 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
         ? '${widget.label} · ${widget.valueLabel}'
         : widget.valueLabel;
 
-    Widget content = CompositedTransformTarget(
+    final Widget content = CompositedTransformTarget(
       link: _layerLink,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,

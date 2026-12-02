@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs analyze with the CI flags and the guard tests before anything leaves the machine.
+# Opt in once per clone:  git config core.hooksPath tool/git-hooks
+# The full suite and the smoke sweep stay in CI; they take minutes.
+
+set -e
+flutter analyze --fatal-warnings --fatal-infos
+flutter test test/guards

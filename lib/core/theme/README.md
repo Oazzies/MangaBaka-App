@@ -15,7 +15,7 @@ Text('Hi', style: AppTypography.sans(color: context.colors.textMuted))
 - `context.colors` goes through `Theme.of`, so the widget rebuilds (and
   cross-fades) when the theme changes. It is the **only** way to read colour.
 - No `Color(0x…)`, `Colors.white/black` or cached colours outside
-  `lib/core/theme/`. `test/core/theme/theme_guard_test.dart` fails the build
+  `lib/core/theme/`. `test/guards/theme_guard_test.dart` fails the build
   on any.
 - Don't read colours in `initState` or store them in fields; read them in
   `build`.

@@ -1,0 +1,34 @@
+# Shrink only: fix the violations, then lower or delete the entry.
+# UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
+lib/core/widgets/adaptive_sheet.dart orientation 2
+lib/core/widgets/adaptive_sheet.dart width-literal 1
+lib/core/widgets/share_menu.dart orientation 2
+lib/desktop/desktop_layout.dart platform 3
+lib/desktop/screens/browse/desktop_browse_controls_part.dart width-literal 1
+lib/desktop/screens/browse/desktop_browse_landing.dart width-literal 2
+lib/desktop/widgets/desktop_window_frame.dart platform 1
+lib/features/appearance/screens/theme_editor.dart width-literal 1
+lib/features/browse/screens/mix_screen.dart orientation 2
+lib/features/browse/widgets/shortcuts/shortcut_section.dart width-literal 2
+lib/features/library/screens/library_screen.dart orientation 4
+lib/features/lists/widgets/lists_selection_bar.dart width-literal 1
+lib/features/navigation/screens/main_screen.dart platform 1
+lib/features/navigation/screens/onboarding_screen.dart platform 4
+lib/features/news/screens/news_screen.dart orientation 2
+lib/features/news/screens/news_screen.dart width-literal 1
+lib/features/profile/screens/settings/settings_navigation.dart orientation 2
+lib/features/profile/screens/settings/settings_root_groups.dart width-literal 1
+lib/features/profile/screens/settings_screen.dart orientation 2
+lib/features/series/mixins/series_detail_actions_mixin.dart orientation 2
+lib/features/series/screens/full_screen_image_screen.dart platform 1
+lib/features/series/widgets/series_detail_app_bar.dart orientation 2
+lib/features/series/widgets/tabs/series_collections_tab.dart orientation 6
+lib/features/series/widgets/tabs/series_works_tab.dart orientation 2
+lib/features/stacks/widgets/stack_detail_entries.dart orientation 2
+lib/features/stacks/widgets/stacks_paged_filter_bar.dart width-literal 2
+lib/features/updates/widgets/update_dialog.dart platform 4
+lib/main.dart platform 4
+lib/shared/transitions/app_transitions.dart orientation 2
+lib/shared/widgets/app_shortcuts.dart platform 3
+lib/shared/widgets/trackpad_navigation_listener.dart platform 1
+lib/shared/widgets/window_repaint_guard.dart platform 5

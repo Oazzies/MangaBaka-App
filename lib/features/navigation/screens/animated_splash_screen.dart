@@ -27,7 +27,7 @@ class _AnimatedSplashOverlayState extends State<AnimatedSplashOverlay> {
   Widget build(BuildContext context) {
     return Positioned.fill(
       child:
-          Container(
+          ColoredBox(
                 color: context.colors.background,
                 child: Center(
                   child:
