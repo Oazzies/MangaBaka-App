@@ -4,6 +4,8 @@ import 'guard.dart';
 
 typedef BaselineKey = (String path, String kind);
 
+const _guardDocs = 'docs/TESTING.md#guard-tests';
+
 /// Violations that predate a rule, per file and kind. It may only shrink.
 class Baseline {
   final String id;
@@ -111,6 +113,7 @@ class Ratchet {
         out.writeln('  ${key.$1} ${key.$2}: baseline $allowed, now $now');
       }
     }
+    out.writeln('\nHow guards, excuses and baselines work: $_guardDocs.');
     return out.toString();
   }
 }
