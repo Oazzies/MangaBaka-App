@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
@@ -15,6 +16,12 @@ class FakeAuth extends ChangeNotifier with Fake implements ProfileAuthService {
   final MbProfile _profile = Fixtures.profile();
 
   FakeAuth({required this.signedIn});
+
+  @override
+  final ValueNotifier<bool> awaitingBrowser = ValueNotifier(false);
+
+  @override
+  Future<void> init() async {}
 
   @override
   bool get isLoggedIn => signedIn;
@@ -76,6 +83,15 @@ class FakeLibrary extends Fake implements LibraryService {
 
   @override
   Future<void> importFullLibrary() async {}
+}
+
+/// The real one writes the URL scheme into the Windows registry or xdg-mime on init.
+class FakeDeepLinks extends Fake implements DeepLinkService {
+  @override
+  Future<void> init() async {}
+
+  @override
+  void dispose() {}
 }
 
 class FakeSnapshots extends Fake implements SnapshotService {
