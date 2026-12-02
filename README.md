@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/Oazzies/MangaBaka-App">
-    <img src="./assets/mangabaka512.png" alt="Yokai logo" height="200px" width="200px" />
+    <img src="./assets/mangabaka512.png" alt="MangaBaka logo" height="200px" width="200px" />
 </a>
 
 # MangaBaka App
@@ -13,7 +13,7 @@
 The official, free and open source app for MangaBaka
 
 [![Join us on Discord](https://img.shields.io/badge/Discord-Join%20Server-7389D8?logo=discord&logoColor=white)](https://mangabaka.org/discord)
-[![License: Apache-2.0](https://img.shields.io/github/license/null2264/yokai?labelColor=27303D&color=0877d2)](/LICENSE)
+[![License: Apache-2.0](https://img.shields.io/github/license/Oazzies/MangaBaka-App?labelColor=27303D&color=0877d2)](/LICENSE)
 <a href="https://hosted.weblate.org/engage/mangabaka-app/"><img src="https://hosted.weblate.org/widget/mangabaka-app/mangabaka-app/svg-badge.svg" alt="Translation status"></a>
 
 <img src="./.github/readme-images/screens.png" alt="MangaBaka screenshots" />
@@ -22,7 +22,7 @@ The official, free and open source app for MangaBaka
 
 Go to the [releases](https://github.com/Oazzies/MangaBaka-App/releases) page.
 
-*Requires Android 6.0 or higher.*
+*Android 7.0 or higher, or Windows 10 or higher.*
 
 <!--
 ### iOS Sideloading Sources
@@ -38,7 +38,7 @@ Go to the [releases](https://github.com/Oazzies/MangaBaka-App/releases) page.
 
 [Code of conduct](https://github.com/Oazzies/MangaBaka-App/blob/main/CODE_OF_CONDUCT.md) · [Contributing guide](https://github.com/Oazzies/MangaBaka-App/blob/main/CONTRIBUTING.md)
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change. The [contributing guide](https://github.com/Oazzies/MangaBaka-App/blob/main/CONTRIBUTING.md) covers building the app, the commit and pull request rules, and the checks CI runs. Report security problems privately, as described in [SECURITY.md](https://github.com/Oazzies/MangaBaka-App/blob/main/SECURITY.md).
 
 Before reporting a new issue, take a look at the [changelog](https://github.com/Oazzies/MangaBaka-App/releases) and the already opened [issues](https://github.com/Oazzies/MangaBaka-App/issues); if you got any questions, join our [Discord server](https://mangabaka.org/discord).
 
