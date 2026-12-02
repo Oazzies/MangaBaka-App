@@ -8,10 +8,10 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 
-import 'support/layout_sweep.dart';
-import 'support/resize_benchmark.dart';
-import 'support/test_app.dart';
-import 'support/viewports.dart';
+import '../support/layout_sweep.dart';
+import '../support/resize_benchmark.dart';
+import '../support/test_app.dart';
+import '../support/viewports.dart';
 
 /// Prints a table instead of asserting: debug-build frame times are too noisy.
 void main() {
