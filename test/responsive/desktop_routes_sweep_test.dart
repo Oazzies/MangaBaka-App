@@ -20,10 +20,10 @@ import 'package:mangabaka_app/features/lists/services/library_lists_service.dart
 import 'package:mangabaka_app/features/lists/widgets/library_list_flows.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 
-import 'support/fixtures.dart';
-import 'support/layout_sweep.dart';
-import 'support/test_app.dart';
-import 'support/viewports.dart';
+import '../support/fixtures.dart';
+import '../support/layout_sweep.dart';
+import '../support/test_app.dart';
+import '../support/viewports.dart';
 
 void main() {
   setUpAll(loadAppFonts);

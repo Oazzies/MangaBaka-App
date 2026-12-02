@@ -104,7 +104,7 @@ class CollectionsMobileScaffold extends StatelessWidget {
           preferredSize: const Size.fromHeight(48),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Container(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 color: context.colors.surfaceRaised,
                 borderRadius: BorderRadius.circular(AppConstants.pillRadius),

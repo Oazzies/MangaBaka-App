@@ -8,7 +8,7 @@ import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/models/library_list_sort.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../responsive/support/fixtures.dart';
+import '../../support/fixtures.dart';
 import 'lists_fakes.dart';
 
 void main() {

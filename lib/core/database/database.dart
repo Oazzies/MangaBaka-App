@@ -10,9 +10,9 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
 
-import 'tables/series_table.dart';
-import 'tables/library_entries_table.dart';
-import 'tables/library_lists_table.dart';
+import 'package:mangabaka_app/core/database/tables/series_table.dart';
+import 'package:mangabaka_app/core/database/tables/library_entries_table.dart';
+import 'package:mangabaka_app/core/database/tables/library_lists_table.dart';
 
 part 'database.g.dart';
 part 'daos/series_dao.dart';

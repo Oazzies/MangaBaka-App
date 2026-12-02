@@ -70,7 +70,7 @@ class _SeriesPreviewCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
+        DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
@@ -105,7 +105,7 @@ class _SeriesPreviewCard extends StatelessWidget {
                           WidgetUtils.shownDecodeWidth(series.coverUrl) ?? 460,
                       fadeIn: Duration.zero,
                     )
-                  : Container(
+                  : ColoredBox(
                       color: context.colors.surfaceRaised,
                       child: Icon(
                         Icons.menu_book_rounded,

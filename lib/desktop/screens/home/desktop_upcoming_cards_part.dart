@@ -247,7 +247,7 @@ class _UpcomingWorkCoverState extends State<_UpcomingWorkCover> {
         memCacheWidth: WidgetUtils.decodeWidth(context, 48),
       );
     }
-    return Container(
+    return ColoredBox(
       color: context.colors.surfaceRaised,
       child: Icon(
         Icons.book_outlined,

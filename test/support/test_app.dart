@@ -1,16 +1,11 @@
 import 'dart:io';
 
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
-import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
-import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
@@ -19,26 +14,12 @@ import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_window_frame.dart';
-import 'package:mangabaka_app/features/browse/services/book_lookup_service.dart';
-import 'package:mangabaka_app/features/browse/services/mix_service.dart';
-import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
-import 'package:mangabaka_app/features/library/services/library_service.dart';
-import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
-import 'package:mangabaka_app/features/news/services/news_service.dart';
-import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
-import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
-import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
-import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
-import 'package:mangabaka_app/features/series/services/metadata_service.dart';
-import 'package:mangabaka_app/features/series/services/series_search_service.dart';
-import 'package:mangabaka_app/features/series/services/series_service.dart';
-import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_backend.dart';
-import 'fake_services.dart';
+import 'fake_service_locator.dart';
 import 'fixtures.dart';
 
 class Environment {
@@ -123,39 +104,7 @@ Future<FakeBackend> setUpEnvironment(Environment env) async {
   final library = env.populated ? Fixtures.library(60) : <LibraryEntry>[];
 
   await resetServiceLocator();
-  getIt
-    ..registerSingleton<LoggingService>(LoggingService())
-    ..registerSingleton<BackendHealthService>(
-      BackendHealthService(),
-      dispose: (s) => s.dispose(),
-    )
-    ..registerSingleton<AppDatabase>(
-      AppDatabase.forTesting(NativeDatabase.memory()),
-      dispose: (db) => db.close(),
-    )
-    ..registerSingleton<ProfileAuthService>(FakeAuth(signedIn: env.signedIn))
-    ..registerSingleton<MetadataService>(MetadataService())
-    ..registerSingleton<SnapshotService>(FakeSnapshots(library))
-    ..registerLazySingleton<StatisticsService>(
-      () => StatisticsService(getIt<AppDatabase>()),
-    )
-    ..registerLazySingleton<SeriesService>(SeriesService.new)
-    ..registerLazySingleton<SeriesSearchService>(SeriesSearchService.new)
-    ..registerSingleton<LibraryService>(FakeLibrary(library))
-    ..registerLazySingleton<NewsService>(NewsService.new)
-    ..registerLazySingleton<PublisherSearchService>(PublisherSearchService.new)
-    ..registerLazySingleton<CollectionService>(CollectionService.new)
-    ..registerLazySingleton<MixService>(MixService.new)
-    ..registerLazySingleton<BookLookupService>(BookLookupService.new)
-    ..registerLazySingleton<UpdateService>(UpdateService.new)
-    ..registerLazySingleton<StackService>(StackService.new)
-    ..registerLazySingleton<StackStatusController>(
-      StackStatusController.new,
-      dispose: (c) => c.dispose(),
-    )
-    ..registerLazySingleton<LibraryListsService>(
-      () => LibraryListsService(database: getIt<AppDatabase>()),
-    );
+  registerFakeServices(signedIn: env.signedIn, library: library);
   if (env.populated) {
     await getIt<AppDatabase>().libraryListsDao.setMemberships(
       Fixtures.libraryListMembers(library.length),

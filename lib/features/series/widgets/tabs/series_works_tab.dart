@@ -239,7 +239,7 @@ class SeriesWorksTab extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 0.7,
-            child: Container(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
               ),

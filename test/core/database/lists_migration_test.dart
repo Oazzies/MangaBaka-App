@@ -26,11 +26,11 @@ void main() {
       );
     ''');
     raw.execute(
-      "INSERT INTO series_table (id, title, cover_url, description) "
+      'INSERT INTO series_table (id, title, cover_url, description) '
       "VALUES ('42', 'Series 42', 'u', 'd');",
     );
     raw.execute(
-      "INSERT INTO library_entries_table (id, series_id, state) "
+      'INSERT INTO library_entries_table (id, series_id, state) '
       "VALUES ('e42', '42', 'reading');",
     );
     raw.execute('PRAGMA user_version = 3;');

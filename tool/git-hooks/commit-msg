@@ -1,0 +1,24 @@
+#!/bin/sh
+# Rejects a commit whose subject is not "[type] lowercase summary" (CONTRIBUTING.md).
+# Opt in once per clone:  git config core.hooksPath tool/git-hooks
+
+subject=$(grep -v '^#' "$1" | tr -d '\r' | sed '/^[[:space:]]*$/d' | head -n 1)
+
+case "$subject" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  subject: $subject" >&2
+  echo "  format:  [feat|fix|perf|refactor|chore|docs] lowercase summary, at most 72 characters, no period" >&2
+  exit 1
+}
+
+printf '%s' "$subject" | grep -Eq '^\[(feat|fix|perf|refactor|chore|docs)\] [a-z0-9]' ||
+  fail "subject must start with a [type] and a lowercase summary"
+[ "${#subject}" -le 72 ] || fail "subject is ${#subject} characters"
+case "$subject" in
+  *.) fail "subject ends with a period" ;;
+esac
+exit 0

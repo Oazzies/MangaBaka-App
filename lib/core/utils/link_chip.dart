@@ -73,7 +73,7 @@ class HoverableLinkChip extends StatelessWidget {
       message: LocalizationService()
           .translate('open_link')
           .replaceAll('{name}', displayName),
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.colors.surface,
           border: Border.all(color: context.colors.border, width: 1),

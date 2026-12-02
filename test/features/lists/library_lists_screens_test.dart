@@ -14,8 +14,8 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../responsive/support/fake_services.dart';
-import '../../responsive/support/fixtures.dart';
+import '../../support/fake_services.dart';
+import '../../support/fixtures.dart';
 import 'lists_fakes.dart';
 
 class _NoSeries extends Fake implements SeriesService {}

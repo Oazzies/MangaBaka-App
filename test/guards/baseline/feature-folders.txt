@@ -1,0 +1,17 @@
+# Shrink only: fix the violations, then lower or delete the entry.
+# UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
+lib/features/appearance/theme_actions.dart root-file 1
+lib/features/browse/utils folder 4
+lib/features/deeplinks/deep_link_registrar.dart root-file 1
+lib/features/deeplinks/deep_link_service.dart root-file 1
+lib/features/deeplinks/deep_link_target.dart root-file 1
+lib/features/library/constants folder 2
+lib/features/library/export folder 1
+lib/features/library/helpers folder 1
+lib/features/library/import folder 13
+lib/features/profile/developer folder 2
+lib/features/profile/mixins folder 1
+lib/features/publisher/utils folder 3
+lib/features/series/mixins folder 2
+lib/features/series/utils folder 1
+lib/features/stacks/utils folder 1

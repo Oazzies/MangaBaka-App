@@ -42,6 +42,13 @@ class AppBootstrap {
     await LoggingService.setup();
     _installErrorHandlers();
 
+    await prepare();
+  }
+
+  /// Env, services and database; tests pass [registerServices] to boot it on fakes.
+  static Future<void> prepare({
+    void Function() registerServices = setupServiceLocator,
+  }) async {
     try {
       await AppConstants.loadAppVersion();
     } catch (e, st) {
@@ -54,7 +61,7 @@ class AppBootstrap {
     } catch (e, st) {
       LoggingService.logger.severe('Could not load .env', e, st);
     }
-    setupServiceLocator();
+    registerServices();
 
     // Auth first: the metadata fetch and initial library sync read the session it restores.
     await getIt<ProfileAuthService>().init();

@@ -43,7 +43,7 @@ class SeriesListSkeleton extends StatelessWidget {
 
   Widget _buildGridSkeleton(BuildContext context) {
     final shimmerColor = context.colors.border.withValues(alpha: 0.3);
-    return Container(
+    return DecoratedBox(
           decoration: BoxDecoration(
             color: context.colors.surface,
             borderRadius: BorderRadius.circular(8),

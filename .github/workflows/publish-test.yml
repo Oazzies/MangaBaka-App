@@ -46,6 +46,9 @@ jobs:
   get-release-info:
     name: Identify Target Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
       tag: ${{ steps.release-info.outputs.tag }}
       track: ${{ steps.release-info.outputs.track }}
@@ -57,7 +60,7 @@ jobs:
       has_msstore_creds: ${{ steps.check-secrets.outputs.has_msstore_creds }}
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Check Available Secrets
         id: check-secrets
@@ -134,19 +137,56 @@ jobs:
           gh release view "$TAG" --json body -q ".body" > changelog.txt || echo "Release $TAG" > changelog.txt
 
       - name: Upload Changelog Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-changelog
           path: changelog.txt
 
-  publish-android:
-    name: Deploy to Google Play
+  analyze-and-test:
+    name: Analyze and Test
+    # Store builds rebuild from the tag, so they test it again rather than trust release.yml.
     needs: get-release-info
-    if: ${{ github.event_name == 'release' || inputs.publish_android }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code at Target Tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.get-release-info.outputs.tag }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.3'
+          cache: true
+
+      - name: Create .env File
+        # Tests never sign in; the asset only has to exist for the build.
+        run: cp .env.example .env
+
+      - name: Install Dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Flutter Analyze
+        run: flutter analyze --fatal-warnings --fatal-infos
+
+      - name: Run Tests
+        run: flutter test
+
+  publish-android:
+    name: Deploy to Google Play
+    needs: [get-release-info, analyze-and-test]
+    if: ${{ github.event_name == 'release' || inputs.publish_android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code at Target Tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.get-release-info.outputs.tag }}
 
@@ -161,6 +201,27 @@ jobs:
             exit 1
           fi
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.3'
+          cache: true
+
+      - name: Set up Ruby & Fastlane
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: android
+
       - name: Create .env File
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
@@ -172,20 +233,6 @@ jobs:
           fi
           echo "$ENV_FILE" > .env
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: '17'
-          cache: 'gradle'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          flutter-version: '3.44.3'
-          cache: true
-
       - name: Install Dependencies
         run: flutter pub get --enforce-lockfile
 
@@ -195,7 +242,7 @@ jobs:
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
 
       - name: Download Changelog Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-changelog
 
@@ -219,13 +266,6 @@ jobs:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: echo "$PLAY_STORE_JSON_KEY" > android/fastlane-service-account.json
 
-      - name: Set up Ruby & Fastlane
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.2'
-          bundler-cache: true
-          working-directory: android
-
       - name: Run Fastlane to Google Play
         working-directory: android
         run: |
@@ -241,12 +281,15 @@ jobs:
 
   publish-ios:
     name: Deploy to Apple (iOS)
-    needs: get-release-info
+    needs: [get-release-info, analyze-and-test]
     if: ${{ github.event_name == 'release' || inputs.publish_ios }}
     runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code at Target Tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.get-release-info.outputs.tag }}
 
@@ -261,9 +304,35 @@ jobs:
 
       - name: Select Xcode
         if: env.SKIP_PUBLISH != 'true'
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
+
+      - name: Set up Flutter
+        if: env.SKIP_PUBLISH != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.3'
+          cache: true
+
+      - name: Import iOS Certificates
+        if: env.SKIP_PUBLISH != 'true'
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        uses: Apple-Actions/import-codesign-certs@8f3fb608891dd2244cdab3d69cd68c0d37a7fe93 # v2.0.0
+        with:
+          p12-file-base64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+
+      - name: Set up Ruby & Fastlane
+        if: env.SKIP_PUBLISH != 'true'
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: ios
 
       - name: Create .env File
         if: env.SKIP_PUBLISH != 'true'
@@ -277,27 +346,9 @@ jobs:
           fi
           echo "$ENV_FILE" > .env
 
-      - name: Set up Flutter
-        if: env.SKIP_PUBLISH != 'true'
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          flutter-version: '3.44.3'
-          cache: true
-
       - name: Install Dependencies
         if: env.SKIP_PUBLISH != 'true'
         run: flutter pub get --enforce-lockfile
-
-      - name: Import iOS Certificates
-        if: env.SKIP_PUBLISH != 'true'
-        env:
-          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-        uses: Apple-Actions/import-codesign-certs@v2
-        with:
-          p12-file-base64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
-          p12-password: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
 
       - name: Install iOS Provisioning Profile
         if: env.SKIP_PUBLISH != 'true'
@@ -314,21 +365,13 @@ jobs:
 
       - name: Download Changelog Artifact
         if: env.SKIP_PUBLISH != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-changelog
 
       - name: Build iOS IPA
         if: env.SKIP_PUBLISH != 'true'
         run: flutter build ipa --release --dart-define=STORE_BUILD=true
-
-      - name: Set up Ruby & Fastlane
-        if: env.SKIP_PUBLISH != 'true'
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.2'
-          bundler-cache: true
-          working-directory: ios
 
       - name: Run Fastlane to TestFlight / App Store
         if: env.SKIP_PUBLISH != 'true'
@@ -358,12 +401,15 @@ jobs:
 
   publish-macos:
     name: Deploy to Mac App Store
-    needs: get-release-info
+    needs: [get-release-info, analyze-and-test]
     if: ${{ github.event_name == 'release' || inputs.publish_macos }}
     runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code at Target Tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.get-release-info.outputs.tag }}
 
@@ -378,9 +424,31 @@ jobs:
 
       - name: Select Xcode
         if: env.SKIP_PUBLISH != 'true'
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
+
+      - name: Set up Flutter
+        if: env.SKIP_PUBLISH != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.3'
+          cache: true
+
+      - name: Import Mac App Store Application Certificate
+        if: env.SKIP_PUBLISH != 'true'
+        uses: Apple-Actions/import-codesign-certs@8f3fb608891dd2244cdab3d69cd68c0d37a7fe93 # v2.0.0
+        with:
+          p12-file-base64: ${{ secrets.MACOS_APP_STORE_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.MACOS_APP_STORE_CERTIFICATE_PASSWORD }}
+
+      - name: Import Mac App Store Installer Certificate
+        if: env.SKIP_PUBLISH != 'true'
+        uses: Apple-Actions/import-codesign-certs@8f3fb608891dd2244cdab3d69cd68c0d37a7fe93 # v2.0.0
+        with:
+          p12-file-base64: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_PASSWORD }}
 
       - name: Create .env File
         if: env.SKIP_PUBLISH != 'true'
@@ -394,31 +462,9 @@ jobs:
           fi
           echo "$ENV_FILE" > .env
 
-      - name: Set up Flutter
-        if: env.SKIP_PUBLISH != 'true'
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          flutter-version: '3.44.3'
-          cache: true
-
       - name: Install Dependencies
         if: env.SKIP_PUBLISH != 'true'
         run: flutter pub get --enforce-lockfile
-
-      - name: Import Mac App Store Application Certificate
-        if: env.SKIP_PUBLISH != 'true'
-        uses: Apple-Actions/import-codesign-certs@v2
-        with:
-          p12-file-base64: ${{ secrets.MACOS_APP_STORE_CERTIFICATE_BASE64 }}
-          p12-password: ${{ secrets.MACOS_APP_STORE_CERTIFICATE_PASSWORD }}
-
-      - name: Import Mac App Store Installer Certificate
-        if: env.SKIP_PUBLISH != 'true'
-        uses: Apple-Actions/import-codesign-certs@v2
-        with:
-          p12-file-base64: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_BASE64 }}
-          p12-password: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_PASSWORD }}
 
       - name: Install macOS Provisioning Profile
         if: env.SKIP_PUBLISH != 'true'
@@ -464,12 +510,15 @@ jobs:
 
   publish-windows:
     name: Deploy to Microsoft Store
-    needs: get-release-info
+    needs: [get-release-info, analyze-and-test]
     if: ${{ github.event_name == 'release' || inputs.publish_windows }}
     runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code at Target Tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.get-release-info.outputs.tag }}
 
@@ -483,6 +532,14 @@ jobs:
             "SKIP_PUBLISH=false" | Out-File -FilePath $env:GITHUB_ENV -Append
           }
 
+      - name: Set up Flutter
+        if: env.SKIP_PUBLISH != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.3'
+          cache: true
+
       - name: Create .env File
         if: env.SKIP_PUBLISH != 'true'
         env:
@@ -494,14 +551,6 @@ jobs:
             exit 1
           fi
           echo "$ENV_FILE" > .env
-
-      - name: Set up Flutter
-        if: env.SKIP_PUBLISH != 'true'
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          flutter-version: '3.44.3'
-          cache: true
 
       - name: Install Dependencies
         if: env.SKIP_PUBLISH != 'true'

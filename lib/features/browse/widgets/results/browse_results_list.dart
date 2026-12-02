@@ -156,7 +156,7 @@ class BrowseResultsList extends StatelessWidget {
                 builder: buildGridContent,
               );
             } else {
-              Widget grid = buildGridContent(context, columns);
+              final Widget grid = buildGridContent(context, columns);
               final expectedWidth = columns * 160.0 + (columns - 1) * 10.0;
               return Align(
                 alignment: Alignment.topCenter,

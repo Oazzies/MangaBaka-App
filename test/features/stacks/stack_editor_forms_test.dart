@@ -16,8 +16,8 @@ import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_series_search.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../responsive/support/fake_services.dart';
-import '../../responsive/support/fixtures.dart' as rf;
+import '../../support/fake_services.dart';
+import '../../support/fixtures.dart' as rf;
 import 'fake_stack_service.dart';
 
 class _NoSeriesSearch extends Fake implements SeriesSearchService {}

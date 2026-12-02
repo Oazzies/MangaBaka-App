@@ -136,7 +136,7 @@ void main() {
 
       for (final q in [
         'komi cant',
-        "komi can’t",
+        'komi can’t',
         'komi communicate',
         'komyusho',
         'komi san',

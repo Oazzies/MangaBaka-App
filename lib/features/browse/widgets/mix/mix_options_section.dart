@@ -30,7 +30,7 @@ class MixOptionsSection extends StatelessWidget {
   Widget _build(BuildContext context, bool isLoggedIn) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: BorderRadius.circular(AppConstants.largeRadius),
