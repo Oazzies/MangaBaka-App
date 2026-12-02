@@ -71,7 +71,7 @@ Run just the sweep with `flutter test --tags smoke`.
 
 ## Test mirroring
 
-Every file in a `controllers/` or `services/` folder has a test at the mirrored path: `lib/features/home/controllers/discovery_queue_controller.dart` is tested by `test/features/home/controllers/discovery_queue_controller_test.dart`. `test_mirror_guard_test` enforces this, with a baseline for older files.
+Every file in a `controllers/` or `services/` folder has a test of the same name in the matching test folder: `lib/features/browse/controllers/mix_controller.dart` is tested by `test/features/browse/mix_controller_test.dart`. A test for `lib/features/<feature>/` lives anywhere under `test/features/<feature>/`, one for `lib/core/` under `test/core/`, one for `lib/desktop/` under `test/desktop/`. New tests mirror the `lib/` path. `test_mirror_guard_test` enforces this, with a baseline for older files.
 
 ## Responsive sweeps
 
