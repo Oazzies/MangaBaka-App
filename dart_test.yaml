@@ -2,3 +2,6 @@ tags:
   # test/responsive sweeps resize whole pages through dozens of window sizes.
   responsive:
     timeout: 10x
+  # test/smoke opens every route at every form factor.
+  smoke:
+    timeout: 4x

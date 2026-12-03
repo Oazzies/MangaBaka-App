@@ -77,7 +77,7 @@ class _Thumbnail extends StatelessWidget {
                 fit: BoxFit.cover,
                 memCacheWidth: 80,
               )
-            : Container(
+            : ColoredBox(
                 color: context.colors.surfaceRaised,
                 child: Icon(
                   Icons.book_rounded,

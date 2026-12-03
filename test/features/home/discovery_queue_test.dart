@@ -174,7 +174,7 @@ void main() {
     Widget buildScreen(DiscoveryQueueController controller) => MaterialApp(
           home: DiscoveryQueueScreen(
             controller: controller,
-            previewBuilder: (_, __) => const SizedBox.shrink(),
+            previewBuilder: (_, _) => const SizedBox.shrink(),
           ),
         );
 

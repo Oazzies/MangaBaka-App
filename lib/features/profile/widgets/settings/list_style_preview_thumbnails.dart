@@ -225,7 +225,7 @@ class ListStylePreviewThumbnails extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       children: List.generate(
         12,
-        (index) => Container(
+        (index) => DecoratedBox(
           decoration: BoxDecoration(
             color: context.colors.surface,
             borderRadius: BorderRadius.circular(3),
@@ -257,7 +257,7 @@ class ListStylePreviewThumbnails extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Container(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: context.colors.surface,
                   borderRadius: BorderRadius.circular(3),

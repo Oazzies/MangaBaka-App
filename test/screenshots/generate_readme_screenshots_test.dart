@@ -13,8 +13,8 @@ import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 
-import '../responsive/support/fake_services.dart';
-import '../responsive/support/test_app.dart';
+import '../support/fake_services.dart';
+import '../support/test_app.dart';
 import 'support/screenshot_fixtures.dart';
 
 void main() {

@@ -36,7 +36,7 @@ Future<LibraryChangesPage> _fetchChangesImpl(
       .replace(
         queryParameters: {
           'limit': '${LibraryService._changesLimit}',
-          if (cursor != null) 'cursor': cursor,
+          'cursor': ?cursor,
         },
       );
   service._logger.info('Fetching library changes. URL: $uri');

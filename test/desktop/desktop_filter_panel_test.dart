@@ -5,7 +5,7 @@ import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 
-import '../responsive/support/test_app.dart';
+import '../support/test_app.dart';
 
 class _FakeSearchService extends Fake implements SeriesSearchService {
   @override

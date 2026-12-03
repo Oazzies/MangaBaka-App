@@ -4,10 +4,10 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/desktop/screens/lists/desktop_lists_page.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 
-import '../responsive/support/fixtures.dart';
-import '../responsive/support/layout_sweep.dart';
-import '../responsive/support/test_app.dart';
-import '../responsive/support/viewports.dart';
+import '../support/fixtures.dart';
+import '../support/layout_sweep.dart';
+import '../support/test_app.dart';
+import '../support/viewports.dart';
 
 void main() {
   setUpAll(loadAppFonts);

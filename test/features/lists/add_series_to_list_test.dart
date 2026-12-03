@@ -11,7 +11,7 @@ import 'package:mangabaka_app/features/lists/widgets/add_series_to_list_form.dar
 import 'package:mangabaka_app/features/lists/widgets/library_list_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../responsive/support/fixtures.dart';
+import '../../support/fixtures.dart';
 import 'lists_fakes.dart';
 
 void main() {

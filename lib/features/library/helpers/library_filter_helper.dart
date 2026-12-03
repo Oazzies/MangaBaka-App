@@ -51,7 +51,7 @@ class LibraryFilterHelper {
     final publisherLower =
         f?.publisher.map((p) => p.toLowerCase()).toList() ?? const <String>[];
 
-    List<LibraryEntry> filtered = allEntries.where((entry) {
+    final List<LibraryEntry> filtered = allEntries.where((entry) {
       final matchesQuery =
           preparedQuery.isEmpty ||
           preparedQuery.matches(entry.series.title) ||

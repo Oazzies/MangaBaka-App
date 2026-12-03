@@ -10,15 +10,19 @@ on:
         required: false
         default: "main"
 permissions:
-  contents: write
+  contents: read
 jobs:
   update-source:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
     env:
       TARGET_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.target_branch || 'main' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TARGET_BRANCH }}
 
@@ -137,11 +141,31 @@ jobs:
 
           echo "Successfully updated ${SOURCE_FILE}"
 
-      - name: Commit and push changes
+      - name: Open Pull Request
+        # main is protected, so the update lands through a PR like any other change.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           SOURCE_FILE=$(jq -r '.json_file' repo/config.json)
+          if git diff --quiet -- "$SOURCE_FILE"; then
+            echo "Sideloading source unchanged."
+            exit 0
+          fi
+
+          BRANCH="chore/update-sideloading-source"
           git config --local user.email "github-actions@users.noreply.github.com"
           git config --local user.name "github-actions"
+          git fetch origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" || true
+          git checkout -B "$BRANCH"
           git add "$SOURCE_FILE"
-          git diff --staged --quiet || git commit -m "chore: update sideloading source"
-          git push origin HEAD:"$TARGET_BRANCH"
+          git commit -m "[chore] update sideloading source"
+          git push origin "$BRANCH" --force-with-lease
+
+          if ! gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            gh pr create \
+              --base "$TARGET_BRANCH" \
+              --head "$BRANCH" \
+              --title "[chore] update sideloading source" \
+              --body "Automated refresh of the sideloading source by the \`Update Sideloading Source\` workflow."
+          fi

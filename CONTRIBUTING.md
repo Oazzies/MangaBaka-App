@@ -1,79 +1,141 @@
-Looking to report an issue/bug or make a feature request? Please refer to the [README file](https://github.com/Oazzies/MangaBaka-App/blob/main/README.md).
+Looking to report a bug or request a feature? Open an [issue](https://github.com/Oazzies/MangaBaka-App/issues/new/choose). Found a security problem? See [SECURITY.md](SECURITY.md) instead.
 
 ---
 
 Thanks for your interest in contributing to the MangaBaka app!
 
-
 # Code contributions
 
-Pull requests are welcome!
+## Before you start
 
-If you're interested in taking on [an open issue](https://github.com/Oazzies/MangaBaka-App/issues), please comment on it so others are aware.
-You do not need to ask for permission nor an assignment.
+- Pull requests are welcome. If you take on [an open issue](https://github.com/Oazzies/MangaBaka-App/issues), comment on it so others know. You don't need permission or an assignment. For a larger change, open an issue first.
+- You need to know [Flutter](https://flutter.dev/) and [Dart](https://dart.dev/). Existing contributors won't teach them.
+- The app is a tracker, not a reader. It never links to or hosts reading content.
+- AI tools are fine, but their instruction files (`CLAUDE.md`, `AGENTS.md`, `.cursor/` and the like) stay on your machine; `.gitignore` already ignores them. You are responsible for every line you submit.
+- Read [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/LAYOUT.md](docs/LAYOUT.md) before your first change.
 
-## Prerequisites
+## Setup
 
-Before you start, please note that the ability to use following technologies is **required** and that existing contributors will not actively teach them to you.
+- Flutter **3.44.3** stable, the version CI uses.
+- An emulator or a phone with developer options, or a desktop OS for the desktop layout.
+- The app bundles a `.env` file as an asset, but the file itself is gitignored. Create it on a fresh clone; the example is enough unless you need OAuth login:
 
-- [Flutter](https://flutter.dev/)
-- [Dart](https://dart.dev/)
+  ```sh
+  cp .env.example .env
+  ```
 
-### Tools
+  Without it, `flutter build`, `flutter run` and `flutter test` fail with `No file or variants found for asset: .env`. The file ships inside the app binary, so it never holds a real secret.
 
-- Any code editor
-- Emulator or phone with developer options enabled to test changes.
+- Linux desktop needs the native libraries:
 
-### Linux Desktop Prerequisites
+  ```sh
+  sudo apt update
+  sudo apt install -y ninja-build cmake clang pkg-config \
+    libgtk-3-dev libblkid-dev liblzma-dev libsecret-1-dev libjsoncpp-dev
+  ```
 
-If developing or building for Linux, install the required native development libraries:
+- Then:
+
+  ```sh
+  flutter pub get --enforce-lockfile
+  ```
+
+## Branches
+
+Branch from `main` as `<type>/<short-kebab-summary>`, for example `fix/home-offline-retry` or `feat/list-sharing`. The types are the commit types below.
+
+## Commits
+
+Every commit message is `[type] lowercase summary`:
+
+| Type | For |
+|---|---|
+| `feat` | A user-visible addition |
+| `fix` | A bug fix |
+| `perf` | A performance change with no behaviour change |
+| `refactor` | A code change with no behaviour change |
+| `chore` | Build, CI, dependencies, tooling |
+| `docs` | Documentation only |
+
+- Lowercase after the type, at most 72 characters, no trailing period. Examples: `[feat] tag matching filter`, `[fix] home refresh bar and library tab gap`.
+- A body is optional and says why, not what.
+- One concern per commit.
+- A dependency change commits its `pubspec.lock` in the same commit.
+
+## Pull requests
+
+- Everything reaches `main` through a pull request. `main` is protected: CI must pass, and PRs are squash-merged.
+- The PR title uses the commit format. It becomes the squash commit, so it describes the whole change.
+- One concern per PR. Keep mechanical moves and renames apart from behaviour changes.
+- Fill in the template: what, why, how you verified it, and the risk (database migration, writes to a MangaBaka account, new OAuth scope, new permission).
+- A UI change includes screenshots at phone portrait, phone landscape and desktop width (1000px or more), in a dark and a light theme.
+- A bug fix includes a test that fails without the fix.
+- Bot PRs (Weblate, Dependabot, workflow bots) are retitled to the commit format by the maintainer before merging. PRs opened by GitHub Actions don't trigger CI; close and reopen them to run the checks.
+
+## Local checks
+
+Run what CI runs before you push:
 
 ```sh
-sudo apt update
-sudo apt install -y ninja-build cmake clang pkg-config \
-  libgtk-3-dev libblkid-dev liblzma-dev libsecret-1-dev libjsoncpp-dev
+flutter pub get --enforce-lockfile
+flutter analyze --fatal-warnings --fatal-infos
+flutter test
 ```
 
-## Local setup
+A plain `flutter analyze` passes infos that CI rejects. Run one `flutter test` at a time; on Windows two processes fight over the bundled sqlite library.
 
-The app bundles a `.env` file as an asset, but the file itself is gitignored. On a fresh clone, create it before building or running tests (an empty file is enough unless you need OAuth login):
+Format only the files you created (`dart format path/to/new_file.dart`). Never run `dart format` on a directory: the repository was never formatted as a whole, and formatting `lib/` rewrites every file.
+
+## CI
+
+Every pull request runs:
+
+- **PR title**: the `[type] lowercase summary` format.
+- **Analyze and test**: the locked dependencies, `flutter analyze --fatal-warnings --fatal-infos`, a format check on files the PR adds, and `flutter test`, which includes the guard tests and the smoke sweep ([docs/TESTING.md](docs/TESTING.md)).
+- **Builds**: Android, Windows and Linux debug builds.
+
+A failing guard test names the rule, the file and line, and the doc section that explains it. Guard baselines list old violations and only shrink; a PR never adds to one without the maintainer's agreement.
+
+Workflows follow the same rules as code: actions are pinned to a commit SHA, each job declares the least `permissions` it needs, `pull_request_target` is never used, secrets are never echoed, and no workflow builds a release with the debug signing key.
+
+## Git hooks
+
+Optional, and recommended:
 
 ```sh
-cp .env.example .env
+git config core.hooksPath tool/git-hooks
 ```
 
-Without it, `flutter build`, `flutter run`, and `flutter test` fail with `No file or variants found for asset: .env`.
+`commit-msg` checks the commit format. `pre-push` runs the analyzer with CI flags and the guard tests.
 
-## Workflow & Quality Checks
+## Testing
 
-1. Create a feature branch from `main`.
-2. Keep every human-written `.dart` file in `lib/` and `test/` **at or below 300 lines** (see [ARCHITECTURE.md](ARCHITECTURE.md)).
-3. Use `LoggingService.logger` instead of `print()` / `debugPrint()`, and avoid silent `catch (_)` blocks.
-4. When adding a new feature, place it under `lib/features/<feature_name>/` (`models/`, `services/`, `controllers/`, `screens/`, `widgets/`) and mirror its tests under `test/features/<feature_name>/`.
-5. Before opening a PR, verify zero analyzer issues and passing tests:
-   ```sh
-   flutter analyze
-   flutter test
-   ```
+[docs/TESTING.md](docs/TESTING.md) has the details. In short:
+
+- Tests mirror `lib/` (`test/core/`, `test/features/<feature>/`, `test/desktop/`) and use fakes, never the live network.
+- A new controller or service comes with its test.
+- A new screen joins the smoke route table.
+
+## Translations
+
+- Strings live in `assets/lang/<code>.json`. Code reads them by key (`l10n.translate('key')`); a user-visible string is never hard-coded.
+- A PR adds new keys to `assets/lang/en.json` only. Every other language is translated on [Weblate](https://hosted.weblate.org/engage/mangabaka-app/) and falls back to English until then. Don't edit other language files in a PR.
+- A sentence is one key with placeholders, never pieces glued together, so translators can reorder it.
+- `assets/languages.json` lists each language and its translators. A new language starts on Weblate, and its file and its `languages.json` entry arrive together.
 
 ## Getting help
 
-- Join [the Discord server](https://mangabaka.org/discord) for online help and to ask questions while developing.
-
-# Translations
-
-Translations are currently done within the app inside the [languages.json](https://github.com/Oazzies/MangaBaka-App/blob/main/assets/languages.json) file. You can copy the english section and add your own language.
-
+Join [the Discord server](https://mangabaka.org/discord) for help and questions while developing.
 
 # Forks
 
-Forks are allowed so long as they abide by [the project's LICENSE](https://github.com/Oazzies/MangaBaka-App/blob/main/LICENSE).
+Forks are allowed as long as they follow [the project's LICENSE](LICENSE).
 
-When creating a fork, remember to:
+When you create a fork:
 
 - To avoid confusion with the main app:
-    - Change the name in pubspec.yaml
-    - Change the App Icon (currently located in [assets/](https://github.com/Oazzies/MangaBaka-App/tree/main/assets) and updated via the [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) package if you use it).
+    - Change the name in `pubspec.yaml`.
+    - Change the app icon, in [assets/](assets) (updated with the [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) package if you use it).
 - To avoid installation conflicts:
-    - Android: Change the applicationId in [android/app/build.gradle](https://github.com/Oazzies/MangaBaka-App/blob/main/android/app/build.gradle.kts).
-    - iOS: Change the PRODUCT_BUNDLE_IDENTIFIER in [ios/Runner.xcodeproj/project.pbxproj](https://github.com/Oazzies/MangaBaka-App/blob/main/ios/Runner.xcodeproj/project.pbxproj) (or via Xcode).
+    - Android: change the `applicationId` in [android/app/build.gradle.kts](android/app/build.gradle.kts).
+    - iOS: change `PRODUCT_BUNDLE_IDENTIFIER` in [ios/Runner.xcodeproj/project.pbxproj](ios/Runner.xcodeproj/project.pbxproj), or in Xcode.

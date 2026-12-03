@@ -7,9 +7,9 @@ import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.d
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 
-import 'support/layout_sweep.dart';
-import 'support/test_app.dart';
-import 'support/viewports.dart';
+import '../support/layout_sweep.dart';
+import '../support/test_app.dart';
+import '../support/viewports.dart';
 
 void main() {
   setUpAll(loadAppFonts);

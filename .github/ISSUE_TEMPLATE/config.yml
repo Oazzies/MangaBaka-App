@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://mangabaka.org/discord
+    about: Ask on the MangaBaka Discord server.
+  - name: Security vulnerability
+    url: https://github.com/Oazzies/MangaBaka-App/security/advisories/new
+    about: Report it privately, never in a public issue.
+  - name: Translations
+    url: https://hosted.weblate.org/engage/mangabaka-app/
+    about: Translate the app on Weblate.
