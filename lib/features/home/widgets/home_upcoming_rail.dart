@@ -46,7 +46,7 @@ class HomeUpcomingRail extends StatelessWidget {
               horizontal: AppConstants.horizontalPadding,
             ),
             itemCount: works.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, i) => MbEntrance(
               index: i,
               child: _UpcomingCard(

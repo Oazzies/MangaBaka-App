@@ -75,7 +75,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(child: titleText),
-                    if (clearButton != null) clearButton,
+                    ?clearButton,
                   ],
                 ),
                 const SizedBox(height: 12),

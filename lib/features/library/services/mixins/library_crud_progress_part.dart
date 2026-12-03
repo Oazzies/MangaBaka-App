@@ -76,9 +76,9 @@ Future<void> _updateLibraryEntryProgressImpl(
     final url = Uri.parse('${LibraryConstants.baseUrl}/$seriesId');
 
     final body = <String, dynamic>{
-      if (autoState != null) 'state': autoState,
-      if (progressChapter != null) 'progress_chapter': progressChapter,
-      if (progressVolume != null) 'progress_volume': progressVolume,
+      'state': ?autoState,
+      'progress_chapter': ?progressChapter,
+      'progress_volume': ?progressVolume,
     };
 
     final response = await self._sendAuthorized(
