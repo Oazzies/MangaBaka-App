@@ -14,7 +14,7 @@ import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 
@@ -227,10 +227,7 @@ class _NewsScreenState extends State<NewsScreen> {
               },
             ),
           ),
-        IconButton(
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => SettingsScreen.show(context),
-        ),
+        const SettingsAppBarButton(),
         const SizedBox(width: 4),
       ],
     );

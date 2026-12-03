@@ -20,7 +20,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 /// Mirrors the sections of the web `/discover` page.
@@ -170,10 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
             title: l10n.translate('home'),
             isRoot: true,
             actions: [
-              IconButton(
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () => SettingsScreen.show(context),
-              ),
+              const SettingsAppBarButton(),
               const SizedBox(width: 4),
             ],
           ),

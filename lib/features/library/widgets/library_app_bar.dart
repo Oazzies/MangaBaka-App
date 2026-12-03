@@ -8,7 +8,7 @@ import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
-import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
@@ -122,10 +122,7 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
             onPressed: () => ImportExportScreen.open(context),
           ),
         ),
-        IconButton(
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => SettingsScreen.show(context),
-        ),
+        const SettingsAppBarButton(),
         const SizedBox(width: 4),
       ],
       bottom: bottom,
