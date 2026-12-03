@@ -46,7 +46,7 @@ Widget _content(
             scrollController: ScrollController(),
             onRetry: () {},
             onNavigateToDetail: (_) {},
-            onNavigateToResults: (_, __, {type, staff, publisher}) {},
+            onNavigateToResults: (_, _, {type, staff, publisher}) {},
             onNavigateToMix: () {},
             onNavigateToDiscoveryQueue: () {},
             deps: SeriesListDeps(

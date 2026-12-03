@@ -36,7 +36,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           DesktopBrowseLanding(
-            onNavigate: (_, __, {type}) {},
+            onNavigate: (_, _, {type}) {},
             onMix: () {},
             onDiscoveryQueue: () {},
           ),
@@ -68,7 +68,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           DesktopBrowseLanding(
-            onNavigate: (_, __, {type}) {},
+            onNavigate: (_, _, {type}) {},
             onMix: () {},
             onDiscoveryQueue: () {},
           ),
@@ -115,7 +115,7 @@ void main() {
         await tester.pumpWidget(
           _host(
             DesktopBrowseLanding(
-              onNavigate: (_, __, {type}) {},
+              onNavigate: (_, _, {type}) {},
               onMix: () {},
               onDiscoveryQueue: () {},
             ),

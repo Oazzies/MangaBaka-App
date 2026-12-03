@@ -109,7 +109,7 @@ class StackSummary {
       updatedAt: _date(json['updated_at']),
       covers: [
         for (final c in (json['covers'] is List ? json['covers'] as List : []))
-          if (StackCover.tryParse(c) case final cover?) cover,
+          ?StackCover.tryParse(c),
       ],
     );
   }
