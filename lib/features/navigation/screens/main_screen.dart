@@ -19,6 +19,7 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/sync_progress_overlay.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/widgets/main_nav_rail.dart';
+import 'package:mangabaka_app/features/navigation/widgets/nav_rail_scope.dart';
 import 'package:mangabaka_app/features/news/screens/news_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -184,7 +185,9 @@ class MainScreenState extends State<MainScreen> {
       l10n: l10n,
       side: side,
     );
-    final content = Expanded(child: _withHealthBanner(_nestedContent()));
+    final content = Expanded(
+      child: NavRailScope(child: _withHealthBanner(_nestedContent())),
+    );
 
     return Scaffold(
       backgroundColor: context.colors.background,
@@ -214,19 +217,22 @@ class MainScreenState extends State<MainScreen> {
   Widget _nestedContent() {
     return Stack(
       children: [
-        Navigator(
-          key: _contentNavigatorKey,
-          onGenerateInitialRoutes: (_, __) => [
-            PageRouteBuilder<void>(
-              opaque: true,
-              pageBuilder: (_, __, ___) => ValueListenableBuilder<int>(
-                valueListenable: _selectedIndexNotifier,
-                builder: (_, index, __) =>
-                    IndexedStack(index: index, children: _pages),
+        NavigatorPopHandler<Object?>(
+          onPopWithResult: (_) => _contentNavigatorKey.currentState?.maybePop(),
+          child: Navigator(
+            key: _contentNavigatorKey,
+            onGenerateInitialRoutes: (_, __) => [
+              PageRouteBuilder<void>(
+                opaque: true,
+                pageBuilder: (_, __, ___) => ValueListenableBuilder<int>(
+                  valueListenable: _selectedIndexNotifier,
+                  builder: (_, index, __) =>
+                      IndexedStack(index: index, children: _pages),
+                ),
+                transitionsBuilder: (_, __, ___, child) => child,
               ),
-              transitionsBuilder: (_, __, ___, child) => child,
-            ),
-          ],
+            ],
+          ),
         ),
         SyncProgressOverlay(libraryService: getIt<LibraryService>()),
       ],
