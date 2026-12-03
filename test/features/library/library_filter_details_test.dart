@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
-import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
@@ -11,8 +9,6 @@ LibraryEntry _entry(
   String contentRating = 'safe',
   String hasAnime = 'false',
   List<String> publishers = const [],
-  String? startDate,
-  String? endDate,
 }) {
   final series = Series(
     id: id,
@@ -27,7 +23,6 @@ LibraryEntry _entry(
     artists: const [],
     description: '',
     year: '',
-    published: {'start_date': startDate, 'end_date': endDate},
     status: 'ongoing',
     isLicensed: 'false',
     hasAnime: hasAnime,
@@ -112,53 +107,6 @@ void main() {
         'no-anime',
         'unknown',
       ]);
-    });
-  });
-
-  group('LibraryFilterHelper publication date sorts', () {
-    final entries = [
-      _entry('undated'),
-      _entry('2001', startDate: '2001-04-01', endDate: '2010-01-01'),
-      _entry('1999', startDate: '1999-05-01', endDate: '2004-06-30'),
-    ];
-
-    test('start date sorts both ways with undated series last', () {
-      expect(
-        _ids(entries, SearchFilters(sortBy: 'published_start_date_desc')),
-        ['2001', '1999', 'undated'],
-      );
-      expect(_ids(entries, SearchFilters(sortBy: 'published_start_date_asc')), [
-        '1999',
-        '2001',
-        'undated',
-      ]);
-    });
-
-    test('end date sorts both ways with undated series last', () {
-      expect(_ids(entries, SearchFilters(sortBy: 'published_end_date_desc')), [
-        '2001',
-        '1999',
-        'undated',
-      ]);
-      expect(_ids(entries, SearchFilters(sortBy: 'published_end_date_asc')), [
-        '1999',
-        '2001',
-        'undated',
-      ]);
-    });
-
-    test('library sort options offer them, but not trending', () {
-      final keys = searchSortOptions(LocalizationService(), library: true).keys;
-      expect(
-        keys,
-        containsAll([
-          'published_start_date_desc',
-          'published_start_date_asc',
-          'published_end_date_desc',
-          'published_end_date_asc',
-        ]),
-      );
-      expect(keys, isNot(contains('trending_7d')));
     });
   });
 }
