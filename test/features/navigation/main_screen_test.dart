@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mangabaka_app/features/navigation/widgets/main_nav_rail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
@@ -45,5 +47,80 @@ void main() {
     
     final navBar = tester.widget<MbBottomNav>(find.byType(MbBottomNav));
     expect(navBar.selectedIndex, 2);
+    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+  });
+
+  group('landscape rail layout', () {
+    Future<void> pumpRail(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(900, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(MaterialApp(home: MainScreen()));
+      await tester.pumpAndSettle();
+      expect(find.byType(MainNavRail), findsOneWidget);
+    }
+
+    List<String> recordPlatformCalls(WidgetTester tester) {
+      final calls = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      return calls;
+    }
+
+    testWidgets('system back closes a page opened beside the rail', (
+      tester,
+    ) async {
+      await pumpRail(tester);
+      final calls = recordPlatformCalls(tester);
+
+      Navigator.of(tester.element(find.byType(BrowseScreen))).push(
+        MaterialPageRoute<void>(builder: (_) => const Text('pushed page')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('pushed page'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('pushed page'), findsNothing);
+      expect(find.byType(MainNavRail), findsOneWidget);
+      expect(calls, isNot(contains('SystemNavigator.pop')));
+    });
+
+    testWidgets('only the rail shows a settings gear on every tab', (
+      tester,
+    ) async {
+      await pumpRail(tester);
+      final gear = find.byIcon(Icons.settings_outlined);
+      final railGear = find.descendant(
+        of: find.byType(MainNavRail),
+        matching: gear,
+      );
+
+      for (var tab = 0; tab < 5; tab++) {
+        MainScreen.setTabIndex(tab);
+        await tester.pumpAndSettle();
+        expect(gear, findsOneWidget, reason: 'tab $tab');
+        expect(railGear, findsOneWidget, reason: 'tab $tab');
+      }
+    });
+
+    testWidgets('system back on a tab root still leaves the app', (
+      tester,
+    ) async {
+      await pumpRail(tester);
+      final calls = recordPlatformCalls(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(calls, contains('SystemNavigator.pop'));
+    });
   });
 }
