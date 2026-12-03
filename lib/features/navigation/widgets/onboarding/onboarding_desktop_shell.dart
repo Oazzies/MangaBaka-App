@@ -146,7 +146,7 @@ class OnboardingDesktopShell extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               itemCount: steps.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 4),
+              separatorBuilder: (_, _) => const SizedBox(height: 4),
               itemBuilder: (context, i) {
                 final step = steps[i];
                 return _stepItem(

@@ -36,7 +36,7 @@ Future<int?> applyLibraryFeedChanges({
 
   final upserts = [
     for (final e in bySeries.values)
-      if (e != null) e,
+      ?e,
   ];
   final deletes = [
     for (final e in bySeries.entries)

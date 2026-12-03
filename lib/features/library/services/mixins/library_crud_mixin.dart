@@ -121,9 +121,8 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     try {
       final body = <String, dynamic>{
         'state': state,
-        if (autoProgressChapter != null)
-          'progress_chapter': autoProgressChapter,
-        if (autoProgressVolume != null) 'progress_volume': autoProgressVolume,
+        'progress_chapter': ?autoProgressChapter,
+        'progress_volume': ?autoProgressVolume,
       };
       final response = await _sendAuthorized(
         'Update state',

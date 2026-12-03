@@ -240,7 +240,7 @@ class Series {
             in (json['publishers'] is List
                 ? json['publishers'] as List
                 : const []))
-          if (SeriesPublisher.tryParse(p) case final ref?) ref,
+          ?SeriesPublisher.tryParse(p),
       ],
       genres: JsonUtils.stringList(json['genres']),
       tags: JsonUtils.stringList(json['tags']),
