@@ -1,5 +1,6 @@
 import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
@@ -9,15 +10,28 @@ class LibraryFilterHelper {
   final String query;
   final List<String> contentPreferences;
   final SearchFilters? filters;
+  final String? defaultSortBy;
+  final LibraryOrderFreeze? frozenOrder;
+  final Object? orderScope;
 
   LibraryFilterHelper({
     required this.allEntries,
     required this.query,
     required this.contentPreferences,
     this.filters,
+    this.defaultSortBy,
+    this.frozenOrder,
+    this.orderScope,
   });
 
   List<LibraryEntry>? _cachedFiltered;
+
+  late final String? _sortBy = switch (filters?.sortBy) {
+    final picked? when picked.isNotEmpty => picked,
+    _ => defaultSortBy,
+  };
+
+  Object get _orderContext => (query, filters, _sortBy, orderScope);
 
   List<LibraryEntry> getFilteredAndSorted() {
     if (_cachedFiltered != null) return _cachedFiltered!;
@@ -140,8 +154,8 @@ class LibraryFilterHelper {
       return true;
     }).toList();
 
-    if (filters?.sortBy != null && filters!.sortBy!.isNotEmpty) {
-      final sortBy = filters!.sortBy!;
+    final sortBy = _sortBy;
+    if (sortBy != null && sortBy.isNotEmpty) {
       if (sortBy == 'random') {
         filtered.shuffle();
       } else {
@@ -170,9 +184,9 @@ class LibraryFilterHelper {
             case 'last_updated':
               return b.series.lastUpdated.compareTo(a.series.lastUpdated);
             case 'created_at':
-              return (b.createdAt ?? '').compareTo(a.createdAt ?? '');
+              return _byNewest(a, b, a.createdAt, b.createdAt);
             case 'updated_at':
-              return (b.updatedAt ?? '').compareTo(a.updatedAt ?? '');
+              return _byNewest(a, b, a.updatedAt, b.updatedAt);
             case 'chapters_desc':
               final ca = int.tryParse(a.series.totalChapters) ?? 0;
               final cb = int.tryParse(b.series.totalChapters) ?? 0;
@@ -204,8 +218,8 @@ class LibraryFilterHelper {
       }
     }
 
-    _cachedFiltered = filtered;
-    return filtered;
+    return _cachedFiltered =
+        frozenOrder?.apply(filtered, _orderContext) ?? filtered;
   }
 
   static int _byTitle(LibraryEntry a, LibraryEntry b) {
@@ -213,6 +227,19 @@ class LibraryFilterHelper {
       b.series.title.toLowerCase(),
     );
     return byLower != 0 ? byLower : a.series.title.compareTo(b.series.title);
+  }
+
+  static int _byNewest(
+    LibraryEntry a,
+    LibraryEntry b,
+    DateTime? atA,
+    DateTime? atB,
+  ) {
+    if (atA == null && atB == null) return _byTitle(a, b);
+    if (atA == null) return 1;
+    if (atB == null) return -1;
+    final cmp = atB.compareTo(atA);
+    return cmp != 0 ? cmp : _byTitle(a, b);
   }
 
   static int _byUserScore(
@@ -229,16 +256,26 @@ class LibraryFilterHelper {
     return cmp != 0 ? cmp : _byTitle(a, b);
   }
 
-  List<LibraryEntry> getByTab(String tabKey) {
-    final filtered = getFilteredAndSorted();
+  static String _tabOf(LibraryEntry entry) {
+    final state = StateNormalizer.normalize(entry.state);
+    return LibraryScreenConstants.knownStates.contains(state)
+        ? state
+        : 'reading';
+  }
 
-    return filtered.where((entry) {
-      var state = StateNormalizer.normalize(entry.state);
-      if (!LibraryScreenConstants.knownStates.contains(state)) {
-        state = 'reading';
-      }
+  /// [frozen] holds this one tab's rows in place, apart from the other tabs.
+  List<LibraryEntry> getByTab(String tabKey, {LibraryOrderFreeze? frozen}) {
+    final items = getFilteredAndSorted()
+        .where((e) => _tabOf(e) == tabKey)
+        .toList();
+    return frozen?.apply(items, _orderContext) ?? items;
+  }
 
-      return state == tabKey;
-    }).toList();
+  Map<String, int> countsByTab() {
+    final counts = <String, int>{};
+    for (final entry in getFilteredAndSorted()) {
+      counts.update(_tabOf(entry), (n) => n + 1, ifAbsent: () => 1);
+    }
+    return counts;
   }
 }

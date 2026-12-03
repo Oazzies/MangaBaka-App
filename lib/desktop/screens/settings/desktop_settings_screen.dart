@@ -15,6 +15,7 @@ import 'package:mangabaka_app/core/widgets/design/github_logo.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_list_customization.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_appearance_page.dart';
+import 'package:mangabaka_app/desktop/screens/settings/desktop_library_defaults_rows.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/navigation/screens/onboarding_screen.dart';

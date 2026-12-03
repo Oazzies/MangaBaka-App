@@ -23,7 +23,7 @@ void main() {
 
   group('AppDatabase', () {
     test('initializes with correct schema version', () async {
-      expect(db.schemaVersion, 4);
+      expect(db.schemaVersion, 5);
     });
 
     test('can insert and retrieve a series via custom query', () async {
@@ -137,7 +137,7 @@ void main() {
 
         final upgradeDb = AppDatabase.forTesting(NativeDatabase.opened(rawDb));
 
-        expect(upgradeDb.schemaVersion, 4);
+        expect(upgradeDb.schemaVersion, 5);
 
         final retrievedSeries = await (upgradeDb.select(
           upgradeDb.seriesTable,
@@ -157,6 +157,7 @@ void main() {
           retrievedEntry.progressChapter,
           isNull,
         );
+        expect(retrievedEntry.updatedAtMs, isNull);
 
         final indexNames = await upgradeDb
             .customSelect("SELECT name FROM sqlite_master WHERE type='index'")

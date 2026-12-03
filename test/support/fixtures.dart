@@ -239,8 +239,8 @@ abstract final class Fixtures {
     progressVolume: i % 3 == 0 ? 42 : null,
     numberOfRereads: i % 4,
     rating: i % 3 == 0 ? null : 50 + (i * 13) % 51,
-    updatedAt: DateTime(2026, 9, 1 + i % 25).toIso8601String(),
-    createdAt: DateTime(2025, 1, 1 + i % 28).toIso8601String(),
+    updatedAt: DateTime(2026, 9, 1 + i % 25),
+    createdAt: DateTime(2025, 1, 1 + i % 28),
     series: Series.fromJson(seriesJson(i)),
   );
 

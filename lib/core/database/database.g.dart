@@ -1649,6 +1649,28 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
       'REFERENCES series_table (id)',
     ),
   );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1659,6 +1681,8 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
     numberOfRereads,
     rating,
     seriesId,
+    createdAtMs,
+    updatedAtMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1732,6 +1756,24 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
     } else if (isInserting) {
       context.missing(_seriesIdMeta);
     }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1776,6 +1818,14 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
         DriftSqlType.string,
         data['${effectivePrefix}series_id'],
       )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      ),
     );
   }
 
@@ -1795,6 +1845,8 @@ class LibraryEntriesTableData extends DataClass
   final int? numberOfRereads;
   final int? rating;
   final String seriesId;
+  final int? createdAtMs;
+  final int? updatedAtMs;
   const LibraryEntriesTableData({
     required this.id,
     required this.state,
@@ -1804,6 +1856,8 @@ class LibraryEntriesTableData extends DataClass
     this.numberOfRereads,
     this.rating,
     required this.seriesId,
+    this.createdAtMs,
+    this.updatedAtMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1826,6 +1880,12 @@ class LibraryEntriesTableData extends DataClass
       map['rating'] = Variable<int>(rating);
     }
     map['series_id'] = Variable<String>(seriesId);
+    if (!nullToAbsent || createdAtMs != null) {
+      map['created_at_ms'] = Variable<int>(createdAtMs);
+    }
+    if (!nullToAbsent || updatedAtMs != null) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    }
     return map;
   }
 
@@ -1847,6 +1907,12 @@ class LibraryEntriesTableData extends DataClass
           ? const Value.absent()
           : Value(rating),
       seriesId: Value(seriesId),
+      createdAtMs: createdAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAtMs),
+      updatedAtMs: updatedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMs),
     );
   }
 
@@ -1864,6 +1930,8 @@ class LibraryEntriesTableData extends DataClass
       numberOfRereads: serializer.fromJson<int?>(json['numberOfRereads']),
       rating: serializer.fromJson<int?>(json['rating']),
       seriesId: serializer.fromJson<String>(json['seriesId']),
+      createdAtMs: serializer.fromJson<int?>(json['createdAtMs']),
+      updatedAtMs: serializer.fromJson<int?>(json['updatedAtMs']),
     );
   }
   @override
@@ -1878,6 +1946,8 @@ class LibraryEntriesTableData extends DataClass
       'numberOfRereads': serializer.toJson<int?>(numberOfRereads),
       'rating': serializer.toJson<int?>(rating),
       'seriesId': serializer.toJson<String>(seriesId),
+      'createdAtMs': serializer.toJson<int?>(createdAtMs),
+      'updatedAtMs': serializer.toJson<int?>(updatedAtMs),
     };
   }
 
@@ -1890,6 +1960,8 @@ class LibraryEntriesTableData extends DataClass
     Value<int?> numberOfRereads = const Value.absent(),
     Value<int?> rating = const Value.absent(),
     String? seriesId,
+    Value<int?> createdAtMs = const Value.absent(),
+    Value<int?> updatedAtMs = const Value.absent(),
   }) => LibraryEntriesTableData(
     id: id ?? this.id,
     state: state ?? this.state,
@@ -1905,6 +1977,8 @@ class LibraryEntriesTableData extends DataClass
         : this.numberOfRereads,
     rating: rating.present ? rating.value : this.rating,
     seriesId: seriesId ?? this.seriesId,
+    createdAtMs: createdAtMs.present ? createdAtMs.value : this.createdAtMs,
+    updatedAtMs: updatedAtMs.present ? updatedAtMs.value : this.updatedAtMs,
   );
   LibraryEntriesTableData copyWithCompanion(LibraryEntriesTableCompanion data) {
     return LibraryEntriesTableData(
@@ -1922,6 +1996,12 @@ class LibraryEntriesTableData extends DataClass
           : this.numberOfRereads,
       rating: data.rating.present ? data.rating.value : this.rating,
       seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
     );
   }
 
@@ -1935,7 +2015,9 @@ class LibraryEntriesTableData extends DataClass
           ..write('progressVolume: $progressVolume, ')
           ..write('numberOfRereads: $numberOfRereads, ')
           ..write('rating: $rating, ')
-          ..write('seriesId: $seriesId')
+          ..write('seriesId: $seriesId, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('updatedAtMs: $updatedAtMs')
           ..write(')'))
         .toString();
   }
@@ -1950,6 +2032,8 @@ class LibraryEntriesTableData extends DataClass
     numberOfRereads,
     rating,
     seriesId,
+    createdAtMs,
+    updatedAtMs,
   );
   @override
   bool operator ==(Object other) =>
@@ -1962,7 +2046,9 @@ class LibraryEntriesTableData extends DataClass
           other.progressVolume == this.progressVolume &&
           other.numberOfRereads == this.numberOfRereads &&
           other.rating == this.rating &&
-          other.seriesId == this.seriesId);
+          other.seriesId == this.seriesId &&
+          other.createdAtMs == this.createdAtMs &&
+          other.updatedAtMs == this.updatedAtMs);
 }
 
 class LibraryEntriesTableCompanion
@@ -1975,6 +2061,8 @@ class LibraryEntriesTableCompanion
   final Value<int?> numberOfRereads;
   final Value<int?> rating;
   final Value<String> seriesId;
+  final Value<int?> createdAtMs;
+  final Value<int?> updatedAtMs;
   final Value<int> rowid;
   const LibraryEntriesTableCompanion({
     this.id = const Value.absent(),
@@ -1985,6 +2073,8 @@ class LibraryEntriesTableCompanion
     this.numberOfRereads = const Value.absent(),
     this.rating = const Value.absent(),
     this.seriesId = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LibraryEntriesTableCompanion.insert({
@@ -1996,6 +2086,8 @@ class LibraryEntriesTableCompanion
     this.numberOfRereads = const Value.absent(),
     this.rating = const Value.absent(),
     required String seriesId,
+    this.createdAtMs = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        state = Value(state),
@@ -2009,6 +2101,8 @@ class LibraryEntriesTableCompanion
     Expression<int>? numberOfRereads,
     Expression<int>? rating,
     Expression<String>? seriesId,
+    Expression<int>? createdAtMs,
+    Expression<int>? updatedAtMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2020,6 +2114,8 @@ class LibraryEntriesTableCompanion
       if (numberOfRereads != null) 'number_of_rereads': numberOfRereads,
       if (rating != null) 'rating': rating,
       if (seriesId != null) 'series_id': seriesId,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2033,6 +2129,8 @@ class LibraryEntriesTableCompanion
     Value<int?>? numberOfRereads,
     Value<int?>? rating,
     Value<String>? seriesId,
+    Value<int?>? createdAtMs,
+    Value<int?>? updatedAtMs,
     Value<int>? rowid,
   }) {
     return LibraryEntriesTableCompanion(
@@ -2044,6 +2142,8 @@ class LibraryEntriesTableCompanion
       numberOfRereads: numberOfRereads ?? this.numberOfRereads,
       rating: rating ?? this.rating,
       seriesId: seriesId ?? this.seriesId,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2075,6 +2175,12 @@ class LibraryEntriesTableCompanion
     if (seriesId.present) {
       map['series_id'] = Variable<String>(seriesId.value);
     }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2092,6 +2198,8 @@ class LibraryEntriesTableCompanion
           ..write('numberOfRereads: $numberOfRereads, ')
           ..write('rating: $rating, ')
           ..write('seriesId: $seriesId, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3505,6 +3613,8 @@ typedef $$LibraryEntriesTableTableCreateCompanionBuilder =
       Value<int?> numberOfRereads,
       Value<int?> rating,
       required String seriesId,
+      Value<int?> createdAtMs,
+      Value<int?> updatedAtMs,
       Value<int> rowid,
     });
 typedef $$LibraryEntriesTableTableUpdateCompanionBuilder =
@@ -3517,6 +3627,8 @@ typedef $$LibraryEntriesTableTableUpdateCompanionBuilder =
       Value<int?> numberOfRereads,
       Value<int?> rating,
       Value<String> seriesId,
+      Value<int?> createdAtMs,
+      Value<int?> updatedAtMs,
       Value<int> rowid,
     });
 
@@ -3595,6 +3707,16 @@ class $$LibraryEntriesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$SeriesTableTableFilterComposer get seriesId {
     final $$SeriesTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -3663,6 +3785,16 @@ class $$LibraryEntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SeriesTableTableOrderingComposer get seriesId {
     final $$SeriesTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3722,6 +3854,16 @@ class $$LibraryEntriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get rating =>
       $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
 
   $$SeriesTableTableAnnotationComposer get seriesId {
     final $$SeriesTableTableAnnotationComposer composer = $composerBuilder(
@@ -3791,6 +3933,8 @@ class $$LibraryEntriesTableTableTableManager
                 Value<int?> numberOfRereads = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
                 Value<String> seriesId = const Value.absent(),
+                Value<int?> createdAtMs = const Value.absent(),
+                Value<int?> updatedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LibraryEntriesTableCompanion(
                 id: id,
@@ -3801,6 +3945,8 @@ class $$LibraryEntriesTableTableTableManager
                 numberOfRereads: numberOfRereads,
                 rating: rating,
                 seriesId: seriesId,
+                createdAtMs: createdAtMs,
+                updatedAtMs: updatedAtMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3813,6 +3959,8 @@ class $$LibraryEntriesTableTableTableManager
                 Value<int?> numberOfRereads = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
                 required String seriesId,
+                Value<int?> createdAtMs = const Value.absent(),
+                Value<int?> updatedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LibraryEntriesTableCompanion.insert(
                 id: id,
@@ -3823,6 +3971,8 @@ class $$LibraryEntriesTableTableTableManager
                 numberOfRereads: numberOfRereads,
                 rating: rating,
                 seriesId: seriesId,
+                createdAtMs: createdAtMs,
+                updatedAtMs: updatedAtMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

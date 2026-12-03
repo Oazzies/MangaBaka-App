@@ -207,6 +207,16 @@ class SettingsCategories {
               ),
               const SettingsDivider(),
               SettingsItem(
+                icon: Icons.sort_rounded,
+                title: l10n.translate('default_library_sort'),
+                subtitle: GeneralSettingsDialogs.getLibrarySortName(
+                  settings.librarySort,
+                ),
+                onTap: () =>
+                    GeneralSettingsDialogs.showLibrarySortSelectionDialog(ctx),
+              ),
+              const SettingsDivider(),
+              SettingsItem(
                 icon: Icons.filter_alt_outlined,
                 title: l10n.translate('content_preferences'),
                 subtitle: ContentPreferencesDialogs.getContentPreferencesText(
