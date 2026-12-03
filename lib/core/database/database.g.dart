@@ -3439,7 +3439,7 @@ class $$SeriesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SeriesTableTable, SeriesTableData>(table),
                   $$SeriesTableTableReferences(db, table, e),
                 ),
               )
@@ -3454,10 +3454,11 @@ class $$SeriesTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (libraryEntriesTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       SeriesTableData,
                       $SeriesTableTable,
-                      LibraryEntriesTableData
+                      LibraryEntriesTableData,
+                      $LibraryEntriesTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$SeriesTableTableReferences
@@ -3468,8 +3469,8 @@ class $$SeriesTableTableTableManager
                             table,
                             p0,
                           ).libraryEntriesTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.seriesId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'series_id',
                       typedResults: items,
                     ),
                 ];
@@ -3827,7 +3828,10 @@ class $$LibraryEntriesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $LibraryEntriesTableTable,
+                    LibraryEntriesTableData
+                  >(table),
                   $$LibraryEntriesTableTableReferences(db, table, e),
                 ),
               )
@@ -4072,7 +4076,18 @@ class $$LibraryListsTableTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$LibraryListsTableTable, LibraryListsTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryListsTableTable,
+                    LibraryListsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4234,7 +4249,19 @@ class $$LibraryListEntriesTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<
+                    $LibraryListEntriesTableTable,
+                    LibraryListEntriesTableData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryListEntriesTableTable,
+                    LibraryListEntriesTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
