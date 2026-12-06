@@ -35,7 +35,7 @@ dependencies:
   flutter_animate: ^4.5.2
   flutter_native_splash: ^2.4.7
   cached_network_image: ^3.4.1
-  window_manager: ^0.4.3
+  window_manager: ^0.5.2
   shimmer: ^3.0.0
   vector_math: ^2.2.0
   device_info_plus: ^13.3.0
