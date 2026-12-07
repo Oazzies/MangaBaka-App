@@ -122,7 +122,8 @@ void main() {
 
       await service.clearLibrary();
 
-      expect(await service.isLibraryIncomplete(), isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.get(key), isNull);
     });
 
     test('sets isSyncCancelled to true', () async {

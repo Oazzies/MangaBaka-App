@@ -5,7 +5,8 @@ const String _cursorKey = AppConstants.libraryCursorKey;
 const String _isIncompleteKey =
     '${AppConstants.prefixStorageKey}library_is_incomplete';
 
-/// Set while a series could not be fetched; only a full scan fetches it again.
+/// Set while an entry is missing because its series could not be fetched;
+/// the next sync then scans from the start to get the entry again.
 const String _unfetchedKey =
     '${AppConstants.prefixStorageKey}library_series_unfetched';
 

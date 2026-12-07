@@ -40,24 +40,31 @@ class LibrarySeriesClient {
   /// Fills in what the batch leaves out: merged and deleted series, whose
   /// library entries stay in the change feed until it deletes them. A single
   /// lookup that fails is reported in [SeriesLookup.failed], so one bad series
-  /// can't fail every sync; a batch that can't be reached still throws.
-  Future<SeriesLookup> fetch(List<String> ids) async {
+  /// can't fail every sync; a batch that can't be reached still throws. Once
+  /// [isStale] is true no further request is sent, and what was found returns.
+  Future<SeriesLookup> fetch(
+    List<String> ids, {
+    bool Function()? isStale,
+  }) async {
     final found = <Series>[];
     final failed = <String>{};
     var requests = 0;
-    Future<void> space() async {
-      if (requests++ > 0) await _pause(spacing);
+    Future<bool> next() async {
+      if (requests++ == 0) return true;
+      if (isStale?.call() ?? false) return false;
+      await _pause(spacing);
+      return true;
     }
 
     for (var i = 0; i < ids.length; i += batchSize) {
-      await space();
+      if (!await next()) return SeriesLookup(found);
       final end = i + batchSize > ids.length ? ids.length : i + batchSize;
       found.addAll(await _fetchChunk(ids.sublist(i, end), failed));
     }
     final have = {for (final s in found) s.id};
     for (final id in ids) {
       if (have.contains(id) || failed.contains(id)) continue;
-      await space();
+      if (!await next()) return SeriesLookup(found, failed: failed);
       try {
         final one = await _fetchOne(id);
         if (one != null) found.add(one);
@@ -112,16 +119,22 @@ class LibrarySeriesClient {
     return found;
   }
 
-  /// Null when the catalog has no series with [id] at all.
+  /// Null when the catalog has no series with [id] at all: a 404. Any other
+  /// answer that isn't a series throws, so the caller can try again later.
   Future<Series?> _fetchOne(String id) async {
     final uri = Uri.parse('${AppConstants.baseApiUrl}/series/$id');
     final response = await _get(uri, 'Series $id');
-    final data = response.statusCode == 200
-        ? _data(response, 'Series $id')
-        : null;
-    if (data is! Map) {
-      _logger.warning('Series $id got ${response.statusCode}; skipped.');
+    final status = response.statusCode;
+    if (status == 404) {
+      _logger.warning('Series $id is not in the catalog; skipped.');
       return null;
+    }
+    if (status != 200) {
+      throw ApiException(message: 'Series $id got $status', statusCode: status);
+    }
+    final data = _data(response, 'Series $id');
+    if (data is! Map) {
+      throw ParseException(message: 'Series $id: the body holds no series');
     }
     try {
       return Series.fromJson(data.cast<String, dynamic>());

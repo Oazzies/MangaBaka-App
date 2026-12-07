@@ -22,7 +22,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
 
   late final LibrarySeriesRefresh _seriesRefresh = LibrarySeriesRefresh(
     database: database,
-    fetchSeries: (ids) async => (await fetchSeriesBatch(ids)).series,
+    fetchSeries: (ids, isStale) => fetchSeriesBatch(ids, isStale: isStale),
   );
 
   Future<void> _seriesRefreshRun = Future.value();
@@ -36,8 +36,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
 
   Future<bool> isLibraryIncomplete() async {
     final prefs = await SharedPreferences.getInstance();
-    return (prefs.getBool(_isIncompleteKey) ?? false) ||
-        (prefs.getBool(_unfetchedKey) ?? false);
+    return prefs.getBool(_isIncompleteKey) ?? false;
   }
 
   Future<void> performInitialSyncIfNeeded() async {
@@ -138,13 +137,14 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           (prefs.getInt(librarySeriesDataKey) ?? 0) < librarySeriesDataVersion;
       final rescanFeed =
           (prefs.getInt(libraryFeedDataKey) ?? 0) < libraryFeedDataVersion;
-      var cursor = (deep || refreshSeries || rescanFeed)
+      final retryMissing = prefs.getBool(_unfetchedKey) ?? false;
+      var cursor = (deep || refreshSeries || rescanFeed || retryMissing)
           ? null
           : prefs.getString(_cursorKey);
       // Series rows outlive a sign-out, so only a scan into an empty table fetches every one.
       final fetchesAll =
           refreshSeries || (cursor == null && await _noStoredSeries(database));
-      final unfetched = <String>{};
+      final failed = <String>{};
       var restarted = false;
       var totalFetched = 0;
       // Only a scan from the start can prune; a resumed one has not seen the earlier pages.
@@ -182,7 +182,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           seen,
           seenLists,
           generation,
-          unfetched,
+          failed,
           refreshSeries: refreshSeries,
         );
         if (applied == null || _isStale(generation)) return;
@@ -219,12 +219,17 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         await prefs.setInt(libraryFeedDataKey, libraryFeedDataVersion);
       }
       await prefs.setBool(_isIncompleteKey, false);
-      if (unfetched.isNotEmpty) {
-        logger.warning('${unfetched.length} series could not be fetched.');
+      // With a stored row only a series' data is stale; without one its entry
+      // is missing, and only a scan from the start sends that entry again.
+      final stale = await database.seriesDao.existingIds(failed);
+      final missing = failed.difference(stale);
+      if (failed.isNotEmpty) {
+        logger.warning('${failed.length} series could not be fetched.');
       }
-      // A resumed scan won't see the earlier misses again, so it can't clear the flag.
-      if (seen != null || unfetched.isNotEmpty) {
-        await prefs.setBool(_unfetchedKey, unfetched.isNotEmpty);
+      await LibrarySeriesRefresh.retryFirst(prefs, stale);
+      // A resumed scan never sees the earlier misses, so it can't clear the flag.
+      if (seen != null || missing.isNotEmpty) {
+        await prefs.setBool(_unfetchedKey, missing.isNotEmpty);
       }
       await prefs.setInt(librarySeriesDataKey, librarySeriesDataVersion);
       await prefs.setString(
@@ -255,7 +260,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     Set<String>? seen,
     Set<int>? seenLists,
     int generation,
-    Set<String> unfetched, {
+    Set<String> failed, {
     bool refreshSeries = false,
   }) => applyLibraryFeedChanges(
     items: items,
@@ -265,10 +270,14 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     database: database,
     logger: logger,
     fetchSeriesBatch: (ids) async {
-      final lookup = await fetchSeriesBatch(ids);
-      // A stored row still lets its entry be written; only the rest go missing.
-      final stored = await database.seriesDao.existingIds(lookup.failed);
-      unfetched.addAll(lookup.failed.difference(stored));
+      final lookup = await fetchSeriesBatch(
+        ids,
+        isStale: () => _isStale(generation),
+      );
+      // The feed can repeat a series; a later success clears an earlier miss.
+      failed
+        ..removeAll(lookup.series.map((s) => s.id))
+        ..addAll(lookup.failed);
       return lookup.series;
     },
     isStale: () => _isStale(generation),

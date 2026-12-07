@@ -1,4 +1,7 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,12 +12,16 @@ void main() {
   final h = LibraryCrudTestHarness();
   late List<List<String>> fetched;
   late Map<String, String> statuses;
+  late Set<String> failing;
+  late List<bool> staleSeen;
   late DateTime clock;
 
   setUp(() async {
     await h.setUp();
     fetched = [];
     statuses = {};
+    failing = {};
+    staleSeen = [];
     clock = DateTime.utc(2026, 12, 7, 12);
   });
   tearDown(h.tearDown);
@@ -32,17 +39,19 @@ void main() {
     database: h.db,
     sliceSize: sliceSize,
     now: () => clock,
-    fetchSeries: (ids) async {
+    fetchSeries: (ids, isStale) async {
       fetched.add(ids);
-      return [
+      staleSeen.add(isStale());
+      return SeriesLookup([
         for (final id in ids)
-          Series.fromJson({
-            'id': id,
-            'title': 'New $id',
-            'total_chapters': 12,
-            'status': statuses[id],
-          }),
-      ];
+          if (!failing.contains(id))
+            Series.fromJson({
+              'id': id,
+              'title': 'New $id',
+              'total_chapters': 12,
+              'status': statuses[id],
+            }),
+      ], failed: failing.intersection(ids.toSet()));
     },
   );
 
@@ -121,6 +130,80 @@ void main() {
 
       expect(fetched.single, ['o1', 'f1', 'f2', 'f3', 'f4']);
     });
+  });
+
+  test('leaves out merged and deleted series, whose data is final', () async {
+    for (final id in ['1', '2', '3']) {
+      await seed(id);
+    }
+    await (h.db.update(h.db.seriesTable)..where((t) => t.id.isIn(['1', '2'])))
+        .write(const SeriesTableCompanion(state: Value('merged')));
+    await (h.db.update(h.db.seriesTable)..where((t) => t.id.equals('3'))).write(
+      const SeriesTableCompanion(state: Value('active')),
+    );
+
+    await refresh().run();
+
+    expect(fetched, [
+      ['3'],
+    ]);
+  });
+
+  group('queued for a retry', () {
+    test('those series go first', () async {
+      for (final id in ['1', '2', '3']) {
+        await seed(id);
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await LibrarySeriesRefresh.retryFirst(prefs, ['3']);
+
+      await refresh(sliceSize: 2).run();
+
+      expect(fetched.single, ['3', '1']);
+    });
+
+    test('a series that fails again stays queued', () async {
+      await seed('1');
+      await seed('2');
+      final prefs = await SharedPreferences.getInstance();
+      await LibrarySeriesRefresh.retryFirst(prefs, ['1', '2']);
+      failing = {'2'};
+
+      await refresh().run();
+
+      expect(prefs.getStringList(LibrarySeriesRefresh.retryKey), ['2']);
+    });
+  });
+
+  test('hands its staleness check to the fetch', () async {
+    await seed('1');
+    var stale = false;
+    final r = LibrarySeriesRefresh(
+      database: h.db,
+      now: () => clock,
+      fetchSeries: (ids, isStale) async {
+        stale = true;
+        staleSeen.add(isStale());
+        return const SeriesLookup([]);
+      },
+    );
+
+    await r.run(isStale: () => stale);
+
+    expect(staleSeen, [true]);
+  });
+
+  test('a last run in the future does not hold it back', () async {
+    await seed('1');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      LibrarySeriesRefresh.ranAtKey,
+      clock.add(const Duration(days: 365)).toIso8601String(),
+    );
+
+    await refresh().run();
+
+    expect(fetched, hasLength(1));
   });
 
   test('waits out the interval between runs', () async {

@@ -120,6 +120,27 @@ void main() {
     test('on a body that is not JSON', () async {
       await expectFailed((_) async => http.Response('<html>', 200));
     });
+
+    test('on a status other than 404', () async {
+      await expectFailed((_) async => http.Response('', 403));
+    });
+
+    test('on a 200 whose data is not a series', () async {
+      await expectFailed((_) async => ok([]));
+    });
+  });
+
+  test('stops between requests once the caller is outdated', () async {
+    final lookup = await http.runWithClient(
+      () => client().fetch(['1', '2', '3'], isStale: () => requests.isNotEmpty),
+      () => MockClient((r) async {
+        requests.add(r);
+        return ok([series('1')]);
+      }),
+    );
+
+    expect(requests, hasLength(1));
+    expect([for (final s in lookup.series) s.id], ['1']);
   });
 
   test('a batch whose body is not JSON fails its ids, alone', () async {

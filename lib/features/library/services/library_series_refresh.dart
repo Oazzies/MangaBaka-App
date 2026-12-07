@@ -3,7 +3,7 @@ import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
-import 'package:mangabaka_app/features/series/models/series.dart';
+import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Re-fetches the series behind library entries, one slice a run, so chapter
@@ -36,7 +36,10 @@ class LibrarySeriesRefresh {
       '${AppConstants.prefixStorageKey}library_series_refresh_after_finished';
   static const String ranAtKey =
       '${AppConstants.prefixStorageKey}library_series_refresh_at';
+  static const String retryKey =
+      '${AppConstants.prefixStorageKey}library_series_refresh_retry';
   static const List<String> keys = [
+    retryKey,
     ongoingAfterKey,
     finishedAfterKey,
     ranAtKey,
@@ -45,6 +48,21 @@ class LibrarySeriesRefresh {
   /// Series with these statuses won't gain chapters.
   static const List<String> _finished = ['completed', 'cancelled'];
 
+  /// Merged and deleted series keep their data as it was; the batch leaves
+  /// them out, so each would cost a request of its own.
+  static const List<String> _settled = ['merged', 'deleted'];
+
+  /// Queues [ids] for the next run to fetch first, such as stored series a
+  /// sync could not fetch again.
+  static Future<void> retryFirst(
+    SharedPreferences prefs,
+    Iterable<String> ids,
+  ) async {
+    if (ids.isEmpty) return;
+    final queued = prefs.getStringList(retryKey) ?? const <String>[];
+    await prefs.setStringList(retryKey, {...queued, ...ids}.toList());
+  }
+
   static Future<void> reset(SharedPreferences prefs) async {
     for (final key in keys) {
       await prefs.remove(key);
@@ -52,7 +70,8 @@ class LibrarySeriesRefresh {
   }
 
   final AppDatabase database;
-  final Future<List<Series>> Function(List<String> ids) fetchSeries;
+  final Future<SeriesLookup> Function(List<String> ids, bool Function() isStale)
+  fetchSeries;
   final int sliceSize;
   final DateTime Function() _now;
   final Logger _logger;
@@ -81,28 +100,42 @@ class LibrarySeriesRefresh {
     final now = _now().toUtc();
     if (justFetchedAll) return save(ranAtKey, now.toIso8601String());
     final ranAt = DateTime.tryParse(prefs.getString(ranAtKey) ?? '');
-    if (stale() || (ranAt != null && now.difference(ranAt) < interval)) return;
+    // A time ahead of now came from a clock that was wrong; it doesn't count.
+    final waiting =
+        ranAt != null &&
+        !ranAt.isAfter(now) &&
+        now.difference(ranAt) < interval;
+    if (stale() || waiting) return;
 
-    final finishedLimit = (sliceSize * finishedShare).floor();
+    final queued = prefs.getStringList(retryKey) ?? const <String>[];
+    final retry = queued.take(sliceSize).toList();
+    final room = sliceSize - retry.length;
+    final finishedLimit = (room * finishedShare).floor();
     final finishedReserved = finishedLimit == 0
         ? 0
         : (await _seriesIds(finished: true, limit: finishedLimit)).length;
     final ongoing = await _nextSlice(
       prefs.getString(ongoingAfterKey),
-      sliceSize - finishedReserved,
+      room - finishedReserved,
       finished: false,
     );
     final finished = await _nextSlice(
       prefs.getString(finishedAfterKey),
-      sliceSize - ongoing.length,
+      room - ongoing.length,
       finished: true,
     );
-    final ids = [...ongoing, ...finished];
+    final ids = {...retry, ...ongoing, ...finished}.toList();
     if (ids.isEmpty || stale()) return;
-    final series = await fetchSeries(ids);
+    final lookup = await fetchSeries(ids, stale);
     if (stale()) return;
 
-    await database.seriesDao.upsertSeries(series);
+    await database.seriesDao.upsertSeries(lookup.series);
+    if (!stale()) {
+      await prefs.setStringList(
+        retryKey,
+        {...queued.skip(retry.length), ...lookup.failed}.toList(),
+      );
+    }
     if (ongoing.isNotEmpty) await save(ongoingAfterKey, ongoing.last);
     if (finished.isNotEmpty) await save(finishedAfterKey, finished.last);
     await save(ranAtKey, now.toIso8601String());
@@ -142,6 +175,7 @@ class LibrarySeriesRefresh {
             ? s.status.isIn(_finished)
             : s.status.isNotIn(_finished) | s.status.isNull(),
       )
+      ..where(s.state.isNotIn(_settled) | s.state.isNull())
       ..orderBy([OrderingTerm.asc(e.seriesId)])
       ..limit(limit);
     if (after != null) query.where(e.seriesId.isBiggerThanValue(after));

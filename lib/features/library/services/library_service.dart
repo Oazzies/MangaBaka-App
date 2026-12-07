@@ -38,7 +38,10 @@ abstract class LibraryServiceBase {
     String? sortBy,
   });
   Future<LibraryChangesPage> fetchChanges(String? cursor);
-  Future<SeriesLookup> fetchSeriesBatch(List<String> ids);
+  Future<SeriesLookup> fetchSeriesBatch(
+    List<String> ids, {
+    bool Function()? isStale,
+  });
   Future<void> saveEntries(List<api.LibraryEntry> entries);
   DateTime? parseAsUtc(String dateStr);
 
@@ -83,8 +86,10 @@ class LibraryService extends LibraryServiceBase
       _fetchChanges(cursor);
 
   @override
-  Future<SeriesLookup> fetchSeriesBatch(List<String> ids) =>
-      _seriesClient.fetch(ids);
+  Future<SeriesLookup> fetchSeriesBatch(
+    List<String> ids, {
+    bool Function()? isStale,
+  }) => _seriesClient.fetch(ids, isStale: isStale);
 
   @override
   Future<void> saveEntries(List<api.LibraryEntry> entries) =>
