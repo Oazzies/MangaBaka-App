@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
@@ -25,6 +26,15 @@ const String libraryFeedDataKey =
     '${AppConstants.prefixStorageKey}library_feed_data_version';
 const int libraryFeedDataVersion = 1;
 
+/// Forgets where the library sync and the series refresh stand, as on sign-out.
+Future<void> clearLibrarySyncPrefs() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(_lastSyncKey);
+  await prefs.remove(_cursorKey);
+  await prefs.remove(_isIncompleteKey);
+  await LibrarySeriesRefresh.reset(prefs);
+}
+
 mixin LibrarySyncMixin on LibraryServiceBase {
   bool _hasPerformedInitialSync = false;
   Future<void>? _initialSyncTask;
@@ -37,6 +47,12 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     database: database,
     fetchSeries: fetchSeriesBatch,
   );
+
+  Future<void> _seriesRefreshRun = Future.value();
+
+  /// Completes when the series refresh the last sync started has finished.
+  @visibleForTesting
+  Future<void> get seriesRefreshDone => _seriesRefreshRun;
 
   bool _isStale(int generation) =>
       isSyncCancelled || generation != _syncGeneration;
@@ -227,9 +243,12 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         DateTime.now().toUtc().toIso8601String(),
       );
       logger.info('Library sync completed. Applied $totalFetched entries.');
-      await _refreshSeries(refreshSeries || firstImport, generation);
-      if (_isStale(generation)) return;
       syncStatus.value = syncStatus.value.copyWith(isSyncing: false);
+      // Not awaited: it must not hold the sync indicator or turn away the next sync.
+      _seriesRefreshRun = _refreshSeries(
+        refreshSeries || firstImport,
+        generation,
+      );
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
       if (generation == _syncGeneration) {
@@ -242,7 +261,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     }
   }
 
-  /// Best effort: the library itself is already in sync.
+  /// Best effort: the library itself is already in sync. A newer sync stops it.
   Future<void> _refreshSeries(bool justFetchedAll, int generation) async {
     try {
       await _seriesRefresh.run(

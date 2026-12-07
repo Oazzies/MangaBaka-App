@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// counts, status and covers don't stay at what the first download saw.
 ///
 /// The change feed carries no series data, and a sync only fetches series for
-/// entries that changed. Slices go in series id order, so the batch URLs repeat
-/// and a CDN hit costs nothing against the rate limit.
+/// entries that changed. Ongoing series, whose chapter totals and unread counts
+/// move, get most of each slice; finished ones get [finishedShare] of it. Each
+/// side goes round in series id order, so the batch URLs repeat and a CDN hit
+/// costs nothing against the rate limit.
 class LibrarySeriesRefresh {
   LibrarySeriesRefresh({
     required this.database,
@@ -20,10 +22,30 @@ class LibrarySeriesRefresh {
 
   /// The catalog caches a series for up to 7 days, so running more often gains little.
   static const Duration interval = Duration(hours: 6);
-  static const String afterKey =
-      '${AppConstants.prefixStorageKey}library_series_refresh_after';
+
+  /// At most this part of a slice goes to finished series; what they leave goes to ongoing ones.
+  static const double finishedShare = 0.2;
+
+  static const String ongoingAfterKey =
+      '${AppConstants.prefixStorageKey}library_series_refresh_after_ongoing';
+  static const String finishedAfterKey =
+      '${AppConstants.prefixStorageKey}library_series_refresh_after_finished';
   static const String ranAtKey =
       '${AppConstants.prefixStorageKey}library_series_refresh_at';
+  static const List<String> keys = [
+    ongoingAfterKey,
+    finishedAfterKey,
+    ranAtKey,
+  ];
+
+  /// Series with these statuses won't gain chapters.
+  static const List<String> _finished = ['completed', 'cancelled'];
+
+  static Future<void> reset(SharedPreferences prefs) async {
+    for (final key in keys) {
+      await prefs.remove(key);
+    }
+  }
 
   final AppDatabase database;
   final Future<List<Series>> Function(List<String> ids) fetchSeries;
@@ -44,30 +66,74 @@ class LibrarySeriesRefresh {
     final ranAt = DateTime.tryParse(prefs.getString(ranAtKey) ?? '');
     if (ranAt != null && now.difference(ranAt) < interval) return;
 
-    final ids = await _nextSlice(prefs.getString(afterKey));
+    final finishedLimit = (sliceSize * finishedShare).floor();
+    final finishedReserved = finishedLimit == 0
+        ? 0
+        : (await _seriesIds(finished: true, limit: finishedLimit)).length;
+    final ongoing = await _nextSlice(
+      prefs.getString(ongoingAfterKey),
+      sliceSize - finishedReserved,
+      finished: false,
+    );
+    final finished = await _nextSlice(
+      prefs.getString(finishedAfterKey),
+      sliceSize - ongoing.length,
+      finished: true,
+    );
+    final ids = [...ongoing, ...finished];
     if (ids.isEmpty) return;
     final series = await fetchSeries(ids);
     if (isStale?.call() ?? false) return;
 
     await database.seriesDao.upsertSeries(series);
-    await prefs.setString(afterKey, ids.last);
+    // A sign-out while writing resets these keys; don't bring them back.
+    if (isStale?.call() ?? false) return;
+    if (ongoing.isNotEmpty) {
+      await prefs.setString(ongoingAfterKey, ongoing.last);
+    }
+    if (finished.isNotEmpty) {
+      await prefs.setString(finishedAfterKey, finished.last);
+    }
     await prefs.setString(ranAtKey, now.toIso8601String());
   }
 
-  Future<List<String>> _nextSlice(String? after) async {
-    final ahead = await _seriesIds(after: after, limit: sliceSize);
-    if (after == null || ahead.length == sliceSize) return ahead;
-    final fromStart = await _seriesIds(limit: sliceSize - ahead.length);
+  Future<List<String>> _nextSlice(
+    String? after,
+    int limit, {
+    required bool finished,
+  }) async {
+    if (limit <= 0) return const [];
+    final ahead = await _seriesIds(
+      finished: finished,
+      after: after,
+      limit: limit,
+    );
+    if (after == null || ahead.length == limit) return ahead;
+    final fromStart = await _seriesIds(
+      finished: finished,
+      limit: limit - ahead.length,
+    );
     return [...ahead, ...fromStart.where((id) => !ahead.contains(id))];
   }
 
-  Future<List<String>> _seriesIds({String? after, required int limit}) async {
-    final t = database.libraryEntriesTable;
-    final query = database.selectOnly(t, distinct: true)
-      ..addColumns([t.seriesId])
-      ..orderBy([OrderingTerm.asc(t.seriesId)])
+  Future<List<String>> _seriesIds({
+    required bool finished,
+    String? after,
+    required int limit,
+  }) async {
+    final e = database.libraryEntriesTable;
+    final s = database.seriesTable;
+    final query = database.selectOnly(e, distinct: true)
+      ..join([innerJoin(s, s.id.equalsExp(e.seriesId))])
+      ..addColumns([e.seriesId])
+      ..where(
+        finished
+            ? s.status.isIn(_finished)
+            : s.status.isNotIn(_finished) | s.status.isNull(),
+      )
+      ..orderBy([OrderingTerm.asc(e.seriesId)])
       ..limit(limit);
-    if (after != null) query.where(t.seriesId.isBiggerThanValue(after));
-    return [for (final row in await query.get()) row.read(t.seriesId)!];
+    if (after != null) query.where(e.seriesId.isBiggerThanValue(after));
+    return [for (final row in await query.get()) row.read(e.seriesId)!];
   }
 }

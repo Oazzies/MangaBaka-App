@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart' as api;
+import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
@@ -99,6 +100,20 @@ void main() {
 
       expect(prefs.getString(AppConstants.lastSyncKey), isNull);
       expect(prefs.getBool('${AppConstants.prefixStorageKey}library_is_incomplete'), isNull);
+    });
+
+    test('resets the series refresh for the next account', () async {
+      SharedPreferences.setMockInitialValues({
+        for (final key in LibrarySeriesRefresh.keys)
+          key: 'from the last account',
+      });
+      final prefs = await SharedPreferences.getInstance();
+
+      await service.clearLibrary();
+
+      for (final key in LibrarySeriesRefresh.keys) {
+        expect(prefs.get(key), isNull, reason: key);
+      }
     });
 
     test('sets isSyncCancelled to true', () async {

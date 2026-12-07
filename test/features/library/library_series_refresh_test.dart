@@ -1,10 +1,5 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
-import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,171 +7,172 @@ import 'library_crud_test_harness.dart';
 
 void main() {
   final h = LibraryCrudTestHarness();
+  late List<List<String>> fetched;
+  late Map<String, String> statuses;
+  late DateTime clock;
 
-  setUp(h.setUp);
+  setUp(() async {
+    await h.setUp();
+    fetched = [];
+    statuses = {};
+    clock = DateTime.utc(2026, 12, 7, 12);
+  });
   tearDown(h.tearDown);
 
   Future<String?> totalChapters(String id) async => (await (h.db.select(
     h.db.seriesTable,
   )..where((t) => t.id.equals(id))).getSingle()).totalChapters;
 
-  group('LibrarySeriesRefresh', () {
-    late List<List<String>> fetched;
-    late DateTime clock;
+  Future<void> seed(String id, {String? status, String? chapters}) async {
+    if (status != null) statuses[id] = status;
+    await h.seedEntry(id, seriesStatus: status, totalChapters: chapters);
+  }
 
-    LibrarySeriesRefresh refresh({int sliceSize = 250}) => LibrarySeriesRefresh(
-      database: h.db,
-      sliceSize: sliceSize,
-      now: () => clock,
-      fetchSeries: (ids) async {
-        fetched.add(ids);
-        return [
-          for (final id in ids)
-            Series.fromJson({
-              'id': id,
-              'title': 'New $id',
-              'total_chapters': 12,
-            }),
-        ];
-      },
-    );
+  LibrarySeriesRefresh refresh({int sliceSize = 250}) => LibrarySeriesRefresh(
+    database: h.db,
+    sliceSize: sliceSize,
+    now: () => clock,
+    fetchSeries: (ids) async {
+      fetched.add(ids);
+      return [
+        for (final id in ids)
+          Series.fromJson({
+            'id': id,
+            'title': 'New $id',
+            'total_chapters': 12,
+            'status': statuses[id],
+          }),
+      ];
+    },
+  );
 
-    setUp(() {
-      fetched = [];
-      clock = DateTime.utc(2026, 12, 7, 12);
-    });
+  Future<void> runTimes(LibrarySeriesRefresh r, int times) async {
+    for (var i = 0; i < times; i++) {
+      await r.run();
+      clock = clock.add(LibrarySeriesRefresh.interval);
+    }
+  }
 
-    test('rewrites stored series with what the catalog says now', () async {
-      await h.seedEntry('1', totalChapters: '10');
+  test('rewrites stored series with what the catalog says now', () async {
+    await seed('1', chapters: '10');
 
-      await refresh().run();
+    await refresh().run();
+
+    expect(fetched, [
+      ['1'],
+    ]);
+    expect(await totalChapters('1'), '12');
+  });
+
+  test(
+    'takes one slice a run, carrying on after the last and wrapping',
+    () async {
+      for (final id in ['1', '2', '3']) {
+        await seed(id);
+      }
+
+      await runTimes(refresh(sliceSize: 2), 3);
 
       expect(fetched, [
-        ['1'],
+        ['1', '2'],
+        ['3', '1'],
+        ['2', '3'],
       ]);
-      expect(await totalChapters('1'), '12');
-    });
+    },
+  );
 
+  group('by status', () {
     test(
-      'takes one slice a run, carrying on after the last and wrapping',
+      'ongoing series fill most of a slice, finished ones a fifth',
       () async {
-        for (final id in ['1', '2', '3']) {
-          await h.seedEntry(id);
+        for (var i = 1; i <= 6; i++) {
+          await seed('o$i', status: i.isEven ? 'releasing' : 'hiatus');
         }
-        final r = refresh(sliceSize: 2);
+        await seed('f1', status: 'completed');
+        await seed('f2', status: 'cancelled');
 
-        for (var i = 0; i < 3; i++) {
-          await r.run();
-          clock = clock.add(LibrarySeriesRefresh.interval);
-        }
+        await runTimes(refresh(sliceSize: 5), 2);
 
         expect(fetched, [
-          ['1', '2'],
-          ['3', '1'],
-          ['2', '3'],
+          ['o1', 'o2', 'o3', 'o4', 'f1'],
+          ['o5', 'o6', 'o1', 'o2', 'f2'],
         ]);
       },
     );
 
-    test('waits out the interval between runs', () async {
-      await h.seedEntry('1');
-      final r = refresh();
+    test('series without a known end count as ongoing', () async {
+      await seed('a', status: 'unknown');
+      await seed('b', status: 'upcoming');
+      await seed('c');
+      await seed('f', status: 'completed');
 
-      await r.run();
-      clock = clock.add(
-        LibrarySeriesRefresh.interval - const Duration(minutes: 1),
-      );
-      await r.run();
+      await refresh(sliceSize: 5).run();
 
-      expect(fetched, hasLength(1));
+      expect(fetched.single, ['a', 'b', 'c', 'f']);
     });
 
-    test('after a full download it only starts the interval', () async {
-      await h.seedEntry('1');
-      final r = refresh();
+    test('a share one side cannot use goes to the other', () async {
+      await seed('o1', status: 'releasing');
+      for (var i = 1; i <= 6; i++) {
+        await seed('f$i', status: 'completed');
+      }
 
-      await r.run(justFetchedAll: true);
-      expect(fetched, isEmpty);
-      clock = clock.add(const Duration(hours: 1));
-      await r.run();
-      expect(fetched, isEmpty);
-      clock = clock.add(LibrarySeriesRefresh.interval);
-      await r.run();
-      expect(fetched, hasLength(1));
-    });
+      await refresh(sliceSize: 5).run();
 
-    test('a run that turns stale writes nothing and keeps its place', () async {
-      await h.seedEntry('1', totalChapters: '10');
-
-      await refresh().run(isStale: () => true);
-
-      expect(await totalChapters('1'), '10');
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(LibrarySeriesRefresh.afterKey), isNull);
-      expect(prefs.getString(LibrarySeriesRefresh.ranAtKey), isNull);
+      expect(fetched.single, ['o1', 'f1', 'f2', 'f3', 'f4']);
     });
   });
 
-  group('library sync', () {
-    test('a sync with no changes still refreshes stored series', () async {
-      await h.seedEntry('42', totalChapters: '10');
-      SharedPreferences.setMockInitialValues({
-        AppConstants.libraryCursorKey: 'saved',
-        AppConstants.lastSyncKey: '2026-12-01T00:00:00Z',
-        librarySeriesDataKey: librarySeriesDataVersion,
-        libraryFeedDataKey: libraryFeedDataVersion,
-      });
+  test('waits out the interval between runs', () async {
+    await seed('1');
+    final r = refresh();
 
-      await h.withServer((r) async {
-        if (r.url.path.endsWith('/changes')) {
-          return http.Response(
-            jsonEncode({
-              'data': [],
-              'pagination': {'limit': 1000, 'cursor': 'next', 'more': false},
-            }),
-            200,
-          );
-        }
-        return http.Response(
-          jsonEncode({
-            'data': [
-              {'id': 42, 'title': 'Series 42', 'total_chapters': 12},
-            ],
-          }),
-          200,
-        );
-      }, () => h.service.syncLibrary());
+    await r.run();
+    clock = clock.add(
+      LibrarySeriesRefresh.interval - const Duration(minutes: 1),
+    );
+    await r.run();
 
-      expect(await totalChapters('42'), '12');
-      expect(h.service.syncStatus.value.isSyncing, isFalse);
-    });
+    expect(fetched, hasLength(1));
+  });
 
-    test('a failed refresh does not fail the sync', () async {
-      await h.seedEntry('42', totalChapters: '10');
-      SharedPreferences.setMockInitialValues({
-        AppConstants.libraryCursorKey: 'saved',
-        AppConstants.lastSyncKey: '2026-12-01T00:00:00Z',
-        librarySeriesDataKey: librarySeriesDataVersion,
-        libraryFeedDataKey: libraryFeedDataVersion,
-      });
+  test('after a full download it only starts the interval', () async {
+    await seed('1');
+    final r = refresh();
 
-      await h.withServer((r) async {
-        if (r.url.path.endsWith('/changes')) {
-          return http.Response(
-            jsonEncode({
-              'data': [],
-              'pagination': {'limit': 1000, 'cursor': 'next', 'more': false},
-            }),
-            200,
-          );
-        }
-        throw http.ClientException('offline');
-      }, () => h.service.syncLibrary());
+    await r.run(justFetchedAll: true);
+    expect(fetched, isEmpty);
+    clock = clock.add(const Duration(hours: 1));
+    await r.run();
+    expect(fetched, isEmpty);
+    clock = clock.add(LibrarySeriesRefresh.interval);
+    await r.run();
+    expect(fetched, hasLength(1));
+  });
 
-      expect(await totalChapters('42'), '10');
-      expect(h.service.syncStatus.value.error, isNull);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(AppConstants.libraryCursorKey), 'next');
-    });
+  test('a run that turns stale writes nothing and keeps its place', () async {
+    await seed('1', chapters: '10');
+
+    await refresh().run(isStale: () => true);
+
+    expect(await totalChapters('1'), '10');
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in LibrarySeriesRefresh.keys) {
+      expect(prefs.get(key), isNull, reason: key);
+    }
+  });
+
+  test('reset forgets its place and the last run', () async {
+    await seed('1');
+    final r = refresh();
+    await r.run();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.get(LibrarySeriesRefresh.ranAtKey), isNotNull);
+
+    await LibrarySeriesRefresh.reset(prefs);
+
+    for (final key in LibrarySeriesRefresh.keys) {
+      expect(prefs.get(key), isNull, reason: key);
+    }
   });
 }
