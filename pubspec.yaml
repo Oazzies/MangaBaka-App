@@ -6,7 +6,7 @@ version: 0.4.3+18
 
 environment:
   sdk: ^3.9.2
-  # Dependabot resolves against this; keep it equal to flutter-version in .github/workflows.
+  # Keep it equal to flutter-version in .github/workflows.
   flutter: 3.44.3
 
 
