@@ -70,7 +70,7 @@ Every commit message is `[type] lowercase summary`:
 - Fill in the template: what, why, how you verified it, and the risk (database migration, writes to a MangaBaka account, new OAuth scope, new permission).
 - A UI change includes screenshots at phone portrait, phone landscape and desktop width (1000px or more), in a dark and a light theme.
 - A bug fix includes a test that fails without the fix.
-- Bot PRs (Weblate, Dependabot, workflow bots) are retitled to the commit format by the maintainer before merging. PRs opened by GitHub Actions don't trigger CI; close and reopen them to run the checks.
+- Bot PRs (Weblate, workflow bots) are retitled to the commit format by the maintainer before merging. PRs opened by GitHub Actions don't trigger CI; close and reopen them to run the checks.
 
 ## Local checks
 
