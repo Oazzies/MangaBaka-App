@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_changes.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
@@ -31,6 +32,11 @@ mixin LibrarySyncMixin on LibraryServiceBase {
   /// The cancel flag alone is not enough: the next sync resets it and revives a cancelled loop,
   /// which then double-writes rows or writes the old account's entries after logout.
   int _syncGeneration = 0;
+
+  late final LibrarySeriesRefresh _seriesRefresh = LibrarySeriesRefresh(
+    database: database,
+    fetchSeries: fetchSeriesBatch,
+  );
 
   bool _isStale(int generation) =>
       isSyncCancelled || generation != _syncGeneration;
@@ -138,6 +144,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           (prefs.getInt(librarySeriesDataKey) ?? 0) < librarySeriesDataVersion;
       final rescanFeed =
           (prefs.getInt(libraryFeedDataKey) ?? 0) < libraryFeedDataVersion;
+      final firstImport = prefs.getString(_lastSyncKey) == null;
       var cursor = (deep || refreshSeries || rescanFeed)
           ? null
           : prefs.getString(_cursorKey);
@@ -220,6 +227,8 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         DateTime.now().toUtc().toIso8601String(),
       );
       logger.info('Library sync completed. Applied $totalFetched entries.');
+      await _refreshSeries(refreshSeries || firstImport, generation);
+      if (_isStale(generation)) return;
       syncStatus.value = syncStatus.value.copyWith(isSyncing: false);
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
@@ -230,6 +239,18 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         );
       }
       rethrow;
+    }
+  }
+
+  /// Best effort: the library itself is already in sync.
+  Future<void> _refreshSeries(bool justFetchedAll, int generation) async {
+    try {
+      await _seriesRefresh.run(
+        justFetchedAll: justFetchedAll,
+        isStale: () => _isStale(generation),
+      );
+    } catch (e) {
+      logger.warning('Refreshing library series failed: $e');
     }
   }
 
