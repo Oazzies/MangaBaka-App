@@ -75,6 +75,59 @@ void main() {
     expect(prefs.getString(AppConstants.libraryCursorKey), 'next');
   });
 
+  group('on a first import', () {
+    setUp(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.lastSyncKey);
+      await prefs.remove(AppConstants.libraryCursorKey);
+    });
+
+    Future<void> import(String feedSeriesId) => h.withServer(
+      (r) async => isFeed(r)
+          ? http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'type': 'entry',
+                    'action': 'upsert',
+                    'revision': 1,
+                    'current': {
+                      'id': 7,
+                      'series_id': int.parse(feedSeriesId),
+                      'state': 'reading',
+                    },
+                  },
+                ],
+                'pagination': {'limit': 1000, 'cursor': 'c', 'more': false},
+              }),
+              200,
+            )
+          : freshBatch,
+      () async {
+        await h.service.syncLibrary();
+        await h.service.seriesRefreshDone;
+      },
+    );
+
+    test('series rows kept from before still get refreshed', () async {
+      // A sign-out removes entries but keeps their series rows.
+      await h.db.delete(h.db.libraryEntriesTable).go();
+
+      await import('42');
+
+      expect(await totalChapters('42'), '12');
+    });
+
+    test('into an empty table it fetches each series once', () async {
+      await h.db.delete(h.db.libraryEntriesTable).go();
+      await h.db.delete(h.db.seriesTable).go();
+
+      await import('42');
+
+      expect(h.requests.where((r) => !isFeed(r)), hasLength(1));
+    });
+  });
+
   test('the sync is done before the refresh is', () async {
     final batch = Completer<http.Response>();
 
@@ -95,16 +148,20 @@ void main() {
 
   test('a sync during a refresh runs, and the older refresh stops', () async {
     final first = Completer<http.Response>();
+    final firstSent = Completer<void>();
     var batches = 0;
 
     await h.withServer(
       (r) {
         if (isFeed(r)) return Future.value(emptyFeed);
-        return ++batches == 1 ? first.future : Future.value(freshBatch);
+        if (++batches > 1) return Future.value(freshBatch);
+        firstSent.complete();
+        return first.future;
       },
       () async {
         await h.service.syncLibrary();
         final older = h.service.seriesRefreshDone;
+        await firstSent.future;
         await h.service.syncLibrary();
         await h.service.seriesRefreshDone;
 

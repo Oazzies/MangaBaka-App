@@ -7,33 +7,10 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_changes.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 
-const String _lastSyncKey = AppConstants.lastSyncKey;
-const String _cursorKey = AppConstants.libraryCursorKey;
-const String _isIncompleteKey =
-    '${AppConstants.prefixStorageKey}library_is_incomplete';
-
-/// Bump to make the next sync re-fetch every stored series row once.
-/// 2: rows built from the lean v2 batch had guessed titles and lacked genres, tags and year.
-const String librarySeriesDataKey =
-    '${AppConstants.prefixStorageKey}library_series_data_version';
-const int librarySeriesDataVersion = 2;
-
-/// Bump to make the next sync read the feed from the start once, without refetching series.
-/// 1: lists and entry list ids, which a resumed cursor would never deliver again.
-const String libraryFeedDataKey =
-    '${AppConstants.prefixStorageKey}library_feed_data_version';
-const int libraryFeedDataVersion = 1;
-
-/// Forgets where the library sync and the series refresh stand, as on sign-out.
-Future<void> clearLibrarySyncPrefs() async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.remove(_lastSyncKey);
-  await prefs.remove(_cursorKey);
-  await prefs.remove(_isIncompleteKey);
-  await LibrarySeriesRefresh.reset(prefs);
-}
+part 'library_sync_state_part.dart';
 
 mixin LibrarySyncMixin on LibraryServiceBase {
   bool _hasPerformedInitialSync = false;
@@ -45,7 +22,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
 
   late final LibrarySeriesRefresh _seriesRefresh = LibrarySeriesRefresh(
     database: database,
-    fetchSeries: fetchSeriesBatch,
+    fetchSeries: (ids) async => (await fetchSeriesBatch(ids)).series,
   );
 
   Future<void> _seriesRefreshRun = Future.value();
@@ -59,7 +36,8 @@ mixin LibrarySyncMixin on LibraryServiceBase {
 
   Future<bool> isLibraryIncomplete() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_isIncompleteKey) ?? false;
+    return (prefs.getBool(_isIncompleteKey) ?? false) ||
+        (prefs.getBool(_unfetchedKey) ?? false);
   }
 
   Future<void> performInitialSyncIfNeeded() async {
@@ -160,10 +138,13 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           (prefs.getInt(librarySeriesDataKey) ?? 0) < librarySeriesDataVersion;
       final rescanFeed =
           (prefs.getInt(libraryFeedDataKey) ?? 0) < libraryFeedDataVersion;
-      final firstImport = prefs.getString(_lastSyncKey) == null;
       var cursor = (deep || refreshSeries || rescanFeed)
           ? null
           : prefs.getString(_cursorKey);
+      // Series rows outlive a sign-out, so only a scan into an empty table fetches every one.
+      final fetchesAll =
+          refreshSeries || (cursor == null && await _noStoredSeries(database));
+      final unfetched = <String>{};
       var restarted = false;
       var totalFetched = 0;
       // Only a scan from the start can prune; a resumed one has not seen the earlier pages.
@@ -201,6 +182,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           seen,
           seenLists,
           generation,
+          unfetched,
           refreshSeries: refreshSeries,
         );
         if (applied == null || _isStale(generation)) return;
@@ -237,6 +219,13 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         await prefs.setInt(libraryFeedDataKey, libraryFeedDataVersion);
       }
       await prefs.setBool(_isIncompleteKey, false);
+      if (unfetched.isNotEmpty) {
+        logger.warning('${unfetched.length} series could not be fetched.');
+      }
+      // A resumed scan won't see the earlier misses again, so it can't clear the flag.
+      if (seen != null || unfetched.isNotEmpty) {
+        await prefs.setBool(_unfetchedKey, unfetched.isNotEmpty);
+      }
       await prefs.setInt(librarySeriesDataKey, librarySeriesDataVersion);
       await prefs.setString(
         _lastSyncKey,
@@ -246,7 +235,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       syncStatus.value = syncStatus.value.copyWith(isSyncing: false);
       // Not awaited: it must not hold the sync indicator or turn away the next sync.
       _seriesRefreshRun = _seriesRefresh.run(
-        justFetchedAll: refreshSeries || firstImport,
+        justFetchedAll: fetchesAll,
         isStale: () => _isStale(generation),
       );
     } catch (e, st) {
@@ -265,7 +254,8 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     List<Map<String, dynamic>> items,
     Set<String>? seen,
     Set<int>? seenLists,
-    int generation, {
+    int generation,
+    Set<String> unfetched, {
     bool refreshSeries = false,
   }) => applyLibraryFeedChanges(
     items: items,
@@ -274,7 +264,13 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     refreshSeries: refreshSeries,
     database: database,
     logger: logger,
-    fetchSeriesBatch: fetchSeriesBatch,
+    fetchSeriesBatch: (ids) async {
+      final lookup = await fetchSeriesBatch(ids);
+      // A stored row still lets its entry be written; only the rest go missing.
+      final stored = await database.seriesDao.existingIds(lookup.failed);
+      unfetched.addAll(lookup.failed.difference(stored));
+      return lookup.series;
+    },
     isStale: () => _isStale(generation),
   );
 

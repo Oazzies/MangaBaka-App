@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
-import 'package:mangabaka_app/features/series/models/series.dart' as api_series;
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
@@ -39,7 +38,7 @@ abstract class LibraryServiceBase {
     String? sortBy,
   });
   Future<LibraryChangesPage> fetchChanges(String? cursor);
-  Future<List<api_series.Series>> fetchSeriesBatch(List<String> ids);
+  Future<SeriesLookup> fetchSeriesBatch(List<String> ids);
   Future<void> saveEntries(List<api.LibraryEntry> entries);
   DateTime? parseAsUtc(String dateStr);
 
@@ -84,7 +83,7 @@ class LibraryService extends LibraryServiceBase
       _fetchChanges(cursor);
 
   @override
-  Future<List<api_series.Series>> fetchSeriesBatch(List<String> ids) =>
+  Future<SeriesLookup> fetchSeriesBatch(List<String> ids) =>
       _seriesClient.fetch(ids);
 
   @override

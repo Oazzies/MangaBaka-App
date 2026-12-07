@@ -71,14 +71,17 @@ class LibrarySeriesRefresh {
   }
 
   Future<void> _run(bool justFetchedAll, bool Function()? isStale) async {
+    bool stale() => isStale?.call() ?? false;
     final prefs = await SharedPreferences.getInstance();
-    final now = _now().toUtc();
-    if (justFetchedAll) {
-      await prefs.setString(ranAtKey, now.toIso8601String());
-      return;
+    // A sign-out resets these keys; a run it outdated must not write them back.
+    Future<void> save(String key, String value) async {
+      if (!stale()) await prefs.setString(key, value);
     }
+
+    final now = _now().toUtc();
+    if (justFetchedAll) return save(ranAtKey, now.toIso8601String());
     final ranAt = DateTime.tryParse(prefs.getString(ranAtKey) ?? '');
-    if (ranAt != null && now.difference(ranAt) < interval) return;
+    if (stale() || (ranAt != null && now.difference(ranAt) < interval)) return;
 
     final finishedLimit = (sliceSize * finishedShare).floor();
     final finishedReserved = finishedLimit == 0
@@ -95,20 +98,14 @@ class LibrarySeriesRefresh {
       finished: true,
     );
     final ids = [...ongoing, ...finished];
-    if (ids.isEmpty) return;
+    if (ids.isEmpty || stale()) return;
     final series = await fetchSeries(ids);
-    if (isStale?.call() ?? false) return;
+    if (stale()) return;
 
     await database.seriesDao.upsertSeries(series);
-    // A sign-out while writing resets these keys; don't bring them back.
-    if (isStale?.call() ?? false) return;
-    if (ongoing.isNotEmpty) {
-      await prefs.setString(ongoingAfterKey, ongoing.last);
-    }
-    if (finished.isNotEmpty) {
-      await prefs.setString(finishedAfterKey, finished.last);
-    }
-    await prefs.setString(ranAtKey, now.toIso8601String());
+    if (ongoing.isNotEmpty) await save(ongoingAfterKey, ongoing.last);
+    if (finished.isNotEmpty) await save(finishedAfterKey, finished.last);
+    await save(ranAtKey, now.toIso8601String());
   }
 
   Future<List<String>> _nextSlice(

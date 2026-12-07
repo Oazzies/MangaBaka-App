@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/library/services/library_series_client.da
 void main() {
   late List<http.Request> requests;
   late List<Duration> pauses;
+  late SeriesLookup last;
 
   setUp(() {
     requests = [];
@@ -36,7 +37,10 @@ void main() {
     Map<String, Map<String, Object?>> single = const {},
     Future<http.Response?> Function(http.Request)? override,
   }) => http.runWithClient(
-    () async => [for (final s in await client().fetch(ids)) s.id],
+    () async {
+      last = await client().fetch(ids);
+      return [for (final s in last.series) s.id];
+    },
     () => MockClient((r) async {
       requests.add(r);
       final custom = await override?.call(r);
@@ -79,8 +83,55 @@ void main() {
     expect(requests.last.url.path, '/v1/series/2');
   });
 
-  test('a series unknown to the catalog is left out', () async {
+  test('a series unknown to the catalog is left out, not failed', () async {
     expect(await fetch(['1', '2'], active: {'1'}), ['1']);
+    expect(last.failed, isEmpty);
+  });
+
+  test('single lookups are spaced out like batches', () async {
+    await fetch(['1', '2', '3'], active: {'1'});
+
+    expect(requests, hasLength(3));
+    expect(pauses, [LibrarySeriesClient.spacing, LibrarySeriesClient.spacing]);
+  });
+
+  group('a lookup that fails is reported, not thrown', () {
+    Future<void> expectFailed(
+      Future<http.Response?> Function(http.Request) single,
+    ) async {
+      final found = await fetch(
+        ['1', '2'],
+        active: {'1'},
+        override: (r) async =>
+            r.url.path == '/v1/series/2' ? await single(r) : null,
+      );
+      expect(found, ['1']);
+      expect(last.failed, {'2'});
+    }
+
+    test('on a network error', () async {
+      await expectFailed((_) async => throw http.ClientException('down'));
+    });
+
+    test('on a 5xx that outlasts the retries', () async {
+      await expectFailed((_) async => http.Response('', 503));
+    });
+
+    test('on a body that is not JSON', () async {
+      await expectFailed((_) async => http.Response('<html>', 200));
+    });
+  });
+
+  test('a batch whose body is not JSON fails its ids, alone', () async {
+    final found = await fetch(
+      ['1', '2'],
+      active: {'1', '2'},
+      override: (r) async => http.Response('<html>', 200),
+    );
+
+    expect(found, isEmpty);
+    expect(last.failed, {'1', '2'});
+    expect(requests, hasLength(1));
   });
 
   test('a 429 waits as long as Retry-After says, then retries', () async {

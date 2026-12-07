@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library_crud_test_harness.dart';
 
@@ -107,6 +109,81 @@ void main() {
 
     final single = h.requests.where((r) => r.url.path == '/v1/series/728');
     expect(single, hasLength(1));
+    expect(await h.entryFor('728'), isNotNull);
+  });
+
+  test('a series that cannot be fetched now flags the library, '
+      'without failing the sync', () async {
+    final base = server(active: {377}, unknown: {728});
+    await h.withServer(
+      (r) async => r.url.path == '/v1/series/728'
+          ? throw http.ClientException('down')
+          : base(r),
+      () => h.service.syncLibrary(),
+    );
+
+    expect(await h.entryFor('377'), isNotNull);
+    expect(h.service.syncStatus.value.error, isNull);
+    expect(await h.service.isLibraryIncomplete(), isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AppConstants.libraryCursorKey), 'c1');
+  });
+
+  test(
+    'a failed re-fetch of a stored series keeps the entry, unflagged',
+    () async {
+      // No series data version in prefs, so every stored series is re-fetched.
+      await h.seedEntry('728');
+      final base = server(active: {377}, unknown: {728});
+      await h.withServer(
+        (r) async => r.url.path == '/v1/series/728'
+            ? throw http.ClientException('down')
+            : base(r),
+        () => h.service.syncLibrary(),
+      );
+
+      expect(await h.entryFor('728'), isNotNull);
+      expect(await h.service.isLibraryIncomplete(), isFalse);
+    },
+  );
+
+  test('the flag stays until a full scan fetches the series', () async {
+    final base = server(active: {377}, unknown: {728});
+    var down = true;
+    Future<http.Response> handler(http.Request r) async =>
+        down && r.url.path == '/v1/series/728'
+        ? throw http.ClientException('down')
+        : base(r);
+
+    await h.withServer(handler, () => h.service.syncLibrary());
+    down = false;
+    // Resumes from the cursor; the feed won't send 728 again.
+    await h.withServer(
+      (r) async => r.url.path.endsWith('/changes')
+          ? http.Response(
+              jsonEncode({
+                'data': [],
+                'pagination': {'limit': 1000, 'cursor': 'c2', 'more': false},
+              }),
+              200,
+            )
+          : base(r),
+      () => h.service.syncLibrary(),
+    );
+    expect(await h.service.isLibraryIncomplete(), isTrue);
+
+    await h.withServer(
+      (r) async => r.url.path == '/v1/series/728'
+          ? http.Response(
+              jsonEncode({
+                'data': {'id': 728, 'state': 'deleted', 'title': 'Gone'},
+              }),
+              200,
+            )
+          : base(r),
+      () => h.service.syncLibrary(deep: true),
+    );
+    expect(await h.service.isLibraryIncomplete(), isFalse);
     expect(await h.entryFor('728'), isNotNull);
   });
 

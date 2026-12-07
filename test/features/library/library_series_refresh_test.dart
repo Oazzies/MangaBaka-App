@@ -162,6 +162,21 @@ void main() {
     }
   });
 
+  test('a run that is stale from the start fetches nothing', () async {
+    await seed('1');
+
+    await refresh().run(isStale: () => true);
+
+    expect(fetched, isEmpty);
+  });
+
+  test('a full download that went stale leaves no trace', () async {
+    await refresh().run(justFetchedAll: true, isStale: () => true);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.get(LibrarySeriesRefresh.ranAtKey), isNull);
+  });
+
   test('reset forgets its place and the last run', () async {
     await seed('1');
     final r = refresh();

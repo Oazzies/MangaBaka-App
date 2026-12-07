@@ -116,6 +116,15 @@ void main() {
       }
     });
 
+    test('forgets series that could not be fetched', () async {
+      const key = '${AppConstants.prefixStorageKey}library_series_unfetched';
+      SharedPreferences.setMockInitialValues({key: true});
+
+      await service.clearLibrary();
+
+      expect(await service.isLibraryIncomplete(), isFalse);
+    });
+
     test('sets isSyncCancelled to true', () async {
       service.setIsSyncCancelled(false);
 

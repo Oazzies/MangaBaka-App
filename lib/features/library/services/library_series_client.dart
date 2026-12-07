@@ -9,6 +9,16 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
+/// What a lookup found. [failed] holds ids that could not be fetched this
+/// time, though they may exist: a later try may work. Series the catalog
+/// doesn't have are in neither list.
+class SeriesLookup {
+  const SeriesLookup(this.series, {this.failed = const {}});
+
+  final List<Series> series;
+  final Set<String> failed;
+}
+
 /// Fetches catalog series for library entries, from v1: only v1 has canonical
 /// titles plus the genres, tags, year and links the library filters use.
 class LibrarySeriesClient {
@@ -28,23 +38,42 @@ class LibrarySeriesClient {
   final Future<void> Function(Duration) _pause;
 
   /// Fills in what the batch leaves out: merged and deleted series, whose
-  /// library entries stay in the change feed until it deletes them.
-  Future<List<Series>> fetch(List<String> ids) async {
-    final result = <Series>[];
+  /// library entries stay in the change feed until it deletes them. A single
+  /// lookup that fails is reported in [SeriesLookup.failed], so one bad series
+  /// can't fail every sync; a batch that can't be reached still throws.
+  Future<SeriesLookup> fetch(List<String> ids) async {
+    final found = <Series>[];
+    final failed = <String>{};
+    var requests = 0;
+    Future<void> space() async {
+      if (requests++ > 0) await _pause(spacing);
+    }
+
     for (var i = 0; i < ids.length; i += batchSize) {
-      if (i > 0) await _pause(spacing);
+      await space();
       final end = i + batchSize > ids.length ? ids.length : i + batchSize;
-      result.addAll(await _fetchChunk(ids.sublist(i, end)));
+      found.addAll(await _fetchChunk(ids.sublist(i, end), failed));
     }
-    final found = {for (final s in result) s.id};
-    for (final id in ids.where((id) => !found.contains(id))) {
-      final one = await _fetchOne(id);
-      if (one != null) result.add(one);
+    final have = {for (final s in found) s.id};
+    for (final id in ids) {
+      if (have.contains(id) || failed.contains(id)) continue;
+      await space();
+      try {
+        final one = await _fetchOne(id);
+        if (one != null) found.add(one);
+      } on AppException catch (e) {
+        _logger.warning('Series $id could not be fetched: $e');
+        failed.add(id);
+      }
     }
-    return result;
+    return SeriesLookup(found, failed: failed);
   }
 
-  Future<List<Series>> _fetchChunk(List<String> chunk) async {
+  /// A body that can't be read adds the chunk to [failed]; it is not split.
+  Future<List<Series>> _fetchChunk(
+    List<String> chunk,
+    Set<String> failed,
+  ) async {
     final uri = Uri.parse(
       '${AppConstants.baseApiUrl}/series/batch',
     ).replace(queryParameters: {'id': chunk});
@@ -57,12 +86,19 @@ class LibrarySeriesClient {
       if (chunk.length == 1) return const [];
       final mid = chunk.length ~/ 2;
       return [
-        ...await _fetchChunk(chunk.sublist(0, mid)),
-        ...await _fetchChunk(chunk.sublist(mid)),
+        ...await _fetchChunk(chunk.sublist(0, mid), failed),
+        ...await _fetchChunk(chunk.sublist(mid), failed),
       ];
     }
 
-    final data = (jsonDecode(response.body) as Map)['data'];
+    final Object? data;
+    try {
+      data = _data(response, 'Series batch');
+    } on ParseException catch (e) {
+      _logger.warning('$e');
+      failed.addAll(chunk);
+      return const [];
+    }
     final found = <Series>[];
     if (data is List) {
       for (final item in data) {
@@ -81,7 +117,7 @@ class LibrarySeriesClient {
     final uri = Uri.parse('${AppConstants.baseApiUrl}/series/$id');
     final response = await _get(uri, 'Series $id');
     final data = response.statusCode == 200
-        ? (jsonDecode(response.body) as Map)['data']
+        ? _data(response, 'Series $id')
         : null;
     if (data is! Map) {
       _logger.warning('Series $id got ${response.statusCode}; skipped.');
@@ -94,6 +130,24 @@ class LibrarySeriesClient {
       return null;
     }
   }
+
+  /// The `data` of a 200 body. A proxy or CDN error page can come back as a 200.
+  Object? _data(http.Response response, String label) {
+    try {
+      return (jsonDecode(response.body) as Map)['data'];
+    } on FormatException catch (e, st) {
+      throw _unreadable(label, e, st);
+    } on TypeError catch (e, st) {
+      throw _unreadable(label, e, st);
+    }
+  }
+
+  ParseException _unreadable(String label, Object e, StackTrace st) =>
+      ParseException(
+        message: '$label: the body is not API JSON',
+        originalError: e,
+        stackTrace: st,
+      );
 
   /// Retries 429 and 5xx; any other status is returned for the caller to handle.
   Future<http.Response> _get(Uri uri, String label, {int attempt = 0}) async {
