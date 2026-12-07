@@ -8,6 +8,7 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
 import 'package:mangabaka_app/features/series/models/series.dart' as api_series;
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
+import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_crud_mixin.dart';
@@ -48,6 +49,7 @@ abstract class LibraryServiceBase {
 class LibraryService extends LibraryServiceBase
     with LibraryCrudMixin, LibrarySyncMixin {
   final _logger = LoggingService.logger;
+  late final _seriesClient = LibrarySeriesClient(logger: _logger);
   final ProfileAuthService _auth;
   final db.AppDatabase _db;
 
@@ -83,7 +85,7 @@ class LibraryService extends LibraryServiceBase
 
   @override
   Future<List<api_series.Series>> fetchSeriesBatch(List<String> ids) =>
-      _fetchSeriesBatch(ids);
+      _seriesClient.fetch(ids);
 
   @override
   Future<void> saveEntries(List<api.LibraryEntry> entries) =>
@@ -275,10 +277,6 @@ class LibraryService extends LibraryServiceBase
     String? cursor, {
     int retryCount = 0,
   }) => _fetchChangesImpl(this, cursor, retryCount: retryCount);
-
-  /// v1, not v2: only v1 has canonical titles plus the genres, tags, year and links filters use.
-  Future<List<api_series.Series>> _fetchSeriesBatch(List<String> ids) =>
-      _fetchSeriesBatchImpl(this, ids);
 
   Future<void> _saveEntries(List<api.LibraryEntry> entries) =>
       _saveEntriesImpl(this, entries);

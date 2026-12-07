@@ -245,9 +245,9 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       logger.info('Library sync completed. Applied $totalFetched entries.');
       syncStatus.value = syncStatus.value.copyWith(isSyncing: false);
       // Not awaited: it must not hold the sync indicator or turn away the next sync.
-      _seriesRefreshRun = _refreshSeries(
-        refreshSeries || firstImport,
-        generation,
+      _seriesRefreshRun = _seriesRefresh.run(
+        justFetchedAll: refreshSeries || firstImport,
+        isStale: () => _isStale(generation),
       );
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
@@ -258,18 +258,6 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         );
       }
       rethrow;
-    }
-  }
-
-  /// Best effort: the library itself is already in sync. A newer sync stops it.
-  Future<void> _refreshSeries(bool justFetchedAll, int generation) async {
-    try {
-      await _seriesRefresh.run(
-        justFetchedAll: justFetchedAll,
-        isStale: () => _isStale(generation),
-      );
-    } catch (e) {
-      logger.warning('Refreshing library series failed: $e');
     }
   }
 

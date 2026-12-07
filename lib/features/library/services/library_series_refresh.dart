@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +20,9 @@ class LibrarySeriesRefresh {
     required this.fetchSeries,
     this.sliceSize = 250,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+    Logger? logger,
+  }) : _now = now ?? DateTime.now,
+       _logger = logger ?? LoggingService.logger;
 
   /// The catalog caches a series for up to 7 days, so running more often gains little.
   static const Duration interval = Duration(hours: 6);
@@ -51,12 +55,22 @@ class LibrarySeriesRefresh {
   final Future<List<Series>> Function(List<String> ids) fetchSeries;
   final int sliceSize;
   final DateTime Function() _now;
+  final Logger _logger;
 
-  /// [justFetchedAll] marks a sync that fetched every series: it only starts the interval.
+  /// Best effort, so it never throws. [justFetchedAll] marks a sync that fetched
+  /// every series: it only starts the interval.
   Future<void> run({
     bool justFetchedAll = false,
     bool Function()? isStale,
   }) async {
+    try {
+      await _run(justFetchedAll, isStale);
+    } catch (e) {
+      _logger.warning('Refreshing library series failed: $e');
+    }
+  }
+
+  Future<void> _run(bool justFetchedAll, bool Function()? isStale) async {
     final prefs = await SharedPreferences.getInstance();
     final now = _now().toUtc();
     if (justFetchedAll) {
