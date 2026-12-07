@@ -2,6 +2,7 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
@@ -22,6 +23,7 @@ class LibraryBody extends StatelessWidget {
   final Stream<List<LibraryEntry>>? entriesStream;
   final String query;
   final SearchFilters filters;
+  final Map<String, LibraryOrderFreeze> frozenOrders;
   final TabController tabController;
   final Map<String, ScrollController> scrollControllers;
   final RefreshCallback onRefresh;
@@ -35,6 +37,7 @@ class LibraryBody extends StatelessWidget {
     required this.entriesStream,
     required this.query,
     required this.filters,
+    this.frozenOrders = const {},
     required this.tabController,
     required this.scrollControllers,
     required this.onRefresh,
@@ -145,12 +148,16 @@ class LibraryBody extends StatelessWidget {
           query: query,
           filters: filters,
           contentPreferences: SettingsManager().contentPreferences,
+          defaultSortBy: SettingsManager().librarySort,
         );
 
         return TabBarView(
           controller: tabController,
           children: LibraryScreenConstants.tabs.map((tab) {
-            final items = filterHelper.getByTab(tab.key);
+            final items = filterHelper.getByTab(
+              tab.key,
+              frozen: frozenOrders[tab.key],
+            );
             return LibraryGridList(
               items: items,
               tabKey: tab.key,

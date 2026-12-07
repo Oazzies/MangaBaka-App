@@ -30,9 +30,9 @@ abstract final class LibrarySort {
       case 'last_updated':
         return b.series.lastUpdated.compareTo(a.series.lastUpdated);
       case 'created_at':
-        return (b.createdAt ?? '').compareTo(a.createdAt ?? '');
+        return _byNewest(a, b, a.createdAt, b.createdAt);
       case 'updated_at':
-        return (b.updatedAt ?? '').compareTo(a.updatedAt ?? '');
+        return _byNewest(a, b, a.updatedAt, b.updatedAt);
       case 'chapters_desc':
         return _chapters(b).compareTo(_chapters(a));
       case 'chapters_asc':
@@ -59,6 +59,19 @@ abstract final class LibrarySort {
       b.series.title.toLowerCase(),
     );
     return byLower != 0 ? byLower : a.series.title.compareTo(b.series.title);
+  }
+
+  static int _byNewest(
+    LibraryEntry a,
+    LibraryEntry b,
+    DateTime? atA,
+    DateTime? atB,
+  ) {
+    if (atA == null && atB == null) return _byTitle(a, b);
+    if (atA == null) return 1;
+    if (atB == null) return -1;
+    final cmp = atB.compareTo(atA);
+    return cmp != 0 ? cmp : _byTitle(a, b);
   }
 
   static double _rating(LibraryEntry e) =>

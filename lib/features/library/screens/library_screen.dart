@@ -98,7 +98,10 @@ class LibraryScreenState extends State<LibraryScreen>
       vsync: this,
     );
     _tabController.addListener(_handleTabSelection);
-    _tabs = LibraryTabCoordinator(controller: _tabController);
+    _tabs = LibraryTabCoordinator(
+      controller: _tabController,
+      sync: _libraryService.syncStatus,
+    );
     _scrollControllers = {
       for (final tab in LibraryScreenConstants.tabs)
         tab.key: ScrollController(),
@@ -113,6 +116,7 @@ class LibraryScreenState extends State<LibraryScreen>
     _session.removeListener(_onSessionChanged);
     _session.dispose();
     _tabController.removeListener(_handleTabSelection);
+    _tabs.dispose();
     _tabController.dispose();
     for (final controller in _scrollControllers.values) {
       controller.dispose();
@@ -122,6 +126,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   void _handleTabSelection() {
+    if (_tabs.settleTab()) setState(() {});
     if (!_tabController.indexIsChanging) return;
     _logger.info('Library tab switched to: ${_tabController.index}');
   }
@@ -157,11 +162,15 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   void _navigateToSeriesDetail(api.Series series) {
-    Navigator.of(context).push(
-      AppTransitions.slideUp(
-        SeriesDetailScreen(series: series, heroTagPrefix: 'library'),
-      ),
-    );
+    Navigator.of(context)
+        .push(
+          AppTransitions.slideUp(
+            SeriesDetailScreen(series: series, heroTagPrefix: 'library'),
+          ),
+        )
+        .then((_) {
+          if (mounted) setState(_tabs.thawAll);
+        });
   }
 
   @override
@@ -235,6 +244,7 @@ class LibraryScreenState extends State<LibraryScreen>
             entriesStream: _session.entriesStream,
             query: _query,
             filters: _filters,
+            frozenOrders: _tabs.frozenOrders,
             tabController: _tabController,
             scrollControllers: _scrollControllers,
             onRefresh: _session.refresh,

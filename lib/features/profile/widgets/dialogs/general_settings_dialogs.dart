@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
+import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 
 import 'package:mangabaka_app/features/profile/widgets/dialogs/selection_bottom_sheet.dart';
 
@@ -71,6 +72,27 @@ class GeneralSettingsDialogs {
       getLabel: getLibraryTabName,
       isScrollable: true,
       onSelected: (tab) => SettingsManager().setAddLibraryDefaultTab(tab),
+    );
+  }
+
+  /// Random is left out: it reshuffles on every library change.
+  static Map<String, String> librarySortOptions() =>
+      searchSortOptions(LocalizationService(), library: true)..remove('random');
+
+  static String getLibrarySortName(String sortKey) =>
+      librarySortOptions()[sortKey] ??
+      LocalizationService().translate('default');
+
+  static void showLibrarySortSelectionDialog(BuildContext context) {
+    final options = librarySortOptions();
+    SelectionBottomSheet.showSelectionBottomSheet<String>(
+      context: context,
+      title: LocalizationService().translate('default_library_sort'),
+      options: options.keys.toList(),
+      currentValue: SettingsManager().librarySort,
+      getLabel: (key) => options[key] ?? key,
+      isScrollable: true,
+      onSelected: SettingsManager().setLibrarySort,
     );
   }
 

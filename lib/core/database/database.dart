@@ -14,6 +14,8 @@ import 'package:mangabaka_app/core/database/tables/series_table.dart';
 import 'package:mangabaka_app/core/database/tables/library_entries_table.dart';
 import 'package:mangabaka_app/core/database/tables/library_lists_table.dart';
 
+export 'daos/library_entry_edits.dart';
+
 part 'database.g.dart';
 part 'daos/series_dao.dart';
 part 'daos/library_entries_dao.dart';
@@ -39,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   static final Index _listEntriesSeriesIndex = Index(
     'library_list_entries_series_idx',
@@ -184,6 +186,8 @@ class AppDatabase extends _$AppDatabase {
             libraryEntriesTable.numberOfRereads,
             libraryEntriesTable.rating,
             libraryEntriesTable.seriesId,
+            libraryEntriesTable.createdAtMs,
+            libraryEntriesTable.updatedAtMs,
           ]) {
             await addIfMissing(col, libraryEntriesTable, libraryColumnNames);
           }
