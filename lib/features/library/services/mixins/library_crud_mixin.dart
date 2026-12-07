@@ -10,13 +10,10 @@ import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
 part 'library_crud_batch_part.dart';
 part 'library_crud_progress_part.dart';
-
-const String _isIncompleteKey =
-    '${AppConstants.prefixStorageKey}library_is_incomplete';
 
 mixin LibraryCrudMixin on LibraryServiceBase {
   Map<String, String> _buildAuthHeaders(String token, {bool json = true}) => {
