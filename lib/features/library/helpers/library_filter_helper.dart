@@ -1,6 +1,7 @@
 import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
+import 'package:mangabaka_app/features/library/services/library_sort.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
@@ -55,6 +56,14 @@ class LibraryFilterHelper {
         f?.tag.map((t) => t.toLowerCase()).toList() ?? const <String>[];
     final tagNotLower =
         f?.tagNot.map((t) => t.toLowerCase()).toList() ?? const <String>[];
+    final ratingLower =
+        f?.contentRating.map((r) => r.toLowerCase()).toSet() ??
+        const <String>{};
+    final ratingNotLower =
+        f?.contentRatingNot.map((r) => r.toLowerCase()).toSet() ??
+        const <String>{};
+    final publisherLower =
+        f?.publisher.map((p) => p.toLowerCase()).toList() ?? const <String>[];
 
     final List<LibraryEntry> filtered = allEntries.where((entry) {
       final matchesQuery =
@@ -87,6 +96,19 @@ class LibraryFilterHelper {
         if (statusNotLower.isNotEmpty &&
             statusNotLower.contains(entry.series.status.toLowerCase())) {
           return false;
+        }
+
+        final rating = entry.series.contentRating.toLowerCase();
+        if (ratingLower.isNotEmpty && !ratingLower.contains(rating)) {
+          return false;
+        }
+        if (ratingNotLower.contains(rating)) return false;
+
+        if (publisherLower.isNotEmpty) {
+          final names = entry.series.publishers.map((p) => p.toLowerCase());
+          if (!publisherLower.any((p) => names.any((n) => n.contains(p)))) {
+            return false;
+          }
         }
 
         if (genreLower.isNotEmpty || genreNotLower.isNotEmpty) {
@@ -142,12 +164,13 @@ class LibraryFilterHelper {
           }
         }
 
-        if (f.isLicensed != null) {
-          final isLicensed =
-              entry.series.isLicensed.toLowerCase() == 'yes' ||
-              entry.series.isLicensed == '1' ||
-              entry.series.isLicensed.toLowerCase() == 'true';
-          if (f.isLicensed != isLicensed) return false;
+        if (f.isLicensed != null &&
+            f.isLicensed != _isYes(entry.series.isLicensed)) {
+          return false;
+        }
+        if (f.hasAnime != null &&
+            f.hasAnime != _isYes(entry.series.hasAnime)) {
+          return false;
         }
       }
 
@@ -156,104 +179,16 @@ class LibraryFilterHelper {
 
     final sortBy = _sortBy;
     if (sortBy != null && sortBy.isNotEmpty) {
-      if (sortBy == 'random') {
-        filtered.shuffle();
-      } else {
-        filtered.sort((a, b) {
-          switch (sortBy) {
-            case 'name_asc':
-              return _byTitle(a, b);
-            case 'name_desc':
-              return _byTitle(b, a);
-            case 'my_score_desc':
-              return _byUserScore(a, b, descending: true);
-            case 'my_score_asc':
-              return _byUserScore(a, b, descending: false);
-            case 'popularity_desc':
-            case 'rating_desc':
-            case 'score_desc':
-              final ra = double.tryParse(a.series.rating) ?? 0.0;
-              final rb = double.tryParse(b.series.rating) ?? 0.0;
-              return rb.compareTo(ra);
-            case 'popularity_asc':
-            case 'rating_asc':
-            case 'score_asc':
-              final ra = double.tryParse(a.series.rating) ?? 0.0;
-              final rb = double.tryParse(b.series.rating) ?? 0.0;
-              return ra.compareTo(rb);
-            case 'last_updated':
-              return b.series.lastUpdated.compareTo(a.series.lastUpdated);
-            case 'created_at':
-              return _byNewest(a, b, a.createdAt, b.createdAt);
-            case 'updated_at':
-              return _byNewest(a, b, a.updatedAt, b.updatedAt);
-            case 'chapters_desc':
-              final ca = int.tryParse(a.series.totalChapters) ?? 0;
-              final cb = int.tryParse(b.series.totalChapters) ?? 0;
-              return cb.compareTo(ca);
-            case 'chapters_asc':
-              final ca = int.tryParse(a.series.totalChapters) ?? 0;
-              final cb = int.tryParse(b.series.totalChapters) ?? 0;
-              return ca.compareTo(cb);
-            case 'unread_desc':
-              final ua =
-                  (int.tryParse(a.series.totalChapters) ?? 0) -
-                  (a.progressChapter ?? 0);
-              final ub =
-                  (int.tryParse(b.series.totalChapters) ?? 0) -
-                  (b.progressChapter ?? 0);
-              return ub.compareTo(ua);
-            case 'unread_asc':
-              final ua =
-                  (int.tryParse(a.series.totalChapters) ?? 0) -
-                  (a.progressChapter ?? 0);
-              final ub =
-                  (int.tryParse(b.series.totalChapters) ?? 0) -
-                  (b.progressChapter ?? 0);
-              return ua.compareTo(ub);
-            default:
-              return 0;
-          }
-        });
-      }
+      LibrarySort.apply(filtered, sortBy);
     }
 
     return _cachedFiltered =
         frozenOrder?.apply(filtered, _orderContext) ?? filtered;
   }
 
-  static int _byTitle(LibraryEntry a, LibraryEntry b) {
-    final byLower = a.series.title.toLowerCase().compareTo(
-      b.series.title.toLowerCase(),
-    );
-    return byLower != 0 ? byLower : a.series.title.compareTo(b.series.title);
-  }
-
-  static int _byNewest(
-    LibraryEntry a,
-    LibraryEntry b,
-    DateTime? atA,
-    DateTime? atB,
-  ) {
-    if (atA == null && atB == null) return _byTitle(a, b);
-    if (atA == null) return 1;
-    if (atB == null) return -1;
-    final cmp = atB.compareTo(atA);
-    return cmp != 0 ? cmp : _byTitle(a, b);
-  }
-
-  static int _byUserScore(
-    LibraryEntry a,
-    LibraryEntry b, {
-    required bool descending,
-  }) {
-    final ra = (a.rating != null && a.rating! > 0) ? a.rating! : null;
-    final rb = (b.rating != null && b.rating! > 0) ? b.rating! : null;
-    if (ra == null && rb == null) return _byTitle(a, b);
-    if (ra == null) return 1;
-    if (rb == null) return -1;
-    final cmp = descending ? rb.compareTo(ra) : ra.compareTo(rb);
-    return cmp != 0 ? cmp : _byTitle(a, b);
+  static bool _isYes(String value) {
+    final v = value.toLowerCase();
+    return v == 'yes' || v == '1' || v == 'true';
   }
 
   static String _tabOf(LibraryEntry entry) {

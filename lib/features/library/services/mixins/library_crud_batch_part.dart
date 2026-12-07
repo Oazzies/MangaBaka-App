@@ -265,10 +265,7 @@ Future<void> _clearLibraryImpl(LibraryCrudMixin self) async {
     await self.database.libraryListsDao.clearAll();
     self.logger.info('Local library database cleared');
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConstants.lastSyncKey);
-    await prefs.remove(AppConstants.libraryCursorKey);
-    await prefs.remove(_isIncompleteKey);
+    await clearLibrarySyncPrefs();
     self.logger.info('Library sync preferences reset');
   } catch (e, st) {
     self.logger.severe('Failed to clear library', e, st);

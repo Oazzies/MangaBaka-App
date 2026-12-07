@@ -1,29 +1,16 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_changes.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 
-const String _lastSyncKey = AppConstants.lastSyncKey;
-const String _cursorKey = AppConstants.libraryCursorKey;
-const String _isIncompleteKey =
-    '${AppConstants.prefixStorageKey}library_is_incomplete';
-
-/// Bump to make the next sync re-fetch every stored series row once.
-/// 2: rows built from the lean v2 batch had guessed titles and lacked genres, tags and year.
-const String librarySeriesDataKey =
-    '${AppConstants.prefixStorageKey}library_series_data_version';
-const int librarySeriesDataVersion = 2;
-
-/// Bump to make the next sync read the feed from the start once, without refetching series.
-/// 1: lists and entry list ids, which a resumed cursor would never deliver again.
-/// 2: entry created_at and updated_at, stored from schema 5.
-const String libraryFeedDataKey =
-    '${AppConstants.prefixStorageKey}library_feed_data_version';
-const int libraryFeedDataVersion = 2;
+part 'library_sync_state_part.dart';
 
 mixin LibrarySyncMixin on LibraryServiceBase {
   bool _hasPerformedInitialSync = false;
@@ -32,6 +19,17 @@ mixin LibrarySyncMixin on LibraryServiceBase {
   /// The cancel flag alone is not enough: the next sync resets it and revives a cancelled loop,
   /// which then double-writes rows or writes the old account's entries after logout.
   int _syncGeneration = 0;
+
+  late final LibrarySeriesRefresh _seriesRefresh = LibrarySeriesRefresh(
+    database: database,
+    fetchSeries: (ids, isStale) => fetchSeriesBatch(ids, isStale: isStale),
+  );
+
+  Future<void> _seriesRefreshRun = Future.value();
+
+  /// Completes when the series refresh the last sync started has finished.
+  @visibleForTesting
+  Future<void> get seriesRefreshDone => _seriesRefreshRun;
 
   bool _isStale(int generation) =>
       isSyncCancelled || generation != _syncGeneration;
@@ -139,9 +137,14 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           (prefs.getInt(librarySeriesDataKey) ?? 0) < librarySeriesDataVersion;
       final rescanFeed =
           (prefs.getInt(libraryFeedDataKey) ?? 0) < libraryFeedDataVersion;
-      var cursor = (deep || refreshSeries || rescanFeed)
+      final retryMissing = prefs.getBool(_unfetchedKey) ?? false;
+      var cursor = (deep || refreshSeries || rescanFeed || retryMissing)
           ? null
           : prefs.getString(_cursorKey);
+      // Series rows outlive a sign-out, so only a scan into an empty table fetches every one.
+      final fetchesAll =
+          refreshSeries || (cursor == null && await _noStoredSeries(database));
+      final failed = <String>{};
       var restarted = false;
       var totalFetched = 0;
       // Only a scan from the start can prune; a resumed one has not seen the earlier pages.
@@ -179,6 +182,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
           seen,
           seenLists,
           generation,
+          failed,
           refreshSeries: refreshSeries,
         );
         if (applied == null || _isStale(generation)) return;
@@ -215,6 +219,18 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         await prefs.setInt(libraryFeedDataKey, libraryFeedDataVersion);
       }
       await prefs.setBool(_isIncompleteKey, false);
+      // With a stored row only a series' data is stale; without one its entry
+      // is missing, and only a scan from the start sends that entry again.
+      final stale = await database.seriesDao.existingIds(failed);
+      final missing = failed.difference(stale);
+      if (failed.isNotEmpty) {
+        logger.warning('${failed.length} series could not be fetched.');
+      }
+      await LibrarySeriesRefresh.retryFirst(prefs, stale);
+      // A resumed scan never sees the earlier misses, so it can't clear the flag.
+      if (seen != null || missing.isNotEmpty) {
+        await prefs.setBool(_unfetchedKey, missing.isNotEmpty);
+      }
       await prefs.setInt(librarySeriesDataKey, librarySeriesDataVersion);
       await prefs.setString(
         _lastSyncKey,
@@ -222,6 +238,11 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       );
       logger.info('Library sync completed. Applied $totalFetched entries.');
       syncStatus.value = syncStatus.value.copyWith(isSyncing: false);
+      // Not awaited: it must not hold the sync indicator or turn away the next sync.
+      _seriesRefreshRun = _seriesRefresh.run(
+        justFetchedAll: fetchesAll,
+        isStale: () => _isStale(generation),
+      );
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
       if (generation == _syncGeneration) {
@@ -238,7 +259,8 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     List<Map<String, dynamic>> items,
     Set<String>? seen,
     Set<int>? seenLists,
-    int generation, {
+    int generation,
+    Set<String> failed, {
     bool refreshSeries = false,
   }) => applyLibraryFeedChanges(
     items: items,
@@ -247,7 +269,17 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     refreshSeries: refreshSeries,
     database: database,
     logger: logger,
-    fetchSeriesBatch: fetchSeriesBatch,
+    fetchSeriesBatch: (ids) async {
+      final lookup = await fetchSeriesBatch(
+        ids,
+        isStale: () => _isStale(generation),
+      );
+      // The feed can repeat a series; a later success clears an earlier miss.
+      failed
+        ..removeAll(lookup.series.map((s) => s.id))
+        ..addAll(lookup.failed);
+      return lookup.series;
+    },
     isStale: () => _isStale(generation),
   );
 

@@ -5,7 +5,7 @@ import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/publisher_sort_sheet.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar.dart';
-import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -88,10 +88,7 @@ class BrowseAppBar extends StatelessWidget implements PreferredSizeWidget {
         style: AppTypography.display(color: context.colors.text, fontSize: 20),
       ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => SettingsScreen.show(context),
-        ),
+        const SettingsAppBarButton(),
         const SizedBox(width: 4),
       ],
     );

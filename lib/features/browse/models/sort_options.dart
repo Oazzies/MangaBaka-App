@@ -40,11 +40,11 @@ Map<String, String> searchSortOptions(
     if (!library) ...{
       'trending_7d': l10n.translate('trending_7d'),
       'trending_30d': l10n.translate('trending_30d'),
-      'published_start_date_desc': l10n.translate('published_start_desc'),
-      'published_start_date_asc': l10n.translate('published_start_asc'),
-      'published_end_date_desc': l10n.translate('published_end_desc'),
-      'published_end_date_asc': l10n.translate('published_end_asc'),
     },
+    'published_start_date_desc': l10n.translate('published_start_desc'),
+    'published_start_date_asc': l10n.translate('published_start_asc'),
+    'published_end_date_desc': l10n.translate('published_end_desc'),
+    'published_end_date_asc': l10n.translate('published_end_asc'),
     if (library) ...{
       'unread_desc': l10n.translate('unread_desc'),
       'unread_asc': l10n.translate('unread_asc'),
