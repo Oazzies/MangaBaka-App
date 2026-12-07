@@ -183,6 +183,10 @@ class SettingsManager extends ChangeNotifier {
   Future<void> setAddLibraryDefaultTab(String tabKey) =>
       _apply(_s.addLibraryDefaultTab, tabKey);
 
+  String get librarySort => _s.librarySort.value;
+  Future<void> setLibrarySort(String sortKey) =>
+      _apply(_s.librarySort, sortKey);
+
   AutoCompleteProgressMode get autoCompleteChapterProgress =>
       _s.autoCompleteChapterProgress.value;
   Future<void> setAutoCompleteChapterProgress(AutoCompleteProgressMode mode) =>

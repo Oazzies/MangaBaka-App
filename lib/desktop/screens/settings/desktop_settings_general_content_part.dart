@@ -111,15 +111,6 @@ extension _DesktopSettingsGeneralContent on DesktopSettingsScreenState {
 
   Widget _buildContent(LocalizationService l10n) {
     final settings = SettingsManager();
-    final defaultTabs = const [
-      'reading',
-      'paused',
-      'completed',
-      'plan_to_read',
-      'dropped',
-      'rereading',
-      'considering',
-    ];
     final ratingSteps = RatingSliderStep.values;
 
     return DesktopCard(
@@ -146,20 +137,7 @@ extension _DesktopSettingsGeneralContent on DesktopSettingsScreenState {
             ),
           ),
           const Divider(height: 24),
-          DesktopSettingRow(
-            icon: Icons.tab,
-            title: l10n.translate('library_default'),
-            control: DesktopMenuButton<String>(
-              valueLabel: GeneralSettingsDialogs.getLibraryTabName(
-                settings.addLibraryDefaultTab,
-              ),
-              items: defaultTabs
-                  .map((t) => (t, GeneralSettingsDialogs.getLibraryTabName(t)))
-                  .toList(),
-              selected: settings.addLibraryDefaultTab,
-              onSelected: (t) => settings.setAddLibraryDefaultTab(t),
-            ),
-          ),
+          DesktopLibraryDefaultsRows(l10n: l10n, settings: settings),
           const Divider(height: 24),
           DesktopSettingRow(
             icon: Icons.visibility_off_outlined,

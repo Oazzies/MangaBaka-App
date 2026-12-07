@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 
 /// Counts and tab choice share one filtered set, so a tab's badge matches what opening it shows.
 class LibraryTabCoordinator {
@@ -12,7 +15,38 @@ class LibraryTabCoordinator {
 
   final TabController controller;
 
-  LibraryTabCoordinator({required this.controller});
+  /// Each tab holds its rows in place while the user is on it.
+  final Map<String, LibraryOrderFreeze> frozenOrders;
+  int _shown;
+
+  LibraryTabCoordinator({
+    required this.controller,
+    ValueListenable<LibrarySyncStatus>? sync,
+  }) : _shown = controller.index,
+       frozenOrders = {
+         for (final tab in LibraryScreenConstants.tabs)
+           tab.key: LibraryOrderFreeze(sync: sync),
+       };
+
+  void dispose() {
+    for (final order in frozenOrders.values) {
+      order.dispose();
+    }
+  }
+
+  /// Once a tab change settles, the tab left behind sorts afresh off screen.
+  bool settleTab() {
+    if (controller.indexIsChanging || controller.index == _shown) return false;
+    frozenOrders[LibraryScreenConstants.tabs[_shown].key]!.thaw();
+    _shown = controller.index;
+    return true;
+  }
+
+  void thawAll() {
+    for (final order in frozenOrders.values) {
+      order.thaw();
+    }
+  }
 
   String _query = '';
   SearchFilters _filters = SearchFilters();
@@ -36,6 +70,7 @@ class LibraryTabCoordinator {
         query: _query,
         contentPreferences: SettingsManager().contentPreferences,
         filters: _filters,
+        defaultSortBy: SettingsManager().librarySort,
       );
 
   Map<String, int> countsFor(List<LibraryEntry> entries) {

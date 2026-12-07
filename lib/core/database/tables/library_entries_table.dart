@@ -10,6 +10,8 @@ class LibraryEntriesTable extends Table {
   IntColumn get numberOfRereads => integer().nullable()();
   IntColumn get rating => integer().nullable()();
   TextColumn get seriesId => text().references(SeriesTable, #id)();
+  IntColumn get createdAtMs => integer().nullable()();
+  IntColumn get updatedAtMs => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

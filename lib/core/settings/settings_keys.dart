@@ -13,6 +13,8 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}rating_slider_step';
   static const String addLibraryDefaultTab =
       '${AppConstants.prefixStorageKey}add_library_default_tab';
+  static const String librarySort =
+      '${AppConstants.prefixStorageKey}library_sort';
   static const String defaultTitleLanguage =
       '${AppConstants.prefixStorageKey}default_title_language';
   static const String separateListStyles =

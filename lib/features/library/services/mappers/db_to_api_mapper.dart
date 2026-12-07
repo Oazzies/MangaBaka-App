@@ -40,6 +40,9 @@ class DbToApiMapper {
     return [];
   }
 
+  static DateTime? _fromMs(int? ms) =>
+      ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+
   static api.LibraryEntry libraryEntryFromDb(
     db.LibraryEntryWithSeries dbEntry,
   ) {
@@ -51,6 +54,8 @@ class DbToApiMapper {
       progressVolume: dbEntry.libraryEntry.progressVolume,
       numberOfRereads: dbEntry.libraryEntry.numberOfRereads,
       rating: dbEntry.libraryEntry.rating,
+      createdAt: _fromMs(dbEntry.libraryEntry.createdAtMs),
+      updatedAt: _fromMs(dbEntry.libraryEntry.updatedAtMs),
       series: seriesFromDb(dbEntry.series),
     );
   }

@@ -153,6 +153,8 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
                 numberOfRereads: Value(e.numberOfRereads),
                 rating: Value(e.rating),
                 seriesId: e.series.id,
+                createdAtMs: Value(e.createdAt?.millisecondsSinceEpoch),
+                updatedAtMs: Value(e.updatedAt?.millisecondsSinceEpoch),
               ),
             ),
             mode: InsertMode.insertOrReplace,
@@ -172,6 +174,8 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
       final String s => num.tryParse(s)?.toInt(),
       _ => null,
     };
+    int? asMs(Object? v) =>
+        v is String ? DateTime.tryParse(v)?.millisecondsSinceEpoch : null;
     return _guard('Failed to apply library changes', () async {
       await db.transaction(() async {
         final replaced = [
@@ -199,6 +203,8 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
                 numberOfRereads: Value(asInt(e['number_of_rereads'])),
                 rating: Value(asInt(e['rating'])),
                 seriesId: e['series_id'].toString(),
+                createdAtMs: Value(asMs(e['created_at'])),
+                updatedAtMs: Value(asMs(e['updated_at'])),
               ),
           ], mode: InsertMode.insertOrReplace);
         });
@@ -206,58 +212,13 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  Future<void> updateEntryState(
+  Future<void> editEntry(
     String seriesId,
-    String newState, {
-    int? progressChapter,
-    int? progressVolume,
-  }) => _guard('Failed to update entry state', () async {
+    LibraryEntriesTableCompanion changes,
+  ) => _guard('Failed to update library entry', () async {
     await (update(
       libraryEntriesTable,
-    )..where((t) => t.seriesId.equals(seriesId))).write(
-      LibraryEntriesTableCompanion(
-        state: Value(newState),
-        progressChapter: progressChapter != null
-            ? Value(progressChapter)
-            : const Value.absent(),
-        progressVolume: progressVolume != null
-            ? Value(progressVolume)
-            : const Value.absent(),
-      ),
-    );
-  });
-
-  Future<void> updateEntryRating(String seriesId, int newRating) =>
-      _guard('Failed to update entry rating', () async {
-        await (update(libraryEntriesTable)
-              ..where((t) => t.seriesId.equals(seriesId)))
-            .write(LibraryEntriesTableCompanion(rating: Value(newRating)));
-      });
-
-  Future<void> updateEntryNote(String seriesId, String? newNote) =>
-      _guard('Failed to update entry note', () async {
-        await (update(libraryEntriesTable)
-              ..where((t) => t.seriesId.equals(seriesId)))
-            .write(LibraryEntriesTableCompanion(note: Value(newNote)));
-      });
-
-  Future<void> updateEntryProgress(
-    String seriesId, {
-    int? progressChapter,
-    int? progressVolume,
-  }) => _guard('Failed to update entry progress', () async {
-    await (update(
-      libraryEntriesTable,
-    )..where((t) => t.seriesId.equals(seriesId))).write(
-      LibraryEntriesTableCompanion(
-        progressChapter: progressChapter != null
-            ? Value(progressChapter)
-            : const Value.absent(),
-        progressVolume: progressVolume != null
-            ? Value(progressVolume)
-            : const Value.absent(),
-      ),
-    );
+    )..where((t) => t.seriesId.equals(seriesId))).write(changes);
   });
 
   Future<void> deleteEntry(String seriesId) =>

@@ -166,6 +166,7 @@ class SettingsRegistry {
     SettingsKeys.addLibraryDefaultTab,
     'plan_to_read',
   );
+  final librarySort = StringSetting(SettingsKeys.librarySort, 'updated_at');
   final dismissedRecommendations = StringListSetting(
     SettingsKeys.dismissedRecommendations,
     const [],
@@ -219,6 +220,7 @@ class SettingsRegistry {
     newsListColumns,
     compactGridTitleRows,
     addLibraryDefaultTab,
+    librarySort,
     contentPreferences,
     blurredContentRatings,
     dismissedRecommendations,

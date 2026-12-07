@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chip_badge.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
@@ -17,6 +18,14 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  test('a recently updated sort chip shows its name, not its key', () {
+    final l10n = LocalizationService();
+    expect(
+      filterSortLabel('updated_at', l10n),
+      l10n.translate('recently_updated_sort'),
+    );
+  });
+
   testWidgets('the strip keeps its height with and without chips', (
     tester,
   ) async {

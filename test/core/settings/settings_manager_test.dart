@@ -164,5 +164,18 @@ void main() {
         AutoCompleteProgressMode.always.index,
       );
     });
+
+    test('librarySort defaults to recently updated and persists', () async {
+      final manager = SettingsManager();
+      await manager.init();
+
+      expect(manager.librarySort, 'updated_at');
+
+      await manager.setLibrarySort('name_asc');
+      expect(manager.librarySort, 'name_asc');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(SettingsKeys.librarySort), 'name_asc');
+    });
   });
 }

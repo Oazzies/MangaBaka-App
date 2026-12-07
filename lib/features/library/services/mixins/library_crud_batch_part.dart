@@ -98,20 +98,11 @@ Future<void> _rollbackProgressImpl(
     );
     return;
   }
-  if (wroteState != null) {
-    await self.database.libraryEntriesDao.updateEntryState(
-      seriesId,
-      snapshot.libraryEntry.state,
-      progressChapter: snapshot.libraryEntry.progressChapter,
-      progressVolume: snapshot.libraryEntry.progressVolume,
-    );
-  } else {
-    await self.database.libraryEntriesDao.updateEntryProgress(
-      seriesId,
-      progressChapter: snapshot.libraryEntry.progressChapter,
-      progressVolume: snapshot.libraryEntry.progressVolume,
-    );
-  }
+  await self.database.libraryEntriesDao.restoreProgress(
+    seriesId,
+    snapshot.libraryEntry,
+    withState: wroteState != null,
+  );
 }
 
 Future<void> _createLibraryEntryImpl(

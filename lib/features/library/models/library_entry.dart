@@ -8,8 +8,8 @@ class LibraryEntry {
   final int? progressVolume;
   final int? numberOfRereads;
   final int? rating;
-  final String? updatedAt;
-  final String? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? createdAt;
   final Series series;
 
   LibraryEntry({
@@ -49,8 +49,8 @@ class LibraryEntry {
       progressVolume: _asInt(json['progress_volume']),
       numberOfRereads: _asInt(json['number_of_rereads']),
       rating: _asInt(json['rating']),
-      updatedAt: json['updated_at']?.toString(),
-      createdAt: json['created_at']?.toString(),
+      updatedAt: _asDate(json['updated_at']),
+      createdAt: _asDate(json['created_at']),
       series: series,
     );
   }
@@ -61,4 +61,7 @@ class LibraryEntry {
     final String s => num.tryParse(s)?.toInt(),
     _ => null,
   };
+
+  static DateTime? _asDate(Object? raw) =>
+      raw is String ? DateTime.tryParse(raw) : null;
 }

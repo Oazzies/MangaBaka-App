@@ -130,8 +130,8 @@ List<LibraryEntry> sampleLibrary() {
         progressChapter: 12 + i * 7,
         progressVolume: 2 + (i % 5),
         rating: 85 + (i % 14),
-        updatedAt: '2026-10-20T12:00:00Z',
-        createdAt: '2025-04-01T12:00:00Z',
+        updatedAt: DateTime.utc(2026, 10, 20, 12),
+        createdAt: DateTime.utc(2025, 4, 1, 12),
         series: Series.fromJson(_seriesPayload(i, titles[i])),
       ),
   ];

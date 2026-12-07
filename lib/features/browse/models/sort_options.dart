@@ -22,6 +22,7 @@ Map<String, String> searchSortOptions(
   bool library = false,
 }) {
   return {
+    if (library) 'updated_at': l10n.translate('recently_updated_sort'),
     'name_asc': l10n.translate('title_asc'),
     'name_desc': l10n.translate('title_desc'),
     if (!library) ...{

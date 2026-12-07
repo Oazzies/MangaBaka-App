@@ -21,12 +21,12 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
-import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banners.dart';
@@ -71,6 +71,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   late final LibraryService _libraryService;
   late final SeriesListDeps _listDeps = SeriesListDeps.fromLocator();
   late final LibrarySession _session;
+  late final LibraryOrderFreeze _order;
   final FocusNode _searchFocus = FocusNode();
   final Map<String, ScrollController> _scrollControllers = {};
 
@@ -97,6 +98,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
     super.initState();
     _libraryService = getIt<LibraryService>();
     _session = LibrarySession(onEntries: _onEntries);
+    _order = LibraryOrderFreeze(sync: _libraryService.syncStatus);
     _session.addListener(_onSession);
     initLists();
   }
@@ -105,6 +107,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   void dispose() {
     _session.removeListener(_onSession);
     _session.dispose();
+    _order.dispose();
     disposeLists();
     for (final c in _scrollControllers.values) {
       c.dispose();
@@ -141,9 +144,11 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
 
   void _openDetail(api.Series series) {
     if (selectedSeries.isNotEmpty) return toggleSeries(series);
-    Navigator.of(
-      context,
-    ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series)));
+    Navigator.of(context)
+        .push(AppTransitions.slideUp(SeriesDetailScreen(series: series)))
+        .then((_) {
+          if (mounted) _order.thaw();
+        });
   }
 
   void _onResultSelected(AutocompleteSeriesResult result) {
@@ -157,19 +162,10 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
         query: _query,
         filters: _filters,
         contentPreferences: SettingsManager().contentPreferences,
+        defaultSortBy: SettingsManager().librarySort,
+        frozenOrder: _order,
+        orderScope: (listScope, _status),
       );
-
-  Map<String, int> _counts(LibraryFilterHelper helper) {
-    final counts = <String, int>{};
-    for (final entry in helper.getFilteredAndSorted()) {
-      var state = StateNormalizer.normalize(entry.state);
-      if (!LibraryScreenConstants.knownStates.contains(state)) {
-        state = 'reading';
-      }
-      counts[state] = (counts[state] ?? 0) + 1;
-    }
-    return counts;
-  }
 
   void _setQuery(String q) {
     setState(() => _query = q);
@@ -195,7 +191,11 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([LocalizationService(), SettingsManager()]),
+      listenable: Listenable.merge([
+        LocalizationService(),
+        SettingsManager(),
+        _order,
+      ]),
       builder: (context, _) {
         final l10n = LocalizationService();
 
@@ -216,7 +216,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
 
         final entries = _entries;
         final helper = entries == null ? null : _helper(entries);
-        final counts = helper == null ? const <String, int>{} : _counts(helper);
+        final counts = helper?.countsByTab() ?? const <String, int>{};
         final total = helper?.getFilteredAndSorted().length ?? 0;
 
         return Row(

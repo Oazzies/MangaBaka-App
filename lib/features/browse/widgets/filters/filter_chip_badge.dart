@@ -47,6 +47,8 @@ class FilterChipBadge extends StatelessWidget {
 
 String filterSortLabel(String sortBy, LocalizationService l10n) {
   switch (sortBy) {
+    case 'updated_at':
+      return l10n.translate('recently_updated_sort');
     case 'name_asc':
       return l10n.translate('title_asc');
     case 'name_desc':
