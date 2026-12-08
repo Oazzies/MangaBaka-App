@@ -226,6 +226,19 @@ void main() {
     selection.retain({'1', '3'});
     expect(selection.selected, {'1', '3'});
   });
+
+  test('retain that empties the selection starts the next one fresh', () async {
+    await enter();
+    selection.selectAllMatching();
+    selection.retain({});
+    expect(selection.isSelecting, isFalse);
+    expect(selection.isAllMatching, isFalse);
+    expect(selection.selectAllCount, isNull);
+    selection.selectAll(ids(250));
+    expect(selection.isAllMatching, isFalse);
+    await selection.apply(const BulkSetState('paused'));
+    expect(api.filterCalls, isEmpty);
+  });
 }
 
 class _GatedApi extends FakeBulkApi {
