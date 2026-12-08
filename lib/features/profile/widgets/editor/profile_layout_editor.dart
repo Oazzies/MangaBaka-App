@@ -4,7 +4,6 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
-import 'package:mangabaka_app/features/profile/models/profile_edit_rules.dart';
 import 'package:mangabaka_app/features/profile/models/profile_layout_preview.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_block_rails.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
@@ -124,16 +123,6 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
               TextButton(
                 onPressed: c.useAutomaticLayout,
                 child: Text(l10n.translate('profile_edit_layout_automatic')),
-              ),
-            if (c.layout.full)
-              Text(
-                l10n
-                    .translate('profile_edit_layout_full')
-                    .replaceAll('{n}', '${ProfileEditRules.layoutMax}'),
-                style: AppTypography.sans(
-                  color: colors.textMuted,
-                  fontSize: 12.5,
-                ),
               ),
           ],
         ),
