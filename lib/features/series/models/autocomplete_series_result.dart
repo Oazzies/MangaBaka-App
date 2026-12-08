@@ -1,5 +1,7 @@
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/utils/json_utils.dart';
+import 'package:mangabaka_app/features/series/models/series_titles.dart';
 
 class AutocompleteSeriesResult {
   final int id;
@@ -20,105 +22,23 @@ class AutocompleteSeriesResult {
     this.allTitles = const [],
   });
 
-  factory AutocompleteSeriesResult.fromJson(Map<String, dynamic> json) {
-    String displayTitle = '';
-    final List<String> allTitlesList = [];
-
-    final titles = json['titles'];
-    if (titles is List && titles.isNotEmpty) {
-      for (var t in titles) {
-        if (t is Map && t['title'] != null) {
-          allTitlesList.add(t['title'].toString());
-        }
-      }
-
-      String langOf(dynamic t) =>
-          (t is Map ? t['language']?.toString() : null)?.toLowerCase() ?? '';
-      bool isRomanized(dynamic t) {
-        if (t is! Map) return false;
-        final l = langOf(t);
-        final traits = JsonUtils.stringList(t['traits']);
-        return l.endsWith('-latn') ||
-            l.endsWith('-ro') ||
-            l.contains('hepburn') ||
-            l.contains('romaji') ||
-            traits.contains('romanized');
-      }
-
-      Map<String, dynamic>? pick(bool Function(dynamic) test) {
-        for (final t in titles) {
-          if (t is Map && test(t)) return t.cast<String, dynamic>();
-        }
-        return null;
-      }
-
-      final chosen =
-          pick((t) => langOf(t) == 'en') ??
-          pick(isRomanized) ??
-          pick((t) => t is Map && t['is_primary'] == true) ??
-          (titles.first is Map
-              ? (titles.first as Map).cast<String, dynamic>()
-              : null);
-
-      if (chosen != null) {
-        displayTitle = chosen['title']?.toString() ?? '';
-      }
-    }
-
-    if (displayTitle.isEmpty) {
-      displayTitle = json['title']?.toString() ?? '';
-    }
-
-    if (displayTitle.isNotEmpty && !allTitlesList.contains(displayTitle)) {
-      allTitlesList.insert(0, displayTitle);
-    }
-    if (json['native_title'] != null) {
-      final nativeTitle = json['native_title'].toString();
-      if (nativeTitle.isNotEmpty && !allTitlesList.contains(nativeTitle)) {
-        allTitlesList.add(nativeTitle);
-      }
-    }
-    if (json['romanized_title'] != null) {
-      final romanizedTitle = json['romanized_title'].toString();
-      if (romanizedTitle.isNotEmpty &&
-          !allTitlesList.contains(romanizedTitle)) {
-        allTitlesList.add(romanizedTitle);
-      }
-    }
-
-    final secondaryTitles = json['secondary_titles'];
-    if (secondaryTitles is Map) {
-      secondaryTitles.forEach((key, value) {
-        if (value is List) {
-          for (var item in value) {
-            if (item is Map && item['title'] != null) {
-              allTitlesList.add(item['title'].toString());
-            }
-          }
-        }
-      });
-    }
-
-    if (displayTitle.isEmpty) {
-      displayTitle =
-          json['title']?.toString() ??
-          LocalizationService().translate('unknown_title');
-    }
-
-    String thumbnail = '';
-    final cover = json['cover'];
-    if (cover is Map) {
-      final x150 = cover['x150'];
-      if (x150 is Map && x150['x1'] is String) {
-        thumbnail = x150['x1'];
-      }
-      if (thumbnail.isEmpty) {
-        final x350 = cover['x350'];
-        if (x350 is Map && x350['x1'] is String) {
-          thumbnail = x350['x1'];
-        }
-      }
-    }
+  factory AutocompleteSeriesResult.fromJson(
+    Map<String, dynamic> json, {
+    TitleLanguage preference = TitleLanguage.defaultLang,
+  }) {
+    final titles = SeriesTitles.fromJson(json);
+    final shown = titles.display(preference);
+    final displayTitle = shown.isNotEmpty
+        ? shown
+        : LocalizationService().translate('unknown_title');
+    final allTitlesList = [
+      shown,
+      titles.main,
+      titles.native,
+      titles.romanized,
+      ...titles.secondary,
+    ];
+    final thumbnail = JsonUtils.getCover(json);
 
     final genresList = <String>[];
     final genres = json['genres'];

@@ -39,6 +39,7 @@ class _MixScreenState extends State<MixScreen> {
   List<AutocompleteSeriesResult> _suggestions = const [];
   bool _showSuggestions = false;
   Timer? _suggestionDismissTimer;
+  String _lastQuery = '';
 
   @override
   void initState() {
@@ -73,7 +74,11 @@ class _MixScreenState extends State<MixScreen> {
 
   void _onSearchChanged() {
     final query = _searchCtrl.text.trim();
+    // The listener also fires on cursor moves, which must not restart the request.
+    if (query == _lastQuery) return;
+    _lastQuery = query;
     if (query.isEmpty) {
+      _autocomplete.cancel();
       _clearSuggestions();
       return;
     }
