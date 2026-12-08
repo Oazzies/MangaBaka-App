@@ -88,6 +88,7 @@ class ProfileLibraryRowBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     final description = block.description;
+    final captioned = block.states.length != 1;
     return options.rails.seriesRow(
       context,
       title: titleFor(block, l10n),
@@ -107,7 +108,9 @@ class ProfileLibraryRowBlock extends StatelessWidget {
         for (final item in block.shown)
           ProfileSeriesItem(
             series: item.series,
-            caption: item.state == null ? null : l10n.translate(item.state!),
+            caption: captioned && item.state != null
+                ? l10n.translate(item.state!)
+                : null,
           ),
       ],
     );
