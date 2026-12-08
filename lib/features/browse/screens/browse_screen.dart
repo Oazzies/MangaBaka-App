@@ -5,7 +5,6 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
@@ -77,10 +76,7 @@ class BrowseScreenState extends State<BrowseScreen> {
   /// Shared by the search bar's back button and the system back gesture, which must agree.
   void _exitSearch() {
     setState(() => _isSearching = false);
-    _controller.searchController.clear();
-    _controller.updateSearchQuery('');
-    _controller.updateFilters(SearchFilters());
-    _controller.resetSearchState();
+    _controller.exitSearch();
   }
 
   Future<void> _resolveScannedIsbn(String isbn) async {
@@ -235,15 +231,13 @@ class BrowseScreenState extends State<BrowseScreen> {
               filters: _controller.currentFilters,
               onFiltersChanged: _controller.updateFilters,
               metadata: getIt<MetadataService>(),
-              leading: _controller.totalResults > 0
-                  ? BrowseResultCount(
-                      total: _controller.totalResults,
-                      isCapped: _controller.isTotalCapped,
-                      typeLabel: LocalizationService().translate(
-                        _controller.currentType.name,
-                      ),
-                    )
-                  : null,
+              leading: BrowseResultCount(
+                total: _controller.totalResults,
+                isCapped: _controller.isTotalCapped,
+                typeLabel: LocalizationService().translate(
+                  _controller.currentType.name,
+                ),
+              ),
             ),
           ],
           BrowseContent(
@@ -254,6 +248,8 @@ class BrowseScreenState extends State<BrowseScreen> {
             scrollController: _controller.scrollController,
             error: _controller.error,
             onRetry: _controller.searchSeries,
+            loadMoreFailed: _controller.loadMoreFailed,
+            onRetryLoadMore: _controller.retryLoadMore,
             onNavigateToDetail: _navigateToDetail,
             onNavigateToResults: _navigateToBrowseResults,
             onNavigateToMix: _navigateToMix,

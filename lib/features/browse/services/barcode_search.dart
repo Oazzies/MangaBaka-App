@@ -8,7 +8,9 @@ enum BarcodeSearchFailure {
 
   noSeriesFound('no_series_found_for'),
 
-  lookupFailed('barcode_lookup_failed');
+  lookupFailed('barcode_lookup_failed'),
+
+  searchFailed('failed_to_load');
 
   final String messageKey;
 
@@ -30,7 +32,7 @@ class BarcodeSearch {
 
   Future<BarcodeSearchFailure?> run(
     String isbn, {
-    required Future<bool> Function(String title) search,
+    required Future<bool?> Function(String title) search,
   }) async {
     _logger.info('Handling barcode scan for ISBN: $isbn');
 
@@ -49,12 +51,16 @@ class BarcodeSearch {
     }
 
     _logger.info('Found title from ISBN: $title');
-    if (await search(title)) return null;
+    final found = await search(title);
+    if (found == null) return BarcodeSearchFailure.searchFailed;
+    if (found) return null;
 
     final cleaned = BrowseHelpers.cleanTitle(title);
     if (cleaned != title && cleaned.isNotEmpty) {
       _logger.info('No results for raw title, trying cleaned title: $cleaned');
-      if (await search(cleaned)) return null;
+      final foundCleaned = await search(cleaned);
+      if (foundCleaned == null) return BarcodeSearchFailure.searchFailed;
+      if (foundCleaned) return null;
     }
 
     _logger.warning(

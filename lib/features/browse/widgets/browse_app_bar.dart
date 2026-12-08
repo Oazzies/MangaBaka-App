@@ -111,6 +111,7 @@ class BrowseResultCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (total <= 0) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 12),
       child: Row(
