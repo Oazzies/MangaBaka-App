@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -39,15 +38,6 @@ class HoverableLinkChip extends StatelessWidget {
         if (langMatch != null) {
           language = langMatch.group(1)!.toUpperCase();
         }
-      }
-    } else if (link.runtimeType.toString() == 'SeriesLink') {
-      try {
-        url = link.url;
-        displayName = link.nameDisplay;
-        language = link.language?.toString().toUpperCase();
-      } catch (e, st) {
-        LoggingService.logger.fine('Failed to read SeriesLink fields', e, st);
-        return null;
       }
     }
 
