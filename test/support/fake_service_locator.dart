@@ -60,7 +60,9 @@ void registerFakeServices({
       StackStatusController.new,
       dispose: (c) => c.dispose(),
     )
-    ..registerLazySingleton<ActivityService>(ActivityService.new)
+    ..registerLazySingleton<ActivityService>(
+      () => ActivityService(auth: getIt<ProfileAuthService>()),
+    )
     ..registerLazySingleton<LibraryListsService>(
       () => LibraryListsService(database: getIt<AppDatabase>()),
     )
