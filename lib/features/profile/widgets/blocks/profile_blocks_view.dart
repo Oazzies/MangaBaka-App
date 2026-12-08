@@ -76,6 +76,7 @@ class ProfileBlockView extends StatelessWidget {
   }
 
   static bool shows(ProfileBlock block, {required bool own}) {
+    if (!block.isSupported) return own;
     if (!block.isReady) return own && block.stateDescription != null;
     return switch (block) {
       StatsOverviewBlock(:final stats) => stats != null,
@@ -88,14 +89,14 @@ class ProfileBlockView extends StatelessWidget {
       SplitBlock(:final columns) => columns.any(
         (c) => c != null && shows(c, own: own),
       ),
-      UnknownProfileBlock() => false,
+      UnknownProfileBlock() => own,
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final block = this.block;
-    if (!block.isReady) {
+    if (!block.isSupported || !block.isReady) {
       return ProfileUnreadyBlock(block: block, options: options);
     }
     return switch (block) {

@@ -40,7 +40,22 @@ sealed class ProfileBlock {
     this.config = const {},
   });
 
+  /// The newest config version of each key this app reads, as the site served them when checked.
+  /// A newer one parses as an [UnknownProfileBlock], so its config is never read with old rules.
+  static const Map<String, int> knownVersions = {
+    'stats_overview': 1,
+    'activity_heatmap': 1,
+    'activity_feed': 1,
+    'library_row': 2,
+    'text': 1,
+    'stack': 1,
+    'split': 1,
+  };
+
   bool get isReady => state == ProfileBlockState.ready;
+
+  /// False for a key or a [version] this app does not know.
+  bool get isSupported => this is! UnknownProfileBlock;
 
   /// The heading the owner typed, if this kind of block takes one.
   String? get title => null;
@@ -52,6 +67,9 @@ sealed class ProfileBlock {
     final key = json['key'];
     if (key is! String || key.isEmpty) return null;
     final head = _Head.from(json, key);
+    if (head.version > (knownVersions[key] ?? 0)) {
+      return UnknownProfileBlock._(head);
+    }
     final data = json['data'] is Map
         ? (json['data'] as Map).cast<String, dynamic>()
         : const <String, dynamic>{};
