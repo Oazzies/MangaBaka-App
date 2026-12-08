@@ -1,6 +1,6 @@
 part of 'profile_block.dart';
 
-abstract class _TitledBlock extends ProfileBlock {
+sealed class _TitledBlock extends ProfileBlock {
   @override
   final String? title;
 

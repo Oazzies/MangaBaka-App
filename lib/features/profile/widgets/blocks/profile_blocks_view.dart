@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:mangabaka_app/features/profile/models/profile_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_block_rails.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_content_blocks.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_heatmap_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_split_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_stack_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_stats_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_unready_block.dart';
+
+/// How blocks render on this page. [own]: your own page, where blocks visitors do not see yet
+/// show why; [onOpenActivity] opens the page owner's full activity.
+class ProfileBlockOptions {
+  final ProfileBlockRails rails;
+  final bool own;
+  final VoidCallback? onOpenActivity;
+
+  const ProfileBlockOptions({
+    this.rails = const PhoneProfileBlockRails(),
+    this.own = false,
+    this.onOpenActivity,
+  });
+}
+
+/// A profile's blocks in page order. A key this app does not know, or a block with nothing in it,
+/// is left out; a block that is not ready is left out unless the page is your own.
+class ProfileBlocksView extends StatelessWidget {
+  final List<ProfileBlock> blocks;
+  final ProfileBlockOptions options;
+
+  const ProfileBlocksView({
+    super.key,
+    required this.blocks,
+    this.options = const ProfileBlockOptions(),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final b in blocks)
+        if (ProfileBlockView.shows(b, own: options.own)) b,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, block) in shown.indexed) ...[
+          if (i > 0) SizedBox(height: options.rails.blockGap),
+          ProfileBlockView(
+            key: ValueKey('${block.key}:${block.id}:$i'),
+            block: block,
+            options: options,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class ProfileBlockView extends StatelessWidget {
+  final ProfileBlock block;
+  final ProfileBlockOptions options;
+
+  const ProfileBlockView({
+    super.key,
+    required this.block,
+    required this.options,
+  });
+
+  static bool shows(ProfileBlock block, {required bool own}) {
+    if (!block.isReady) return own && block.stateDescription != null;
+    return switch (block) {
+      StatsOverviewBlock(:final stats) => stats != null,
+      ActivityHeatmapBlock() => true,
+      ActivityFeedBlock(:final cards) => cards.isNotEmpty,
+      LibraryRowBlock(:final items) => items.isNotEmpty,
+      TextBlock(:final title, :final body) => title != null || body.isNotEmpty,
+      StackBlock(:final stack) => stack != null,
+      SplitBlock(:final columns) => columns.any(
+        (c) => c != null && shows(c, own: own),
+      ),
+      UnknownProfileBlock() => false,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final block = this.block;
+    if (!block.isReady) {
+      return ProfileUnreadyBlock(block: block, options: options);
+    }
+    return switch (block) {
+      StatsOverviewBlock(:final stats?) => ProfileStatsBlock(
+        stats: stats,
+        options: options,
+      ),
+      ActivityHeatmapBlock() => ProfileHeatmapBlock(
+        block: block,
+        options: options,
+      ),
+      ActivityFeedBlock() => ProfileActivityBlock(
+        block: block,
+        options: options,
+      ),
+      LibraryRowBlock() => ProfileLibraryRowBlock(
+        block: block,
+        options: options,
+      ),
+      TextBlock() => ProfileTextBlock(block: block, options: options),
+      StackBlock() => ProfileStackBlock(block: block, options: options),
+      SplitBlock() => ProfileSplitBlock(block: block, options: options),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
