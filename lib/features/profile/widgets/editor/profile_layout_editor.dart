@@ -39,7 +39,6 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
     final l10n = LocalizationService();
     final c = widget.actions.controller;
     final pad = widget.padding;
-    final custom = c.blocks.layoutMode == ProfileLayoutMode.custom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,18 +52,6 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
                 previewLabel: l10n.translate('profile_edit_layout_preview'),
                 onChanged: (p) => setState(() => _preview = p),
               ),
-              const Spacer(),
-              if (custom && !c.automaticLayout)
-                Flexible(
-                  child: TextButton(
-                    onPressed: c.useAutomaticLayout,
-                    child: Text(
-                      l10n.translate('profile_edit_layout_automatic'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -108,6 +95,7 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
       );
     }
     final items = c.layout.items;
+    final custom = c.blocks.layoutMode == ProfileLayoutMode.custom;
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
       padding: EdgeInsets.fromLTRB(pad.left, 0, pad.right, pad.bottom),
@@ -133,6 +121,11 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
                   ? null
                   : () => widget.actions.addBlock(context),
             ),
+            if (custom)
+              TextButton(
+                onPressed: c.useAutomaticLayout,
+                child: Text(l10n.translate('profile_edit_layout_automatic')),
+              ),
             if (c.layout.full)
               Text(
                 l10n
