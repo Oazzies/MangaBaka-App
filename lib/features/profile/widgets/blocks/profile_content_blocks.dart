@@ -6,6 +6,7 @@ import 'package:mangabaka_app/features/activity/widgets/activity_card_list.dart'
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
 class ProfileActivityBlock extends StatelessWidget {
@@ -134,7 +135,11 @@ class ProfileTextBlock extends StatelessWidget {
         if (block.body.isNotEmpty)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: rails.gutter),
-            child: SeriesNoteMarkdown(data: block.body, selectable: false),
+            child: SeriesNoteMarkdown(
+              data: block.body,
+              selectable: false,
+              imageBuilder: ProfileBioImage.builder,
+            ),
           ),
       ],
     );

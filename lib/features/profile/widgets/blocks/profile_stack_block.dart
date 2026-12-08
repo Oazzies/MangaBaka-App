@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/utils/stack_format.dart';
@@ -37,6 +38,7 @@ class ProfileStackBlock extends StatelessWidget {
         : SeriesNoteMarkdown(
             data: stackMarkdown(description),
             selectable: false,
+            imageBuilder: ProfileBioImage.builder,
           );
 
     if (block.layout == StackBlockLayout.row) {
