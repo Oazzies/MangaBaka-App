@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/library/models/library_bulk_filter.dart';
 import 'package:mangabaka_app/features/library/models/library_bulk_result.dart';
 import 'package:mangabaka_app/features/library/services/library_bulk_api.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
 /// Bulk library writes. The local mirror catches up through the normal library sync afterwards.
 class LibraryBulkService {
@@ -20,6 +21,11 @@ class LibraryBulkService {
     required LibraryService library,
   }) : _api = api,
        _library = library;
+
+  LibraryBulkService.forAccount({
+    required ProfileAuthService Function() auth,
+    required LibraryService library,
+  }) : this(api: LibraryBulkApi(auth: auth), library: library);
 
   Future<LibraryBulkSummary> summary(LibraryBulkFilter filter) =>
       _api.summary(filter);

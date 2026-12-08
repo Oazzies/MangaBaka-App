@@ -8,8 +8,6 @@ import 'package:mangabaka_app/features/browse/services/mix_service.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
-import 'package:mangabaka_app/features/library/services/library_bulk_api.dart';
-import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
@@ -63,12 +61,6 @@ void registerFakeServices({
     )
     ..registerLazySingleton<LibraryListsService>(
       () => LibraryListsService(database: getIt<AppDatabase>()),
-    )
-    ..registerLazySingleton<LibraryBulkService>(
-      () => LibraryBulkService(
-        api: LibraryBulkApi(auth: () => getIt<ProfileAuthService>()),
-        library: getIt<LibraryService>(),
-      ),
     )
     ..registerSingleton<DeepLinkService>(FakeDeepLinks());
 }
