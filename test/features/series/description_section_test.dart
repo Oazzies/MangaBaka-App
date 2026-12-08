@@ -62,6 +62,22 @@ void main() {
       expect(find.text(LocalizationService().translate('show_more')), findsOneWidget);
     });
 
+    testWidgets('expanding reuses the parsed spans', (tester) async {
+      final longDesc = List.generate(12, (i) => 'Line $i with **bold** text.').join('\n');
+      List<InlineSpan>? spans() =>
+          (tester.widget<Text>(find.byWidgetPredicate((w) => w is Text && w.textSpan != null)).textSpan! as TextSpan).children;
+
+      await tester.pumpWidget(_buildHost(DescriptionSection(description: longDesc)));
+      await tester.pumpAndSettle();
+      final before = spans();
+      expect(before, isNotEmpty);
+
+      await tester.tap(find.text(LocalizationService().translate('show_more')));
+      await tester.pumpAndSettle();
+
+      expect(spans(), same(before));
+    });
+
     testWidgets('copy button is present and clickable', (tester) async {
       final desc = 'Short test description.';
 
