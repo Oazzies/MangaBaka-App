@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
@@ -12,6 +13,7 @@ import 'package:mangabaka_app/features/publisher/services/publisher_search_servi
 import 'package:mangabaka_app/features/publisher/widgets/publisher_collections_tab.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_header.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_metadata_panels.dart';
+import 'package:mangabaka_app/features/publisher/widgets/publisher_panel.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_shelves.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
@@ -71,12 +73,14 @@ class PublisherDesktopScaffold extends StatelessWidget {
             ? (snapshot.hasError
                   ? DesktopEmptyState(
                       icon: Icons.business_rounded,
-                      message: l10n.translate('retry'),
-                      action: DesktopPillButton(
-                        label: l10n.translate('retry'),
-                        icon: Icons.refresh_rounded,
-                        onPressed: onRetry,
-                      ),
+                      message: ErrorMessages.describe(snapshot.error!, l10n),
+                      action: publisherErrorIsRetryable(snapshot.error!)
+                          ? DesktopPillButton(
+                              label: l10n.translate('retry'),
+                              icon: Icons.refresh_rounded,
+                              onPressed: onRetry,
+                            )
+                          : null,
                     )
                   : const Center(child: MbSpinner()))
             : Align(

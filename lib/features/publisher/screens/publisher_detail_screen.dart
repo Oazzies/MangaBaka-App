@@ -89,7 +89,7 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
 
   void _load() {
     _detail = _service.getPublisher(widget.publisherId);
-    _stats = _service.getStats(widget.publisherId)..ignore();
+    _loadStats();
     _similar = _service.getSimilar(widget.publisherId)..ignore();
     _shelves = {
       for (final shelf in PublisherShelf.values)
@@ -99,12 +99,23 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
     _shelvesReady = _settled(_shelves.values);
   }
 
+  void _loadStats() {
+    _stats = _service.getStats(widget.publisherId)..ignore();
+  }
+
   static Future<void> _settled(Iterable<Future<Object?>> futures) =>
       Future.wait([
         for (final f in futures) f.then<void>((_) {}, onError: (Object _) {}),
       ]);
 
-  void _retry() => setState(_load);
+  void _retryDetail() => setState(() {
+    _detail = _service.getPublisher(widget.publisherId);
+  });
+
+  void _retryStats() => setState(() {
+    _loadStats();
+    _factsReady = _settled([_stats, _similar]);
+  });
   String get _title => widget.initial?.name ?? widget.name ?? '';
 
   void _selectTab(PublisherDetailTab tab) {
@@ -160,7 +171,7 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
         collectionsController: _collections,
         shelves: _shelves,
         onSelectTab: _selectTab,
-        onRetry: _retry,
+        onRetry: _retryDetail,
         onOpenCollection: _openCollection,
         onPickEdition: _pickEdition,
         onOpenPublisher: PublisherDetailScreen.open,
@@ -176,11 +187,10 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
         final publisher = snapshot.data ?? widget.initial;
         if (publisher == null) {
           if (snapshot.hasError) {
-            return Center(
-              child: TextButton(
-                onPressed: _retry,
-                child: Text(l10n.translate('retry')),
-              ),
+            return PublisherLoadError(
+              error: snapshot.error!,
+              onRetry: _retryDetail,
+              l10n: l10n,
             );
           }
           return const Center(child: MbSpinner());
@@ -221,7 +231,8 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
         if (snapshot.hasError) {
           return PublisherSectionError(
             label: l10n.translate('publisher_stats'),
-            onRetry: _retry,
+            error: snapshot.error!,
+            onRetry: _retryStats,
             l10n: l10n,
           );
         }
