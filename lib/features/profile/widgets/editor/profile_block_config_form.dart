@@ -19,6 +19,9 @@ Future<Map<String, dynamic>?> showProfileBlockConfigForm(
 }) => showAdaptiveForm<Map<String, dynamic>>(
   context: context,
   title: blockTypeLabel(type.key),
+  tall: BlockConfigSchema.fromJson(
+    type.configSchema,
+  ).fields.any((f) => f.kind == ConfigFieldKind.markdown),
   builder: (_) =>
       ProfileBlockConfigForm(type: type, config: config, myStacks: myStacks),
 );
