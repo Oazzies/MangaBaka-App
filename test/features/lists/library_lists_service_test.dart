@@ -157,6 +157,7 @@ void main() {
     await service.setPrivateMany(ids, isPrivate: true);
 
     expect(requests, hasLength(2));
+    expect(requests.first.url.path, '/v2/my/library/lists/bulk');
     final first = jsonDecode(requests.first.body) as Map;
     expect(first['action'], 'set_visibility');
     expect((first['ids'] as List), hasLength(100));
@@ -182,6 +183,49 @@ void main() {
       '42': {1, 2},
     });
     expect((await stored()).map((l) => l.id).toSet(), {1, 2});
+  });
+
+  test('many series join a list in bulk chunks of 100', () async {
+    handler = (_) => json({
+      'status': 200,
+      'data': {'updated': 1, 'skipped': 0, 'added': 1, 'removed': 0},
+    });
+    final ids = [for (var i = 1; i <= 150; i++) '$i'];
+    final progress = <int>[];
+
+    final failed = await service.setMembershipMany(
+      4,
+      ids,
+      member: true,
+      onProgress: progress.add,
+    );
+
+    expect(failed, isEmpty);
+    expect(requests, hasLength(2));
+    expect(requests.first.url.path, '/v2/my/library/bulk');
+    final body = jsonDecode(requests.first.body) as Map;
+    expect((body['target']['series_ids'] as List), hasLength(100));
+    expect(body['change'], {
+      'action': 'update_lists',
+      'add': [4],
+      'remove': <int>[],
+    });
+    expect(progress, [100, 150]);
+    expect((await members()).keys, hasLength(150));
+  });
+
+  test('a refused chunk is reported and leaves its rows alone', () async {
+    await db.libraryListsDao.setMemberships({
+      '1': {4},
+      '2': {4},
+    });
+    handler = (_) => json({'status': 409, 'code': 'library_changed'}, 409);
+
+    await expectLater(
+      service.setMembershipMany(4, ['1', '2'], member: false),
+      throwsA(isA<ApiException>()),
+    );
+    expect((await members()).keys, {'1', '2'});
   });
 
   test('a refused write leaves the local copy alone', () async {

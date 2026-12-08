@@ -74,26 +74,39 @@ class LibraryListsApi {
     json: false,
   );
 
-  Future<void> batchSetPrivacy(List<int> ids, {required bool isPrivate}) =>
-      _send(
-        'set list visibility',
-        (c, h) => c.post(
-          Uri.parse('$_base/lists/batch'),
-          headers: h,
-          body: jsonEncode({
-            'action': 'set_visibility',
-            'ids': ids,
-            'is_private': isPrivate,
-          }),
-        ),
-      );
+  Future<void> bulkSetPrivacy(List<int> ids, {required bool isPrivate}) =>
+      _bulkLists({
+        'action': 'set_visibility',
+        'ids': ids,
+        'is_private': isPrivate,
+      }, 'set list visibility');
 
-  Future<void> batchDelete(List<int> ids) => _send(
-    'delete lists',
+  Future<void> bulkDelete(List<int> ids) =>
+      _bulkLists({'action': 'delete', 'ids': ids}, 'delete lists');
+
+  Future<void> _bulkLists(Map<String, Object> body, String operation) => _send(
+    operation,
     (c, h) => c.post(
-      Uri.parse('$_base/lists/batch'),
+      Uri.parse('$_base/lists/bulk'),
       headers: h,
-      body: jsonEncode({'action': 'delete', 'ids': ids}),
+      body: jsonEncode(body),
+    ),
+  );
+
+  /// All or nothing: one list not ours, or one series not in the library, refuses the whole call.
+  Future<void> bulkUpdateLists(
+    List<int> seriesIds, {
+    List<int> add = const [],
+    List<int> remove = const [],
+  }) => _send(
+    add.isEmpty ? 'remove series from list' : 'add series to list',
+    (c, h) => c.post(
+      Uri.parse('$_base/bulk'),
+      headers: h,
+      body: jsonEncode({
+        'target': {'series_ids': seriesIds},
+        'change': {'action': 'update_lists', 'add': add, 'remove': remove},
+      }),
     ),
   );
 

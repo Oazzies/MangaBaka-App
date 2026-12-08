@@ -85,14 +85,14 @@ class LibraryListsService {
     required bool isPrivate,
   }) async {
     for (final chunk in _chunks(ids)) {
-      await _api.batchSetPrivacy(chunk, isPrivate: isPrivate);
+      await _api.bulkSetPrivacy(chunk, isPrivate: isPrivate);
       await _dao.setPrivacy(chunk, isPrivate: isPrivate);
     }
   }
 
   Future<void> deleteMany(Iterable<int> ids) async {
     for (final chunk in _chunks(ids)) {
-      await _api.batchDelete(chunk);
+      await _api.bulkDelete(chunk);
       await _dao.deleteLists(chunk);
     }
   }
@@ -112,7 +112,8 @@ class LibraryListsService {
     return ids;
   }
 
-  /// One request per series: there is no batch membership endpoint besides library writes.
+  /// Up to [LibraryListRules.batchMax] series per request, each chunk all or nothing on the server
+  /// and mirrored as soon as it lands. Returns the ids that failed; throws when every chunk did.
   Future<List<String>> setMembershipMany(
     int listId,
     Iterable<String> seriesIds, {
@@ -122,16 +123,26 @@ class LibraryListsService {
     final failed = <String>[];
     var done = 0;
     Object? firstError;
-    for (final id in seriesIds) {
+    final all = seriesIds.toSet();
+    final byId = {for (final id in all) ?int.tryParse(id): id};
+    failed.addAll(all.where((id) => int.tryParse(id) == null));
+    for (final chunk in _chunks(byId.keys)) {
+      final ids = [for (final id in chunk) byId[id]!];
       try {
-        await setMembership(id, listId, member: member);
+        await _api.bulkUpdateLists(
+          chunk,
+          add: member ? [listId] : const [],
+          remove: member ? const [] : [listId],
+        );
+        await _dao.setListMembers(listId, ids, member: member);
       } catch (e) {
         firstError ??= e;
-        failed.add(id);
+        failed.addAll(ids);
       }
-      onProgress?.call(++done);
+      done += ids.length;
+      onProgress?.call(done);
     }
-    if (failed.isNotEmpty && failed.length == done && firstError != null) {
+    if (failed.length == all.length && firstError != null) {
       throw firstError;
     }
     return failed;

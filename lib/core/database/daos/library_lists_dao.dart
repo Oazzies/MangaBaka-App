@@ -130,6 +130,37 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  Future<void> setListMembers(
+    int listId,
+    Iterable<String> seriesIds, {
+    required bool member,
+  }) {
+    final all = seriesIds.toSet().toList();
+    if (all.isEmpty) return Future.value();
+    return _guard('Failed to save list memberships', () async {
+      if (member) {
+        await batch((b) {
+          b.insertAll(libraryListEntriesTable, [
+            for (final id in all)
+              LibraryListEntriesTableCompanion.insert(
+                listId: listId,
+                seriesId: id,
+              ),
+          ], mode: InsertMode.insertOrIgnore);
+        });
+        return;
+      }
+      await transaction(() async {
+        for (final chunk in _chunks(all)) {
+          await (delete(libraryListEntriesTable)..where(
+                (t) => t.listId.equals(listId) & t.seriesId.isIn(chunk),
+              ))
+              .go();
+        }
+      });
+    });
+  }
+
   Future<void> removeSeries(Iterable<String> seriesIds) {
     final all = seriesIds.toSet().toList();
     if (all.isEmpty) return Future.value();
