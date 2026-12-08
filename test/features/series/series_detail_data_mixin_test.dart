@@ -11,14 +11,24 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 
 class _FakeSeriesService extends SeriesService {
   bool throwOnCovers = false;
+  bool throwOnLinks = false;
+  int coverCalls = 0;
+  int refreshCalls = 0;
   final List<SeriesCover> coversResult;
 
   _FakeSeriesService({this.coversResult = const [], this.throwOnCovers = false});
 
   @override
   Future<List<SeriesCover>> fetchSeriesCovers(String id) async {
+    coverCalls++;
     if (throwOnCovers) throw Exception('covers error');
     return coversResult;
+  }
+
+  @override
+  Future<Series> refreshSeries(String id) async {
+    refreshCalls++;
+    return mockSeries222;
   }
 
   @override
@@ -28,7 +38,10 @@ class _FakeSeriesService extends SeriesService {
   Future<Series> fetchSeries(String id) async => mockSeries222;
 
   @override
-  Future<List<SeriesLink>> fetchSeriesLinks(String id) async => [];
+  Future<List<SeriesLink>> fetchSeriesLinks(String id) async {
+    if (throwOnLinks) throw Exception('links error');
+    return [];
+  }
 }
 
 class _TestWidget extends StatefulWidget {
@@ -96,6 +109,42 @@ void main() {
       expect(state.fetchError, isTrue);
     });
 
+    testWidgets('a failed tab stays unloaded so a retry fetches it again', (
+      tester,
+    ) async {
+      final svc = _FakeSeriesService(throwOnCovers: true);
+      await tester.pumpWidget(
+        MaterialApp(home: _TestWidget(svc: svc, tab: 'Covers')),
+      );
+      final state = tester.state<_TestWidgetState>(find.byType(_TestWidget));
+
+      await state.fetchTabData('Covers');
+      expect(state.covers, isNull);
+      expect(state.lastError, isNotNull);
+
+      svc.throwOnCovers = false;
+      await state.fetchTabData('Covers');
+      expect(state.covers, isEmpty);
+      expect(svc.coverCalls, 2);
+    });
+
+    testWidgets('overlapping requests for one tab share a fetch', (
+      tester,
+    ) async {
+      final svc = _FakeSeriesService();
+      await tester.pumpWidget(
+        MaterialApp(home: _TestWidget(svc: svc, tab: 'Covers')),
+      );
+      final state = tester.state<_TestWidgetState>(find.byType(_TestWidget));
+
+      await Future.wait([
+        state.fetchTabData('Covers'),
+        state.fetchTabData('Covers'),
+      ]);
+
+      expect(svc.coverCalls, 1);
+    });
+
     testWidgets('does not re-fetch covers if already loaded', (tester) async {
       final svc = _FakeSeriesService();
 
@@ -119,6 +168,35 @@ void main() {
       await state.fetchTabData('NonExistentTab');
       await tester.pump();
       expect(state.fetchError, isFalse);
+    });
+  });
+  group('SeriesDetailDataMixin.fetchFullData', () {
+    testWidgets('a links failure leaves enrichedLinks null for the fallback', (
+      tester,
+    ) async {
+      final svc = _FakeSeriesService()..throwOnLinks = true;
+      await tester.pumpWidget(
+        MaterialApp(home: _TestWidget(svc: svc, tab: 'Info')),
+      );
+      final state = tester.state<_TestWidgetState>(find.byType(_TestWidget));
+
+      await state.fetchFullData();
+
+      expect(state.isDataLoaded, isTrue);
+      expect(state.fetchError, isFalse);
+      expect(state.enrichedLinks, isNull);
+    });
+
+    testWidgets('refresh skips the series cache', (tester) async {
+      final svc = _FakeSeriesService();
+      await tester.pumpWidget(
+        MaterialApp(home: _TestWidget(svc: svc, tab: 'Info')),
+      );
+      final state = tester.state<_TestWidgetState>(find.byType(_TestWidget));
+
+      await state.fetchFullData(refresh: true);
+
+      expect(svc.refreshCalls, 1);
     });
   });
 }

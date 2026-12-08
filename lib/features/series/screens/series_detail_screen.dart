@@ -242,11 +242,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   }
 
   void _retryFetch() {
-    setState(() {
-      isDataLoaded = false;
-      fetchError = false;
-    });
-    fetchFullData();
+    setState(() => fetchError = false);
+    fetchFullData(refresh: true);
   }
 
   void _onTabChanged(String tab) {

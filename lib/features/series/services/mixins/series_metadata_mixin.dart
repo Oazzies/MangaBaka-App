@@ -12,7 +12,7 @@ import 'package:mangabaka_app/features/series/models/series_cover.dart';
 import 'package:mangabaka_app/features/series/models/series_link.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 
-/// Every fetch degrades to an empty list: a failed sub-resource must not take down a loaded detail page.
+/// Failures throw so a tab can tell "none" from "could not load"; items that fail to parse are skipped.
 mixin SeriesMetadataMixin {
   final _logger = LoggingService.logger;
 
@@ -102,7 +102,7 @@ mixin SeriesMetadataMixin {
       );
     } catch (e) {
       _logger.warning('Error fetching $path for $id: $e');
-      return const [];
+      rethrow;
     }
   }
 

@@ -76,4 +76,11 @@ void main() {
       expect(related.map((r) => r.relationType), ['sequel']);
     });
   });
+  test('a failed request throws instead of reading as an empty list', () async {
+    final host = _Host(
+      ApiClient(client: MockClient((_) async => http.Response('', 500))),
+    );
+
+    await expectLater(host.fetchSeriesCovers('1'), throwsA(anything));
+  });
 }
