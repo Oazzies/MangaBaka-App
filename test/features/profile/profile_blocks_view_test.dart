@@ -206,6 +206,23 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a row of one state does not repeat it under every cover', (
+    tester,
+  ) async {
+    await pump(tester, [
+      F.libraryRow(
+        config: const {
+          'sort_by': 'updated_at_desc',
+          'state': ['reading'],
+        },
+        count: 3,
+      ),
+    ]);
+    expect(find.byType(ProfileSeriesTile), findsNWidgets(3));
+    expect(find.text('Reading'), findsNothing);
+    await disposeApp(tester);
+  });
+
   testWidgets('an activity list shows cards and opens the full feed', (
     tester,
   ) async {

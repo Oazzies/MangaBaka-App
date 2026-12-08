@@ -97,6 +97,11 @@ sealed class ProfileBlock {
         description: _text(c['description']),
         limit: _limit(c['limit'], LibraryRowBlock.defaultLimit, 13),
         items: ProfileLibraryItem.listFrom(data['entries']),
+        states: [
+          if (c['state'] is List)
+            for (final s in c['state'] as List)
+              if (s is String) s,
+        ],
       ),
       'text' => TextBlock._(head, body: _text(c['body']) ?? ''),
       'stack' => StackBlock._(
