@@ -96,7 +96,6 @@ class SeriesDetailBody extends StatelessWidget {
                 onShare: (anchor) => state.shareLink(anchor: anchor),
                 onDelete: state.showDeleteConfirmationDialog,
                 onCopy: state.copyToClipboard,
-                heroTagPrefix: state.widget.heroTagPrefix,
               ),
             ),
             if (state.fetchError)
