@@ -98,7 +98,11 @@ class SeriesDetailBody extends StatelessWidget {
                   onCopy: state.copyToClipboard,
                   heroTagPrefix: state.widget.heroTagPrefix,
                 ),
-                if (state.fetchError) SeriesDetailErrorBanner(onRetry: onRetry),
+                if (state.fetchError)
+                  SeriesDetailErrorBanner(
+                    error: state.lastError,
+                    onRetry: onRetry,
+                  ),
                 SliverToBoxAdapter(
                   child: Center(
                     child: ConstrainedBox(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
@@ -48,12 +49,39 @@ void main() {
     mockSeriesService.error = Exception('Network error');
     await tester.pumpWidget(createWidgetUnderTest());
     await tester.pumpAndSettle();
-    expect(find.text('failed_to_load'), findsOneWidget);
+    expect(find.text('error_generic'), findsOneWidget);
     
     mockSeriesService.error = null;
     await tester.tap(find.text('retry'));
     await tester.pumpAndSettle();
-    expect(mockSeriesService.fetchSeriesCalled, isTrue);
+    expect(mockSeriesService.refreshCalls, 1);
+    expect(find.text('error_generic'), findsNothing);
+  });
+
+  testWidgets('a missing series offers no retry', (tester) async {
+    mockSeriesService.error = ApiException(
+      message: 'Series not found',
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    );
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    expect(find.text('error_not_found'), findsOneWidget);
+    expect(find.text('retry'), findsNothing);
+  });
+
+  testWidgets('a filtered series says why and offers no retry', (tester) async {
+    mockSeriesService.error = ApiException(
+      message: 'filtered',
+      statusCode: 403,
+      code: 'CONTENT_FILTERED',
+    );
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    expect(find.text('error_content_filtered'), findsOneWidget);
+    expect(find.text('retry'), findsNothing);
   });
 
   testWidgets('SeriesDetailScreen allows adding to library when logged in (wide: sidebar button, no FAB)', (WidgetTester tester) async {

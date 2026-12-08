@@ -864,6 +864,7 @@
     "error_server": "MangaBaka is having trouble right now. Try again later.",
     "error_rate_limited": "Too many requests. Wait a moment and try again.",
     "error_not_found": "That couldn't be found.",
+    "error_content_filtered": "Hidden by your content rating settings.",
     "error_session_expired": "Your session expired. Please sign in again.",
     "logout_failed": "Couldn't sign out. Please try again.",
     "logs_save_failed": "Couldn't save the logs.",
