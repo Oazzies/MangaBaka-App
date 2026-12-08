@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
@@ -116,6 +117,41 @@ class MixErrorState extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Over a mix still on screen, which a failed refresh leaves in place.
+class MixRefreshFailedNotice extends StatelessWidget {
+  final LocalizationService l10n;
+  final VoidCallback onRetry;
+
+  const MixRefreshFailedNotice({
+    super.key,
+    required this.l10n,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          Text(
+            l10n.translate('mix_error'),
+            textAlign: TextAlign.center,
+            style: AppTypography.sans(color: context.colors.error, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          MbSecondaryButton(
+            label: l10n.translate('retry'),
+            icon: Icons.refresh_rounded,
+            expand: false,
+            onPressed: onRetry,
+          ),
+        ],
       ),
     );
   }

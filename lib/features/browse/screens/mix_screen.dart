@@ -126,9 +126,7 @@ class _MixScreenState extends State<MixScreen> {
   }
 
   bool get _showResultsHeader =>
-      _controller.hasSeeds &&
-      _controller.error == null &&
-      _controller.results.isNotEmpty;
+      _controller.hasSeeds && _controller.results.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
