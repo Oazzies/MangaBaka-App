@@ -55,6 +55,12 @@ void main() {
     expect((target as SeriesTarget).id, '377');
   });
 
+  test('a mangabaka:// link becomes its deep link target', () {
+    final route = SharedTextRoute.of('Open mangabaka://manga/377 in the app');
+    expect(route, isA<SharedDeepLink>());
+    expect(((route as SharedDeepLink).target as SeriesTarget).id, '377');
+  });
+
   test('malformed urls are skipped for the next one', () {
     expect(
       linkOf(
