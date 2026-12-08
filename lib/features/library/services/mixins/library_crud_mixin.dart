@@ -172,16 +172,33 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     wroteState: wroteState,
   );
 
+  final Map<String, Future<void>> _progressWrites = {};
+
+  /// Writes for one series go out one at a time: rapid +1 taps send absolute values, and two
+  /// requests in flight can land out of order and leave the server behind the local copy.
   Future<void> updateLibraryEntryProgress(
     String seriesId, {
     int? progressChapter,
     int? progressVolume,
-  }) => _updateLibraryEntryProgressImpl(
-    this,
-    seriesId,
-    progressChapter: progressChapter,
-    progressVolume: progressVolume,
-  );
+  }) {
+    final previous = _progressWrites[seriesId] ?? Future<void>.value();
+    final run = previous.then(
+      (_) => _updateLibraryEntryProgressImpl(
+        this,
+        seriesId,
+        progressChapter: progressChapter,
+        progressVolume: progressVolume,
+      ),
+    );
+    final settled = run.then<void>((_) {}, onError: (Object _) {});
+    _progressWrites[seriesId] = settled;
+    settled.whenComplete(() {
+      if (identical(_progressWrites[seriesId], settled)) {
+        _progressWrites.remove(seriesId);
+      }
+    });
+    return run;
+  }
 
   Future<void> createLibraryEntry(String seriesId, String state) =>
       _createLibraryEntryImpl(this, seriesId, state);

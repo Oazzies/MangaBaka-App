@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,37 @@ void main() {
         ),
       );
       expect((await h.entryFor('42'))!.progressChapter, 5);
+    });
+
+    test('sends a second write only once the first has landed', () async {
+      await h.seedEntry('42', chapter: 5);
+      final firstLanded = Completer<void>();
+
+      await h.withServer(
+        (request) async {
+          if (h.requests.length == 1) await firstLanded.future;
+          return http.Response('{}', 200);
+        },
+        () async {
+          final first = h.service.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 6,
+          );
+          final second = h.service.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 7,
+          );
+          await pumpEventQueue();
+          expect(h.requests, hasLength(1));
+          firstLanded.complete();
+          await Future.wait([first, second]);
+        },
+      );
+
+      expect([
+        for (final r in h.requests) jsonDecode(r.body)['progress_chapter'],
+      ], [6, 7]);
+      expect((await h.entryFor('42'))!.progressChapter, 7);
     });
 
     test('rolls an entry with no progress back to none', () async {
