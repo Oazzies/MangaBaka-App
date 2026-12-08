@@ -18,8 +18,35 @@ sealed class DeepLinkTarget {
     'highest-rated': 'score_desc',
   };
 
+  static const _webHosts = {'mangabaka.org', 'www.mangabaka.org'};
+
+  /// From the `/v1/series/search` spec: anything else answers 400.
+  static const _sortValues = {
+    'chapters_asc', 'chapters_desc', 'latest', 'name_asc', 'name_desc',
+    'popularity_asc', 'popularity_desc', 'published_end_date_asc',
+    'published_end_date_desc', 'published_start_date_asc',
+    'published_start_date_desc', 'published_year_asc', 'published_year_desc',
+    'random', 'relevance_asc', 'relevance_desc', 'score_asc', 'score_desc',
+    'trending_30d', 'trending_7d', 'volumes_asc', 'volumes_desc',
+  };
+  static const _typeValues = {
+    'manga', 'novel', 'manhwa', 'manhua', 'oel', 'other',
+  };
+  static const _statusValues = {
+    'cancelled', 'completed', 'hiatus', 'releasing', 'unknown', 'upcoming',
+  };
+
+  /// False for other schemes the app also receives, such as the OAuth redirect.
+  static bool isOurs(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'mangabaka') return true;
+    return (scheme == 'https' || scheme == 'http') &&
+        _webHosts.contains(uri.host.toLowerCase());
+  }
+
   /// In the custom scheme the host is the first segment: mangabaka://manga/123.
   static DeepLinkTarget? parse(Uri uri) {
+    if (!isOurs(uri)) return null;
     final segments = [
       if (uri.scheme == 'mangabaka' && uri.host.isNotEmpty) uri.host,
       ...uri.pathSegments.where((s) => s.isNotEmpty),
@@ -41,7 +68,7 @@ sealed class DeepLinkTarget {
 
     switch (first) {
       case 'publisher':
-        if (second != null && second.isNotEmpty) return PublisherTarget(second);
+        if (second != null && _isId(second)) return PublisherTarget(second);
         return const PublisherListTarget();
       case 'search':
         return _searchFrom(uri);
@@ -95,19 +122,20 @@ sealed class DeepLinkTarget {
 
   static SearchTarget _searchFrom(Uri uri) {
     final q = uri.queryParametersAll;
-    List<String> all(String key) =>
-        (q[key] ?? const []).where((v) => v.isNotEmpty).toList();
+    List<String> all(String key, [Set<String>? allowed]) => (q[key] ?? const [])
+        .where((v) => v.isNotEmpty && (allowed?.contains(v) ?? true))
+        .toList();
     final sort = uri.queryParameters['sort_by'];
     return SearchTarget(
       query: uri.queryParameters['q'] ?? uri.queryParameters['query'] ?? '',
       filters: SearchFilters(
-        type: all('type'),
-        status: all('status'),
+        type: all('type', _typeValues),
+        status: all('status', _statusValues),
         genre: all('genre'),
         tag: all('tag'),
         staff: all('staff'),
         publisher: all('publisher'),
-        sortBy: sort == null || sort.isEmpty ? null : sort,
+        sortBy: _sortValues.contains(sort) ? sort : null,
       ),
     );
   }
