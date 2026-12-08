@@ -131,11 +131,11 @@ void main() {
       containsAll(['/v2/my/profile', '/v2/my/profile/blocks']),
     );
     await tester.scrollUntilVisible(
-      find.byType(ProfileUnreadyBlock),
+      find.text('Add a few more series to show this.'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.byType(ProfileUnreadyBlock), findsOneWidget);
+    expect(find.byType(ProfileUnreadyBlock), findsWidgets);
     await disposeApp(tester);
   });
 

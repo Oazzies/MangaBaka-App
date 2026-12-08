@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_block_rails.dart';
@@ -147,6 +148,22 @@ void main() {
     final before = stack();
     await pump(tester, [F.stack()]);
     expect(stack(), same(before));
+    await disposeApp(tester);
+  });
+
+  testWidgets('a block this app cannot read yet shows only on your own page', (
+    tester,
+  ) async {
+    final newer = {...F.text(title: 'From the future'), 'version': 99};
+    await pump(tester, [newer]);
+    expect(find.byType(ProfileUnreadyBlock), findsNothing);
+    await pump(tester, [newer], own: true);
+    expect(find.byType(ProfileUnreadyBlock), findsOneWidget);
+    expect(find.text('FROM THE FUTURE'), findsOneWidget);
+    expect(
+      find.text(LocalizationService().translate('profile_block_unsupported')),
+      findsOneWidget,
+    );
     await disposeApp(tester);
   });
 

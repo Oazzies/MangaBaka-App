@@ -323,6 +323,7 @@
     "profile_block_text": "Text",
     "profile_block_stack": "Stack",
     "profile_block_split": "Columns",
+    "profile_block_unsupported": "This block needs a newer version of the app",
     "profile_row_default": "Library",
     "profile_row_created_at_desc": "Recently Added",
     "profile_row_created_at_asc": "First Added",

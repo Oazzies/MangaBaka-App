@@ -6,7 +6,8 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
 
-/// Only on your own page: a block visitors do not see, and the server's reason why.
+/// Only on your own page: a block visitors do not see, and the server's reason why, or a block
+/// this app cannot read yet.
 class ProfileUnreadyBlock extends StatelessWidget {
   static const Set<String> _namedKeys = {
     'stats_overview',
@@ -36,7 +37,11 @@ class ProfileUnreadyBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final label = labelFor(block, LocalizationService());
+    final l10n = LocalizationService();
+    final label = labelFor(block, l10n);
+    final message = block.isSupported
+        ? block.stateDescription ?? ''
+        : l10n.translate('profile_block_unsupported');
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: options.rails.gutter),
       child: Container(
@@ -64,7 +69,7 @@ class ProfileUnreadyBlock extends StatelessWidget {
                     ),
                   if (label != null) const SizedBox(height: 4),
                   Text(
-                    block.stateDescription ?? '',
+                    message,
                     style: AppTypography.sans(color: c.textMuted, fontSize: 13),
                   ),
                 ],
