@@ -100,9 +100,6 @@ class FakeSnapshots extends Fake implements SnapshotService {
   FakeSnapshots(this.entries);
 
   @override
-  List<LibraryEntry>? get cachedActivities => entries;
-
-  @override
   Future<List<LibraryEntry>> fetchSnapshot({
     required String sortBy,
     int page = 1,
