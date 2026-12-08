@@ -47,7 +47,11 @@ class ProfileSplitBlock extends StatelessWidget {
             Flexible(
               flex: sideBySide ? 1 : 0,
               fit: FlexFit.tight,
-              child: column,
+              // Rows scroll past their column edge; side by side they would overlap.
+              child: ClipRect(
+                clipBehavior: sideBySide ? Clip.hardEdge : Clip.none,
+                child: column,
+              ),
             ),
           ],
         ],
