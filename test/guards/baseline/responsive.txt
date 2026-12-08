@@ -30,7 +30,6 @@ lib/features/navigation/widgets/onboarding/open_links_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/theme_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/welcome_page.dart layout-builder 1
 lib/features/news/screens/news_screen.dart media-query-of 2
-lib/features/profile/widgets/dialogs/selection_bottom_sheet.dart shrink-wrap 1
 lib/features/profile/widgets/settings/list_customization_settings.dart animated-size-widget 1
 lib/features/profile/widgets/settings/list_customization_toggles.dart animated-size-widget 1
 lib/features/publisher/widgets/share_bar_row.dart layout-builder 1
