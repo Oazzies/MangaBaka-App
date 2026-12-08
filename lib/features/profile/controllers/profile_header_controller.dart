@@ -51,6 +51,13 @@ class ProfileHeaderController extends ChangeNotifier {
     }
   }
 
+  /// What the editor just saved, shown without asking the server again.
+  void show(ProfileDetails details) {
+    _detailsRequest.invalidate();
+    _details = details;
+    notifyListeners();
+  }
+
   /// On sign-out, so the next account never sees this one's header.
   void clear() {
     _detailsRequest.invalidate();
