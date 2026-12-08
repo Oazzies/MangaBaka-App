@@ -49,7 +49,7 @@ class DesktopProfileScreen extends StatefulWidget {
 }
 
 class DesktopProfileScreenState extends State<DesktopProfileScreen>
-    with ProfileDataMixin
+    with ProfileDataMixin, RecentActivityOwner
     implements DesktopRefreshable {
   static final _logger = LoggingService.logger;
 

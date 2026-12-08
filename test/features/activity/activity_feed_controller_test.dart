@@ -235,6 +235,21 @@ void main() {
     expect(controller.cards, hasLength(13));
   });
 
+  test('clear forgets the cards and drops a load in flight', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final again = controller.refresh();
+    controller.clear();
+    expect(controller.cards, isEmpty);
+    expect(controller.loading, isFalse);
+    calls[1].result.complete(page(null));
+    await again;
+    expect(controller.cards, isEmpty);
+    await controller.loadMore();
+    expect(calls, hasLength(2));
+  });
+
   test('nothing is notified after dispose', () async {
     final first = controller.refresh();
     controller.dispose();

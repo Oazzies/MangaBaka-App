@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
@@ -9,38 +8,18 @@ import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
-import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
-import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
 
-/// The desktop profile's recent-activity row; the phone profile shows [RecentActivitySection].
-class DesktopRecentActivity extends StatefulWidget {
-  final ActivityService? service;
+export 'package:mangabaka_app/features/profile/screens/recent_activity_owner.dart'
+    show RecentActivityOwner;
 
-  const DesktopRecentActivity({super.key, this.service});
+class DesktopRecentActivity extends StatelessWidget {
+  /// Owned by the profile, so cards survive this row scrolling out of the lazy page.
+  final ActivityFeedController controller;
+
+  const DesktopRecentActivity({super.key, required this.controller});
 
   static const double _itemWidth = 130;
-
-  @override
-  State<DesktopRecentActivity> createState() => _DesktopRecentActivityState();
-}
-
-class _DesktopRecentActivityState extends State<DesktopRecentActivity> {
-  late final ActivityFeedController _controller = recentActivityController(
-    widget.service ?? getIt<ActivityService>(),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.refresh();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +28,13 @@ class _DesktopRecentActivityState extends State<DesktopRecentActivity> {
     return Padding(
       padding: const EdgeInsets.only(top: DesktopTokens.sectionGap),
       child: ListenableBuilder(
-        listenable: _controller,
+        listenable: controller,
         builder: (context, _) {
-          final cards = _controller.cards;
-          if (cards.isNotEmpty || _controller.initialLoading) {
+          final cards = controller.cards;
+          if (cards.isNotEmpty || controller.initialLoading) {
             return DesktopCarousel(
               title: title,
-              loading: _controller.initialLoading,
+              loading: controller.initialLoading,
               itemCount: cards.length,
               itemWidth: DesktopRecentActivity._itemWidth,
               stretch: true,
@@ -64,7 +43,7 @@ class _DesktopRecentActivityState extends State<DesktopRecentActivity> {
               itemBuilder: (context, i) => ActivityRailTile(card: cards[i]),
             );
           }
-          final error = _controller.error;
+          final error = controller.error;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -91,7 +70,7 @@ class _DesktopRecentActivityState extends State<DesktopRecentActivity> {
                       ),
                       if (error != null)
                         TextButton(
-                          onPressed: _controller.refresh,
+                          onPressed: controller.refresh,
                           child: Text(l10n.translate('retry')),
                         ),
                     ],
