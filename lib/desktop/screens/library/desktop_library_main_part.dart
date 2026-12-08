@@ -87,7 +87,7 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
                   onRefresh: _session.refresh,
                   onItemTap: _openDetail,
                   deps: _listDeps,
-                  selection: selection.controller,
+                  selection: selection,
                   emptyScope: scopedEmpty(l10n),
                 ),
               ),

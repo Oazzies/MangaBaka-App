@@ -22,7 +22,6 @@ import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
-import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';

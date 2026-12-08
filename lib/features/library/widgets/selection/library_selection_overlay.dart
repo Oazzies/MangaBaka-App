@@ -7,6 +7,9 @@ import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
 
 /// [child] with the selection bar and the "Select all N" pill floating over its bottom edge.
 class LibrarySelectionOverlay extends StatelessWidget {
+  /// Height of the bar and the pill above it, which the list under them scrolls past.
+  static const double clearance = 128;
+
   final LibrarySelectionController selection;
   final List<SelectionAction> Function(BuildContext context) actions;
   final VoidCallback? onSelectAll;

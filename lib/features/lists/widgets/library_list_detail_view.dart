@@ -116,6 +116,9 @@ class LibraryListDetailView extends StatelessWidget {
                   onItemLongPress: (s) => controller.toggle(s.id),
                   selectedIds: controller.selected,
                   selecting: controller.isSelecting,
+                  bottomInset: controller.isSelecting
+                      ? LibrarySelectionOverlay.clearance
+                      : 0,
                   deps: deps,
                   empty: controller.total == 0
                       ? _EmptyList(onAdd: onAddSeries)
