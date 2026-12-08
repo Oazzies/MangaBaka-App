@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
+import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_block_rails.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_card_tile.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_block_rails.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_heatmap_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
@@ -27,6 +29,7 @@ void main() {
     double width = 390,
     bool own = false,
     VoidCallback? onOpenActivity,
+    ProfileBlockRails rails = const PhoneProfileBlockRails(),
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -40,6 +43,7 @@ void main() {
               ProfileBlocksView(
                 blocks: ProfileBlock.listFrom(raw),
                 options: ProfileBlockOptions(
+                  rails: rails,
                   own: own,
                   onOpenActivity: onOpenActivity,
                 ),
@@ -86,6 +90,31 @@ void main() {
     expect(tester.takeException(), isNull);
     await disposeApp(tester);
   });
+
+  for (final (name, rails) in [
+    ('phone', const PhoneProfileBlockRails() as ProfileBlockRails),
+    ('desktop', const DesktopProfileBlockRails()),
+  ]) {
+    testWidgets('$name headings side by side line up with or without actions', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        [
+          F.split([F.stats(), F.heatmap()], id: 'a'),
+          F.split([F.stats(), F.libraryRow()], id: 'b'),
+        ],
+        width: 1300,
+        rails: rails,
+        onOpenActivity: () {},
+      );
+      double top(String text, int i) =>
+          tester.getTopLeft(find.text(text).at(i)).dy;
+      expect(top('AT A GLANCE', 0), top('ACTIVITY HEATMAP', 0));
+      expect(top('AT A GLANCE', 1), top('HIGHEST RATED', 0));
+      await disposeApp(tester);
+    });
+  }
 
   testWidgets('a split with one column left shows it full width', (
     tester,

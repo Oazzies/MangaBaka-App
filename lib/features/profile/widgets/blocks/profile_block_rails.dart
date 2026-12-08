@@ -51,6 +51,7 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
   static const double _tileWidth = 112;
   static const double _gridTarget = 108;
   static const double _spacing = 12;
+  static const double _actionHeight = 40;
 
   const PhoneProfileBlockRails();
 
@@ -73,6 +74,8 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
   }) => MbSectionHeader(
     title: title,
     onAction: onViewAll,
+    // As tall as the action button, so headings side by side line up with or without one.
+    trailing: onViewAll == null ? const SizedBox(height: _actionHeight) : null,
     padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
   );
 
