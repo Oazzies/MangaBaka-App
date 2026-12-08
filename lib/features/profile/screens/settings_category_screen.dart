@@ -74,7 +74,7 @@ class _CategoryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.of(context).size.height - 64;
+    final maxHeight = MediaQuery.sizeOf(context).height - 64;
     return Dialog(
       backgroundColor: context.colors.background,
       insetPadding: const EdgeInsets.symmetric(horizontal: 48, vertical: 32),

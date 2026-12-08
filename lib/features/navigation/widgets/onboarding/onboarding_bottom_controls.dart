@@ -26,7 +26,7 @@ class OnboardingBottomControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLastPage = currentPage == totalPages - 1;
     final localization = LocalizationService();
-    final screenHeight = MediaQuery.of(context).size.height;
+    final screenHeight = MediaQuery.sizeOf(context).height;
 
     final isShort = screenHeight < 600;
     final bottomPadding = isShort ? 16.0 : 32.0;
