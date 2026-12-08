@@ -65,6 +65,21 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a username reads that user\'s public feed', (tester) async {
+    await pump(
+      tester,
+      const ActivityScreen(username: 'Jippi'),
+      const Size(390, 844),
+    );
+    expect(find.text('Added 412 series'), findsOneWidget);
+    expect(activityCalls(), isEmpty);
+    expect(
+      backend.requests.map((u) => u.path),
+      contains('/v2/users/Jippi/activity'),
+    );
+    await disposeApp(tester);
+  });
+
   testWidgets('on desktop the feed is a page with a header', (tester) async {
     DesktopLayout.debugOverride = true;
     await pump(
