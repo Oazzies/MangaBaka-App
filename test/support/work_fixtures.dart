@@ -44,7 +44,12 @@ abstract final class WorkFixtures {
     'count_other': 0,
   };
 
-  static Map<String, dynamic> fullJson({String contentRating = 'safe'}) => {
+  /// [media] adds the cover and a store link; widget tests leave it off, because image
+  /// loading needs plugins the test host lacks.
+  static Map<String, dynamic> fullJson({
+    String contentRating = 'safe',
+    bool media = true,
+  }) => {
     'id': fullId,
     'series_id': 1002,
     'source_ids': [
@@ -53,18 +58,19 @@ abstract final class WorkFixtures {
     'sub_title': 'The Rumour in the Rear Palace',
     'count_type': 'main',
     'images': [
-      {
-        'id': 57306,
-        'series_id': 1002,
-        'work_id': fullId,
-        'type': 'volume',
-        'content_rating': 'safe',
-        'image': {
-          'x150': {'x1': 'https://cdn.example/x150.jpg'},
-          'x250': {'x1': 'https://cdn.example/x250.jpg'},
-          'raw': {'url': 'https://images.example/raw.jpg'},
+      if (media)
+        {
+          'id': 57306,
+          'series_id': 1002,
+          'work_id': fullId,
+          'type': 'volume',
+          'content_rating': 'safe',
+          'image': {
+            'x150': {'x1': 'https://cdn.example/x150.jpg'},
+            'x250': {'x1': 'https://cdn.example/x250.jpg'},
+            'raw': {'url': 'https://images.example/raw.jpg'},
+          },
         },
-      },
     ],
     'release_date': '2024-02-07',
     'sequence_string': '1',
@@ -85,11 +91,12 @@ abstract final class WorkFixtures {
       {'value': 1200, 'iso_code': 'jpy'},
     ],
     'links': [
-      {
-        'type': 'publisher',
-        'link': 'https://tiendapanini.com.mx/los-diarios-de-la-boticaria-n1',
-        'language': 'es-la',
-      },
+      if (media)
+        {
+          'type': 'publisher',
+          'link': 'https://tiendapanini.com.mx/los-diarios-de-la-boticaria-n1',
+          'language': 'es-la',
+        },
     ],
     'inc_chapters': '1,2,3,4',
     'part_of_volume': null,
@@ -145,7 +152,7 @@ abstract final class WorkFixtures {
     final work = RegExp(r'/v1/works/([^/]+)/full$').firstMatch(path);
     if (work != null) {
       return switch (work.group(1)) {
-        fullId => (200, {'status': 200, 'data': fullJson()}),
+        fullId => (200, {'status': 200, 'data': fullJson(media: false)}),
         sparseId => (200, {'status': 200, 'data': sparseJson()}),
         _ => (404, {'status': 404, 'message': 'Not Found'}),
       };

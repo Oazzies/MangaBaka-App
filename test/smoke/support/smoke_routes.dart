@@ -10,6 +10,8 @@ import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/collection_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/collections_browse_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/home/screens/upcoming_works_screen.dart';
@@ -36,6 +38,7 @@ import 'package:mangabaka_app/features/stacks/screens/stacks_hub_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 
 import '../../support/fixtures.dart';
+import '../../support/work_fixtures.dart';
 import 'form_factors.dart';
 import 'smoke_hosts.dart';
 
@@ -126,6 +129,21 @@ final smokeRoutes = <SmokeRoute>[
     'collection detail',
     CollectionDetailScreen,
     () => CollectionDetailScreen(collection: smokeCollection),
+  ),
+  SmokeRoute.push(
+    'work detail',
+    WorkDetailScreen,
+    () => const WorkDetailScreen(workId: WorkFixtures.fullId),
+  ),
+  SmokeRoute.push(
+    'work detail (sparse)',
+    WorkDetailScreen,
+    () => const WorkDetailScreen(workId: WorkFixtures.sparseId),
+  ),
+  SmokeRoute.push(
+    'edition detail',
+    EditionDetailScreen,
+    () => const EditionDetailScreen(editionId: WorkFixtures.editionId),
   ),
   SmokeRoute.push(
     'publisher detail',
