@@ -69,7 +69,11 @@ class LibrarySession extends ChangeNotifier {
     _logger.info('Setting up library entries stream and sync tasks');
     _entriesStream = _library.watchEntriesFromDb();
     _subscription?.cancel();
-    _subscription = _entriesStream?.listen(onEntries);
+    _subscription = _entriesStream?.listen(
+      onEntries,
+      // Already logged where the watch failed; a subscription without onError would rethrow it.
+      onError: (Object _) {},
+    );
     _runInitialSync();
   }
 

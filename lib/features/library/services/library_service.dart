@@ -124,7 +124,10 @@ class LibraryService extends LibraryServiceBase
   ) {
     final latest = _latestEntries;
     if (latest != null) listener.add(latest);
-    final sub = _entriesHub.stream.listen(listener.add);
+    final sub = _entriesHub.stream.listen(
+      listener.add,
+      onError: listener.addError,
+    );
     listener.onCancel = sub.cancel;
   });
 
@@ -141,8 +144,14 @@ class LibraryService extends LibraryServiceBase
                 (rows) => _entriesHub.add(
                   _latestEntries = _entryMemo.map(rows),
                 ),
-                onError: (Object error, StackTrace stackTrace) => _logger
-                    .severe('Error watching entries from db', error, stackTrace),
+                onError: (Object error, StackTrace stackTrace) {
+                  _logger.severe(
+                    'Error watching entries from db',
+                    error,
+                    stackTrace,
+                  );
+                  _entriesHub.addError(error, stackTrace);
+                },
               );
         },
         onCancel: () {
