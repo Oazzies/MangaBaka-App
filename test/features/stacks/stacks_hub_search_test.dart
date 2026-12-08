@@ -13,6 +13,7 @@ import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_hub_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
+import 'package:mangabaka_app/features/stacks/widgets/stacks_paged_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_services.dart';
@@ -22,6 +23,7 @@ import 'stack_fixtures.dart';
 class _SearchingStacks extends FakeStacksService {
   int browses = 0;
   final List<String> queries = [];
+  final List<StackSort> sorts = [];
 
   @override
   Future<PagedList<StackSummary>> browse({
@@ -42,6 +44,7 @@ class _SearchingStacks extends FakeStacksService {
     StackSpoilerFilter spoilers = StackSpoilerFilter.exclude,
   }) async {
     queries.add(query);
+    sorts.add(sort);
     return PagedList([
       for (var i = 0; i < 4; i++)
         StackSummary.fromJson(stackSummaryJson(id: 300 + i)),
@@ -157,7 +160,7 @@ void main() {
   });
 
   testWidgets(
-    'the query survives the window crossing the desktop width',
+    'search state survives the window crossing the desktop width',
     (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
@@ -169,13 +172,29 @@ void main() {
       expect(find.byType(AppBar), findsNothing, reason: 'desktop layout');
       await tester.enterText(field(), 'isekai');
       await settle(tester);
+      await tester.tap(find.byIcon(Icons.sort_rounded));
+      await settle(tester);
+      await tester.tap(find.text(t('stacks_sort_most_voted')).last);
+      await settle(tester);
+      expect(stacks.sorts.last, StackSort.mostVoted);
+      final results = tester.state(find.byType(StacksPagedView));
+      final fetched = stacks.queries.length;
 
+      await tester.enterText(field(), 'romance');
       tester.view.physicalSize = const Size(900, 800);
       await tester.pump();
       expect(find.byType(AppBar), findsOneWidget, reason: 'phone layout');
-      expect(find.widgetWithText(TextField, 'isekai'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'romance'), findsOneWidget);
+      expect(
+        identical(tester.state(find.byType(StacksPagedView)), results),
+        isTrue,
+      );
+      expect(stacks.queries, hasLength(fetched), reason: 'no refetch');
+
       await settle(tester);
-      expect(find.text('Stack 300'), findsWidgets);
+      expect(stacks.queries.last, 'romance');
+      expect(stacks.sorts.last, StackSort.mostVoted);
+      expect(find.widgetWithText(TextField, 'romance'), findsOneWidget);
     },
     skip: !DesktopLayout.isDesktopPlatform,
   );

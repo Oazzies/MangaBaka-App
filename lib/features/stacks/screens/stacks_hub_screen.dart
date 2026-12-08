@@ -46,6 +46,10 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   final StackSearchController _search = StackSearchController();
   String? _shownQuery;
 
+  /// The desktop and phone bodies nest these differently; the keys carry them across a switch.
+  final GlobalKey _fieldKey = GlobalKey();
+  final GlobalKey _pagesKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -118,8 +122,8 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
         ? DesktopTokens.pagePadding
         : AppConstants.horizontalPadding;
     final field = ListSearchField(
+      key: _fieldKey,
       hint: _l10n.translate('stacks_search'),
-      initial: _search.value,
       onChanged: _search.onChanged,
       onSubmitted: _search.submit,
     );
@@ -142,6 +146,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
       onRefresh: _refresh,
     );
     final pages = ValueListenableBuilder<String>(
+      key: _pagesKey,
       valueListenable: _search,
       builder: (context, query, _) {
         if (query.isNotEmpty) _shownQuery = query;
