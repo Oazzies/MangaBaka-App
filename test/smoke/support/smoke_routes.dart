@@ -6,6 +6,7 @@ import 'package:mangabaka_app/desktop/screens/news/desktop_news_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
@@ -160,6 +161,21 @@ final smokeRoutes = <SmokeRoute>[
     () => const StackEditorScreen(stackId: 503),
   ),
   SmokeRoute.push('activity', ActivityScreen, () => const ActivityScreen()),
+  SmokeRoute.push(
+    'activity of a user',
+    ActivityScreen,
+    () => const ActivityScreen(username: 'Jippi'),
+  ),
+  SmokeRoute.push(
+    'public profile',
+    PublicProfileScreen,
+    () => const PublicProfileScreen(username: 'Jippi'),
+  ),
+  SmokeRoute.push(
+    'your public profile',
+    PublicProfileScreen,
+    () => const PublicProfileScreen.mine(),
+  ),
   SmokeRoute.push(
     'statistics',
     StatisticsScreen,
