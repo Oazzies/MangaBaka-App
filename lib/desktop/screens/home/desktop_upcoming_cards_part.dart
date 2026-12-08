@@ -6,12 +6,14 @@ class _UpcomingWorkCard extends StatelessWidget {
   final String? coverUrl;
   final SeriesService seriesService;
   final SeriesCoverQueue covers;
+  final bool onScreen;
 
   const _UpcomingWorkCard({
     required this.work,
     required this.inLibrary,
     required this.seriesService,
     required this.covers,
+    required this.onScreen,
     this.coverUrl,
   });
 
@@ -66,6 +68,7 @@ class _UpcomingWorkCard extends StatelessWidget {
                   url: coverUrl,
                   seriesId: work.seriesId?.toString(),
                   covers: covers,
+                  onScreen: onScreen,
                 ),
               ),
             ),
@@ -169,11 +172,13 @@ class _UpcomingWorkCover extends StatefulWidget {
   final String? url;
   final String? seriesId;
   final SeriesCoverQueue covers;
+  final bool onScreen;
 
   const _UpcomingWorkCover({
     required this.url,
     required this.seriesId,
     required this.covers,
+    required this.onScreen,
   });
 
   @override
@@ -195,7 +200,8 @@ class _UpcomingWorkCoverState extends State<_UpcomingWorkCover> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.covers != widget.covers ||
         oldWidget.seriesId != widget.seriesId ||
-        oldWidget.url != widget.url) {
+        oldWidget.url != widget.url ||
+        oldWidget.onScreen != widget.onScreen) {
       _withdraw(oldWidget.covers);
       _sync();
     }
@@ -211,6 +217,7 @@ class _UpcomingWorkCoverState extends State<_UpcomingWorkCover> {
     final own = widget.url;
     final id = widget.seriesId;
     if ((own != null && own.isNotEmpty) || id == null) return;
+    if (!widget.onScreen) return;
     widget.covers.show(id);
     _shown = id;
   }

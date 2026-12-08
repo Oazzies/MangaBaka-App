@@ -20,6 +20,34 @@ Set<String> _onScreen(WidgetTester tester) {
   };
 }
 
+Widget _rail(
+  SeriesCoverQueue covers,
+  List<SeriesWork> works,
+  ValueNotifier<DesktopUpcomingView> view, {
+  bool onScreen = true,
+}) => MaterialApp(
+  home: Scaffold(
+    body: SizedBox(
+      width: 320,
+      child: DesktopUpcomingRail(
+        seriesService: SeriesService(),
+        covers: covers,
+        onScreen: onScreen,
+        data: UpcomingData(
+          works: works,
+          librarySeriesIds: const {},
+          libraryCovers: const {},
+        ),
+        loading: false,
+        loadingMore: false,
+        loadMoreFailed: false,
+        onLoadMore: () {},
+        view: view,
+      ),
+    ),
+  ),
+);
+
 void main() {
   setUp(() => setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
@@ -46,29 +74,7 @@ void main() {
       for (final json in Fixtures.workList(40)) SeriesWork.fromJson(json),
     ];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 320,
-            child: DesktopUpcomingRail(
-              seriesService: SeriesService(),
-              covers: covers,
-              data: UpcomingData(
-                works: works,
-                librarySeriesIds: const {},
-                libraryCovers: const {},
-              ),
-              loading: false,
-              loadingMore: false,
-              loadMoreFailed: false,
-              onLoadMore: () {},
-              view: view,
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_rail(covers, works, view));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(requests, hasLength(1));
@@ -87,6 +93,42 @@ void main() {
     expect(requests.last.toSet(), _onScreen(tester));
     expect(requests.last.toSet().intersection(first.toSet()), isEmpty);
     expect(requested.length, lessThan(works.length ~/ 2));
+    await disposeApp(tester);
+  });
+
+  testWidgets('a closed slide-over asks for no covers', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 700);
+    addTearDown(tester.view.reset);
+
+    final requests = <List<String>>[];
+    final covers = SeriesCoverQueue(
+      fetch: (ids) async {
+        requests.add(ids);
+        return const <Series>[];
+      },
+      gap: Duration.zero,
+    );
+    addTearDown(covers.dispose);
+    final view = ValueNotifier(const DesktopUpcomingView());
+    addTearDown(view.dispose);
+    final works = [
+      for (final json in Fixtures.workList(10)) SeriesWork.fromJson(json),
+    ];
+
+    await tester.pumpWidget(_rail(covers, works, view, onScreen: false));
+    await tester.pump(const Duration(seconds: 1));
+    expect(requests, isEmpty);
+
+    await tester.pumpWidget(_rail(covers, works, view));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(_rail(covers, works, view, onScreen: false));
+    await tester.pump(const Duration(seconds: 1));
+    expect(requests, isEmpty);
+
+    await tester.pumpWidget(_rail(covers, works, view));
+    await tester.pump(const Duration(seconds: 1));
+    expect(requests, hasLength(1));
     await disposeApp(tester);
   });
 }

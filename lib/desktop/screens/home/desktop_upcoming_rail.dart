@@ -29,6 +29,9 @@ class DesktopUpcomingRail extends StatelessWidget {
 
   /// Fills in covers for works with neither their own nor a library one.
   final SeriesCoverQueue covers;
+
+  /// False while the slide-over is closed, so its built cards ask for no covers.
+  final bool onScreen;
   final UpcomingData data;
   final bool loading;
   final bool loadingMore;
@@ -49,6 +52,7 @@ class DesktopUpcomingRail extends StatelessWidget {
     required this.onLoadMore,
     required this.view,
     this.topPadding = 56,
+    this.onScreen = true,
   });
 
   @override
@@ -128,6 +132,7 @@ class _DesktopUpcomingRailBody extends StatelessWidget {
             work: work,
             seriesService: rail.seriesService,
             covers: rail.covers,
+            onScreen: rail.onScreen,
             inLibrary: _data.isInLibrary(work),
             coverUrl: _data.coverFor(work),
           ),
