@@ -4,7 +4,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 
 class UpdateReleaseNotes extends StatelessWidget {
   final String body;
@@ -30,14 +30,8 @@ class UpdateReleaseNotes extends StatelessWidget {
             : MarkdownBody(
                 data: trimmed,
                 selectable: true,
-                onTapLink: (text, href, title) {
-                  if (href != null) {
-                    final uri = Uri.tryParse(href);
-                    if (uri != null) {
-                      launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  }
-                },
+                onTapLink: (text, href, title) =>
+                    ExternalLinks.openString(href),
                 styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
                     .copyWith(
                       p: AppTypography.sans(

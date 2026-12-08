@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
+import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart';
 
 Map<String, dynamic> _releaseJson({
   String tag = 'v99.0.0',
@@ -124,6 +125,53 @@ void main() {
       expect(svc.shouldPrompt(), isFalse);
       expect(svc.shouldPrompt(), isFalse);
       svc.dispose();
+    });
+  });
+
+  group('UpdateService pre-releases', () {
+    test('a stable build is not offered a pre-release', () async {
+      final svc = UpdateService(
+        client: _clientWith(200, [
+          _releaseJson(tag: 'v99.1.0-beta.1', prerelease: true),
+          _releaseJson(tag: 'v99.0.0'),
+        ]),
+      );
+      expect((await svc.fetchLatestRelease())!.tagName, 'v99.0.0');
+      expect(
+        (await svc.fetchLatestRelease(includePrereleases: true))!.tagName,
+        'v99.1.0-beta.1',
+      );
+      svc.dispose();
+    });
+  });
+
+  group('ReleaseAssetPolicy.pickApk', () {
+    ReleaseAsset apk(String name) =>
+        ReleaseAsset(name: name, downloadUrl: '', size: 0);
+    final apks = [
+      apk('app-x86_64-release.apk'),
+      apk('app-x86-release.apk'),
+      apk('app-arm64-v8a-release.apk'),
+      apk('app-release.apk'),
+    ];
+
+    test('matches whole ABI tokens', () {
+      expect(ReleaseAssetPolicy.pickApk(apks, ['x86']).name,
+          'app-x86-release.apk');
+      expect(ReleaseAssetPolicy.pickApk(apks, ['arm64-v8a']).name,
+          'app-arm64-v8a-release.apk');
+    });
+
+    test('an AppImage goes to the release page instead', () {
+      expect(ReleaseAssetPolicy.opensReleasePage(apk('MangaBaka.AppImage')),
+          isTrue);
+      expect(ReleaseAssetPolicy.opensReleasePage(apk('mangabaka.deb')),
+          isFalse);
+    });
+
+    test('falls back to the universal build', () {
+      expect(ReleaseAssetPolicy.pickApk(apks, ['mips']).name,
+          'app-release.apk');
     });
   });
 
