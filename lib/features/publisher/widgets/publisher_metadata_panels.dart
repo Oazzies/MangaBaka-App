@@ -58,17 +58,7 @@ class PublisherEditionTile extends StatelessWidget {
     final row = Row(
       children: [
         Expanded(child: content),
-        if (edition.id.isEmpty)
-          const SizedBox.shrink()
-        else if (desktop)
-          DesktopIconButton(
-            icon: EditionDetailsButton.icon,
-            tooltip: EditionDetailsButton.tooltip(),
-            color: colors.textMuted,
-            onPressed: () => EditionDetailsButton.open(context, edition),
-          )
-        else
-          EditionDetailsButton(edition: edition),
+        EditionDetailsButton(edition: edition),
       ],
     );
 
