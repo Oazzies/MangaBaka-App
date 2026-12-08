@@ -236,4 +236,13 @@ void main() {
       await expectLater(service.getStats('1'), throwsA(isA<ParseException>()));
     });
   });
+
+  test('each shelf asks search for the sort its see-all opens', () async {
+    for (final shelf in PublisherShelf.values) {
+      if (shelf.sort == null) continue;
+      await service.getShelf('35', shelf);
+      expect(client.lastUri!.queryParameters['sort_by'], shelf.sort);
+    }
+    expect(PublisherShelf.popular.sort, 'popularity_asc');
+  });
 }

@@ -15,23 +15,18 @@ import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 typedef PublisherShelfDef = (PublisherShelf shelf, String title, String? sort);
 
 List<PublisherShelfDef> publisherShelfDefs(LocalizationService l10n) => [
-  (
-    PublisherShelf.newest,
-    l10n.translate('publisher_shelf_newest'),
-    'published_start_date_desc',
-  ),
-  (
-    PublisherShelf.popular,
-    l10n.translate('publisher_shelf_popular'),
-    'popularity_asc',
-  ),
-  (
-    PublisherShelf.highestRated,
-    l10n.translate('publisher_shelf_highest_rated'),
-    'score_desc',
-  ),
-  (PublisherShelf.trending, l10n.translate('trending'), 'trending_7d'),
-  (PublisherShelf.hiddenGems, l10n.translate('hidden_gems'), null),
+  for (final shelf in PublisherShelf.values)
+    (
+      shelf,
+      l10n.translate(switch (shelf) {
+        PublisherShelf.newest => 'publisher_shelf_newest',
+        PublisherShelf.popular => 'publisher_shelf_popular',
+        PublisherShelf.highestRated => 'publisher_shelf_highest_rated',
+        PublisherShelf.trending => 'trending',
+        PublisherShelf.hiddenGems => 'hidden_gems',
+      }),
+      shelf.sort,
+    ),
 ];
 
 void _openShelfBrowse(
