@@ -3,7 +3,6 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
-import 'package:mangabaka_app/features/browse/utils/series_local_sort.dart';
 import 'package:mangabaka_app/features/browse/utils/staff_aggregator.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
@@ -52,25 +51,22 @@ class BrowseSearchGateway {
     required int alreadyLoaded,
   }) async {
     final excludeUserId = _excludeUserId();
+    // With a query the API ranks by relevance, so the stored sort and its score floor stay out.
+    final applied = query.isNotEmpty ? filters.copyWithSortBy(null) : filters;
 
     final result = await _series.searchSeries(
       query,
-      sortBy: filters.sortBy,
-      type: filters.type.isNotEmpty ? filters.type.first : null,
+      sortBy: applied.sortBy,
+      type: applied.type.isNotEmpty ? applied.type.first : null,
       extraParams: {
         'page': page,
         'limit': AppConstants.defaultPageLimit,
-        ...filters.toMap(),
+        ...applied.toMap(),
         'exclude_user_library': ?excludeUserId,
       },
     );
 
     final items = result.series;
-
-    // With a query the API sorts by relevance and ignores `sort_by`, so sort each page locally.
-    if (query.isNotEmpty) {
-      SeriesLocalSort.apply(items, filters.sortBy);
-    }
 
     final total = _resolveTotal(
       reported: result.total,

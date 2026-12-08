@@ -2,7 +2,6 @@
 # UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
 lib/features/browse/controllers/browse_results.dart missing-test 1
 lib/features/browse/services/barcode_search.dart missing-test 1
-lib/features/browse/services/browse_search_gateway.dart missing-test 1
 lib/features/browse/services/camera_scan_launcher.dart missing-test 1
 lib/features/browse/services/mix_series_json.dart missing-test 1
 lib/features/collections/services/collection_service.dart missing-test 1
