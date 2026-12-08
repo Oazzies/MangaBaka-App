@@ -39,6 +39,13 @@ class ProfileDetails {
 
   static const empty = ProfileDetails();
 
+  ProfileDetails withBanner(ProfileBanner? banner) => ProfileDetails(
+    bio: bio,
+    links: links,
+    banner: banner,
+    bannerFrame: bannerFrame,
+  );
+
   factory ProfileDetails.fromJson(Map<String, dynamic> json) {
     final links = json['links'];
     return ProfileDetails(

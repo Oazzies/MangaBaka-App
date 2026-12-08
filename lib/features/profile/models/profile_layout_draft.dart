@@ -75,7 +75,7 @@ typedef LayoutProblem = ({
 });
 
 class ProfileLayoutDraft {
-  final List<Map<String, dynamic>> _original;
+  List<Map<String, dynamic>> _original;
   final List<LayoutItem> _items;
 
   ProfileLayoutDraft(List<Map<String, dynamic>> layout)
@@ -89,6 +89,13 @@ class ProfileLayoutDraft {
   bool get full => _items.length >= ProfileEditRules.layoutMax;
 
   bool get changed => !_jsonEquals(toJson(), _original);
+
+  /// After the layout was saved: what is shown now is what the server holds.
+  void markSaved() => _original = [
+    for (final b in toJson()) _copy(b) as Map<String, dynamic>,
+  ];
+
+  static bool sameJson(Object? a, Object? b) => _jsonEquals(a, b);
 
   bool add(ProfileBlockType type) {
     if (full) return false;
