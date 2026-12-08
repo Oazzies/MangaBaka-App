@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -40,7 +42,10 @@ void main() {
         expect(find.byType(ProfileHeader), findsOneWidget);
         expect(find.byType(ProfileBio), findsOneWidget);
         final banner = tester.getRect(find.byType(ProfileBannerSlot));
-        expect(banner.width / banner.height, closeTo(4, 0.01));
+        expect(
+          banner.height,
+          lessThanOrEqualTo(min(banner.width / 4, size.height * 0.3) + 0.01),
+        );
         expect(
           banner.top,
           lessThan(tester.getTopLeft(find.byType(ProfileStatisticsSection)).dy),

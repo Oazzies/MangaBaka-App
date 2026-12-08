@@ -15,6 +15,7 @@ import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
 
 class ProfileHeader extends StatelessWidget {
   static const double _roomyFrom = 600;
+  static const double _tallFrom = 500;
 
   final ProfileUser user;
   final ProfileDetails? details;
@@ -37,9 +38,12 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DerivedLayoutBuilder<bool>(
-      derive: (constraints) => constraints.maxWidth >= _roomyFrom,
-      builder: (context, roomy) => _build(context, roomy),
+    return _TallViewport(
+      from: _tallFrom,
+      builder: (context, tall) => DerivedLayoutBuilder<bool>(
+        derive: (constraints) => tall && constraints.maxWidth >= _roomyFrom,
+        builder: (context, roomy) => _build(context, roomy),
+      ),
     );
   }
 
@@ -193,5 +197,37 @@ class _RolePill extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Rebuilds [builder] only when the viewport crosses [from], not on every resize frame.
+class _TallViewport extends StatefulWidget {
+  final double from;
+  final Widget Function(BuildContext context, bool tall) builder;
+
+  const _TallViewport({required this.from, required this.builder});
+
+  @override
+  State<_TallViewport> createState() => _TallViewportState();
+}
+
+class _TallViewportState extends State<_TallViewport> {
+  bool? _tall;
+  Widget? _built;
+
+  @override
+  void didUpdateWidget(_TallViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _built = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tall = MediaQuery.heightOf(context) >= widget.from;
+    if (_built == null || tall != _tall) {
+      _tall = tall;
+      _built = widget.builder(context, tall);
+    }
+    return _built!;
   }
 }
