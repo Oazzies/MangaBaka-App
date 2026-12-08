@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/utils/date_utils.dart';
 import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 
-/// Dates go through [MaterialLocalizations] so they follow the app's locale, not a fixed pattern.
 abstract final class ActivityText {
   static List<String> changes(
     ActivitySeriesCard card,
@@ -96,8 +96,8 @@ abstract final class ActivityText {
           .replaceAll('{end}', _time(context, end));
     }
     return between
-        .replaceAll('{start}', _day(context, start, today))
-        .replaceAll('{end}', _day(context, end, today));
+        .replaceAll('{start}', _day(start, today))
+        .replaceAll('{end}', _day(end, today));
   }
 
   /// When the session ended: the time today, the day otherwise.
@@ -105,9 +105,7 @@ abstract final class ActivityText {
     final end = endedAt?.toLocal();
     if (end == null) return '';
     final today = now ?? DateTime.now();
-    return _sameDay(end, today)
-        ? _time(context, end)
-        : _day(context, end, today);
+    return _sameDay(end, today) ? _time(context, end) : _day(end, today);
   }
 
   static String _dayTime(
@@ -117,20 +115,16 @@ abstract final class ActivityText {
     LocalizationService l10n,
   ) => l10n
       .translate('activity_day_time')
-      .replaceAll('{day}', _day(context, d, today))
+      .replaceAll('{day}', _day(d, today))
       .replaceAll('{time}', _time(context, d));
 
-  static String _day(BuildContext context, DateTime d, DateTime today) {
-    final m = MaterialLocalizations.of(context);
-    return d.year == today.year
-        ? m.formatShortMonthDay(d)
-        : m.formatShortDate(d);
-  }
+  static String _day(DateTime d, DateTime today) =>
+      AppDateUtils.formatDay(d, withYear: d.year != today.year);
 
   static String _time(BuildContext context, DateTime d) =>
-      MaterialLocalizations.of(context).formatTimeOfDay(
-        TimeOfDay.fromDateTime(d),
-        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      AppDateUtils.formatTime(
+        d,
+        use24h: MediaQuery.alwaysUse24HourFormatOf(context),
       );
 
   static bool _sameDay(DateTime a, DateTime b) =>
