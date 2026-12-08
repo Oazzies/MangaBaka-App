@@ -113,8 +113,9 @@ class ProfileEditorActions {
     context: context,
     title: _l10n.translate('profile_edit_pick_series'),
     scrollable: false,
-    builder: (context) => BannerPickerFrame(
+    builder: (context) => AdaptiveFormFrame(
       title: _l10n.translate('profile_edit_pick_series'),
+      closeLabel: _l10n.translate('cancel'),
       child: StackSeriesSearch(
         searchService: search,
         isAdded: (id) => '${controller.bannerSeries.id}' == id,

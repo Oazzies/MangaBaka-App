@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
@@ -70,4 +71,62 @@ class _AdaptiveFormPageScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_AdaptiveFormPageScope oldWidget) => false;
+}
+
+/// A full-height picker inside [showAdaptiveForm]: bare in a page, which has its own app bar;
+/// in a dialog, under a title row whose [closeLabel] button closes it.
+class AdaptiveFormFrame extends StatelessWidget {
+  static const double dialogMaxHeight = 640;
+
+  final String title;
+  final String closeLabel;
+  final Widget child;
+
+  const AdaptiveFormFrame({
+    super.key,
+    required this.title,
+    required this.closeLabel,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (AdaptiveFormPage.isPage(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: child,
+      );
+    }
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: dialogMaxHeight),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTypography.sans(
+                      color: context.colors.text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(closeLabel),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
+  }
 }
