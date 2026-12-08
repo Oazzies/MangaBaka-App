@@ -75,6 +75,7 @@ class _Segment extends StatelessWidget {
     return DesktopHoverSurface(
       onTap: onTap,
       tooltip: tooltip,
+      semanticLabel: label ?? tooltip,
       selected: selected,
       selectedColor: context.colors.accent,
       hoverColor: context.colors.border,
