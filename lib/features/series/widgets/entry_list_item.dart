@@ -41,7 +41,7 @@ class _EntryListItemState extends State<EntryListItem> {
   int? _optimisticProgress;
   bool _hovered = false;
 
-  // The DB watch stream is cached: created in build it re-registers a drift watch query every rebuild.
+  // Created in build, every rebuild would resubscribe and the row would flash without its entry.
   Stream<LibraryEntry?>? _entryStream;
 
   @override
