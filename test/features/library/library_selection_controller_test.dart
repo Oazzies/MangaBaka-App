@@ -246,6 +246,23 @@ void main() {
       expect(selection.selected, ids(50, from: 101).toSet());
     });
 
+    test('close and Back wait while a change is in flight', () async {
+      final gate = Completer<void>();
+      final slow = _SlowWrites(gate.future);
+      final s = LibrarySelectionController(
+        bulk: LibraryBulkService(api: slow, library: library),
+      );
+      s.selectAll(ids(3));
+      final pending = s.apply(const BulkSetState('paused'));
+      s.clear();
+      expect(s.count, 3);
+      expect(s.isSelecting, isTrue);
+      gate.complete();
+      expect((await pending)!.allSucceeded, isTrue);
+      expect(s.isSelecting, isFalse);
+      s.dispose();
+    });
+
     test('nothing selected sends nothing', () async {
       selection.begin();
       expect(await selection.apply(const BulkDelete()), isNull);
@@ -293,5 +310,17 @@ class _GatedApi extends FakeBulkApi {
     if (g != null) await g;
     summaries.add(filter);
     return LibraryBulkSummary(matched: answer, lists: const {});
+  }
+}
+
+class _SlowWrites extends FakeBulkApi {
+  final Future<void> gate;
+
+  _SlowWrites(this.gate);
+
+  @override
+  Future<void> sendIds(List<int> seriesIds, LibraryBulkChange change) async {
+    await gate;
+    return super.sendIds(seriesIds, change);
   }
 }

@@ -84,7 +84,7 @@ class LibrarySelectionController extends ChangeNotifier {
   }
 
   void clear() {
-    if (!isSelecting) return;
+    if (_busy || !isSelecting) return;
     _selected.clear();
     _reset();
     _notify();
