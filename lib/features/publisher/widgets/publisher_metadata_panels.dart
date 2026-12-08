@@ -64,6 +64,7 @@ class PublisherEditionTile extends StatelessWidget {
           DesktopIconButton(
             icon: EditionDetailsButton.icon,
             tooltip: EditionDetailsButton.tooltip(),
+            color: colors.textMuted,
             onPressed: () => EditionDetailsButton.open(context, edition),
           )
         else

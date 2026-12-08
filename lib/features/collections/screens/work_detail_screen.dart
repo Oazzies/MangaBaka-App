@@ -138,7 +138,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           return Scaffold(
             backgroundColor: context.colors.background,
             appBar: mbScreenAppBar(title: title),
-            body: body,
+            body: SafeArea(top: false, child: body),
           );
         }
         return Scaffold(
