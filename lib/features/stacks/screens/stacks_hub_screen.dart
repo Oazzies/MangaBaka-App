@@ -7,17 +7,18 @@ import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/shell/active_page_stack.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/stacks/controllers/stack_search_controller.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
-import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
-import 'package:mangabaka_app/features/stacks/widgets/stacks_grid.dart';
-import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_newest_slivers.dart';
+import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_rails.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
 class StacksHubScreen extends StatefulWidget {
@@ -42,6 +43,8 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   Future<PagedList<StackSummary>>? _saved;
   Future<PagedList<StackSummary>>? _followed;
   StackAccess _access = StackAccess.signedOut;
+  final StackSearchController _search = StackSearchController();
+  String? _shownQuery;
 
   @override
   void initState() {
@@ -68,6 +71,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   void dispose() {
     _revision.removeListener(_onListsChanged);
     _auth.removeListener(_onAuth);
+    _search.dispose();
     super.dispose();
   }
 
@@ -107,107 +111,55 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     await StackEditorScreen.open(context);
   }
 
-  Widget _rail(
-    String title,
-    Future<PagedList<StackSummary>>? future, {
-    VoidCallback? onViewAll,
-    bool showVisibility = false,
-    Widget? trailing,
-  }) {
-    if (future == null) return const SizedBox.shrink();
-    return FutureBuilder<PagedList<StackSummary>>(
-      future: future,
-      builder: (context, snap) => StacksRail(
-        title: title,
-        stacks: snap.data?.items ?? const [],
-        loading: snap.connectionState != ConnectionState.done,
-        onViewAll: onViewAll,
-        showVisibility: showVisibility,
-        trailing: trailing,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final desktop = DesktopLayout.isActive(context);
     final pad = desktop
         ? DesktopTokens.pagePadding
         : AppConstants.horizontalPadding;
-    final gap = desktop ? DesktopTokens.sectionGap - 12 : 8.0;
-
-    Widget section(Widget child) => SliverToBoxAdapter(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: desktop ? pad : 0,
-          right: desktop ? pad : 0,
-          bottom: gap,
-        ),
-        child: child,
-      ),
+    final field = ListSearchField(
+      hint: _l10n.translate('stacks_search'),
+      onChanged: _search.onChanged,
+      onSubmitted: _search.submit,
     );
-
-    final slivers = <Widget>[
-      SliverToBoxAdapter(child: SizedBox(height: desktop ? 4 : 8)),
-      if (_access != StackAccess.ready)
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(pad, 0, pad, 24),
-          sliver: SliverToBoxAdapter(
-            child: StackAccessPrompt(
-              access: _access,
-              auth: _auth,
-              signedOutMessage: _l10n.translate('stacks_hub_sign_in_body'),
-              onReady: () => setState(_load),
-            ),
-          ),
-        ),
-      section(
-        _rail(
-          _l10n.translate('stacks_mine'),
-          _mine,
-          showVisibility: true,
-          onViewAll: () => MyStacksScreen.open(context),
-        ),
-      ),
-      section(
-        _rail(
-          _l10n.translate('stacks_featured'),
-          _featured,
-          onViewAll: () =>
-              StacksListScreen.open(context, const StacksListSource.featured()),
-        ),
-      ),
-      section(
-        _rail(
-          _l10n.translate('stacks_followed'),
-          _followed,
-          onViewAll: () =>
-              StacksListScreen.open(context, const StacksListSource.followed()),
-        ),
-      ),
-      section(
-        _rail(
-          _l10n.translate('stacks_saved'),
-          _saved,
-          onViewAll: () =>
-              StacksListScreen.open(context, const StacksListSource.saved()),
-        ),
-      ),
-      ...buildStacksHubNewestSlivers(
-        context,
-        desktop: desktop,
-        pad: pad,
+    final hub = StacksHubScroll(
+      key: const ValueKey('stacks_hub_scroll'),
+      feeds: StacksHubFeeds(
+        featured: _featured,
         newest: _newest,
-        l10n: _l10n,
-        onRetry: () => setState(_load),
+        mine: _mine,
+        saved: _saved,
+        followed: _followed,
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 48)),
-    ];
-
-    final scroll = RefreshIndicator(
-      color: context.colors.accent,
+      access: _access,
+      auth: _auth,
+      l10n: _l10n,
+      desktop: desktop,
+      pad: pad,
+      gap: desktop ? DesktopTokens.sectionGap - 12 : 8.0,
+      onReload: () => setState(_load),
       onRefresh: _refresh,
-      child: CustomScrollView(slivers: slivers),
+    );
+    final pages = ValueListenableBuilder<String>(
+      valueListenable: _search,
+      builder: (context, query, _) {
+        if (query.isNotEmpty) _shownQuery = query;
+        final shown = _shownQuery;
+        return ActivePageStack(
+          index: query.isEmpty ? 0 : 1,
+          children: [
+            hub,
+            if (shown == null)
+              const SizedBox.shrink()
+            else
+              StacksPagedView(
+                source: StacksListSource.search(shown),
+                service: _service,
+                status: getIt<StackStatusController>(),
+              ),
+          ],
+        );
+      },
     );
 
     if (desktop) {
@@ -240,7 +192,27 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
                   constraints: const BoxConstraints(
                     maxWidth: DesktopTokens.maxPageWidth,
                   ),
-                  child: scroll,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          DesktopTokens.pagePadding,
+                          0,
+                          DesktopTokens.pagePadding,
+                          12,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: field,
+                          ),
+                        ),
+                      ),
+                      Expanded(child: pages),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -261,7 +233,20 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
           ),
         ],
       ),
-      body: scroll,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
+              child: field,
+            ),
+            Expanded(child: pages),
+          ],
+        ),
+      ),
     );
   }
 }
