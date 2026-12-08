@@ -70,6 +70,11 @@ sealed class DeepLinkTarget {
       case 'publisher':
         if (second != null && _isId(second)) return PublisherTarget(second);
         return const PublisherListTarget();
+      case 'work':
+        if (second != null && _isUuid(second)) {
+          return WorkTarget(second.toLowerCase());
+        }
+        return null;
       case 'search':
         return _searchFrom(uri);
       case 'popular':
@@ -141,6 +146,11 @@ sealed class DeepLinkTarget {
   }
 
   static bool _isId(String s) => RegExp(r'^\d+$').hasMatch(s);
+
+  static bool _isUuid(String s) => RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  ).hasMatch(s);
 }
 
 class SeriesTarget extends DeepLinkTarget {
@@ -151,6 +161,11 @@ class SeriesTarget extends DeepLinkTarget {
 class PublisherTarget extends DeepLinkTarget {
   final String id;
   const PublisherTarget(this.id);
+}
+
+class WorkTarget extends DeepLinkTarget {
+  final String id;
+  const WorkTarget(this.id);
 }
 
 class PublisherListTarget extends DeepLinkTarget {
