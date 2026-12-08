@@ -195,7 +195,9 @@ class _SearchBarShellState extends State<SearchBarShell> {
       textController: _text,
       focusNode: _focusNode,
       controller: _controller,
-      filters: _filters,
+      filters: (widget.sortsByRelevance?.value ?? false)
+          ? _filters.copyWithSortBy(null)
+          : _filters,
       onSubmitted: widget.onSubmitted,
       onChanged: widget.onChanged,
       onBackTap: widget.onBackTap,

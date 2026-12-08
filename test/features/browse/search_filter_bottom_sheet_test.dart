@@ -70,7 +70,10 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SearchFilterBottomSheet(
-            initialFilters: SearchFilters(sortBy: 'score_desc'),
+            initialFilters: SearchFilters(
+              sortBy: 'score_desc',
+              genre: ['action'],
+            ),
             relevanceOnly: true,
             onApply: (f) => applied = f,
           ),
@@ -81,6 +84,7 @@ void main() {
 
     expect(find.text('relevance_sort'), findsOneWidget);
     expect(find.text('rating_desc'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
 
     await tester.tap(find.text('relevance_sort'));
     await tester.pumpAndSettle();
@@ -109,6 +113,8 @@ void main() {
       ),
     );
     await tester.pump();
+
+    expect(find.text('1'), findsOneWidget);
 
     await tester.tap(find.text('rating_desc'));
     await tester.pumpAndSettle();
