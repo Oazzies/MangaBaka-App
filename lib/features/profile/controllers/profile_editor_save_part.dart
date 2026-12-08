@@ -44,27 +44,33 @@ Future<ProfileDetails> _save(ProfileEditorController c) async {
       case KeepBanner() || PickBanner():
         break;
     }
-    if (wroteBanner) c._banner = const KeepBanner();
+    if (wroteBanner) {
+      c._wrote = true;
+      c._banner = const KeepBanner();
+    }
     final body = c.patchBody();
     if (body.isNotEmpty) {
+      final sentBio = c.bio.text;
       final saved = await c._api.updateProfile(body);
-      final layoutSent = body.containsKey('layout');
-      final automatic = c._automaticLayout;
+      c._wrote = true;
+      if (c._disposed) return saved;
+      final layout = body['layout'] as List<Map<String, dynamic>>?;
+      final automatic = body.containsKey('layout') && layout == null;
       c._details = saved;
       c._banner = const KeepBanner();
       c._frame = saved.bannerFrame;
-      if (layoutSent && automatic) {
+      if (automatic) {
         await _reloadBlocksAfterSave(c);
-      } else if (layoutSent) {
-        c._layout.markSaved();
+      } else if (layout != null) {
+        c._layout.markSaved(layout);
         c._blocks = MyProfileBlocks(
           layoutMode: ProfileLayoutMode.custom,
           blocks: c._blocks.blocks,
-          layout: c._layout.toJson(),
+          layout: layout,
           catalog: c._blocks.catalog,
         );
       }
-      c.bio.text = saved.bio ?? '';
+      if (c.bio.text == sentBio) c.bio.text = saved.bio ?? '';
     } else if (wroteBanner) {
       try {
         c._details = await c._api.fetchMine();
@@ -72,6 +78,7 @@ Future<ProfileDetails> _save(ProfileEditorController c) async {
         LoggingService.logger.warning('Re-reading the profile failed', e, st);
       }
     }
+    if (c._disposed) return c._details;
     c._bannerSeries = c._savedUploadSeries;
     return c._details;
   } finally {

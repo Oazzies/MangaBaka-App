@@ -19,6 +19,7 @@ class ProfileEditorTestHarness {
   late List<http.Request> sent;
   late Map<String, Future<http.Response> Function(http.Request)> routes;
   late ProfileEditorController c;
+  bool _closed = false;
 
   static http.Response json(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
@@ -52,6 +53,7 @@ class ProfileEditorTestHarness {
     await SettingsManager().init();
     sent = [];
     routes = {};
+    _closed = false;
     answer(
       'GET /v2/my/profile',
       (_) => json(myProfileResponse(banner: seriesBannerJson())),
@@ -83,8 +85,13 @@ class ProfileEditorTestHarness {
     await c.load();
   }
 
-  Future<void> tearDown() async {
+  void close() {
+    _closed = true;
     c.dispose();
+  }
+
+  Future<void> tearDown() async {
+    if (!_closed) c.dispose();
     await resetServiceLocator();
   }
 }
