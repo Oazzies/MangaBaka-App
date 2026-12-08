@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:mangabaka_app/core/database/app_data_location.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart' as exc;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
@@ -214,8 +214,12 @@ class AppDatabase extends _$AppDatabase {
     final logger = LoggingService.logger;
     return LazyDatabase(() async {
       try {
-        final dbFolder = await getApplicationDocumentsDirectory();
-        final file = File(p.join(dbFolder.path, 'manga_db.sqlite'));
+        final dbFolder = await AppDataLocation.directoryFor(
+          AppDataLocation.databaseFiles,
+        );
+        final file = File(
+          p.join(dbFolder.path, AppDataLocation.databaseFiles.first),
+        );
         return NativeDatabase.createInBackground(file);
       } catch (e, st) {
         logger.severe('Failed to open database connection', e, st);
