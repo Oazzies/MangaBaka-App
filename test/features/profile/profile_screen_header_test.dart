@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
@@ -58,6 +59,20 @@ void main() {
       final first = tester.getTopLeft(find.byType(ProfileStatisticsSection));
       await settle(tester);
       expect(tester.getTopLeft(find.byType(ProfileStatisticsSection)), first);
+      await disposeApp(tester);
+    });
+
+    testWidgets('the app bar leaves the name to the header', (tester) async {
+      await pump(tester, const Size(390, 844));
+      await settle(tester);
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(Text),
+      );
+      expect(
+        tester.widget<Text>(title.first).data,
+        LocalizationService().translate('profile').toUpperCase(),
+      );
       await disposeApp(tester);
     });
   });
