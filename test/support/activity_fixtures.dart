@@ -4,12 +4,7 @@ abstract final class ActivityFixtures {
     'state': 'active',
     'type': 'manga',
     'content_rating': 'safe',
-    'cover': {
-      'raw': 'https://example.test/raw/$id',
-      'x150': 'https://example.test/x150/$id',
-      'x250': 'https://example.test/x250/$id',
-      'x350': 'https://example.test/x350/$id',
-    },
+    'cover': {'x350': null},
     'titles': [
       {
         'language': 'en',
@@ -72,7 +67,7 @@ abstract final class ActivityFixtures {
         if (!second) bulkCard(),
         for (var i = 0; i < 12; i++)
           seriesCard(
-            1000 + base + i,
+            7000 + base + i,
             title: 'Activity Series ${base + i}',
             state: i % 3 == 0 ? const {'from': null, 'to': 'reading'} : null,
           ),
