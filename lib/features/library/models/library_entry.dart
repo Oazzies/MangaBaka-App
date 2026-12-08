@@ -45,10 +45,10 @@ class LibraryEntry {
       id: id,
       state: json['state']?.toString() ?? '',
       note: json['note']?.toString(),
-      progressChapter: _asInt(json['progress_chapter']),
-      progressVolume: _asInt(json['progress_volume']),
-      numberOfRereads: _asInt(json['number_of_rereads']),
-      rating: _asInt(json['rating']),
+      progressChapter: asInt(json['progress_chapter']),
+      progressVolume: asInt(json['progress_volume']),
+      numberOfRereads: asInt(json['number_of_rereads']),
+      rating: asInt(json['rating']),
       updatedAt: _asDate(json['updated_at']),
       createdAt: _asDate(json['created_at']),
       series: series,
@@ -56,7 +56,7 @@ class LibraryEntry {
   }
 
   /// Lenient: a throw drops the entry, and a full import would then prune it as if deleted.
-  static int? _asInt(Object? raw) => switch (raw) {
+  static int? asInt(Object? raw) => switch (raw) {
     final num n => n.toInt(),
     final String s => num.tryParse(s)?.toInt(),
     _ => null,

@@ -8,8 +8,6 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
   final _logger = LoggingService.logger;
   LibraryListsDao(super.db);
 
-  static const int _chunk = 500;
-
   Future<T> _guard<T>(String message, Future<T> Function() run) async {
     try {
       return await run();
@@ -19,15 +17,6 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
         message: message,
         originalError: e,
         stackTrace: st,
-      );
-    }
-  }
-
-  Iterable<List<T>> _chunks<T>(List<T> items) sync* {
-    for (var i = 0; i < items.length; i += _chunk) {
-      yield items.sublist(
-        i,
-        i + _chunk > items.length ? items.length : i + _chunk,
       );
     }
   }
@@ -79,7 +68,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     if (all.isEmpty) return Future.value();
     return _guard('Failed to delete lists', () async {
       await transaction(() async {
-        for (final chunk in _chunks(all)) {
+        for (final chunk in _chunked(all)) {
           await (delete(
             libraryListEntriesTable,
           )..where((t) => t.listId.isIn(chunk))).go();
@@ -95,7 +84,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     final all = ids.toSet().toList();
     if (all.isEmpty) return Future.value();
     return _guard('Failed to update list privacy', () async {
-      for (final chunk in _chunks(all)) {
+      for (final chunk in _chunked(all)) {
         await (update(libraryListsTable)..where((t) => t.id.isIn(chunk))).write(
           LibraryListsTableCompanion(isPrivate: Value(isPrivate)),
         );
@@ -118,7 +107,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     if (listsBySeries.isEmpty) return Future.value();
     return _guard('Failed to save list memberships', () async {
       await transaction(() async {
-        for (final chunk in _chunks(listsBySeries.keys.toList())) {
+        for (final chunk in _chunked(listsBySeries.keys.toList())) {
           await (delete(
             libraryListEntriesTable,
           )..where((t) => t.seriesId.isIn(chunk))).go();
@@ -158,7 +147,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
         return;
       }
       await transaction(() async {
-        for (final chunk in _chunks(all)) {
+        for (final chunk in _chunked(all)) {
           await (delete(libraryListEntriesTable)..where(
                 (t) => t.listId.equals(listId) & t.seriesId.isIn(chunk),
               ))
@@ -172,7 +161,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     final all = seriesIds.toSet().toList();
     if (all.isEmpty) return Future.value();
     return _guard('Failed to remove list memberships', () async {
-      for (final chunk in _chunks(all)) {
+      for (final chunk in _chunked(all)) {
         await (delete(
           libraryListEntriesTable,
         )..where((t) => t.seriesId.isIn(chunk))).go();
