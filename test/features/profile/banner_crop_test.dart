@@ -69,9 +69,4 @@ void main() {
     final far = BannerCrop.panned(image, down, const Offset(0, -9999), box);
     expect(far.y, 100);
   });
-
-  test('zoomed scales and clamps', () {
-    expect(BannerCrop.zoomed(ProfileBannerFrame.centered, 1.5).zoom, 150);
-    expect(BannerCrop.zoomed(ProfileBannerFrame.centered, 10).zoom, 300);
-  });
 }

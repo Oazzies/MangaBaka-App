@@ -87,4 +87,33 @@ void main() {
     }
     expect(frame.zoom, BannerCrop.zoomMin);
   });
+
+  testWidgets('a slow drag of many small steps still moves the frame', (
+    tester,
+  ) async {
+    await pump(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(BannerFrameEditor)),
+    );
+    for (var i = 0; i < 60; i++) {
+      await gesture.moveBy(const Offset(0, 1));
+      await tester.pump();
+    }
+    await gesture.up();
+    await tester.pump();
+    expect(frame.y, lessThan(45));
+  });
+
+  testWidgets('small trackpad zoom steps add up', (tester) async {
+    await pump(tester);
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      mouse.hover(tester.getCenter(find.byType(BannerFrameEditor))),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -1)));
+      await tester.pump();
+    }
+    expect(frame.zoom, greaterThan(105));
+  });
 }
