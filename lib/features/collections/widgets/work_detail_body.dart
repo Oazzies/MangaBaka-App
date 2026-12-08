@@ -37,7 +37,7 @@ class WorkDetailBody extends StatelessWidget {
   });
 
   /// Below this the facts follow the description; from here they sit in a side column.
-  static const double _sideColumnMinWidth = 1100;
+  static const double _sideColumnMinWidth = 960;
   static const double _sideColumnWidth = 360;
   static const double _singleColumnMaxWidth = 800;
   static const double _maxWidth = 1400;

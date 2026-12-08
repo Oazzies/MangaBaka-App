@@ -70,7 +70,11 @@ class WorkDetailFacts extends StatelessWidget {
                 .replaceAll('{width}', _mm(trim.$1))
                 .replaceAll('{height}', _mm(trim.$2)),
           ),
-        if (w.chapters.isNotEmpty) row('chapters', w.chapters),
+        if (w.chapters.isNotEmpty)
+          row(
+            'chapters',
+            w.chapters.split(',').map((c) => c.trim()).join(', '),
+          ),
         if (w.partOfVolume.isNotEmpty)
           row('work_part_of_volume', w.partOfVolume),
         if (w.revision.isNotEmpty) row('work_revision', w.revision),
