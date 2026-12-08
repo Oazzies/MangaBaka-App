@@ -1,9 +1,12 @@
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
+import 'package:mangabaka_app/features/collections/models/work_detail.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 
@@ -70,6 +73,37 @@ class CollectionService {
       ),
     );
   }
+
+  Future<WorkDetail> fetchWork(String id) async {
+    final work = await _api.getJson(
+      ApiClient.uri('$_base/works/$id/full'),
+      operation: 'fetch work',
+      parse: (json) => WorkDetail.fromJson(_object(json, 'work')),
+    );
+    final allowed = SettingsManager().contentPreferences;
+    final rating = work.seriesContentRating.toLowerCase();
+    // Same refusal as a filtered series, so a work link cannot reach around the filter.
+    if (allowed.isNotEmpty && rating.isNotEmpty && !allowed.contains(rating)) {
+      throw ApiException(
+        message: 'This content is filtered by your content rating settings.',
+        statusCode: 403,
+        code: 'CONTENT_FILTERED',
+      );
+    }
+    return work;
+  }
+
+  Future<Edition> fetchEdition(String id) {
+    return _api.getJson(
+      ApiClient.uri('$_base/editions/$id'),
+      operation: 'fetch edition',
+      parse: (json) => Edition.fromJson(_object(json, 'edition')),
+    );
+  }
+
+  static Map<String, dynamic> _object(dynamic json, String what) =>
+      dataObject(json) ??
+      (throw FormatException('$what response has no data object'));
 
   void dispose() => _api.close();
 }
