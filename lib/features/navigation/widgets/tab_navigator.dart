@@ -66,6 +66,7 @@ class _TabRoot extends StatelessWidget {
           ValueListenableBuilder<int>(
             valueListenable: selectedIndex,
             builder: (_, index, _) =>
+                // responsive-ok: phone and tablet only; the desktop shell has its own page stack.
                 IndexedStack(index: index, children: pages),
           ),
           overlay,

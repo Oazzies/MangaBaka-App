@@ -21,7 +21,6 @@ lib/features/home/screens/discovery_queue_screen.dart layout-builder 1
 lib/features/library/import/import_export_input_tab.dart shrink-wrap 1
 lib/features/library/widgets/library_body.dart media-query-of 1
 lib/features/lists/widgets/series_lists_sheet.dart shrink-wrap 1
-lib/features/navigation/screens/main_screen.dart indexed-stack 2
 lib/features/navigation/widgets/onboarding/camera_permission_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/import_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/login_page.dart layout-builder 1
