@@ -17,6 +17,11 @@ abstract final class AppDataLocation {
 
   static const _staging = '.moving';
 
+  static Future<File> databaseFile() async {
+    final dir = await directoryFor(databaseFiles);
+    return File(p.join(dir.path, databaseFiles.first));
+  }
+
   static Future<Directory> directoryFor(List<String> files) async {
     final legacy = await getApplicationDocumentsDirectory();
     if (!Platform.isWindows && !Platform.isLinux) return legacy;
