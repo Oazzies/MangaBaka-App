@@ -105,7 +105,7 @@ class ProfileHeader extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, roomy ? 18 : 14, inset, 0),
-            child: ProfileBio(bio: bio),
+            child: ProfileBio(bio: bio, fadeColor: inCard ? c.surface : null),
           ),
         if (links.isEmpty)
           const SizedBox.shrink()
