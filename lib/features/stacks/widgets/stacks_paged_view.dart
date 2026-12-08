@@ -173,6 +173,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
                 child: StacksPagedFilterBar(
                   l10n: _l10n,
                   sort: _sort,
+                  sorts: widget.source.sorts,
                   spoilers: _spoilers,
                   onSortChanged: (s) {
                     if (s == _sort) return;
