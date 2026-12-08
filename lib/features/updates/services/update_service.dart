@@ -38,7 +38,10 @@ class UpdateService {
       (Platform.isAndroid || Platform.isWindows || Platform.isLinux);
 
   Future<AppRelease?> fetchLatestRelease({bool includePrereleases = false}) async {
-    final url = '${AppConstants.githubReleasesApi}?per_page=5';
+    // GitHub's /latest is the newest stable release however many pre-releases follow it.
+    final url = includePrereleases
+        ? '${AppConstants.githubReleasesApi}?per_page=10'
+        : '${AppConstants.githubReleasesApi}/latest';
     try {
       final response = await _client
           .get(
@@ -57,7 +60,8 @@ class UpdateService {
         return null;
       }
 
-      final List data = jsonDecode(response.body) as List;
+      final decoded = jsonDecode(response.body);
+      final data = decoded is List ? decoded : [decoded];
       for (final item in data) {
         if (item is Map<String, dynamic>) {
           final release = AppRelease.fromJson(item);

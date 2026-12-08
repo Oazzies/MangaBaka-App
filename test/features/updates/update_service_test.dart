@@ -27,9 +27,25 @@ Map<String, dynamic> _releaseJson({
       'assets': assets ?? [],
     };
 
-http.Client _clientWith(int status, Object body) => MockClient((request) async =>
-    http.Response(jsonEncode(body), status,
-        headers: {'content-type': 'application/json'}));
+/// Serves [body] as the release list; `/latest` answers like GitHub, with the
+/// newest release that is neither a draft nor a pre-release, or 404.
+http.Response _respond(int status, Object body, http.BaseRequest request) {
+  if (request.url.path.endsWith('/latest') && body is List) {
+    final stable = body.cast<Map<String, dynamic>>().where(
+      (r) => r['draft'] != true && r['prerelease'] != true,
+    );
+    return stable.isEmpty
+        ? http.Response(jsonEncode({'message': 'Not Found'}), 404)
+        : http.Response(jsonEncode(stable.first), status);
+  }
+  final perPage = int.tryParse(request.url.queryParameters['per_page'] ?? '');
+  final page = body is List && perPage != null ? body.take(perPage).toList() : body;
+  return http.Response(jsonEncode(page), status,
+      headers: {'content-type': 'application/json'});
+}
+
+http.Client _clientWith(int status, Object body) =>
+    MockClient((request) async => _respond(status, body, request));
 
 class _PubspecBundle extends CachingAssetBundle {
   final String pubspec;
@@ -129,6 +145,25 @@ void main() {
   });
 
   group('UpdateService pre-releases', () {
+    test('a stable build finds the newest stable release behind many '
+        'pre-releases', () async {
+      final requested = <Uri>[];
+      final releases = [
+        for (var i = 9; i > 0; i--)
+          _releaseJson(tag: 'v99.1.0-beta.$i', prerelease: true),
+        _releaseJson(tag: 'v99.0.0'),
+      ];
+      final svc = UpdateService(
+        client: MockClient((request) async {
+          requested.add(request.url);
+          return _respond(200, releases, request);
+        }),
+      );
+      expect((await svc.fetchLatestRelease())!.tagName, 'v99.0.0');
+      expect(requested.single.path, endsWith('/releases/latest'));
+      svc.dispose();
+    });
+
     test('a stable build is not offered a pre-release', () async {
       final svc = UpdateService(
         client: _clientWith(200, [
