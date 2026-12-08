@@ -4,12 +4,19 @@ abstract final class WorkFixtures {
   static const sparseId = '019e2e17-0000-7000-8000-000000000000';
   static const editionId = '019a5f27-bbf6-7000-8000-000000000001';
 
-  static Map<String, dynamic> editionJson({String id = editionId}) => {
-    'id': id,
+  static const sparseEditionId = '019dcad4-1223-76ab-abbb-b0d6eb94ecd9';
+
+  /// The standalone edition answer carries no language; the copy inside a collection does.
+  static Map<String, dynamic> editionJson() => {
+    'id': editionId,
     'name': 'Standard Edition',
-    'language': {'iso': 'en', 'language': 'English (English)'},
     'description': 'Standard',
-    'override_text': null,
+  };
+
+  static Map<String, dynamic> sparseEditionJson() => {
+    'id': sparseEditionId,
+    'name': 'Omnibus Edition',
+    'description': null,
   };
 
   static Map<String, dynamic> collectionJson({
@@ -32,7 +39,11 @@ abstract final class WorkFixtures {
       'founded': null,
       'closed': null,
     },
-    'edition': editionJson(),
+    'edition': {
+      ...editionJson(),
+      'language': {'iso': 'en', 'language': 'English (English)'},
+      'override_text': null,
+    },
     'type': 'volume',
     'format': 'paged',
     'medium': 'paperback',
@@ -158,8 +169,13 @@ abstract final class WorkFixtures {
       };
     }
     final edition = RegExp(r'/v1/editions/([^/]+)$').firstMatch(path);
-    if (edition != null && edition.group(1) != 'all') {
-      return (200, {'status': 200, 'data': editionJson(id: edition.group(1)!)});
+    if (edition != null) {
+      return switch (edition.group(1)) {
+        editionId => (200, {'status': 200, 'data': editionJson()}),
+        sparseEditionId => (200, {'status': 200, 'data': sparseEditionJson()}),
+        'all' => null,
+        _ => (404, {'status': 404, 'message': 'Not Found'}),
+      };
     }
     return null;
   }

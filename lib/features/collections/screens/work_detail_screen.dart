@@ -105,8 +105,15 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     name: c.publisherName,
   );
 
-  void _openEdition(Edition e) =>
-      EditionDetailScreen.open(context, id: e.id, initial: e);
+  void _openEdition(WorkDetail work, Edition e) => EditionDetailScreen.open(
+    context,
+    id: e.id,
+    initial: e,
+    partOf: [
+      for (final c in work.collections)
+        if (c.editionName == e.name) c,
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +133,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                 onOpenSeries: () => _openSeries(work),
                 onOpenCollection: _openCollection,
                 onOpenPublisher: _openPublisher,
-                onOpenEdition: _openEdition,
+                onOpenEdition: (e) => _openEdition(work, e),
                 horizontalPadding: desktop ? DesktopTokens.pagePadding : 16,
                 coverWidth: desktop ? 200 : 120,
               )

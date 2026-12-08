@@ -86,7 +86,7 @@ void main() {
       final edition = await service.fetchEdition(WorkFixtures.editionId);
       expect(client.lastUri!.path, '/v1/editions/${WorkFixtures.editionId}');
       expect(edition.name, 'Standard Edition');
-      expect(edition.language, 'English (English)');
+      expect(edition.description, 'Standard');
     });
   });
 }
