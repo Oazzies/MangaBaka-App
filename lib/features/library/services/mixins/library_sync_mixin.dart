@@ -127,6 +127,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
 
     try {
       await auth.getValidAccessToken();
+      await auth.ensureLibraryOwner();
       final prefs = await SharedPreferences.getInstance();
       // Re-fetching old-generation series rows needs a scan from the start of the feed.
       final refreshSeries =

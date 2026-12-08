@@ -95,6 +95,16 @@ Future<void> _loginImpl(ProfileAuthService self) async {
   }
 }
 
+Future<void> _ensureLibraryOwnerImpl(ProfileAuthService self) async {
+  if (await self._owner.isSettled()) return;
+  await self._loadProfileShared();
+  if (await self._owner.isSettled()) return;
+  throw AuthException(
+    message: 'Local library may belong to another account',
+    code: 'LIBRARY_OWNER_UNVERIFIED',
+  );
+}
+
 extension on ProfileAuthService {
   /// Concurrent callers share one request; does not notify listeners.
   Future<MbProfile> _loadProfileShared() => _profileLoad ??= _loadProfileImpl(

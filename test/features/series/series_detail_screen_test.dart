@@ -134,6 +134,8 @@ class MockProfileAuthService extends ChangeNotifier implements ProfileAuthServic
   @override
   Future<void> logout() async {}
   @override
+  Future<void> ensureLibraryOwner() async {}
+  @override
   Future<bool> hasSession() async => _isLoggedIn;
   @override
   Future<MbProfile> fetchProfile({bool forceRefresh = false}) async => MbProfile(id: '1', role: 'user', scopes: []);

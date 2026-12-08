@@ -64,6 +64,23 @@ void main() {
     },
   );
 
+  test('is unsettled while a failed clear leaves another owner', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+    clearFails = true;
+
+    await owner.reconcile('b');
+
+    expect(await owner.isSettled(), isFalse);
+  });
+
+  test('is settled once an unknown account emptied the library', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+
+    await owner.reconcile(null);
+
+    expect(await owner.isSettled(), isTrue);
+  });
+
   test('forget drops both keys', () async {
     SharedPreferences.setMockInitialValues({
       LibraryOwner.ownerKey: 'a',

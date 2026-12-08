@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_network_client.dart';
@@ -125,6 +126,24 @@ void main() {
         expect(prefs.getString(_ownerKey), 'user-1');
       },
     );
+
+    test('sync is refused while another account\'s library could not be '
+        'cleared, and allowed once a retry clears it', () async {
+      SharedPreferences.setMockInitialValues({_ownerKey: 'someone-else'});
+      clearFails = true;
+      final auth = service();
+      await auth.login();
+
+      await expectLater(
+        auth.ensureLibraryOwner(),
+        throwsA(isA<AuthException>()),
+      );
+
+      clearFails = false;
+      await auth.ensureLibraryOwner();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(_ownerKey), 'user-1');
+    });
 
     test('the same account keeps its library', () async {
       SharedPreferences.setMockInitialValues({_ownerKey: 'user-1'});

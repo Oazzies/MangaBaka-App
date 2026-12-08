@@ -50,6 +50,14 @@ class LibraryOwner {
     }
   }
 
+  /// False while the local library may still hold another account's entries: the owner is
+  /// recorded but could not be confirmed or cleared.
+  Future<bool> isSettled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return !(prefs.getBool(unverifiedKey) ?? false) ||
+        prefs.getString(ownerKey) == null;
+  }
+
   Future<void> forget() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(ownerKey);

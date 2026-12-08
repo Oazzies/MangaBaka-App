@@ -173,4 +173,7 @@ class ProfileAuthService extends ChangeNotifier {
   Future<String> getValidAccessToken() => _getValidAccessTokenImpl(this);
 
   Future<void> logout() => _logoutImpl(this);
+
+  /// Throws while the local library may still hold another account's entries.
+  Future<void> ensureLibraryOwner() => _ensureLibraryOwnerImpl(this);
 }
