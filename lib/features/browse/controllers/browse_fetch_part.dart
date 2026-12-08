@@ -11,6 +11,9 @@ Future<void> _searchSeriesImpl(BrowseController self) async {
     return;
   }
 
+  final link = SourceLinkParser.parse(self._currentSearchQuery);
+  if (link != null) return _lookupSourceImpl(self, link);
+
   BrowseController._logger.info(
     'Starting new search for ${self._currentType} with query: '
     '"${self._currentSearchQuery}" with filters: ${self._currentFilters.toMap()}',

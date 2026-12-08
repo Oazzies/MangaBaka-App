@@ -27,6 +27,7 @@ import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart'
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -62,7 +63,9 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
   @override
   void initState() {
     super.initState();
-    _controller = BrowseController();
+    _controller = BrowseController(
+      sourceLookup: getIt<SourceLookupService>(),
+    );
   }
 
   @override
@@ -108,6 +111,12 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
   void _openDiscoveryQueue() => Navigator.of(
     context,
   ).push(AppTransitions.slideRight(const DiscoveryQueueScreen()));
+
+  Future<void> _submitSearch() async {
+    final series = await _controller.submitSearch();
+    if (series == null || !mounted) return;
+    _openDetail(series);
+  }
 
   void _onResultSelected(AutocompleteSeriesResult result) =>
       _openDetail(BrowseHelpers.convertAutocompleteToSeries(result));
@@ -191,6 +200,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
           searching: searching,
           onResultSelected: _onResultSelected,
           onClearSearch: _clearSearch,
+          onSubmit: _submitSearch,
           prefetch: _listDeps.prefetch,
         ),
         _DesktopBrowseControlsBar(

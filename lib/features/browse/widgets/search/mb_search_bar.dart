@@ -8,6 +8,7 @@ import 'package:mangabaka_app/features/browse/widgets/search/search_bar_shell.da
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/services/series_autocomplete_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_link_parser.dart';
 
 export 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 
@@ -72,7 +73,8 @@ class _MBSearchBarState extends State<MBSearchBar> {
     ValueChanged<List<AutocompleteSeriesResult>> onResults,
   ) {
     // Answer short queries with nothing so the overlay closes instead of showing stale results.
-    if (query.trim().length < SeriesAutocompleteService.minQueryLength) {
+    if (query.trim().length < SeriesAutocompleteService.minQueryLength ||
+        SourceLinkParser.parse(query) != null) {
       // A pending request for the longer query would otherwise reopen the overlay.
       _service.cancel();
       onResults(const []);

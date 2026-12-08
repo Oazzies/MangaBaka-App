@@ -19,6 +19,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -63,7 +64,9 @@ class BrowseScreenState extends State<BrowseScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = BrowseController();
+    _controller = BrowseController(
+      sourceLookup: getIt<SourceLookupService>(),
+    );
   }
 
   @override
@@ -77,6 +80,12 @@ class BrowseScreenState extends State<BrowseScreen> {
   void _exitSearch() {
     setState(() => _isSearching = false);
     _controller.exitSearch();
+  }
+
+  Future<void> _submitSearch() async {
+    final series = await _controller.submitSearch();
+    if (series == null || !mounted) return;
+    _navigateToDetail(series);
   }
 
   Future<void> _resolveScannedIsbn(String isbn) async {
@@ -190,6 +199,7 @@ class BrowseScreenState extends State<BrowseScreen> {
                 onEnterSearch: enterSearchMode,
                 onExitSearch: _exitSearch,
                 onScanTap: handleBarcodeScan,
+                onSubmit: _submitSearch,
                 onResultSelected: handleResultSelected,
                 prefetch: _listDeps.prefetch,
               ),
