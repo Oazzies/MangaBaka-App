@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/json_utils.dart';
+
 export 'package:mangabaka_app/features/publisher/models/publisher_stats.dart';
 
 /// Any variant may be missing; the whole object is null for publishers without artwork.
@@ -129,12 +132,19 @@ class Publisher {
     return null;
   }
 
+  /// A bad alias, link or imprint costs that row, not the publisher.
   static List<T> _list<T>(Object? raw, T Function(Map<String, dynamic>) parse) {
     if (raw is! List) return const [];
-    return [
-      for (final item in raw)
-        if (item is Map) parse(Map<String, dynamic>.from(item)),
-    ];
+    final out = <T>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      try {
+        out.add(parse(Map<String, dynamic>.from(item)));
+      } catch (e) {
+        LoggingService.logger.fine('Skipping malformed publisher row: $e');
+      }
+    }
+    return out;
   }
 
   factory Publisher.fromJson(Map<String, dynamic> json) {
@@ -158,7 +168,8 @@ class Publisher {
       canonicalUrl: json['canonical_url']?.toString(),
       logo: PublisherLogo.fromJson(json['logo']),
       languages: [
-        for (final l in (json['languages'] as List? ?? const [])) l.toString(),
+        if (json['languages'] case final List langs)
+          for (final l in langs) l.toString(),
       ],
       countryOfOrigin: json['country_of_origin']?.toString(),
       seriesCount: _asInt(json['series_count']),
@@ -204,9 +215,9 @@ class PublisherLink {
 
   factory PublisherLink.fromJson(Map<String, dynamic> json) {
     return PublisherLink(
-      type: json['type'] ?? '',
-      link: json['link'] ?? '',
-      language: json['language'] ?? '',
+      type: JsonUtils.stringOr(json['type']),
+      link: JsonUtils.stringOr(json['link']),
+      language: JsonUtils.stringOr(json['language']),
     );
   }
 
@@ -230,9 +241,9 @@ class PublisherAlias {
 
   factory PublisherAlias.fromJson(Map<String, dynamic> json) {
     return PublisherAlias(
-      language: json['language'] ?? '',
-      type: json['type'] ?? '',
-      title: json['title'] ?? '',
+      language: JsonUtils.stringOr(json['language']),
+      type: JsonUtils.stringOr(json['type']),
+      title: JsonUtils.stringOr(json['title']),
       note: json['note']?.toString(),
     );
   }
@@ -262,7 +273,7 @@ class SimilarPublisher {
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? '',
         canonicalUrl: json['canonical_url']?.toString(),
-        hits: (json['hits'] as num?)?.toInt() ?? 0,
-        score: (json['score'] as num?)?.toDouble() ?? 0,
+        hits: JsonUtils.toDouble(json['hits'])?.toInt() ?? 0,
+        score: JsonUtils.toDouble(json['score']) ?? 0,
       );
 }

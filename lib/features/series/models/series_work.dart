@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/core/utils/json_utils.dart';
+
 class SeriesWork {
   final String id;
   final int? seriesId;
@@ -23,29 +25,32 @@ class SeriesWork {
     this.priceString,
   });
 
+  // v1 nests image sizes as `{x1}`, v2 as plain strings; a hard cast on either fails the row.
+  static Map? _first(Object? list) =>
+      list is List && list.isNotEmpty && list.first is Map
+      ? list.first as Map
+      : null;
+
+  static String? _sized(Object? size, String key) => switch (size) {
+    final String url => url,
+    final Map nested => nested[key]?.toString(),
+    _ => null,
+  };
+
   factory SeriesWork.fromJson(Map<String, dynamic> json) {
-    String? img;
-    final images = json['images'] as List?;
-    if (images != null && images.isNotEmpty) {
-      final firstImg = images[0]['image'];
-      img =
-          firstImg?['x250']?['x1'] ??
-          firstImg?['x150']?['x1'] ??
-          firstImg?['raw']?['url'];
-    }
+    final image = _first(json['images'])?['image'];
+    final img = image is Map
+        ? (_sized(image['x250'], 'x1') ??
+              _sized(image['x150'], 'x1') ??
+              _sized(image['raw'], 'url'))
+        : null;
 
     String? price;
-    final prices = json['price'] as List?;
-    if (prices != null && prices.isNotEmpty) {
-      final p = prices[0];
+    if (_first(json['price']) case final p?) {
       price = '${p['value']} ${p['iso_code']?.toString().toUpperCase()}';
     }
 
-    String? seriesTitle;
-    final collections = json['collections'] as List?;
-    if (collections != null && collections.isNotEmpty) {
-      seriesTitle = collections[0]['title']?.toString();
-    }
+    final seriesTitle = _first(json['collections'])?['title']?.toString();
 
     final sid = json['series_id'];
     final int? seriesId = sid is num
@@ -60,7 +65,7 @@ class SeriesWork {
       countType: json['count_type']?.toString() ?? '',
       releaseDate: json['release_date']?.toString() ?? '',
       sequenceString: json['sequence_string']?.toString() ?? '',
-      pages: (json['pages'] as num?)?.toInt() ?? 0,
+      pages: JsonUtils.toDouble(json['pages'])?.toInt() ?? 0,
       imageUrl: img,
       priceString: price,
     );
