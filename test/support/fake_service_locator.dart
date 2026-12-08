@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
+import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/browse/services/book_lookup_service.dart';
 import 'package:mangabaka_app/features/browse/services/mix_service.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
@@ -62,6 +63,9 @@ void registerFakeServices({
     ..registerLazySingleton<StackStatusController>(
       StackStatusController.new,
       dispose: (c) => c.dispose(),
+    )
+    ..registerLazySingleton<ActivityService>(
+      () => ActivityService(auth: getIt<ProfileAuthService>()),
     )
     ..registerLazySingleton<LibraryListsService>(
       () => LibraryListsService(database: getIt<AppDatabase>()),
