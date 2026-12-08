@@ -17,6 +17,7 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
   static const double _coverWidth = 130;
   static const double _gridSpacing = 18;
   static const double _gridRunSpacing = 22;
+  static const double _titleRowHeight = 40;
 
   const DesktopProfileBlockRails();
 
@@ -36,12 +37,19 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
     VoidCallback? onViewAll,
   }) => DesktopSectionTitle(
     title: title,
-    trailing: onViewAll == null
-        ? null
-        : DesktopPillButton(
-            label: LocalizationService().translate('view_all'),
-            onPressed: onViewAll,
-          ),
+    // As tall as a carousel's paging buttons, so headings side by side line up.
+    trailing: SizedBox(
+      height: _titleRowHeight,
+      child: onViewAll == null
+          ? null
+          : Center(
+              widthFactor: 1,
+              child: DesktopPillButton(
+                label: LocalizationService().translate('view_all'),
+                onPressed: onViewAll,
+              ),
+            ),
+    ),
   );
 
   static String? _caption(ProfileSeriesItem item) =>
