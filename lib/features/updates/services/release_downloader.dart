@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/features/updates/models/app_release.dart';
 import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart';
 
 class ReleaseDownloader {
@@ -37,5 +39,33 @@ class ReleaseDownloader {
       current = current.resolve(location);
     }
     throw NetworkException(message: 'Too many redirects for the update');
+  }
+
+  Future<Uint8List> readSmall(
+    ReleaseAsset asset, {
+    required int maxBytes,
+  }) async {
+    final url = Uri.tryParse(asset.downloadUrl);
+    if (url == null) {
+      throw NetworkException(message: 'Refused an untrusted update download');
+    }
+    final response = await open(url);
+    if (response.statusCode != 200) {
+      await response.stream.drain<void>();
+      throw NetworkException(
+        message:
+            'Failed to download ${asset.name} (HTTP ${response.statusCode})',
+      );
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response.stream.timeout(stallTimeout)) {
+      bytes.add(chunk);
+      if (bytes.length > maxBytes) {
+        throw NetworkException(
+          message: '${asset.name} is larger than expected',
+        );
+      }
+    }
+    return bytes.takeBytes();
   }
 }

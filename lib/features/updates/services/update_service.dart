@@ -17,18 +17,29 @@ import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart'
 import 'package:mangabaka_app/features/updates/services/release_downloader.dart';
 import 'package:mangabaka_app/features/updates/services/update_exceptions.dart';
 import 'package:mangabaka_app/features/updates/services/update_installer.dart';
+import 'package:mangabaka_app/features/updates/services/update_signature.dart';
 
 export 'package:mangabaka_app/features/updates/services/update_exceptions.dart';
 
 /// "Later" is deliberately not persisted: the prompt returns each launch while behind.
 class UpdateService {
-  UpdateService({http.Client? client}) : _client = client ?? http.Client() {
+  UpdateService({
+    http.Client? client,
+    UpdateSignatureVerifier? verifier,
+    bool? requireSignature,
+  }) : _client = client ?? http.Client(),
+       _verifier = verifier ?? UpdateSignatureVerifier(),
+       _requireSignature = requireSignature ?? !Platform.isAndroid {
     _downloader = ReleaseDownloader(_client);
   }
 
   static final _logger = LoggingService.logger;
   final http.Client _client;
+  final UpdateSignatureVerifier _verifier;
   late final ReleaseDownloader _downloader;
+
+  /// APKs are already signed by the release keystore; desktop installers are not.
+  final bool _requireSignature;
 
   bool _promptedThisLaunch = false;
 
@@ -156,6 +167,7 @@ class UpdateService {
 
   /// No sha256, no download: the file runs as an installer and must be verifiable.
   Future<File> downloadAsset(
+    AppRelease release,
     ReleaseAsset asset, {
     void Function(double progress)? onProgress,
   }) async {
@@ -177,6 +189,17 @@ class UpdateService {
       throw NetworkException(
         message: 'Invalid update file name: ${asset.name}',
       );
+    }
+
+    if (_requireSignature) {
+      final signed = await _verifier.signedSha256(release, asset, _downloader);
+      if (signed != expected) {
+        _logger.severe(
+          'Update ${asset.name} differs from its signed manifest: '
+          'GitHub says $expected, signed $signed',
+        );
+        throw UpdateIntegrityException.badSignature();
+      }
     }
 
     final response = await _downloader.open(url);

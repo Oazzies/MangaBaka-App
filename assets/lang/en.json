@@ -918,6 +918,7 @@
     "share_subject_logs": "MangaBaka Logs",
     "update_error_checksum_mismatch": "The downloaded update failed its integrity check.",
     "update_error_checksum_missing": "This update has no published checksum, so it can't be installed from inside the app.",
+    "update_error_signature_missing": "This update has no valid signature, so it can't be installed from inside the app.",
     "update_error_install_permission": "Install permission was denied.",
     "mix_requires_login": "Requires login",
     "mix_clear_seeds": "Clear seeds",
