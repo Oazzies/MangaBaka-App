@@ -40,16 +40,13 @@ class ProfileBlocksView extends StatelessWidget {
       for (final b in blocks)
         if (ProfileBlockView.shows(b, own: options.own)) b,
     ];
+    final keys = ProfileBlockView.keysFor(shown);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, block) in shown.indexed) ...[
           if (i > 0) SizedBox(height: options.rails.blockGap),
-          ProfileBlockView(
-            key: ValueKey('${block.key}:${block.id}:$i'),
-            block: block,
-            options: options,
-          ),
+          ProfileBlockView(key: keys[i], block: block, options: options),
         ],
       ],
     );
@@ -65,6 +62,18 @@ class ProfileBlockView extends StatelessWidget {
     required this.block,
     required this.options,
   });
+
+  /// By id, so a block appearing or leaving above does not remount the ones below; by position
+  /// only for a block without an id or with one already taken.
+  static List<Key> keysFor(List<ProfileBlock?> blocks) {
+    final taken = <String>{};
+    return [
+      for (final (i, b) in blocks.indexed)
+        b != null && b.id.isNotEmpty && taken.add(b.id)
+            ? ValueKey('id:${b.id}')
+            : ValueKey('at:$i'),
+    ];
+  }
 
   static bool shows(ProfileBlock block, {required bool own}) {
     if (!block.isReady) return own && block.stateDescription != null;
