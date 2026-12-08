@@ -26,7 +26,9 @@ final _patterns = <String, (RegExp, String)>{
         'devicePixelRatioOf',
   ),
   'live-decode-width': (
-    RegExp(r'memCacheWidth:(?!\s*WidgetUtils\.decodeWidth)\s*[^,\n]*[wW]idth'),
+    RegExp(
+      r'\b(?:memC|c)acheWidth:(?!\s*WidgetUtils\.decodeWidth)\s*[^,\n]*[wW]idth',
+    ),
     're-decodes the image whenever the width moves: use '
         'WidgetUtils.decodeWidth or a fixed width',
   ),
@@ -37,6 +39,11 @@ final _patterns = <String, (RegExp, String)>{
   'intrinsic': (
     RegExp(r'\b(IntrinsicHeight|IntrinsicWidth)\('),
     'lays its subtree out twice',
+  ),
+  'animated-size-widget': (
+    RegExp(r'\bAnimatedSize\('),
+    'animates every frame its child follows the window: change size '
+        'instantly, or excuse a child whose size does not follow the width',
   ),
   'shrink-wrap': (
     RegExp(r'shrinkWrap:\s*true'),
