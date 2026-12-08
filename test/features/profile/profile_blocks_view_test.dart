@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/theme/app_theme.dart';
+import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
+import 'package:mangabaka_app/features/activity/widgets/activity_card_tile.dart';
+import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
+import 'package:mangabaka_app/features/profile/models/profile_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_heatmap_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
+import 'package:mangabaka_app/features/profile/widgets/blocks/profile_unready_block.dart';
+import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
+
+import '../../support/profile_block_fixtures.dart';
+import '../../support/test_app.dart';
+
+typedef F = ProfileBlockFixtures;
+
+void main() {
+  setUp(() async => setUpEnvironment(const Environment()));
+  tearDown(tearDownEnvironment);
+
+  Future<void> pump(
+    WidgetTester tester,
+    List<Map<String, dynamic>> raw, {
+    double width = 390,
+    bool own = false,
+    VoidCallback? onOpenActivity,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 900);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(inkPalette, showTooltips: false),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              ProfileBlocksView(
+                blocks: ProfileBlock.listFrom(raw),
+                options: ProfileBlockOptions(
+                  own: own,
+                  onOpenActivity: onOpenActivity,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  testWidgets('renders each known block and skips an unknown key', (
+    tester,
+  ) async {
+    await pump(tester, F.all(), width: 1100);
+    expect(find.text('AT A GLANCE'), findsOneWidget);
+    expect(find.byType(ActivityHeatmap), findsOneWidget);
+    expect(find.byType(ActivityRail), findsOneWidget);
+    expect(find.text('HIGHEST RATED'), findsOneWidget);
+    expect(find.text('RECENTLY CHANGED'), findsOneWidget);
+    expect(find.text('MY STACKS'), findsOneWidget);
+    expect(find.text('MY FAVORITE ISEKAIS'), findsOneWidget);
+    expect(find.byType(ProfileBlockView), findsNWidgets(9));
+    await disposeApp(tester);
+  });
+
+  testWidgets('a split sits side by side when wide, stacked when narrow', (
+    tester,
+  ) async {
+    final split = F.split([F.stats(), F.heatmap()]);
+    await pump(tester, [split], width: 844);
+    final stats = tester.getTopLeft(find.text('AT A GLANCE'));
+    final heat = tester.getTopLeft(find.text('ACTIVITY HEATMAP'));
+    expect(stats.dy, heat.dy);
+    expect(heat.dx, greaterThan(stats.dx));
+
+    await pump(tester, [split], width: 390);
+    final stacked = tester.getTopLeft(find.text('ACTIVITY HEATMAP'));
+    expect(
+      stacked.dy,
+      greaterThan(tester.getTopLeft(find.text('AT A GLANCE')).dy),
+    );
+    expect(tester.takeException(), isNull);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a split with one column left shows it full width', (
+    tester,
+  ) async {
+    await pump(tester, [
+      F.split([null, F.text(title: 'Only')]),
+    ]);
+    expect(find.text('ONLY'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('blocks that are not ready show only on your own page', (
+    tester,
+  ) async {
+    final blocks = [F.unready('library_row'), F.text()];
+    await pump(tester, blocks);
+    expect(find.byType(ProfileUnreadyBlock), findsNothing);
+
+    await pump(tester, blocks, own: true);
+    expect(find.byType(ProfileUnreadyBlock), findsOneWidget);
+    expect(find.text('LIBRARY ROW'), findsOneWidget);
+    expect(find.text('Add a few more series to show this.'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a library row uses its title and shows the owner state', (
+    tester,
+  ) async {
+    await pump(tester, [
+      F.libraryRow(
+        config: const {
+          'sort_by': 'updated_at_desc',
+          'title': 'Current rotation',
+        },
+        count: 3,
+      ),
+    ]);
+    expect(find.text('CURRENT ROTATION'), findsOneWidget);
+    expect(find.byType(ProfileSeriesTile), findsNWidgets(3));
+    expect(find.text('Reading'), findsNWidgets(3));
+    await disposeApp(tester);
+  });
+
+  testWidgets('an activity list shows cards and opens the full feed', (
+    tester,
+  ) async {
+    var opened = 0;
+    await pump(tester, [
+      F.activityFeed(config: const {'layout': 'list', 'limit': 2}),
+    ], onOpenActivity: () => opened++);
+    expect(find.byType(ActivityCardTile), findsNWidgets(2));
+    await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
+    expect(opened, 1);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a numbered stack grid shows ranks and opens the stack', (
+    tester,
+  ) async {
+    await pump(tester, [
+      F.stack(
+        config: const {'stack_id': 1, 'layout': 'grid', 'numbered': true},
+        count: 3,
+      ),
+    ]);
+    expect(find.text('TRASHIKAIS'), findsOneWidget);
+    expect(
+      find.text('A (almost) perfect collection of isekai series'),
+      findsOneWidget,
+    );
+    for (final rank in ['1', '2', '3']) {
+      expect(find.text(rank), findsOneWidget);
+    }
+    await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
+    await settle(tester);
+    expect(find.byType(StackDetailScreen), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('the heatmap fits a phone and a desktop column', (tester) async {
+    for (final width in [320.0, 390.0, 1400.0]) {
+      await pump(tester, [F.heatmap()], width: width);
+      expect(tester.takeException(), isNull);
+      final size = tester.getSize(find.byType(ActivityHeatmap));
+      expect(size.width, lessThanOrEqualTo(width));
+    }
+    await disposeApp(tester);
+  });
+}
