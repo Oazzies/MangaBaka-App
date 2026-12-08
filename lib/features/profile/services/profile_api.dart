@@ -11,8 +11,6 @@ import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
-/// Profile v2: your own header (scope `profile`, which every session has), anyone's public
-/// profile, and the public badge catalog.
 class ProfileApi {
   static const String _base = AppConstants.baseApiUrlV2;
   static final _logger = LoggingService.logger;
@@ -51,7 +49,6 @@ class ProfileApi {
     );
   }
 
-  /// [PublicProfile.blocks] stay raw for the block renderer.
   Future<PublicProfile> fetchPublic(String username) => _guard(
     () => _api.getJson(
       ApiClient.uri('$_base/users/${Uri.encodeComponent(username)}/profile', {

@@ -13,19 +13,13 @@ import 'package:mangabaka_app/features/profile/widgets/header/profile_badge_icon
 import 'package:mangabaka_app/features/profile/widgets/header/profile_banner_slot.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
 
-/// Banner, avatar, name, badges, bio and links; shared by your profile and other people's.
 class ProfileHeader extends StatelessWidget {
-  /// Narrower than this the avatar and name shrink to phone size.
   static const double _roomyFrom = 600;
 
   final ProfileUser user;
-
-  /// Null while loading: the banner slot still holds its place.
   final ProfileDetails? details;
   final List<ProfileBadge> badges;
   final String? role;
-
-  /// Beside the name when it fits, below it otherwise.
   final Widget? actions;
 
   /// Inside a card with these corners: banner flush with its top, text inset from its edges.
