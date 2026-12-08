@@ -139,13 +139,14 @@ void main() {
   });
 
   test('an answer for an older link never replaces a newer one', () async {
-    const other = SourceLink(SeriesSource.anilist, '3001');
+    const first = SourceLink(SeriesSource.anilist, '300');
+    const second = SourceLink(SeriesSource.anilist, '3001');
     type('https://anilist.co/manga/300');
     type('https://anilist.co/manga/3001');
-    const first = SourceLink(SeriesSource.anilist, '300');
+    final submitted = controller.submitSearch();
 
-    lookup.answer(other, Fixtures.series(2));
-    await pumpEventQueue();
+    lookup.answer(second, Fixtures.series(2));
+    await submitted;
     lookup.answer(first, Fixtures.series(9));
     await pumpEventQueue();
 
@@ -170,5 +171,52 @@ void main() {
     );
 
     expect(await submitted, isNull);
+  });
+
+  group('typing a link', () {
+    const base = 'https://anilist.co/manga/';
+    const wait = BrowseController.sourceLinkDebounce;
+
+    testWidgets('looks up once, after the typing pauses', (tester) async {
+      type(base);
+      for (final digit in ['3', '0', '0', '1', '3']) {
+        type(controller.searchController.text + digit);
+        await tester.pump(wait ~/ 2);
+      }
+      expect(lookup.asked, isEmpty);
+
+      await tester.pump(wait);
+      expect(lookup.asked, [anilist]);
+    });
+
+    testWidgets('keeps the previous series on screen while the next loads', (
+      tester,
+    ) async {
+      type('${base}3001');
+      lookup.answer(
+        const SourceLink(SeriesSource.anilist, '3001'),
+        Fixtures.series(5),
+      );
+      await tester.pump();
+
+      type('${base}30013');
+      await tester.pump(wait);
+
+      expect(lookup.asked.last, anilist);
+      expect(controller.isLoading, isTrue);
+      expect(controller.searchResults.single.id, Fixtures.series(5).id);
+    });
+
+    testWidgets('a pending lookup dies with the controller', (tester) async {
+      final own = BrowseController(gateway: gateway, sourceLookup: lookup);
+      own.searchController.text = base;
+      own.updateSearchQuery(base);
+      own.searchController.text = '${base}3';
+      own.updateSearchQuery('${base}3');
+      own.dispose();
+
+      await tester.pump(wait * 2);
+      expect(lookup.asked, isEmpty);
+    });
   });
 }

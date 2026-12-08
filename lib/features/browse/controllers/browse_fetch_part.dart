@@ -1,6 +1,7 @@
 part of 'browse_controller.dart';
 
 Future<void> _searchSeriesImpl(BrowseController self) async {
+  self._sourceLinkTimer?.cancel();
   if (self._currentSearchQuery.trim().isEmpty &&
       self._currentFilters.toMap().isEmpty &&
       self._currentType != BrowseType.publishers) {
