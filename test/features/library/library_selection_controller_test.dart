@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
 import 'package:mangabaka_app/features/library/models/library_bulk_change.dart';
 import 'package:mangabaka_app/features/library/models/library_bulk_filter.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 
 import '../lists/lists_fakes.dart';
@@ -17,6 +18,7 @@ void main() {
   late FakeEntriesLibrary library;
   late LibraryBulkFilter? filter;
   late List<String> visible;
+  late Map<int, int>? localLists;
   late LibrarySelectionController selection;
 
   const reading = LibraryBulkFilter(state: ['reading']);
@@ -32,9 +34,11 @@ void main() {
     filter = reading;
     visible = ids(250);
     api.matched = 250;
+    localLists = const {};
     selection = LibrarySelectionController(
       bulk: LibraryBulkService(api: api, library: library),
       scopeOf: () => (filter: filter, ids: visible),
+      listCountsOf: (_) => localLists,
     );
   });
 
@@ -64,6 +68,41 @@ void main() {
         expect(selection.selectAllCount, isNull);
       },
     );
+
+    test('is hidden when the list counts differ', () async {
+      api.lists = {7: 12};
+      localLists = {7: 11};
+      await enter();
+      expect(selection.selectAllCount, isNull);
+    });
+
+    test('is hidden until local list members are known, then judged', () async {
+      api.lists = {7: 12};
+      localLists = null;
+      await enter();
+      expect(selection.selectAllCount, isNull);
+      localLists = {7: 12};
+      selection.listsChanged();
+      expect(selection.selectAllCount, 250);
+      localLists = {7: 13};
+      selection.listsChanged();
+      expect(selection.selectAllCount, isNull);
+    });
+
+    test('counts only after the library caught up', () async {
+      library.incomplete = true;
+      await enter();
+      expect(library.syncs, 1);
+      expect(api.summaries, isEmpty);
+      expect(selection.selectAllCount, isNull);
+    });
+
+    test('a failed catch-up sync gets no offer', () async {
+      library.syncStatus.value = const LibrarySyncStatus(error: 'offline');
+      await enter();
+      expect(api.summaries, isEmpty);
+      expect(selection.selectAllCount, isNull);
+    });
 
     test('is not asked for when the filter does not map', () async {
       filter = null;
@@ -100,6 +139,7 @@ void main() {
       final s = LibrarySelectionController(
         bulk: LibraryBulkService(api: slow, library: library),
         scopeOf: () => (filter: filter, ids: visible),
+        listCountsOf: (_) => localLists,
       );
       s.toggle('1');
       visible = ids(5);
@@ -194,7 +234,7 @@ void main() {
         expect(selection.isAllMatching, isFalse);
         await pumpEventQueue();
         expect(api.summaries, hasLength(2));
-        expect(library.syncs, 1);
+        expect(library.syncs, 3);
       },
     );
 
@@ -252,6 +292,6 @@ class _GatedApi extends FakeBulkApi {
     final answer = matched;
     if (g != null) await g;
     summaries.add(filter);
-    return LibraryBulkSummary(matched: answer);
+    return LibraryBulkSummary(matched: answer, lists: const {});
   }
 }

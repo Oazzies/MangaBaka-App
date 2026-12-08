@@ -41,7 +41,7 @@ class LibraryListsController extends ChangeNotifier {
   bool _disposed = false;
 
   List<LibraryList>? _lists;
-  Map<int, Set<String>> _members = const {};
+  Map<int, Set<String>>? _members;
   Map<String, LibraryEntry> _entries = const {};
   List<String> _contentPreferences = SettingsManager().contentPreferences;
 
@@ -72,7 +72,7 @@ class LibraryListsController extends ChangeNotifier {
 
   /// Only series in the local library and allowed by the content settings count.
   List<LibraryEntry> entriesOn(int listId) => [
-    for (final id in _members[listId] ?? const <String>{})
+    for (final id in _members?[listId] ?? const <String>{})
       if (_entries[id] case final LibraryEntry e when _visible(e)) e,
   ];
 
@@ -87,9 +87,22 @@ class LibraryListsController extends ChangeNotifier {
   LibraryEntry? entryFor(String seriesId) => _entries[seriesId];
 
   Set<int> listIdsOf(String seriesId) => {
-    for (final m in _members.entries)
+    for (final m in (_members ?? const {}).entries)
       if (m.value.contains(seriesId)) m.key,
   };
+
+  /// How many of [seriesIds] each list holds, leaving out lists holding none; null until the
+  /// memberships have loaded.
+  Map<int, int>? listCountsOf(Iterable<String> seriesIds) {
+    final members = _members;
+    if (members == null) return null;
+    final ids = seriesIds.toSet();
+    return {
+      for (final m in members.entries)
+        if (m.value.where(ids.contains).length case final n when n > 0)
+          m.key: n,
+    };
+  }
 
   List<LibraryList> get visible {
     final q = LibraryListRules.key(_query).replaceAll(' ', '');

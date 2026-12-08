@@ -60,6 +60,14 @@ void main() {
     });
   });
 
+  test('list counts of a set leave out empty lists and wait for members', () {
+    expect(lists.listCountsOf(['1000', '1002', '1004', '1007']), {1: 2, 2: 1});
+    expect(lists.listCountsOf(['1007']), isEmpty);
+    final fresh = LibraryListsController(service: service, library: library);
+    expect(fresh.listCountsOf(['1000']), isNull);
+    fresh.dispose();
+  });
+
   test('search ignores case and spacing; sort orders the rest', () {
     lists.setQuery('readon');
     expect(lists.visible.map((l) => l.id), [2]);
