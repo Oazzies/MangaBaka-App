@@ -28,6 +28,16 @@ class _FakeProfileApi extends Fake implements ProfileApi {
     return mine.future;
   }
 
+  ProfileDetails? saved;
+  bool catalogKnown = false;
+
+  @override
+  ProfileDetails? cachedMine(String owner) => owner == 'u1' ? saved : null;
+
+  @override
+  List<ProfileBadge>? cachedBadges(List<EarnedBadge> earned) =>
+      catalogKnown ? ProfileBadge.resolve(earned, catalog) : null;
+
   @override
   Future<List<ProfileBadge>> resolveBadges(List<EarnedBadge> earned) async {
     if (badgeError case final e?) throw e;
@@ -116,5 +126,34 @@ void main() {
     other.dispose();
     api.mine.complete(ProfileDetails.empty);
     await load;
+  });
+
+  test('a new screen opens with what the last one showed', () {
+    api.saved = ProfileDetails.fromJson(profileJson());
+    api.catalogKnown = true;
+    final seeded = ProfileHeaderController(api: api, profile: _profile());
+    addTearDown(seeded.dispose);
+    expect(seeded.details, same(api.saved));
+    expect(seeded.badges, hasLength(2));
+    expect(api.mineCalls, 0);
+  });
+
+  test('another account starts empty', () {
+    api.saved = ProfileDetails.fromJson(profileJson());
+    final other = ProfileHeaderController(
+      api: api,
+      profile: _profile().copyWith(id: 'u2'),
+    );
+    addTearDown(other.dispose);
+    expect(other.details, isNull);
+    expect(other.badges, isEmpty);
+  });
+
+  test('loading shows what the last visit showed while it waits', () {
+    api.saved = ProfileDetails.fromJson(profileJson());
+    api.catalogKnown = true;
+    unawaited(controller.load(_profile()));
+    expect(controller.details, same(api.saved));
+    expect(controller.badges, hasLength(2));
   });
 }

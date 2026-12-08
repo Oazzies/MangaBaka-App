@@ -13,19 +13,14 @@ import 'package:mangabaka_app/features/profile/widgets/header/profile_badge_icon
 import 'package:mangabaka_app/features/profile/widgets/header/profile_banner_slot.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
 
-/// Banner, avatar, name, badges, bio and links; shared by your profile and other people's.
 class ProfileHeader extends StatelessWidget {
-  /// Narrower than this the avatar and name shrink to phone size.
   static const double _roomyFrom = 600;
+  static const double _tallFrom = 500;
 
   final ProfileUser user;
-
-  /// Null while loading: the banner slot still holds its place.
   final ProfileDetails? details;
   final List<ProfileBadge> badges;
   final String? role;
-
-  /// Beside the name when it fits, below it otherwise.
   final Widget? actions;
 
   /// Inside a card with these corners: banner flush with its top, text inset from its edges.
@@ -43,9 +38,12 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DerivedLayoutBuilder<bool>(
-      derive: (constraints) => constraints.maxWidth >= _roomyFrom,
-      builder: (context, roomy) => _build(context, roomy),
+    return _TallViewport(
+      from: _tallFrom,
+      builder: (context, tall) => DerivedLayoutBuilder<bool>(
+        derive: (constraints) => tall && constraints.maxWidth >= _roomyFrom,
+        builder: (context, roomy) => _build(context, roomy),
+      ),
     );
   }
 
@@ -102,12 +100,16 @@ class ProfileHeader extends StatelessWidget {
             child: _identity(context, roomy, name),
           ),
         ),
-        if (bio != null)
+        if (bio == null)
+          const SizedBox.shrink()
+        else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, roomy ? 18 : 14, inset, 0),
-            child: ProfileBio(bio: bio),
+            child: ProfileBio(bio: bio, fadeColor: inCard ? c.surface : null),
           ),
-        if (links.isNotEmpty)
+        if (links.isEmpty)
+          const SizedBox.shrink()
+        else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
             child: Wrap(spacing: 10, runSpacing: 10, children: links),
@@ -124,23 +126,22 @@ class ProfileHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Flexible(
-              child: Text(
-                name.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.display(
-                  color: c.text,
-                  fontSize: roomy ? 30 : 22,
-                ),
+            Text(
+              name.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.display(
+                color: c.text,
+                fontSize: roomy ? 30 : 22,
               ),
             ),
-            for (final badge in badges) ...[
-              const SizedBox(width: 6),
+            for (final badge in badges)
               ProfileBadgeIcon(badge: badge, size: roomy ? 24 : 20),
-            ],
           ],
         ),
         const SizedBox(height: 4),
@@ -196,5 +197,37 @@ class _RolePill extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Rebuilds [builder] only when the viewport crosses [from], not on every resize frame.
+class _TallViewport extends StatefulWidget {
+  final double from;
+  final Widget Function(BuildContext context, bool tall) builder;
+
+  const _TallViewport({required this.from, required this.builder});
+
+  @override
+  State<_TallViewport> createState() => _TallViewportState();
+}
+
+class _TallViewportState extends State<_TallViewport> {
+  bool? _tall;
+  Widget? _built;
+
+  @override
+  void didUpdateWidget(_TallViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _built = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tall = MediaQuery.heightOf(context) >= widget.from;
+    if (_built == null || tall != _tall) {
+      _tall = tall;
+      _built = widget.builder(context, tall);
+    }
+    return _built!;
   }
 }

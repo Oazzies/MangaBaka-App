@@ -80,4 +80,24 @@ void main() {
     expect(tester.takeException(), isNull);
     await disposeApp(tester);
   });
+
+  testWidgets('a second visit opens with the bio already in place', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = true;
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1000, 700);
+    addTearDown(() => tester.view.reset());
+
+    Widget screen() => MaterialApp(
+      theme: AppTheme.build(inkPalette, showTooltips: false),
+      home: Scaffold(body: DesktopProfileScreen(key: UniqueKey())),
+    );
+    await tester.pumpWidget(screen());
+    await settle(tester);
+
+    await tester.pumpWidget(screen());
+    expect(find.byType(ProfileBio), findsOneWidget);
+    await disposeApp(tester);
+  });
 }
