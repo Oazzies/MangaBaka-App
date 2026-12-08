@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/features/collections/widgets/work_tap_target.dart';
 
 class SeriesWorksTab extends StatelessWidget {
   final List<SeriesWork>? works;
@@ -95,7 +96,10 @@ class SeriesWorksTab extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: works!.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) => _buildListItem(context, works![index]),
+      itemBuilder: (context, index) => WorkTapTarget(
+        work: works![index],
+        child: _buildListItem(context, works![index]),
+      ),
     );
   }
 
@@ -111,7 +115,12 @@ class SeriesWorksTab extends StatelessWidget {
       spacing: spacing,
       runSpacing: 16,
       children: works!
-          .map((w) => _buildGridItem(context, w, itemWidth))
+          .map(
+            (w) => WorkTapTarget(
+              work: w,
+              child: _buildGridItem(context, w, itemWidth),
+            ),
+          )
           .toList(),
     );
   }
