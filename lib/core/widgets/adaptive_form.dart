@@ -10,9 +10,10 @@ Future<T?> showAdaptiveForm<T>({
   required String title,
   required WidgetBuilder builder,
   bool scrollable = true,
+  bool tall = false,
   BoxConstraints? constraints,
 }) {
-  if (prefersDialogSheet(context)) {
+  if (prefersDialogSheet(context, tall: tall)) {
     return showAdaptiveSheet<T>(
       context: context,
       backgroundColor: Colors.transparent,
