@@ -197,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        t('bulk_remove_title').replaceAll('{count}', '2').toUpperCase(),
+        t('bulk_delete_title').replaceAll('{count}', '2').toUpperCase(),
       ),
       findsOneWidget,
     );
