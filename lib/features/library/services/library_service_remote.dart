@@ -1,32 +1,5 @@
 part of 'library_service.dart';
 
-Future<void> _saveEntriesImpl(
-  LibraryService self,
-  List<api.LibraryEntry> entries,
-) async {
-  if (entries.isEmpty) return;
-  await self._db.transaction(() async {
-    await self._db.seriesDao.upsertSeries(
-      entries.map((e) => e.series).toList(),
-    );
-    await self._db.libraryEntriesDao.upsertLibraryEntries(entries);
-  });
-}
-
-DateTime? _parseAsUtcImpl(String dateStr) {
-  if (dateStr.isEmpty) return null;
-  final numValue = int.tryParse(dateStr);
-  if (numValue != null) {
-    if (dateStr.length == 10) {
-      return DateTime.fromMillisecondsSinceEpoch(numValue * 1000, isUtc: true);
-    }
-    if (dateStr.length == 13) {
-      return DateTime.fromMillisecondsSinceEpoch(numValue, isUtc: true);
-    }
-  }
-  return DateTime.tryParse(dateStr)?.toUtc();
-}
-
 Future<LibraryChangesPage> _fetchChangesImpl(
   LibraryService service,
   String? cursor,
@@ -98,34 +71,4 @@ class LibraryChangesPage {
     this.more = false,
     this.rejected = false,
   });
-}
-
-class FetchPageResult {
-  final List<api.LibraryEntry> entries;
-  final bool isError;
-
-  final int skipped;
-  FetchPageResult({
-    required this.entries,
-    this.isError = false,
-    this.skipped = 0,
-  });
-}
-
-FetchPageResult _parseLibraryPage(String responseBody) {
-  final body = jsonDecode(responseBody);
-  final data = body is Map ? body['data'] : null;
-  if (data is! List) return FetchPageResult(entries: []);
-  // A throw would fail the whole sync, identically on every retry, so bad entries are skipped.
-  final entries = <api.LibraryEntry>[];
-  var skipped = 0;
-  for (final item in data) {
-    try {
-      entries.add(api.LibraryEntry.fromJson(item as Map<String, dynamic>));
-    } catch (e, st) {
-      LoggingService.logger.warning('Skipping malformed library entry', e, st);
-      skipped++;
-    }
-  }
-  return FetchPageResult(entries: entries, skipped: skipped);
 }

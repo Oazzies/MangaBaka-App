@@ -70,6 +70,11 @@ void main() {
   });
 
 
+  Future<void> seed(List<api.LibraryEntry> entries) async {
+    await db.seriesDao.upsertSeries([for (final e in entries) e.series]);
+    await db.libraryEntriesDao.upsertLibraryEntries(entries);
+  }
+
   tearDown(() async {
     await db.close();
     await resetServiceLocator();
@@ -77,7 +82,7 @@ void main() {
 
   group('LibraryCrudMixin.clearLibrary', () {
     test('removes all library entries from the database', () async {
-      await service.saveEntries([_entry('s1'), _entry('s2')]);
+      await seed([_entry('s1'), _entry('s2')]);
 
       final before = await db.libraryEntriesDao.watchAllEntriesWithSeries().first;
       expect(before, hasLength(2));
@@ -131,7 +136,7 @@ void main() {
         AppConstants.libraryCursorKey: 'cursor-of-the-last-account',
         AppConstants.lastSyncKey: '2026-01-01T00:00:00Z',
       });
-      await service.saveEntries([_entry('s1')]);
+      await seed([_entry('s1')]);
       await db.customStatement('DROP TABLE library_list_entries_table');
 
       await expectLater(service.clearLibrary(), throwsA(anything));
