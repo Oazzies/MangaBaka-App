@@ -8,6 +8,17 @@ abstract final class SourceLinkParser {
   static final _base36 = RegExp(r'^[0-9a-z]{1,12}$');
   static final _slug = RegExp(r'^[0-9a-z_-]+$');
 
+  /// Anime-Planet listing pages that sit where a series slug would.
+  static const _animePlanetPages = {
+    'all',
+    'characters',
+    'magazines',
+    'read-online',
+    'recommendations',
+    'tags',
+    'top-manga',
+  };
+
   /// The API's path ids are 32-bit signed integers.
   static const _maxIntId = 2147483647;
 
@@ -58,9 +69,8 @@ abstract final class SourceLinkParser {
       case 'kitsu.app' || 'kitsu.io':
         return first == 'manga' ? _slugLink(SeriesSource.kitsu, second) : null;
       case 'anime-planet.com':
-        return first == 'manga'
-            ? _slugLink(SeriesSource.animePlanet, second)
-            : null;
+        if (first != 'manga' || _animePlanetPages.contains(second)) return null;
+        return _slugLink(SeriesSource.animePlanet, second);
     }
     return null;
   }
