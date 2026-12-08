@@ -207,4 +207,29 @@ abstract final class ProfileBlockFixtures {
       'data': {'n': 1},
     },
   ];
+
+  /// `GET /v2/my/profile/blocks`: your page with one block visitors do not see yet.
+  static Map<String, dynamic> myBlocksResponse() => {
+    'status': 200,
+    'data': {
+      'layout_mode': 'custom',
+      'blocks': [...all(), unready('library_row', id: 'row-empty')],
+      'layout': [
+        for (final b in all())
+          {
+            'id': b['id'],
+            'key': b['key'],
+            'version': b['version'],
+            'config': b['config'],
+          },
+      ],
+      'catalog': [
+        {
+          'key': 'text',
+          'version': 1,
+          'config_schema': {'type': 'object'},
+        },
+      ],
+    },
+  };
 }
