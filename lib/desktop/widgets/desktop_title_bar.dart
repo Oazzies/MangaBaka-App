@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/screens/onboarding/onboarding_window.dart';
 import 'package:mangabaka_app/shared/widgets/window_repaint_guard.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -126,6 +127,8 @@ class _DesktopWindowButtonsState extends State<DesktopWindowButtons>
 
   Future<void> _updateWindowState() async {
     try {
+      // Onboarding toggles maximizable without a window event; read after it settles.
+      await OnboardingWindow.settled;
       final isMax = await windowManager.isMaximized();
       final isFull = await windowManager.isFullScreen();
       final isMaximizable = await windowManager.isMaximizable();
