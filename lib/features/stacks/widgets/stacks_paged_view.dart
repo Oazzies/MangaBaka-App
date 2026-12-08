@@ -113,8 +113,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
       );
       if (!mounted || generation != _generation) return;
       setState(() {
-        if (_replacing) _items.clear();
-        _replacing = false;
+        _endReplace();
         final seen = _items.map((s) => s.id).toSet();
         _page++;
         _items.addAll(page.items.where((s) => seen.add(s.id)));
@@ -126,12 +125,17 @@ class StacksPagedViewState extends State<StacksPagedView> {
     } catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() {
-        if (_replacing) _items.clear();
-        _replacing = false;
+        _endReplace();
         _loading = false;
         _error = e;
       });
     }
+  }
+
+  void _endReplace() {
+    if (_replacing && _scroll.hasClients) _scroll.jumpTo(0);
+    if (_replacing) _items.clear();
+    _replacing = false;
   }
 
   void _maybeLoadMore() {

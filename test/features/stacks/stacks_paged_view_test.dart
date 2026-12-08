@@ -171,4 +171,50 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a new query starts at the top once its page lands', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = false;
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var query = 'isekai';
+    late StateSetter setQuery;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setQuery = setState;
+              return StacksPagedView(
+                source: StacksListSource.search(query),
+                service: stacks,
+                status: getIt<StackStatusController>(),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    stacks.pending.single.complete(_page([for (var i = 1; i <= 30; i++) i]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(1500);
+    await tester.pump();
+
+    setQuery(() => query = 'romance');
+    await tester.pump();
+    expect(position.pixels, 1500, reason: 'old results stay until replaced');
+
+    stacks.pending.last.complete(_page([for (var i = 100; i < 130; i++) i]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(position.pixels, 0);
+    expect(stacks.pending, hasLength(2), reason: 'no page 2 from mid-list');
+  });
 }
