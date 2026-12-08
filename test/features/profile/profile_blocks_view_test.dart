@@ -106,6 +106,13 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a stack with nothing left in it is left out', (tester) async {
+    await pump(tester, [F.stack(count: 0), F.text()]);
+    expect(find.text('MY FAVORITE ISEKAIS'), findsNothing);
+    expect(find.text('MY STACKS'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
   testWidgets('blocks that are not ready show only on your own page', (
     tester,
   ) async {

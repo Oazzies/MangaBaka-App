@@ -74,7 +74,8 @@ class ProfileBlockView extends StatelessWidget {
       ActivityFeedBlock(:final cards) => cards.isNotEmpty,
       LibraryRowBlock(:final items) => items.isNotEmpty,
       TextBlock(:final title, :final body) => title != null || body.isNotEmpty,
-      StackBlock(:final stack) => stack != null,
+      StackBlock(:final stack, :final liveEntries) =>
+        stack != null && liveEntries.isNotEmpty,
       SplitBlock(:final columns) => columns.any(
         (c) => c != null && shows(c, own: own),
       ),
