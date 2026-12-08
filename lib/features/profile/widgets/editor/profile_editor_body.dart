@@ -12,7 +12,6 @@ import 'package:mangabaka_app/features/profile/widgets/editor/profile_editor_act
 import 'package:mangabaka_app/features/profile/widgets/editor/profile_layout_editor.dart';
 import 'package:mangabaka_app/features/profile/widgets/editor/profile_links_editor.dart';
 
-/// Profile and Layout as tabs when narrow, side by side when there is room.
 class ProfileEditorBody extends StatelessWidget {
   static const double _splitWidth = 840;
   static const double _profileColumnWidth = 440;

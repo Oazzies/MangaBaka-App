@@ -1,6 +1,5 @@
 enum LinkProblem { tooMany, notHttp, tooLong }
 
-/// The limits `PATCH /v2/my/profile` enforces, checked before anything is sent.
 abstract final class ProfileEditRules {
   static const int bioMax = 2000;
   static const int linksMax = 5;

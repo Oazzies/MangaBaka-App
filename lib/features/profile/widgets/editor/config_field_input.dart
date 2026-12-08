@@ -10,14 +10,12 @@ import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/features/profile/models/block_config_schema.dart';
 import 'package:mangabaka_app/features/profile/widgets/editor/editor_field_style.dart';
 
-/// One config field, drawn from its schema kind.
 class ConfigFieldInput extends StatefulWidget {
   final ConfigField field;
   final Object? value;
   final FieldProblem? problem;
   final ValueChanged<Object?> onChanged;
 
-  /// Choices for an id field the app can list, such as your stacks for `stack_id`.
   final List<(int, String)>? idChoices;
 
   const ConfigFieldInput({

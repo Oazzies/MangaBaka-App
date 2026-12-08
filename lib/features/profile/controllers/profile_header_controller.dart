@@ -51,7 +51,6 @@ class ProfileHeaderController extends ChangeNotifier {
     }
   }
 
-  /// What the editor just saved, shown without asking the server again.
   void show(ProfileDetails details) {
     _detailsRequest.invalidate();
     _details = details;

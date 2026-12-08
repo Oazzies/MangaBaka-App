@@ -28,7 +28,7 @@ import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
-/// Your banner, bio, links and public layout. Pops with what was saved, or null.
+/// Pops with the profile as saved once anything reached the server, otherwise null.
 class ProfileEditorScreen extends StatefulWidget {
   final BannerFilePicker pickFile;
 

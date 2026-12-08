@@ -17,7 +17,6 @@ import 'package:mangabaka_app/features/series/services/series_search_service.dar
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_series_picker.dart';
 
-/// A file the user picked: its name and size before anything is read.
 typedef PickedBannerFile = ({
   String name,
   int? length,
@@ -36,7 +35,6 @@ Future<PickedBannerFile?> pickBannerFile() async {
   return (name: file.name, length: await file.length(), read: file.readAsBytes);
 }
 
-/// What the editor's sections ask for that needs a dialog, a picker or a route.
 class ProfileEditorActions {
   final ProfileEditorController controller;
   final SeriesSearchService search;

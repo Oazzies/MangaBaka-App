@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
-/// The small display-caps heading above a field, as the stack editor draws it.
 class EditorFieldLabel extends StatelessWidget {
   final String text;
   final Widget? trailing;

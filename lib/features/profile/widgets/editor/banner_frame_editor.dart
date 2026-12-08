@@ -7,8 +7,6 @@ import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/features/profile/models/banner_crop.dart';
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 
-/// The 4:1 banner box showing [image] through [frame]: drag to move it, pinch or scroll to zoom.
-/// Without an image, or with one that cannot be decoded, it is an empty surface.
 class BannerFrameEditor extends StatefulWidget {
   /// Decoded at most this wide: enough for the box, never the full upload.
   static const int decodeWidth = 1600;

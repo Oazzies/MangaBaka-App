@@ -3,8 +3,7 @@ import 'dart:ui';
 
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 
-/// How a [ProfileBannerFrame] crops an image, the way the server's `cropped_url` does: the box is
-/// 4:1, zoom 100 covers it, and x/y place the image like CSS `object-position`.
+/// Crops as the server's `cropped_url` does: a 4:1 box, zoom 100 covers it, x/y like CSS object-position.
 abstract final class BannerCrop {
   static const double aspect = 4;
   static const int zoomMin = 10;
@@ -35,7 +34,6 @@ abstract final class BannerCrop {
     );
   }
 
-  /// Where the whole image is drawn in [box] so the crop covers the box, centred.
   static Rect displayRect(Size image, ProfileBannerFrame frame, Size box) {
     if (image.isEmpty || box.isEmpty) return Offset.zero & box;
     final crop = _pixels(of(image, frame), image);

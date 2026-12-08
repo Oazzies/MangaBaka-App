@@ -1,9 +1,7 @@
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/models/profile_layout_draft.dart';
 
-/// The draft as the W6 renderer draws it. A block the server already rendered with this config
-/// keeps its data; a new or changed one has none until it is saved, so it shows as [pending]
-/// (text blocks carry everything in their config and render as they are).
+/// New or changed blocks have no server data until saved, so they show as [pending]; text needs none.
 List<ProfileBlock> layoutPreview(
   List<LayoutItem> items,
   List<ProfileBlock> saved, {

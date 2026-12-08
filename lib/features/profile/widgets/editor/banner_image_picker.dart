@@ -12,7 +12,6 @@ import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_series_picker.dart';
 
-/// Search a series, then pick one of its images (banners first) to become the banner.
 Future<SeriesCover?> showBannerImagePicker(
   BuildContext context, {
   required SeriesSearchService search,

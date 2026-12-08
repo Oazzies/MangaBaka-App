@@ -10,7 +10,7 @@ import 'package:mangabaka_app/features/profile/models/my_profile_blocks.dart';
 import 'package:mangabaka_app/features/profile/widgets/editor/block_type_sheet.dart';
 import 'package:mangabaka_app/features/profile/widgets/editor/config_field_input.dart';
 
-/// The block's settings, as its catalog schema describes them; null when cancelled.
+/// Null when cancelled.
 Future<Map<String, dynamic>?> showProfileBlockConfigForm(
   BuildContext context, {
   required ProfileBlockType type,
