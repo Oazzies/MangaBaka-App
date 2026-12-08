@@ -115,9 +115,10 @@ class _ConfigFieldInputState extends State<ConfigFieldInput> {
       ConfigFieldKind.choice => MbDropdown<String>(
         label: label,
         icon: Icons.tune_rounded,
-        value: widget.value is String
-            ? widget.value as String
-            : f.options.first,
+        value: switch (widget.value ?? f.defaultValue) {
+          final String v when f.options.contains(v) => v,
+          _ => f.options.first,
+        },
         options: [for (final o in f.options) (o, _option(o))],
         onChanged: widget.onChanged,
       ),
