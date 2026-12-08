@@ -41,6 +41,15 @@ class MainScreen extends StatefulWidget {
     mainScreenKey.currentState?._onItemTapped(index);
   }
 
+  /// Back for input the system back gesture does not cover, such as Escape.
+  static bool popOpenScreen() {
+    final navigator =
+        mainScreenKey.currentState?._contentNavigatorKey.currentState;
+    if (navigator == null || !navigator.canPop()) return false;
+    navigator.maybePop();
+    return true;
+  }
+
   @override
   State<MainScreen> createState() => MainScreenState();
 }

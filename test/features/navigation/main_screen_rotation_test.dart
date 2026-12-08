@@ -210,4 +210,18 @@ void main() {
     expect(bottomBar, findsOneWidget);
     await disposeApp(tester);
   });
+
+  testWidgets('keyboard back closes an open screen, not the tab root', (
+    tester,
+  ) async {
+    await pumpAt(tester, _portrait);
+    expect(MainScreen.popOpenScreen(), isFalse);
+    await openSeriesThenPage(tester);
+
+    expect(MainScreen.popOpenScreen(), isTrue);
+    await settle(tester);
+    expect(second, findsNothing);
+    expect(series, findsOneWidget);
+    await disposeApp(tester);
+  });
 }
