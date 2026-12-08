@@ -1,5 +1,7 @@
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
+import 'package:mangabaka_app/features/activity/services/activity_service.dart';
+import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
@@ -171,6 +173,8 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
             ),
             const SizedBox(height: 16),
             MyStacksEntryCard(service: getIt<StackService>()),
+            const SizedBox(height: 24),
+            RecentActivitySection(service: getIt<ActivityService>()),
             const SizedBox(height: 24),
             ProfileSnapshotSection(
               recentlyChanged: recentlyChanged,

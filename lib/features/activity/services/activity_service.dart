@@ -1,6 +1,5 @@
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
-import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
@@ -17,7 +16,7 @@ class ActivityService {
 
   final ApiClient _api;
   final http.Client? _http;
-  final ProfileAuthService? _authOverride;
+  final ProfileAuthService _auth;
   late final AuthorizedApi _authed = AuthorizedApi(
     auth: () => _auth,
     client: _http,
@@ -26,12 +25,10 @@ class ActivityService {
   ActivityService({
     http.Client? client,
     ApiClient? api,
-    ProfileAuthService? auth,
+    required ProfileAuthService auth,
   }) : _http = client,
-       _authOverride = auth,
+       _auth = auth,
        _api = api ?? ApiClient(healthContext: 'activity', client: client);
-
-  ProfileAuthService get _auth => _authOverride ?? getIt<ProfileAuthService>();
 
   Future<ActivityPage> mine({
     ActivityQuery query = const ActivityQuery(),
