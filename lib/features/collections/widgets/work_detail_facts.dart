@@ -103,10 +103,8 @@ class WorkDetailFacts extends StatelessWidget {
           SeriesInfoLinkedRow(
             label: l10n.translate('work_publisher'),
             items: publishers.keys.toList(),
-            onTap: (name) {
-              final c = publishers[name];
-              if (c != null && c.publisherId.isNotEmpty) onOpenPublisher(c);
-            },
+            isLinked: (name) => publishers[name]!.publisherId.isNotEmpty,
+            onTap: (name) => onOpenPublisher(publishers[name]!),
           ),
         if (editions.isNotEmpty)
           SeriesInfoLinkedRow(
