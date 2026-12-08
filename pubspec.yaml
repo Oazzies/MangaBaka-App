@@ -41,7 +41,7 @@ dependencies:
   device_info_plus: ^13.3.0
   open_filex: ^5.0.0
   file_picker: ^13.4.1
-  flutter_markdown: ^0.7.6
+  flutter_markdown_plus: ^1.0.12
 dev_dependencies:
   flutter_test:
     sdk: flutter
