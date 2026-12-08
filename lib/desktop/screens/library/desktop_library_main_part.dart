@@ -65,7 +65,7 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
               onRetrySync: _session.refresh,
               onDismissError: () => _libraryService.syncStatus.value =
                   _libraryService.syncStatus.value.copyWith(clearError: true),
-              onImportFullLibrary: _libraryService.importFullLibrary,
+              onImportFullLibrary: _session.importFullLibrary,
             ),
             _DesktopLibraryToolbar(
               searchFocus: _searchFocus,

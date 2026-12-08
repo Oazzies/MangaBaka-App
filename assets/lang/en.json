@@ -418,7 +418,6 @@
     "release_date": "Release: {date}",
     "volume_title": "Volume {index}",
     "library_limit_warning": "Your library exceeds 1,000,000 entries. Only the first 1,000,000 could be imported.",
-    "server_unreachable_warning": "MangaBaka is currently unreachable. Using local library.",
     "sync_failed": "Sync failed: {message}",
     "login_failed": "Login failed. Please try again.",
     "publication_dates": "Publication Dates",

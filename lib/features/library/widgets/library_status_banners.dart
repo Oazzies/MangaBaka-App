@@ -30,18 +30,7 @@ class LibraryStatusBanners extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (status.isServerDown)
-          LibraryStatusBanner(
-            message: l10n.translate('server_unreachable_warning'),
-            icon: Icons.cloud_off_rounded,
-            color: context.colors.error,
-            action: _action(
-              label: l10n.translate('retry'),
-              color: context.colors.error,
-              onPressed: onRetrySync,
-            ),
-          ),
-        if (!status.isServerDown && status.error != null)
+        if (status.error != null)
           LibraryStatusBanner(
             message: l10n
                 .translate('sync_failed')

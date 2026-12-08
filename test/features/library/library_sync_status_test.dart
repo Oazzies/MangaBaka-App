@@ -8,7 +8,6 @@ void main() {
       expect(s.isSyncing, isFalse);
       expect(s.currentEntries, 0);
       expect(s.error, isNull);
-      expect(s.isServerDown, isFalse);
     });
 
     test('copyWith updates only provided fields', () {
@@ -19,11 +18,10 @@ void main() {
       expect(updated.error, isNull);
     });
 
-    test('copyWith with clearError nulls error and resets isServerDown', () {
-      const s = LibrarySyncStatus(error: 'boom', isServerDown: true);
+    test('copyWith with clearError nulls error', () {
+      const s = LibrarySyncStatus(error: 'boom');
       final cleared = s.copyWith(clearError: true);
       expect(cleared.error, isNull);
-      expect(cleared.isServerDown, isFalse);
     });
 
     test('copyWith preserves error when not cleared', () {
