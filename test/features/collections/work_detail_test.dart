@@ -36,6 +36,31 @@ void main() {
       expect(w.collectionTitle, 'Los Diarios de la Boticaria');
     });
 
+    test('the cover is the volume image, not whichever comes first', () {
+      Map<String, dynamic> image(String type, String url) => {
+        'type': type,
+        'content_rating': 'safe',
+        'image': {
+          'x250': {'x1': url},
+        },
+      };
+      final json = WorkFixtures.fullJson()
+        ..['images'] = [
+          image('volume_back', 'https://cdn.example/back.jpg'),
+          image('volume', 'https://cdn.example/front.jpg'),
+        ];
+      expect(
+        WorkDetail.fromJson(json).coverUrl,
+        'https://cdn.example/front.jpg',
+      );
+
+      json['images'] = [image('other', 'https://cdn.example/other.jpg')];
+      expect(
+        WorkDetail.fromJson(json).coverUrl,
+        'https://cdn.example/other.jpg',
+      );
+    });
+
     test('lists each edition once across collections', () {
       final w = WorkDetail.fromJson(WorkFixtures.fullJson());
       expect(w.editions.map((e) => e.id), [WorkFixtures.editionId]);
