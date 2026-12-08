@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
@@ -10,8 +12,10 @@ import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/profile/models/banner_upload.dart';
 import 'package:mangabaka_app/features/profile/models/my_profile_blocks.dart';
 import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
+import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,6 +88,83 @@ class ProfileApi {
       operation: operation,
       parse: (json) => parse(_data(json)),
     );
+  }
+
+  /// `PATCH /v2/my/profile` with only the fields in [changes]; the answer becomes the cached header.
+  Future<ProfileDetails> updateProfile(Map<String, dynamic> changes) async {
+    final owner = _auth.cachedProfile?.id;
+    Map<String, dynamic> data = const {};
+    final details = await _sendMy(
+      'update my profile',
+      (client, headers) => client.patch(
+        Uri.parse('$_base/my/profile'),
+        headers: headers,
+        body: jsonEncode(changes),
+      ),
+      json: true,
+      parse: (json) => ProfileDetails.fromJson(data = _data(json)),
+    );
+    if (owner != null && owner == _auth.cachedProfile?.id) {
+      unawaited(_store.rememberMine(owner, data, details));
+    }
+    return details;
+  }
+
+  Future<ProfileBanner?> uploadBanner(BannerUpload upload) {
+    final boundary = 'mangabaka-${Random.secure().nextInt(1 << 32)}';
+    return _sendMy(
+      'upload my profile banner',
+      (client, headers) => client.put(
+        Uri.parse('$_base/my/profile/banner'),
+        headers: {
+          ...headers,
+          'Content-Type': 'multipart/form-data; boundary=$boundary',
+        },
+        body: _multipart(boundary, upload),
+      ),
+      parse: (json) => ProfileBanner.fromJson(_data(json)),
+    );
+  }
+
+  Future<void> deleteBanner() => _sendMy(
+    'remove my profile banner',
+    (client, headers) =>
+        client.delete(Uri.parse('$_base/my/profile/banner'), headers: headers),
+    parse: (_) {},
+  );
+
+  Future<T> _sendMy<T>(
+    String operation,
+    AuthorizedRequest request, {
+    bool json = false,
+    required T Function(Object? json) parse,
+  }) async {
+    final response = await _authed.send(operation, request, json: json);
+    if (response.statusCode != 200) {
+      _logger.severe('$operation failed. Status: ${response.statusCode}');
+      throw ServerApiException.fromResponse(
+        response.statusCode,
+        response.body,
+        operation: operation,
+      );
+    }
+    return ApiClient.decode(response.body, operation: operation, parse: parse);
+  }
+
+  /// Built by hand: `http.MultipartFile` needs `http_parser` for the part's content type.
+  static Uint8List _multipart(String boundary, BannerUpload upload) {
+    final name = upload.name.replaceAll(RegExp(r'["\r\n]'), '_');
+    final head = utf8.encode(
+      '--$boundary\r\n'
+      'Content-Disposition: form-data; name="file"; filename="$name"\r\n'
+      'Content-Type: ${upload.contentType}\r\n\r\n',
+    );
+    final tail = utf8.encode('\r\n--$boundary--\r\n');
+    return (BytesBuilder(copy: false)
+          ..add(head)
+          ..add(upload.bytes)
+          ..add(tail))
+        .takeBytes();
   }
 
   /// The last [fetchMine] for [owner], kept across screens and app runs, so the header opens at
