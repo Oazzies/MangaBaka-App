@@ -1,5 +1,24 @@
 part of 'browse_controller.dart';
 
+/// A paste lands in one change; typing waits for a pause instead of looking up each prefix.
+bool _scheduleSourceLookupImpl(
+  BrowseController self,
+  String previous,
+  String text,
+) {
+  self._sourceLinkTimer?.cancel();
+  if (SourceLinkParser.parse(text) == null) return false;
+  if (text.length - previous.length > 1) {
+    self.searchSeries();
+  } else {
+    self._sourceLinkTimer = Timer(
+      BrowseController.sourceLinkDebounce,
+      self.searchSeries,
+    );
+  }
+  return true;
+}
+
 Future<void> _lookupSourceImpl(BrowseController self, SourceLink link) async {
   BrowseController._logger.info('Resolving pasted $link');
   final generation = ++self._requestGeneration;

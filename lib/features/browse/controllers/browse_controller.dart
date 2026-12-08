@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,9 @@ class BrowseController extends ChangeNotifier {
   final BarcodeSearch _barcode;
   final SourceLookupService _sourceLookup;
   final bool _ownsSourceLookup;
+
+  static const Duration sourceLinkDebounce = Duration(milliseconds: 400);
+  Timer? _sourceLinkTimer;
   final BrowseResults _results = BrowseResults();
 
   final ScrollController scrollController = ScrollController();
@@ -138,6 +142,7 @@ class BrowseController extends ChangeNotifier {
     searchController.removeListener(_syncSortsByRelevance);
     searchController.dispose();
     _sortsByRelevance.dispose();
+    _sourceLinkTimer?.cancel();
     if (_ownsSourceLookup) _sourceLookup.dispose();
     super.dispose();
   }
@@ -204,13 +209,11 @@ class BrowseController extends ChangeNotifier {
     }
   }
 
-  /// A pasted tracker link resolves at once; text waits for submit.
+  /// Text waits for submit; a tracker link resolves as soon as it is pasted or typed.
   void updateSearchQuery(String text) {
+    final previous = _currentSearchQuery;
     _currentSearchQuery = text;
-    if (SourceLinkParser.parse(text) != null) {
-      searchSeries();
-      return;
-    }
+    if (_scheduleSourceLookupImpl(this, previous, text)) return;
     if (text.isNotEmpty) return;
     if (_currentFilters.toMap().isEmpty) {
       _currentType == BrowseType.publishers
