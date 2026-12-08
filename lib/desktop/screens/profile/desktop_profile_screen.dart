@@ -205,36 +205,32 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
                   child: DerivedLayoutBuilder<bool>(
                     derive: (constraints) =>
                         constraints.maxWidth >= _sidebarMinWidth,
-                    builder: (context, sidebar) {
-                      return sidebar
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // One Row in both layouts, so the main column never remounts.
+                    builder: (context, sidebar) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _mainColumn(l10n, inline: !sidebar)),
+                        if (sidebar)
+                          SizedBox(
+                            width: _sidebarWidth,
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                0,
+                                0,
+                                DesktopTokens.pagePadding,
+                                48,
+                              ),
                               children: [
-                                Expanded(
-                                  child: _mainColumn(l10n, inline: false),
-                                ),
-                                SizedBox(
-                                  width: _sidebarWidth,
-                                  child: ListView(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      0,
-                                      0,
-                                      DesktopTokens.pagePadding,
-                                      48,
-                                    ),
-                                    children: [
-                                      _overview(l10n),
-                                      if (statistics.topPublishers.isNotEmpty) ...[
-                                        const SizedBox(height: 20),
-                                        _publishersCard(l10n),
-                                      ],
-                                    ],
-                                  ),
-                                ),
+                                _overview(l10n),
+                                if (statistics.topPublishers.isNotEmpty) ...[
+                                  const SizedBox(height: 20),
+                                  _publishersCard(l10n),
+                                ],
                               ],
-                            )
-                          : _mainColumn(l10n, inline: true);
-                    },
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

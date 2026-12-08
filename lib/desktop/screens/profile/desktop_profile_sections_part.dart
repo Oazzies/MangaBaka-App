@@ -19,7 +19,11 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
           onLogout: _logout,
         ),
         const SizedBox(height: 16),
-        MyStacksEntryCard(service: getIt<StackService>()),
+        // Keyed: the inline overview shifts the rows below it, and keys keep their state.
+        MyStacksEntryCard(
+          key: const ValueKey('stacks'),
+          service: getIt<StackService>(),
+        ),
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
           _overview(l10n, twoColumns: true),
@@ -36,6 +40,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         ],
         const SizedBox(height: DesktopTokens.sectionGap),
         _activity(
+          const ValueKey('recently_changed'),
           l10n.translate('recently_changed'),
           recentlyChanged,
           onNearEnd: fetchRecentlyChanged,
@@ -43,6 +48,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         ),
         const SizedBox(height: DesktopTokens.sectionGap),
         _activity(
+          const ValueKey('recently_added'),
           l10n.translate('recently_added'),
           recentlyAdded,
           onNearEnd: fetchRecentlyAdded,
@@ -236,14 +242,16 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
   }
 
   Widget _activity(
+    Key key,
     String title,
     List<LibraryEntry> entries, {
     required VoidCallback onNearEnd,
     required bool loading,
   }) {
-    if (!loading && entries.isEmpty) return const SizedBox.shrink();
+    if (!loading && entries.isEmpty) return SizedBox.shrink(key: key);
     final textArea = DesktopCoverCard.textAreaHeight(context);
     return DesktopCarousel(
+      key: key,
       title: title,
       loading: loading,
       itemCount: entries.length,
