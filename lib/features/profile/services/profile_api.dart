@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/profile/models/my_profile_blocks.dart';
 import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -28,9 +29,26 @@ class ProfileApi {
   }) : _api = api ?? ApiClient(healthContext: 'profile', client: client),
        _authed = AuthorizedApi(auth: () => auth, client: client);
 
-  Future<ProfileDetails> fetchMine() async {
-    const operation = 'fetch my profile';
-    final uri = Uri.parse('$_base/my/profile');
+  Future<ProfileDetails> fetchMine() => _fetchMy(
+    'fetch my profile',
+    Uri.parse('$_base/my/profile'),
+    ProfileDetails.fromJson,
+  );
+
+  /// Your blocks including the ones visitors do not see yet, the saved layout and the catalog.
+  Future<MyProfileBlocks> fetchMyBlocks() => _fetchMy(
+    'fetch my profile blocks',
+    ApiClient.uri('$_base/my/profile/blocks', {
+      'content_rating': _contentRatings(),
+    }),
+    MyProfileBlocks.fromJson,
+  );
+
+  Future<T> _fetchMy<T>(
+    String operation,
+    Uri uri,
+    T Function(Map<String, dynamic>) parse,
+  ) async {
     final response = await _authed.send(
       operation,
       (client, headers) => client.get(uri, headers: headers),
@@ -47,7 +65,7 @@ class ProfileApi {
     return ApiClient.decode(
       response.body,
       operation: operation,
-      parse: (json) => ProfileDetails.fromJson(_data(json)),
+      parse: (json) => parse(_data(json)),
     );
   }
 
@@ -55,9 +73,7 @@ class ProfileApi {
   Future<PublicProfile> fetchPublic(String username) => _guard(
     () => _api.getJson(
       ApiClient.uri('$_base/users/${Uri.encodeComponent(username)}/profile', {
-        'content_rating': SettingsManager().contentPreferences
-            .where((r) => r.isNotEmpty)
-            .toList(),
+        'content_rating': _contentRatings(),
       }),
       operation: 'fetch user profile',
       parse: (json) => PublicProfile.fromJson(_data(json)),
@@ -83,6 +99,9 @@ class ProfileApi {
     if (earned.isEmpty) return const [];
     return ProfileBadge.resolve(earned, await badgeCatalog());
   }
+
+  static List<String> _contentRatings() =>
+      SettingsManager().contentPreferences.where((r) => r.isNotEmpty).toList();
 
   static Map<String, dynamic> _data(dynamic json) =>
       dataObject(json) ??

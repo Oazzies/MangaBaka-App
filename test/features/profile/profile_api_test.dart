@@ -13,6 +13,7 @@ import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_services.dart';
+import '../../support/profile_block_fixtures.dart';
 import '../../support/profile_fixtures.dart';
 
 void main() {
@@ -63,6 +64,34 @@ void main() {
           isA<ServerApiException>()
               .having((e) => e.statusCode, 'statusCode', 500)
               .having((e) => e.serverMessage, 'serverMessage', 'Boom'),
+        ),
+      );
+    });
+  });
+
+  group('fetchMyBlocks', () {
+    test('reads your blocks with the token and content preferences', () async {
+      await SettingsManager().setContentPreferences(['safe']);
+      handler = (_) => json(ProfileBlockFixtures.myBlocksResponse());
+      final mine = await api.fetchMyBlocks();
+      final request = requests.single;
+      expect(request.url.path, '/v2/my/profile/blocks');
+      expect(request.url.queryParametersAll['content_rating'], ['safe']);
+      expect(request.headers['Authorization'], 'Bearer token');
+      expect(mine.blocks.last.isReady, isFalse);
+      expect(mine.catalog.single.key, 'text');
+    });
+
+    test('a refusal is a ServerApiException', () async {
+      handler = (_) => json({'status': 403, 'message': 'Missing scope'}, 403);
+      await expectLater(
+        api.fetchMyBlocks(),
+        throwsA(
+          isA<ServerApiException>().having(
+            (e) => e.isMissingScope,
+            'scope',
+            isTrue,
+          ),
         ),
       );
     });
