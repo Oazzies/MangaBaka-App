@@ -72,8 +72,11 @@ class LibrarySelectionController extends ChangeNotifier {
     _entering(() => _selected.addAll(seriesIds));
   }
 
-  /// By id, so it works where no server filter matches the view.
-  void selectAllShown() => selectAll(scopeOf?.call().ids ?? const []);
+  /// The counted path when the pill is on offer, else by id, which works without a server filter.
+  void selectAllShown() {
+    if (selectAllCount != null) return selectAllMatching();
+    selectAll(scopeOf?.call().ids ?? const []);
+  }
 
   void _entering(VoidCallback change) {
     final was = isSelecting;

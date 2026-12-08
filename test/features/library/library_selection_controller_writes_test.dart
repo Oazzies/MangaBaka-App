@@ -116,6 +116,16 @@ void main() {
       },
     );
 
+    test(
+      'select all shown takes the counted path when it is on offer',
+      () async {
+        await enter();
+        expect(selection.selectAllCount, 250);
+        selection.selectAllShown();
+        expect(selection.isAllMatching, isTrue);
+      },
+    );
+
     test('removal never uses the filter target', () async {
       await enter();
       selection.selectAllMatching();
