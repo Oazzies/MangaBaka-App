@@ -37,7 +37,6 @@ class _ProfileLayoutEditorState extends State<ProfileLayoutEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
-    final c = widget.actions.controller;
     final pad = widget.padding;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
