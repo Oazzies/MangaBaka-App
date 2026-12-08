@@ -4,18 +4,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/core/theme/app_theme.dart';
-import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/core/utils/link_chip.dart';
 import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_banner_slot.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/profile_fixtures.dart';
+import '../../support/profile_header_harness.dart';
 
 const _user = ProfileUser(
   username: 'jippi',
@@ -23,11 +20,7 @@ const _user = ProfileUser(
   avatarUrl: null,
 );
 
-List<ProfileBadge> _badges() =>
-    ProfileBadge.resolve(EarnedBadge.listFromJson(earnedBadgesJson()), [
-      for (final d in badgeCatalogResponse()['data'] as List)
-        BadgeDefinition.fromJson(d as Map<String, dynamic>)!,
-    ]);
+List<ProfileBadge> _badges() => earnedBadges();
 
 ProfileDetails _details({String rating = 'safe', String? bio}) =>
     ProfileDetails.fromJson(
@@ -38,16 +31,7 @@ ProfileDetails _details({String rating = 'safe', String? bio}) =>
     );
 
 void main() {
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    SettingsManager.resetForTesting();
-    await SettingsManager().init();
-    await resetServiceLocator();
-    getIt.registerSingleton<LoggingService>(LoggingService());
-    LocalizationService.resetForTesting();
-    await LocalizationService().init();
-  });
-
+  setUp(setUpProfileHeader);
   tearDown(resetServiceLocator);
 
   Future<void> pump(
@@ -55,22 +39,7 @@ void main() {
     Widget header, {
     double width = 390,
     bool dark = true,
-  }) async {
-    final palette = dark ? inkPalette : ThemePresets.fallback.light!;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.build(palette, showTooltips: true),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: Center(
-              child: SizedBox(width: width, child: header),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 1));
-  }
+  }) => pumpProfileHeader(tester, header, width: width, dark: dark);
 
   final bannerImage = find.descendant(
     of: find.byType(ProfileBannerSlot),
