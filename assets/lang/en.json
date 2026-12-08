@@ -96,6 +96,7 @@
     "deep_link_unsupported": "That link can't be opened in the app.",
     "source_link_not_found": "No MangaBaka series matches this link.",
     "source_link_legacy": "Old MangaUpdates links can't be matched. Use the link from the series page.",
+    "share_no_link": "No series link found in what you shared.",
     "advanced_settings": "Developer Tools",
     "advanced_settings_subtitle": "Onboarding, logs, visual previews",
     "developer_mode_enabled": "Developer mode enabled",
