@@ -11,7 +11,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         48,
       ),
       children: [
-        _IdentityCard(profile: profile!, header: _header, onLogout: _logout),
+        _IdentityCard(this),
         const SizedBox(height: 16),
         MyStacksEntryCard(service: getIt<StackService>()),
         DesktopRecentActivity(controller: recentActivity),

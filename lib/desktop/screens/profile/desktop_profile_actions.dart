@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -11,22 +10,19 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 
 /// Beside your name on the desktop profile.
 class DesktopProfileActions extends StatelessWidget {
-  final VoidCallback onLogout;
-
-  /// Shows what the editor saved as soon as it closes.
+  final ProfileAuthService auth;
   final ProfileHeaderController header;
+  final VoidCallback onLogout;
 
   const DesktopProfileActions({
     super.key,
-    required this.onLogout,
+    required this.auth,
     required this.header,
+    required this.onLogout,
   });
 
   Future<void> _edit(BuildContext context) async {
-    final saved = await ProfileEditorScreen.openGated(
-      context,
-      getIt<ProfileAuthService>(),
-    );
+    final saved = await ProfileEditorScreen.openGated(context, auth);
     if (saved != null) header.show(saved);
   }
 
