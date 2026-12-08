@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_public_profile_page.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
@@ -134,6 +135,25 @@ void main() {
     expect(find.byType(DesktopPublicProfilePage), findsOneWidget);
     expect(find.byType(DesktopCarousel), findsWidgets);
     expect(tester.takeException(), isNull);
+    await disposeApp(tester);
+  });
+
+  testWidgets('the desktop profile opens your public profile page', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = true;
+    await pump(
+      tester,
+      const Scaffold(body: DesktopProfileScreen()),
+      const Size(1280, 800),
+    );
+    await tester.tap(find.text('VIEW PUBLIC PROFILE'));
+    await settle(tester);
+    expect(find.byType(DesktopPublicProfilePage), findsOneWidget);
+    expect(
+      backend.requests.map((u) => u.path),
+      contains('/v2/my/profile/blocks'),
+    );
     await disposeApp(tester);
   });
 }
