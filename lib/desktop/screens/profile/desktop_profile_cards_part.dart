@@ -24,7 +24,7 @@ class _IdentityCard extends StatelessWidget {
           badges: header.badges,
           role: profile.role,
           cardRadius: DesktopTokens.panelRadius,
-          actions: DesktopProfileActions(onLogout: onLogout),
+          actions: DesktopProfileActions(onLogout: onLogout, header: header),
         ),
       ),
     );
