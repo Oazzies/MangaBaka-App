@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
+import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_list_detail_controller.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/widgets/library_list_detail_view.dart';
@@ -19,6 +20,7 @@ class LibraryListScreen extends StatefulWidget {
   final LibraryListFlows flows;
   final int listId;
   final SeriesListDeps deps;
+  final LibraryBulkService? bulk;
 
   const LibraryListScreen({
     super.key,
@@ -26,6 +28,7 @@ class LibraryListScreen extends StatefulWidget {
     required this.flows,
     required this.listId,
     required this.deps,
+    this.bulk,
   });
 
   static Future<void> open(
@@ -34,9 +37,16 @@ class LibraryListScreen extends StatefulWidget {
     required LibraryListFlows flows,
     required int listId,
     required SeriesListDeps deps,
+    LibraryBulkService? bulk,
   }) => Navigator.of(context).push(
     AppTransitions.slideRight(
-      LibraryListScreen(lists: lists, flows: flows, listId: listId, deps: deps),
+      LibraryListScreen(
+        lists: lists,
+        flows: flows,
+        listId: listId,
+        deps: deps,
+        bulk: bulk,
+      ),
     ),
   );
 
@@ -48,6 +58,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
   late final LibraryListDetailController _detail = LibraryListDetailController(
     lists: widget.lists,
     listId: widget.listId,
+    bulk: widget.bulk,
   );
   final ScrollController _scroll = ScrollController();
 

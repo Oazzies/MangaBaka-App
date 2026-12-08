@@ -10,6 +10,9 @@ class LibrarySelectionOverlay extends StatelessWidget {
   final LibrarySelectionController selection;
   final List<SelectionAction> Function(BuildContext context) actions;
   final VoidCallback? onSelectAll;
+
+  /// Work of the owner's own, such as removing from a list, that also holds the bar.
+  final bool busy;
   final double bottom;
   final Widget child;
 
@@ -19,6 +22,7 @@ class LibrarySelectionOverlay extends StatelessWidget {
     required this.actions,
     required this.child,
     this.onSelectAll,
+    this.busy = false,
     this.bottom = 0,
   });
 
@@ -43,7 +47,7 @@ class LibrarySelectionOverlay extends StatelessWidget {
                 ListsSelectionBar(
                   visible: selection.isSelecting,
                   count: selection.count,
-                  busy: selection.busy,
+                  busy: busy || selection.busy,
                   onClose: selection.clear,
                   onSelectAll: onSelectAll,
                   actions: actions(context),
