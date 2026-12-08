@@ -12,7 +12,12 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
     search: getIt<SeriesSearchService>(),
   );
   int? listScope;
-  final Set<String> selectedSeries = {};
+  late final DesktopLibrarySelection selection = DesktopLibrarySelection(
+    lists: lists,
+    shown: selectionShown,
+  );
+
+  DesktopLibraryShown? selectionShown();
 
   LibraryList? get scopedList =>
       listScope == null ? null : lists.byId(listScope!);
@@ -24,22 +29,23 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
 
   void disposeLists() {
     lists.removeListener(_onListsChanged);
+    selection.dispose();
     lists.dispose();
   }
 
   void _onListsChanged() {
     if (!mounted) return;
-    setState(() {
-      final scope = listScope;
-      if (scope == null) return;
-      if (lists.isLoaded && lists.byId(scope) == null) {
-        listScope = null;
-        selectedSeries.clear();
-        return;
-      }
-      final members = {for (final e in lists.entriesOn(scope)) e.series.id};
-      selectedSeries.removeWhere((id) => !members.contains(id));
-    });
+    final scope = listScope;
+    if (scope != null && lists.isLoaded && lists.byId(scope) == null) {
+      return scopeTo(null);
+    }
+    if (scope != null) {
+      selection.controller.retain({
+        for (final e in lists.entriesOn(scope)) e.series.id,
+      });
+    }
+    setState(() {});
+    selection.controller.scopeChanged();
   }
 
   List<LibraryEntry> scopedEntries(List<LibraryEntry> entries) =>
@@ -48,15 +54,13 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   /// The owner shows every status: a list spans them all.
   void didScopeToList();
 
-  void scopeTo(int? id) => setState(() {
-    listScope = id;
-    selectedSeries.clear();
-    if (id != null) didScopeToList();
-  });
-
-  void toggleSeries(api.Series series) => setState(() {
-    if (!selectedSeries.remove(series.id)) selectedSeries.add(series.id);
-  });
+  void scopeTo(int? id) {
+    selection.controller.clear();
+    setState(() {
+      listScope = id;
+      if (id != null) didScopeToList();
+    });
+  }
 
   Future<void> openListsPage() => Navigator.of(context).push(
     AppTransitions.fade(
@@ -74,27 +78,6 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   Future<void> createList() async {
     final created = await listFlows.create(context);
     if (created != null && mounted) scopeTo(created.id);
-  }
-
-  Future<void> _removeSelected(LibraryList list) async {
-    final l10n = LocalizationService();
-    final count = selectedSeries.length;
-    final (failed, error) = await lists.setMembershipMany(
-      list.id,
-      selectedSeries.toList(),
-      member: false,
-    );
-    if (!mounted) return;
-    if (failed == 0) setState(selectedSeries.clear);
-    AppSnackBar.show(
-      context,
-      error != null
-          ? l10n.translate(error)
-          : l10n
-                .translate('lists_removed_many')
-                .replaceAll('{count}', '$count'),
-      isError: error != null,
-    );
   }
 
   List<Widget> scopedHeaderActions(
@@ -122,6 +105,7 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
         ),
       ),
     ),
+    selection.selectButton(l10n),
     DesktopPillButton(
       label: l10n.translate(status.isSyncing ? 'syncing' : 'sync_now'),
       icon: Icons.sync_rounded,
@@ -141,24 +125,6 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
         primary: true,
         onPressed: () => listFlows.addSeries(context, list),
       ),
-    );
-  }
-
-  Widget selectionBar(LocalizationService l10n) {
-    final list = scopedList;
-    return ListsSelectionBar(
-      visible: list != null && selectedSeries.isNotEmpty,
-      count: selectedSeries.length,
-      busy: list != null && lists.isBusy(list.id),
-      onClose: () => setState(selectedSeries.clear),
-      actions: [
-        SelectionAction(
-          icon: Icons.playlist_remove_rounded,
-          label: l10n.translate('lists_remove_from_list'),
-          destructive: true,
-          onPressed: list == null ? null : () => _removeSelected(list),
-        ),
-      ],
     );
   }
 }
