@@ -65,6 +65,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
           await _library.database.libraryEntriesDao.getEntryBySeriesId(id) !=
           null,
       addBatch: _library.createLibraryEntriesBatch,
+      syncStatus: _library.syncStatus,
       state: SettingsManager().addLibraryDefaultTab,
     );
     _text.addListener(_onTextChanged);
@@ -183,13 +184,15 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
   Future<void> _add() async {
     final l10n = LocalizationService();
     try {
-      final count = await _controller.addSelected();
-      if (!mounted) return;
+      final result = await _controller.addSelected();
+      if (!mounted || result.isEmpty) return;
       AppSnackBar.show(
         context,
-        l10n.translate('import_added').replaceAll('{count}', '$count'),
+        importAddedMessage(l10n, result),
+        isError: result.failed.isNotEmpty,
       );
-      Navigator.of(context).pop();
+      // Rows that failed stay selected for another try.
+      if (result.failed.isEmpty) Navigator.of(context).pop();
     } catch (e, st) {
       LoggingService.logger.warning('Failed to add imported entries', e, st);
       if (!mounted) return;

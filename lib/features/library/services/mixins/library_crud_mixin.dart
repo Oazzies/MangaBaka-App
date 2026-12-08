@@ -1,12 +1,14 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/services/library_batch_add.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
@@ -174,12 +176,33 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   /// Most entries the batch endpoint takes in one request.
   static const int batchLimit = 100;
 
-  /// `POST /my/library/batch` *patches* existing entries: leave out series already in the library.
-  /// Each chunk of up to [batchLimit] is atomic; returns how many the server reports as created.
-  Future<int> createLibraryEntriesBatch(
+  /// Each chunk of up to [batchLimit] is atomic. Throws only when nothing was accepted.
+  Future<LibraryBatchAddResult> createLibraryEntriesBatch(
     List<String> seriesIds,
     String state,
-  ) => _createLibraryEntriesBatchImpl(this, seriesIds, state);
+  ) async {
+    LibraryBatchAddResult result = const LibraryBatchAddResult();
+    try {
+      result = await addLibraryEntriesInBatches(
+        api: authorizedApi,
+        logger: logger as Logger,
+        seriesIds: seriesIds,
+        state: state,
+        chunkSize: batchLimit,
+      );
+      return result;
+    } catch (e, st) {
+      _rethrowAsAppException(e, st, 'batch', 'batch add to library');
+    } finally {
+      if (result.anyAccepted) {
+        try {
+          await syncLibrary();
+        } catch (e) {
+          logger.warning('Sync after batch add failed: $e');
+        }
+      }
+    }
+  }
 
   Future<void> deleteEntry(String seriesId) => _deleteEntryImpl(this, seriesId);
 

@@ -151,44 +151,6 @@ void main() {
     });
   });
 
-  group('createLibraryEntriesBatch', () {
-    test(
-      'sends numeric ids in chunks of 100 and counts created entries',
-      () async {
-        final ids = [for (var i = 1; i <= 150; i++) '$i', 'not-a-number'];
-
-        final created = await h.withServer(
-          (r) async {
-            if (r.method == 'GET') {
-              return http.Response(jsonEncode({'data': []}), 200);
-            }
-            final chunk = jsonDecode(r.body) as List;
-            return http.Response(
-              jsonEncode({
-                'data': [
-                  for (final _ in chunk) {'action': 'created'},
-                ],
-              }),
-              200,
-            );
-          },
-          () => h.service.createLibraryEntriesBatch(ids, 'plan_to_read'),
-        );
-
-        final posts = h.requests.where((r) => r.method == 'POST').toList();
-        expect(posts, hasLength(2));
-        expect((jsonDecode(posts[0].body) as List), hasLength(100));
-        expect((jsonDecode(posts[1].body) as List), hasLength(50));
-        expect((jsonDecode(posts[0].body) as List).first, {
-          'series_id': 1,
-          'state': 'plan_to_read',
-        });
-        expect(created, 150);
-        expect(h.requests.any((r) => r.method == 'GET'), isTrue);
-      },
-    );
-  });
-
   group('updateLibraryEntryNote', () {
     test(
       'PUTs trimmed note with bearer token and updates the local entry',

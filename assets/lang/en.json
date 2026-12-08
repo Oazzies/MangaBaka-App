@@ -247,6 +247,8 @@
     "import_summary": "{selected} of {total} selected",
     "import_add_n": "Add {count} to library",
     "import_added": "Added {count} to your library",
+    "import_added_skipped": "Added {count} to your library. {skipped} were already in it.",
+    "import_added_partial": "Added {count} to your library. {failed} could not be added.",
     "import_no_match": "No match",
     "import_in_library": "Already in library",
     "import_check_failed": "Could not check",

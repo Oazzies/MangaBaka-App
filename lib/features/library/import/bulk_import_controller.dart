@@ -7,6 +7,8 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/features/library/import/import_parser.dart';
+import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
 /// Uses the strict /v2/series/match: an unmatched line beats a wrong series silently added.
@@ -73,18 +75,27 @@ class BulkImportController extends ChangeNotifier {
 
   final Future<List<Series>> Function(String title) _match;
   final Future<bool> Function(String seriesId) _isInLibrary;
-  final Future<int> Function(List<String> seriesIds, String state) _addBatch;
+  final Future<LibraryBatchAddResult> Function(List<String>, String) _addBatch;
 
   BulkImportController({
     required Future<List<Series>> Function(String title) match,
     required Future<bool> Function(String seriesId) isInLibrary,
-    required Future<int> Function(List<String> seriesIds, String state)
+    required Future<LibraryBatchAddResult> Function(
+      List<String> seriesIds,
+      String state,
+    )
     addBatch,
+    ValueListenable<LibrarySyncStatus>? syncStatus,
     String state = 'plan_to_read',
   }) : _match = match,
        _isInLibrary = isInLibrary,
        _addBatch = addBatch,
-       _state = state;
+       _syncStatus = syncStatus,
+       _state = state {
+    _syncStatus?.addListener(_notify);
+  }
+
+  final ValueListenable<LibrarySyncStatus>? _syncStatus;
 
   List<ImportRow> _rows = [];
   String _state;
@@ -97,6 +108,10 @@ class BulkImportController extends ChangeNotifier {
   String get state => _state;
   bool get isMatching => _matching;
   bool get isAdding => _adding;
+
+  /// The local library is what marks rows as already added; mid-sync it is still filling in.
+  bool get isSyncing => _syncStatus?.value.isSyncing ?? false;
+  bool get canAdd => selectedCount > 0 && !_adding && !_matching && !isSyncing;
   bool get hasRows => _rows.isNotEmpty;
 
   double get progress => _rows.isEmpty ? 0 : _matchedCount / _rows.length;
@@ -219,11 +234,11 @@ class BulkImportController extends ChangeNotifier {
     _notify();
   }
 
-  Future<int> addSelected() async {
-    // A double tap would resend every batch, patching the entries just created.
-    if (_adding) return 0;
+  Future<LibraryBatchAddResult> addSelected() async {
+    // A double tap would resend every batch.
+    if (_adding || isSyncing) return const LibraryBatchAddResult();
     final byState = <String, List<String>>{};
-    // Duplicate ids make the batch patch the entry or fail its atomic chunk; first row wins.
+    // Duplicate ids make the batch fail its atomic chunk; first row wins.
     final seen = <String>{};
     for (final row in _rows) {
       final match = row.match;
@@ -231,19 +246,38 @@ class BulkImportController extends ChangeNotifier {
       if (!seen.add(match.id)) continue;
       byState.putIfAbsent(row.sourceState ?? _state, () => []).add(match.id);
     }
-    if (byState.isEmpty) return 0;
+    if (byState.isEmpty) return const LibraryBatchAddResult();
 
     _adding = true;
     _notify();
+    var result = const LibraryBatchAddResult();
+    (Object, StackTrace)? firstError;
     try {
-      var created = 0;
       for (final entry in byState.entries) {
-        created += await _addBatch(entry.value, entry.key);
+        try {
+          result += await _addBatch(entry.value, entry.key);
+        } catch (e, st) {
+          _logger.warning('Import batch for ${entry.key} failed', e, st);
+          firstError ??= (e, st);
+          result += LibraryBatchAddResult(failed: entry.value.toSet());
+        }
       }
-      return created;
+      if (!result.anyAccepted && firstError != null) {
+        Error.throwWithStackTrace(firstError.$1, firstError.$2);
+      }
+      _markAdded({...result.added, ...result.skipped});
+      return result;
     } finally {
       _adding = false;
       _notify();
+    }
+  }
+
+  void _markAdded(Set<String> ids) {
+    for (final row in _rows) {
+      if (!ids.contains(row.match?.id)) continue;
+      row.status = ImportRowStatus.inLibrary;
+      row.selected = false;
     }
   }
 
@@ -253,6 +287,7 @@ class BulkImportController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _syncStatus?.removeListener(_notify);
     super.dispose();
   }
 }

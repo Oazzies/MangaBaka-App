@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/export/export_service.dart';
+import 'package:mangabaka_app/features/library/import/bulk_import_controller.dart';
 import 'package:mangabaka_app/features/library/import/import_export_dialogs.dart';
 import 'package:mangabaka_app/features/library/import/import_sources.dart';
+import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -94,3 +96,26 @@ Future<int> exportLibraryToShareSheet({
   );
   return filteredEntries.length;
 }
+
+String importAddedMessage(
+  LocalizationService l10n,
+  LibraryBatchAddResult result,
+) {
+  final key = result.failed.isNotEmpty
+      ? 'import_added_partial'
+      : result.skipped.isNotEmpty
+      ? 'import_added_skipped'
+      : 'import_added';
+  return l10n
+      .translate(key)
+      .replaceAll('{count}', '${result.added.length}')
+      .replaceAll('{skipped}', '${result.skipped.length}')
+      .replaceAll('{failed}', '${result.failed.length}');
+}
+
+String importAddLabel(LocalizationService l10n, BulkImportController c) =>
+    c.isSyncing
+    ? l10n.translate('syncing')
+    : l10n
+          .translate('import_add_n')
+          .replaceAll('{count}', '${c.selectedCount}');
