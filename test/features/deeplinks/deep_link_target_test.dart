@@ -130,6 +130,13 @@ void main() {
       expect(parse('https://mangabaka.org/u/'), isNull);
     });
 
+    test('a username arrives without surrounding space', () {
+      final t =
+          parse('https://mangabaka.org/u/%20jippi%20') as UserProfileTarget;
+      expect(t.username, 'jippi');
+      expect(parse('https://mangabaka.org/u/%20'), isNull);
+    });
+
     test('an escaped username arrives decoded', () {
       final t = parse('https://mangabaka.org/u/a%20b') as UserProfileTarget;
       expect(t.username, 'a b');
