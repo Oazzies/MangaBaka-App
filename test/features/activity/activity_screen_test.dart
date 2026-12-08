@@ -15,6 +15,8 @@ import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_card_tile.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
 import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 
 import '../../support/activity_fixtures.dart';
 import '../../support/fake_backend.dart';
@@ -137,7 +139,12 @@ void main() {
     expect(find.byType(ActivityRailTile), findsWidgets);
     expect(activityCalls().single.queryParameters['limit'], '16');
 
-    await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(RecentActivitySection),
+        matching: find.byIcon(Icons.arrow_forward_rounded),
+      ),
+    );
     await settle(tester);
     expect(find.byType(ActivityScreen), findsOneWidget);
     await disposeApp(tester);
@@ -161,6 +168,44 @@ void main() {
     await tester.tap(find.byType(DesktopPillButton));
     await settle(tester);
     expect(find.byType(DesktopActivityPage), findsOneWidget);
+    final before = activityCalls().length;
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+    expect(activityCalls(), hasLength(before + 1));
+    expect(find.byType(ActivityRailTile), findsWidgets);
+    await disposeApp(tester);
+  });
+
+  testWidgets('the phone rail reloads after a sync and after the feed', (
+    tester,
+  ) async {
+    await pump(tester, const ProfileScreen(), const Size(600, 1000));
+    await tester.ensureVisible(find.byType(RecentActivitySection));
+    await settle(tester);
+    expect(activityCalls(), hasLength(1));
+
+    final sync = getIt<LibraryService>().syncStatus;
+    sync.value = sync.value.copyWith(isSyncing: true);
+    await tester.pump();
+    sync.value = sync.value.copyWith(isSyncing: false);
+    await settle(tester);
+    expect(activityCalls(), hasLength(2));
+    expect(find.byType(ActivityRailTile), findsWidgets);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(RecentActivitySection),
+        matching: find.byIcon(Icons.arrow_forward_rounded),
+      ),
+    );
+    await settle(tester);
+    expect(find.byType(ActivityScreen), findsOneWidget);
+    final before = activityCalls().length;
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+    expect(activityCalls(), hasLength(before + 1));
+    expect(find.byType(ActivityRailTile), findsWidgets);
     await disposeApp(tester);
   });
 }

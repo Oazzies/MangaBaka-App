@@ -250,6 +250,16 @@ void main() {
     expect(calls, hasLength(2));
   });
 
+  test('a refresh after dispose sends nothing', () async {
+    controller.dispose();
+    await controller.refresh();
+    expect(calls, isEmpty);
+    controller = ActivityFeedController(
+      query: query,
+      load: (_, _, _) async => page(null),
+    );
+  });
+
   test('nothing is notified after dispose', () async {
     final first = controller.refresh();
     controller.dispose();
