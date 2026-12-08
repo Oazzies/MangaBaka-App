@@ -81,28 +81,32 @@ class _ShareOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: context.colors.accent.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
+    // Its own Material: the sheet's decorated background would hide the ink splash.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: context.colors.accent.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: context.colors.accent, size: 24),
         ),
-        child: Icon(icon, color: context.colors.accent, size: 24),
-      ),
-      title: Text(
-        title,
-        style: AppTypography.sans(
-          color: context.colors.text,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+        title: Text(
+          title,
+          style: AppTypography.sans(
+            color: context.colors.text,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      ),
-      trailing: Icon(
-        Icons.chevron_right_rounded,
-        color: context.colors.textMuted.withValues(alpha: 0.5),
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          color: context.colors.textMuted.withValues(alpha: 0.5),
+        ),
       ),
     );
   }

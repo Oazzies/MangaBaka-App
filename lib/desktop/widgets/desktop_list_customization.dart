@@ -114,30 +114,28 @@ class _DesktopListCustomizationState extends State<DesktopListCustomization> {
             children: [
               _cardTitle(_l10n.translate('preview')),
               const SizedBox(height: 14),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
-                alignment: Alignment.topCenter,
-                child: ClipRect(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: ListStyleLivePreview(
-                      // Every sample-changing input is in the key, so any of them cross-fades.
-                      key: ValueKey(
-                        '${scope.style.name}_${settings.showLibraryProgress}_'
-                        '${settings.showRemainingProgress}_'
-                        '${settings.libraryProgressType.name}_'
-                        '${scope.gridColumns}_${settings.compactGridTitleRows}_'
-                        '${settings.showQuickProgress}',
-                      ),
-                      style: scope.style,
-                      showLibraryProgress: settings.showLibraryProgress,
-                      showRemainingProgress: settings.showRemainingProgress,
-                      progressType: settings.libraryProgressType,
-                      gridColumnCount: scope.gridColumns,
-                      deps: widget.deps,
-                    ),
+              // The preview's height follows the window width, so it changes size instantly.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, ?current],
+                ),
+                child: ListStyleLivePreview(
+                  // Every sample-changing input is in the key, so any of them cross-fades.
+                  key: ValueKey(
+                    '${scope.style.name}_${settings.showLibraryProgress}_'
+                    '${settings.showRemainingProgress}_'
+                    '${settings.libraryProgressType.name}_'
+                    '${scope.gridColumns}_${settings.compactGridTitleRows}_'
+                    '${settings.showQuickProgress}',
                   ),
+                  style: scope.style,
+                  showLibraryProgress: settings.showLibraryProgress,
+                  showRemainingProgress: settings.showRemainingProgress,
+                  progressType: settings.libraryProgressType,
+                  gridColumnCount: scope.gridColumns,
+                  deps: widget.deps,
                 ),
               ),
             ],

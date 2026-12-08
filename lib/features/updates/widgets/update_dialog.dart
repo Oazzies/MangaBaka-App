@@ -1,16 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
+import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/features/updates/widgets/update_release_notes.dart';
 
@@ -58,11 +59,12 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
     try {
       final asset = await _service.selectAssetForPlatform(widget.release);
-      if (asset == null || asset.sha256 == null) {
+      if (asset == null ||
+          asset.sha256 == null ||
+          ReleaseAssetPolicy.opensReleasePage(asset)) {
         _logger.warning(
-          asset == null
-              ? 'No matching update asset for platform; opening release page.'
-              : 'Update asset has no published checksum; opening release page.',
+          'Update asset ${asset?.name ?? 'missing'} cannot be installed here; '
+          'opening release page.',
         );
         await _openReleasePage();
         if (mounted) Navigator.of(context).pop();
@@ -93,15 +95,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
     }
   }
 
-  Future<void> _openReleasePage() async {
-    final url = widget.release.htmlUrl;
-    if (url.isEmpty) return;
-    try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } on Exception catch (e, st) {
-      _logger.warning('Failed to open release page', e, st);
-    }
-  }
+  Future<void> _openReleasePage() =>
+      ExternalLinks.openString(widget.release.htmlUrl);
 
   String _getUpdateButtonLabel(LocalizationService l10n) {
     if (_phase == _Phase.installing) {

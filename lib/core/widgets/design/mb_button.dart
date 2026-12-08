@@ -91,6 +91,9 @@ class MbSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = onPressed != null
+        ? context.colors.text
+        : context.colors.text.withValues(alpha: 0.38);
     return MbTappable(
       onTap: onPressed,
       pressedScale: 0.975,
@@ -105,15 +108,16 @@ class MbSecondaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: context.colors.text),
+              Icon(icon, size: 18, color: foreground),
               const SizedBox(width: 10),
             ],
             Flexible(
               child: Text(
                 label.toUpperCase(),
                 overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: AppTypography.display(
-                  color: context.colors.text,
+                  color: foreground,
                   fontSize: 15,
                 ),
               ),

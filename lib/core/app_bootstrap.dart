@@ -22,15 +22,6 @@ import 'package:window_manager/window_manager.dart';
 class AppBootstrap {
   AppBootstrap._();
 
-  /// minimumSize includes the native frame; this keeps the client area >= [DesktopLayout.minWidth].
-  static const double _windowFrameMargin = 64;
-
-  /// Never below the desktop layout's width, so the window can't shrink into the mobile layouts.
-  static const Size _minWindowSize = Size(
-    DesktopLayout.minWidth + _windowFrameMargin,
-    700,
-  );
-
   static Future<void> run() async {
     final binding = WidgetsFlutterBinding.ensureInitialized();
 
@@ -90,7 +81,7 @@ class AppBootstrap {
 
     final windowOptions = WindowOptions(
       // The Windows runner enforces its own DPI-exact minimum (windows/runner/flutter_window.cpp).
-      minimumSize: Platform.isWindows ? null : _minWindowSize,
+      minimumSize: Platform.isWindows ? null : DesktopLayout.minWindowSize,
       titleBarStyle: Platform.isWindows
           ? TitleBarStyle.hidden
           : TitleBarStyle.normal,

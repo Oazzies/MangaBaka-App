@@ -10,12 +10,14 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/widgets/dynamic_row_height_grid.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_series_row.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 
 class BrowseResultsList extends StatelessWidget {
   final List<Series> results;
   final ScrollController scrollController;
   final bool isLoading;
+  final bool loadMoreFailed;
+  final VoidCallback? onRetryLoadMore;
   final bool shouldShowRanking;
   final Function(Series) onSeriesTap;
   final String? heroTagPrefix;
@@ -25,12 +27,25 @@ class BrowseResultsList extends StatelessWidget {
     required this.results,
     required this.scrollController,
     required this.isLoading,
+    this.loadMoreFailed = false,
+    this.onRetryLoadMore,
     required this.shouldShowRanking,
     required this.onSeriesTap,
     required this.deps,
     this.heroTagPrefix,
     super.key,
   });
+
+  bool get _hasFooter => LoadMoreFooter.isShown(
+    loading: isLoading && results.isNotEmpty,
+    failed: loadMoreFailed,
+  );
+
+  Widget _footer() => LoadMoreFooter(
+    loading: isLoading,
+    failed: loadMoreFailed,
+    onRetry: onRetryLoadMore,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +66,7 @@ class BrowseResultsList extends StatelessWidget {
               BuildContext context,
               int calculatedColumns,
             ) {
-              final itemCount =
-                  results.length + (isLoading && results.isNotEmpty ? 1 : 0);
+              final itemCount = results.length + (_hasFooter ? 1 : 0);
 
               if (isCompactGrid) {
                 return DynamicRowHeightGrid(
@@ -63,9 +77,7 @@ class BrowseResultsList extends StatelessWidget {
                   mainAxisSpacing: 10,
                   itemCount: itemCount,
                   itemBuilder: (context, index) {
-                    if (index >= results.length) {
-                      return const Center(child: MbSpinner());
-                    }
+                    if (index >= results.length) return _footer();
 
                     final series = results[index];
                     return MbEntrance(
@@ -117,9 +129,7 @@ class BrowseResultsList extends StatelessWidget {
                       ),
                 itemCount: itemCount,
                 itemBuilder: (context, index) {
-                  if (index >= results.length) {
-                    return const Center(child: MbSpinner());
-                  }
+                  if (index >= results.length) return _footer();
 
                   final series = results[index];
                   return MbEntrance(
@@ -170,15 +180,9 @@ class BrowseResultsList extends StatelessWidget {
 
           final list = ListView.builder(
             controller: scrollController,
-            itemCount:
-                results.length + (isLoading && results.isNotEmpty ? 1 : 0),
+            itemCount: results.length + (_hasFooter ? 1 : 0),
             itemBuilder: (context, index) {
-              if (index >= results.length) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12.0),
-                  child: Center(child: MbSpinner()),
-                );
-              }
+              if (index >= results.length) return _footer();
 
               final series = results[index];
               return InkWell(

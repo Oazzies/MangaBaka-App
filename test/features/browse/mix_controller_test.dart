@@ -199,8 +199,8 @@ void main() {
 
         final args = mockMix.lastFetchMixArgs!;
         expect(args['strict'], isTrue);
-        expect(args['blendUserId'], 'user-42');
-        expect(args['excludeUserLibrary'], 'user-42');
+        expect(args['blendUserId'], 'user42');
+        expect(args['excludeUserLibrary'], 'user42');
       },
     );
 

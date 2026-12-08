@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -130,12 +132,14 @@ class PublisherSectionLoading extends StatelessWidget {
 
 class PublisherSectionError extends StatelessWidget {
   final String label;
+  final Object error;
   final VoidCallback onRetry;
   final LocalizationService l10n;
 
   const PublisherSectionError({
     super.key,
     required this.label,
+    required this.error,
     required this.onRetry,
     required this.l10n,
   });
@@ -144,11 +148,68 @@ class PublisherSectionError extends StatelessWidget {
   Widget build(BuildContext context) {
     return PublisherPanel(
       label: label,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: onRetry,
-          child: Text(l10n.translate('retry')),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              ErrorMessages.describe(error, l10n),
+              style: AppTypography.sans(
+                color: context.colors.textMuted,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          if (publisherErrorIsRetryable(error))
+            TextButton(
+              onPressed: onRetry,
+              child: Text(l10n.translate('retry')),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asking again for a publisher that does not exist gets the same 404.
+bool publisherErrorIsRetryable(Object error) =>
+    !(error is ApiException && error.statusCode == 404);
+
+class PublisherLoadError extends StatelessWidget {
+  final Object error;
+  final VoidCallback onRetry;
+  final LocalizationService l10n;
+
+  const PublisherLoadError({
+    super.key,
+    required this.error,
+    required this.onRetry,
+    required this.l10n,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              ErrorMessages.describe(error, l10n),
+              textAlign: TextAlign.center,
+              style: AppTypography.sans(
+                color: context.colors.textMuted,
+                fontSize: 14,
+              ),
+            ),
+            if (publisherErrorIsRetryable(error)) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: onRetry,
+                child: Text(l10n.translate('retry')),
+              ),
+            ],
+          ],
         ),
       ),
     );

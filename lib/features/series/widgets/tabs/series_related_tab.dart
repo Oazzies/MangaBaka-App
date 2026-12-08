@@ -5,11 +5,9 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/series/models/related_series.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
-import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
-import 'package:mangabaka_app/features/series/widgets/entry_list_item.dart';
 import 'package:mangabaka_app/features/series/widgets/series_section_header.dart';
-import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
+import 'package:mangabaka_app/features/series/widgets/tabs/series_tab_tile.dart';
 
 class SeriesRelatedTab extends StatelessWidget {
   final List<RelatedSeries>? related;
@@ -181,23 +179,7 @@ class SeriesRelatedTab extends StatelessWidget {
   }
 
   Widget _buildItem(BuildContext context, Series s, String sectionPrefix) {
-    return MouseRegion(
-      onEnter: (_) => deps.prefetch(s.id),
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            AppTransitions.slideUp(
-              SeriesDetailScreen(series: s, heroTagPrefix: sectionPrefix),
-            ),
-          );
-        },
-        child: EntryListItem(
-          series: s,
-          deps: deps,
-          heroTagPrefix: sectionPrefix,
-        ),
-      ),
-    );
+    return SeriesTabTile(series: s, deps: deps, heroTagPrefix: sectionPrefix);
   }
 
   Widget _buildList(

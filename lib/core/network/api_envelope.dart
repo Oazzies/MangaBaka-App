@@ -20,12 +20,18 @@ Map<String, dynamic>? dataObject(dynamic json) {
 /// v1 reports `total` at the top level; v2 reports `pagination.count`.
 int totalCount(dynamic json) {
   if (json is! Map) return 0;
-  final top = (json['total'] as num?)?.toInt();
+  final top = _asInt(json['total']);
   if (top != null) return top;
   final pagination = json['pagination'];
-  if (pagination is Map) return (pagination['count'] as num?)?.toInt() ?? 0;
+  if (pagination is Map) return _asInt(pagination['count']) ?? 0;
   return 0;
 }
+
+int? _asInt(Object? value) => switch (value) {
+  final num n => n.toInt(),
+  final String s => num.tryParse(s.trim())?.toInt(),
+  _ => null,
+};
 
 /// Skips rows that fail to parse: one bad row costs that row, not the page.
 List<T> parseDataList<T>(

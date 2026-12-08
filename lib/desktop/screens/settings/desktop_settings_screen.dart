@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/profile/developer/developer_tools.dart';
 import 'package:mangabaka_app/core/theme/fixed_colors.dart';
@@ -26,7 +27,6 @@ import 'package:mangabaka_app/features/profile/screens/settings/settings_categor
 import 'package:mangabaka_app/features/updates/widgets/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
@@ -234,19 +234,14 @@ class DesktopSettingsScreenState extends State<DesktopSettingsScreen> {
           ),
           label: l10n.translate('discord'),
           external: true,
-          onTap: () => launchUrl(
-            Uri.parse('https://discord.gg/mangabaka'),
-            mode: LaunchMode.externalApplication,
-          ),
+          onTap: () => ExternalLinks.openString('https://discord.gg/mangabaka'),
         ),
         _link(
           leading: GithubLogo(size: 18, color: context.colors.text),
           label: l10n.translate('github'),
           external: true,
-          onTap: () => launchUrl(
-            Uri.parse('https://github.com/oazzies/MangaBaka-App'),
-            mode: LaunchMode.externalApplication,
-          ),
+          onTap: () =>
+              ExternalLinks.openString('https://github.com/oazzies/MangaBaka-App'),
         ),
         _link(
           leading: Icon(

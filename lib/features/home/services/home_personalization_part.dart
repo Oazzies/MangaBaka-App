@@ -32,7 +32,10 @@ Future<List<TopGenre>> _fetchTopGenres(HomeService service, int limit) async {
   }
 }
 
-Future<ForYouReadiness?> _fetchForYouReadiness(HomeService service) async {
+Future<ForYouReadiness?> _fetchForYouReadiness(
+  HomeService service, {
+  required bool throwOnError,
+}) async {
   final headers = await service._authHeaders();
   if (headers == null) return null;
 
@@ -53,6 +56,7 @@ Future<ForYouReadiness?> _fetchForYouReadiness(HomeService service) async {
     return readiness;
   } catch (e) {
     HomeService._logger.warning('For-You readiness probe failed: $e');
+    if (throwOnError) rethrow;
     return null;
   }
 }
@@ -63,25 +67,31 @@ Future<List<SeriesWork>> _fetchUpcomingWorks(
   int perPage = 25,
 }) async {
   try {
-    final uri = ApiClient.uri('https://api.mangabaka.org/v1/works/upcoming', {
-      'page': page,
-      'per_page': perPage,
-    });
-    final works = await service._api
-        .withContext('home:upcoming')
-        .getJson(
-          uri,
-          operation: 'fetch upcoming works',
-          parse: (json) => parseDataList(json, SeriesWork.fromJson),
-        );
-    HomeService._logger.info(
-      'HomeService upcoming returned ${works.length} works',
-    );
-    return works;
+    return await _fetchUpcomingPage(service, page: page, perPage: perPage);
   } catch (e) {
     HomeService._logger.warning(
       'HomeService failed to fetch upcoming works: $e',
     );
     return const [];
   }
+}
+
+Future<List<SeriesWork>> _fetchUpcomingPage(
+  HomeService service, {
+  required int page,
+  required int perPage,
+}) async {
+  final uri = ApiClient.uri('https://api.mangabaka.org/v1/works/upcoming', {
+    'page': page,
+    'per_page': perPage,
+  });
+  final works = await service._api
+      .withContext('home:upcoming')
+      .getJson(
+        uri,
+        operation: 'fetch upcoming works',
+        parse: (json) => parseDataList(json, SeriesWork.fromJson),
+      );
+  HomeService._logger.info('HomeService upcoming returned ${works.length} works');
+  return works;
 }

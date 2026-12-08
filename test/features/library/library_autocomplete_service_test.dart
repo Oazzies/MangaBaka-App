@@ -12,6 +12,7 @@ LibraryEntry _entry({
   String type = '',
   String coverUrl = '',
   List<String> genres = const [],
+  String contentRating = 'safe',
 }) {
   return LibraryEntry.fromJson({
     'id': id,
@@ -37,7 +38,7 @@ LibraryEntry _entry({
       'status': '',
       'is_licensed': false,
       'has_anime': false,
-      'content_rating': 'safe',
+      'content_rating': contentRating,
       'type': type,
       'rating': '',
       'final_volume': '',
@@ -167,5 +168,18 @@ void main() {
         ['Yū Yū Hakusho'],
       );
     });
+  });
+
+  test('hides series outside the content preferences', () {
+    final results = LibraryAutocompleteService().search(
+      'Berserk',
+      [
+        _entry(id: '1', title: 'Berserk', contentRating: 'erotica'),
+        _entry(id: '2', title: 'Berserk of Gluttony'),
+      ],
+      contentPreferences: const ['safe', 'suggestive'],
+    );
+
+    expect(results.map((r) => r.id), [2]);
   });
 }

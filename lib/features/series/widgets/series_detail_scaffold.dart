@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -11,11 +12,12 @@ import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart'
 import 'package:mangabaka_app/features/series/widgets/series_detail_body.dart';
 import 'package:mangabaka_app/features/series/widgets/series_detail_fab.dart';
 import 'package:mangabaka_app/features/series/widgets/series_filter_drawer.dart';
+import 'package:mangabaka_app/features/series/widgets/series_filter_scope.dart';
 
 class SeriesDetailScaffold extends StatelessWidget {
   final SeriesDetailScreenState state;
   final SeriesFilterDrawerController filterDrawer;
-  final Stream<LibraryEntry?>? entryStream;
+  final ValueListenable<LibraryEntry?> entry;
   final bool embedded;
   final Widget? rightRail;
   final bool isAdding;
@@ -30,7 +32,7 @@ class SeriesDetailScaffold extends StatelessWidget {
     super.key,
     required this.state,
     required this.filterDrawer,
-    required this.entryStream,
+    required this.entry,
     required this.embedded,
     required this.rightRail,
     required this.isAdding,
@@ -44,14 +46,8 @@ class SeriesDetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !filterDrawer.isOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (filterDrawer.isOpen) filterDrawer.close();
-      },
-      // Page constraints, as the body uses, so the FAB and the body agree on which layout shows.
-      child: LayoutBuilder(
+    // Page constraints, as the body uses, so the FAB and the body agree on which layout shows.
+    final page = LayoutBuilder(
         builder: (context, constraints) {
           final isWide =
               constraints.maxWidth > SeriesDetailBody.wideBreakpoint;
@@ -62,7 +58,7 @@ class SeriesDetailScaffold extends StatelessWidget {
                 Positioned.fill(
                   child: SeriesDetailBody(
                     state: state,
-                    entryStream: entryStream,
+                    entry: entry,
                     settings: SettingsManager(),
                     l10n: LocalizationService(),
                     embedded: embedded,
@@ -74,9 +70,12 @@ class SeriesDetailScaffold extends StatelessWidget {
                   ),
                 ),
                 // Must stay Positioned: a non-positioned child sizes the Stack to itself, collapsing the page.
-                if (filterDrawer.isOpen)
-                  Positioned.fill(
-                    child: DesktopLayout.isActive(context)
+                Positioned.fill(
+                  child: ListenableBuilder(
+                    listenable: filterDrawer,
+                    builder: (context, _) => !filterDrawer.isOpen
+                        ? const SizedBox.shrink()
+                        : DesktopLayout.isActive(context)
                         ? DesktopSeriesFilterPanel(
                             controller: filterDrawer,
                             onSearch: onSearch,
@@ -86,18 +85,33 @@ class SeriesDetailScaffold extends StatelessWidget {
                             onSearch: onSearch,
                           ),
                   ),
+                ),
               ],
             ),
             floatingActionButton: (isWide || embedded)
                 ? null
                 : SeriesDetailFAB(
                     isLoggedIn: state.isLoggedIn,
-                    entryStream: entryStream,
+                    entry: entry,
                     isAdding: isAdding,
                     onAdd: onAdd,
                   ),
           );
         },
+      );
+    return SeriesFilterScope(
+      controller: filterDrawer,
+      child: ListenableBuilder(
+        listenable: filterDrawer,
+        child: page,
+        builder: (context, page) => PopScope(
+          canPop: !filterDrawer.isOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (filterDrawer.isOpen) filterDrawer.close();
+          },
+          child: page!,
+        ),
       ),
     );
   }

@@ -35,17 +35,6 @@ class UpdateInstaller {
     }
 
     if (Platform.isLinux) {
-      final lowerPath = file.path.toLowerCase();
-      if (lowerPath.endsWith('.appimage')) {
-        await Process.run('chmod', ['+x', file.path]);
-        await Process.start(
-          file.path,
-          const [],
-          mode: ProcessStartMode.detached,
-        );
-        await Future.delayed(const Duration(milliseconds: 500));
-        exit(0);
-      }
       final result = await OpenFilex.open(file.path);
       if (result.type != ResultType.done) {
         throw NetworkException(

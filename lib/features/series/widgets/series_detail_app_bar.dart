@@ -116,22 +116,32 @@ class _SeriesDetailAppBarState extends State<SeriesDetailAppBar> {
             ),
             centerTitle: false,
             title: _buildCollapsedTitle(metrics),
-            background: SeriesBannerBackground(
-              series: widget.series,
-              title: widget.title,
-              isWide: widget.isWide,
-              showCover: widget.showCover,
-              horizontalPadding: widget.horizontalPadding,
-              coverHeight: metrics.coverHeight,
-              coverWidth: metrics.coverWidth,
-              transitionComplete: _transitionComplete,
-              onCopy: widget.onCopy,
-              heroTagPrefix: widget.heroTagPrefix,
-            ),
+            background: _background(metrics),
           ),
         );
       },
     );
+  }
+
+  SeriesBannerBackground? _lastBackground;
+
+  // The layout builder runs on every scroll frame; the banner only changes with its inputs.
+  SeriesBannerBackground _background(SeriesAppBarMetrics metrics) {
+    final next = SeriesBannerBackground(
+      series: widget.series,
+      title: widget.title,
+      isWide: widget.isWide,
+      showCover: widget.showCover,
+      horizontalPadding: widget.horizontalPadding,
+      coverHeight: metrics.coverHeight,
+      coverWidth: metrics.coverWidth,
+      transitionComplete: _transitionComplete,
+      onCopy: widget.onCopy,
+      heroTagPrefix: widget.heroTagPrefix,
+    );
+    final last = _lastBackground;
+    if (last != null && last.sameInputs(next)) return last;
+    return _lastBackground = next;
   }
 
   Widget _buildBackButton(SeriesAppBarMetrics metrics) {

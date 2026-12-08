@@ -15,8 +15,8 @@ abstract final class LogRedactor {
 
   // Bare `code` is excluded: the app's own error codes use that word.
   static final RegExp _keyedSecret = RegExp(
-    r'''(["']?\b(?:access_token|refresh_token|id_token|token|client_secret|'''
-    r'''code_verifier|password|authorization|api_key|apikey)\b["']?'''
+    r'''(["']?\b(?:access_?token|refresh_?token|id_?token|token|client_secret|'''
+    r'''code_?verifier|password|authorization|(?:x-)?api[-_]?key)\b["']?'''
     r'''\s*[:=]\s*["']?)[^"'&\s,}]+''',
     caseSensitive: false,
   );
@@ -49,8 +49,9 @@ abstract final class LogRedactor {
         lower.contains('password') ||
         lower.contains('authorization') ||
         lower.contains('api_key') ||
+        lower.contains('api-key') ||
         lower.contains('apikey') ||
         lower.contains('code=') ||
-        lower.contains('code_verifier');
+        lower.contains('verifier');
   }
 }

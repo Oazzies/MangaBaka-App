@@ -41,9 +41,20 @@ class MixResultsSliver extends StatelessWidget {
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      sliver: ListenableBuilder(
-        listenable: SettingsManager(),
-        builder: (context, _) => _buildResults(context, SettingsManager()),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          if (controller.error != null)
+            SliverToBoxAdapter(
+              child: MixRefreshFailedNotice(
+                l10n: l10n,
+                onRetry: controller.refresh,
+              ),
+            ),
+          ListenableBuilder(
+            listenable: SettingsManager(),
+            builder: (context, _) => _buildResults(context, SettingsManager()),
+          ),
+        ],
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_series_row.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_people_results.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/browse/widgets/shortcuts/browse_shortcuts.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
@@ -21,6 +22,8 @@ class BrowseContent extends StatelessWidget {
   final BrowseType browseType;
   final bool isLoading;
   final bool isLoadingMore;
+  final bool loadMoreFailed;
+  final VoidCallback? onRetryLoadMore;
   final String? error;
   final ScrollController scrollController;
   final VoidCallback onRetry;
@@ -46,6 +49,8 @@ class BrowseContent extends StatelessWidget {
     required this.browseType,
     required this.isLoading,
     required this.isLoadingMore,
+    this.loadMoreFailed = false,
+    this.onRetryLoadMore,
     required this.error,
     required this.scrollController,
     required this.onRetry,
@@ -74,6 +79,15 @@ class BrowseContent extends StatelessWidget {
 
     return const Center(child: MbSpinner());
   }
+
+  bool get _hasFooter =>
+      LoadMoreFooter.isShown(loading: isLoadingMore, failed: loadMoreFailed);
+
+  Widget _footer() => LoadMoreFooter(
+    loading: isLoadingMore,
+    failed: loadMoreFailed,
+    onRetry: onRetryLoadMore,
+  );
 
   Widget _buildErrorState(BuildContext context, LocalizationService l10n) =>
       BrowseErrorState(error: error, l10n: l10n, onRetry: onRetry);
@@ -109,7 +123,7 @@ class BrowseContent extends StatelessWidget {
         final settings = SettingsManager();
         final activeStyle = settings.resolvedBrowseListStyle;
         final isGrid = activeStyle.isGrid;
-        final itemCount = searchResults.length + (isLoadingMore ? 1 : 0);
+        final itemCount = searchResults.length + (_hasFooter ? 1 : 0);
 
         if (isGrid) {
           final columns = settings.resolvedBrowseGridColumnCount;
@@ -125,12 +139,7 @@ class BrowseContent extends StatelessWidget {
                 mainAxisSpacing: 10,
                 itemCount: itemCount,
                 itemBuilder: (context, index) {
-                  if (index >= searchResults.length) {
-                    if (isLoadingMore && index == searchResults.length) {
-                      return const Center(child: MbSpinner());
-                    }
-                    return const SizedBox.shrink();
-                  }
+                  if (index >= searchResults.length) return _footer();
                   return _buildSeriesItem(
                     searchResults[index] as Series,
                     activeStyle: activeStyle,
@@ -157,12 +166,7 @@ class BrowseContent extends StatelessWidget {
                     ),
               itemCount: itemCount,
               itemBuilder: (context, index) {
-                if (index >= searchResults.length) {
-                  if (isLoadingMore && index == searchResults.length) {
-                    return const Center(child: MbSpinner());
-                  }
-                  return const SizedBox.shrink();
-                }
+                if (index >= searchResults.length) return _footer();
                 return _buildSeriesItem(
                   searchResults[index] as Series,
                   activeStyle: activeStyle,
@@ -193,15 +197,7 @@ class BrowseContent extends StatelessWidget {
           controller: scrollController,
           itemCount: itemCount,
           itemBuilder: (context, index) {
-            if (index >= searchResults.length) {
-              if (isLoadingMore && index == searchResults.length) {
-                return const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Center(child: MbSpinner()),
-                );
-              }
-              return const SizedBox.shrink();
-            }
+            if (index >= searchResults.length) return _footer();
             return _buildSeriesItem(
               searchResults[index] as Series,
               activeStyle: activeStyle,
@@ -223,7 +219,7 @@ class BrowseContent extends StatelessWidget {
   Widget _buildPublisherResults() => BrowsePeopleResults(
     searchResults: searchResults,
     browseType: BrowseType.publishers,
-    isLoadingMore: isLoadingMore,
+    footer: _hasFooter ? _footer() : null,
     scrollController: scrollController,
     onNavigateToResults: onNavigateToResults,
   );
@@ -231,7 +227,7 @@ class BrowseContent extends StatelessWidget {
   Widget _buildStaffResults() => BrowsePeopleResults(
     searchResults: searchResults,
     browseType: BrowseType.staff,
-    isLoadingMore: isLoadingMore,
+    footer: _hasFooter ? _footer() : null,
     scrollController: scrollController,
     onNavigateToResults: onNavigateToResults,
   );

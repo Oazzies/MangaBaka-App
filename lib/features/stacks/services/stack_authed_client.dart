@@ -1,8 +1,4 @@
-import 'dart:async';
-import 'dart:io';
-
 import 'package:http/http.dart' as http;
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -10,6 +6,7 @@ import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_detail.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
@@ -21,8 +18,12 @@ class StackAuthedClient {
   static final _logger = LoggingService.logger;
 
   final ProfileAuthService? _authOverride;
+  late final AuthorizedApi _api = AuthorizedApi(auth: () => auth, client: _http);
+  final http.Client _http;
 
-  const StackAuthedClient({ProfileAuthService? auth}) : _authOverride = auth;
+  StackAuthedClient({ProfileAuthService? auth, required http.Client client})
+    : _authOverride = auth,
+      _http = client;
 
   ProfileAuthService get auth => _authOverride ?? getIt<ProfileAuthService>();
 
@@ -61,7 +62,6 @@ class StackAuthedClient {
   );
 
   Future<PagedList<StackSummary>> myList(
-    http.Client httpClient,
     String url,
     int page,
     int limit,
@@ -72,12 +72,11 @@ class StackAuthedClient {
       'limit': limit.clamp(1, StackLimits.pageMax),
       'content_rating': SettingsManager().contentPreferences,
     });
-    final body = await send(operation, (h) => httpClient.get(uri, headers: h));
+    final body = await send(operation, (c, h) => c.get(uri, headers: h));
     return ApiClient.decode(body, operation: operation, parse: decodePage);
   }
 
   Future<StackStatus> toggle(
-    http.Client httpClient,
     String baseUrl,
     String what,
     int id, {
@@ -87,7 +86,7 @@ class StackAuthedClient {
     final operation = '${add ? 'set' : 'clear'} stack $what';
     final body = await send(
       operation,
-      (h) => add ? httpClient.put(uri, headers: h) : httpClient.delete(uri, headers: h),
+      (c, h) => add ? c.put(uri, headers: h) : c.delete(uri, headers: h),
       json: false,
     );
     return ApiClient.decode(
@@ -98,7 +97,6 @@ class StackAuthedClient {
   }
 
   Future<Map<int, StackStatus>> fetchStatus(
-    http.Client httpClient,
     String baseUrl,
     Iterable<int> ids,
   ) async {
@@ -112,7 +110,7 @@ class StackAuthedClient {
       final uri = ApiClient.uri('$baseUrl/my/stacks/status', {'id': chunk});
       final body = await send(
         'fetch stack status',
-        (h) => httpClient.get(uri, headers: h),
+        (c, h) => c.get(uri, headers: h),
       );
       final list = ApiClient.decode(
         body,
@@ -136,67 +134,35 @@ class StackAuthedClient {
     }
   }
 
-  /// A 401 is recovered by [ProfileAuthService] or ends in [SessionExpiredException].
+  /// A 401 is recovered by [ProfileAuthService] or ends in [SessionExpiredException]. Without the
+  /// stack scopes nothing is sent: a refused token must never be what ends the session.
   Future<String> send(
     String operation,
-    Future<http.Response> Function(Map<String, String> headers) request, {
+    AuthorizedRequest request, {
     Set<int> accepted = const {200},
     bool json = true,
   }) async {
     final profileAuth = auth;
     if (!profileAuth.isLoggedIn) throw SessionExpiredException();
-    _logger.info('Stacks: $operation');
-    try {
-      final response = await profileAuth.sendAuthorized(
-        (token) => request({
-          'Authorization': 'Bearer $token',
-          'User-Agent': AppConstants.userAgent,
-          if (json) 'Content-Type': 'application/json',
-        }).timeout(
-          const Duration(seconds: AppConstants.networkTimeoutSeconds),
-          onTimeout: () => throw TimeoutException('$operation timed out'),
-        ),
-      );
-      if (!accepted.contains(response.statusCode)) {
-        _logger.severe(
-          'Stacks: $operation failed. Status: ${response.statusCode}',
-        );
-        throw StackApiException.fromResponse(
-          response.statusCode,
-          response.body,
-          operation: operation,
-        );
-      }
-      return response.body;
-    } on AppException {
-      rethrow;
-    } on TimeoutException catch (e, st) {
-      throw NetworkException(
-        message: 'Request timed out.',
-        code: 'TIMEOUT',
-        originalError: e,
-        stackTrace: st,
-      );
-    } on http.ClientException catch (e, st) {
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
-      );
-    } on SocketException catch (e, st) {
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
-      );
-    } catch (e, st) {
-      throw AppError(
+    if (!profileAuth.hasStackScopes) {
+      _logger.warning('Stacks: $operation needs the stack scopes');
+      throw StackApiException(
         message: 'Failed to $operation',
-        originalError: e,
-        stackTrace: st,
+        statusCode: 403,
       );
     }
+    _logger.info('Stacks: $operation');
+    final response = await _api.send(operation, request, json: json);
+    if (!accepted.contains(response.statusCode)) {
+      _logger.severe(
+        'Stacks: $operation failed. Status: ${response.statusCode}',
+      );
+      throw StackApiException.fromResponse(
+        response.statusCode,
+        response.body,
+        operation: operation,
+      );
+    }
+    return response.body;
   }
 }

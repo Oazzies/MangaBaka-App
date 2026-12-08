@@ -5,10 +5,13 @@ import 'package:mangabaka_app/features/series/models/autocomplete_series_result.
 class LibraryAutocompleteService {
   static const int maxResults = 6;
 
+  /// [contentPreferences] hides what the library list hides, so a suggestion never names a
+  /// series the reader chose not to see.
   List<AutocompleteSeriesResult> search(
     String query,
-    List<LibraryEntry> allEntries,
-  ) {
+    List<LibraryEntry> allEntries, {
+    List<String> contentPreferences = const [],
+  }) {
     if (query.trim().isEmpty) return [];
 
     final prepared = SearchUtils.prepare(query);
@@ -17,6 +20,10 @@ class LibraryAutocompleteService {
 
     for (final entry in allEntries) {
       final series = entry.series;
+      if (contentPreferences.isNotEmpty &&
+          !contentPreferences.contains(series.contentRating.toLowerCase())) {
+        continue;
+      }
 
       int score = 0;
       if (prepared.startsWith(series.title)) {

@@ -13,6 +13,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
+import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart';
 import 'package:mangabaka_app/features/updates/services/update_exceptions.dart';
 import 'package:mangabaka_app/features/updates/services/update_installer.dart';
 
@@ -36,8 +37,11 @@ class UpdateService {
       !isStoreBuild &&
       (Platform.isAndroid || Platform.isWindows || Platform.isLinux);
 
-  Future<AppRelease?> fetchLatestRelease() async {
-    final url = '${AppConstants.githubReleasesApi}?per_page=5';
+  Future<AppRelease?> fetchLatestRelease({bool includePrereleases = false}) async {
+    // GitHub's /latest is the newest stable release however many pre-releases follow it.
+    final url = includePrereleases
+        ? '${AppConstants.githubReleasesApi}?per_page=10'
+        : '${AppConstants.githubReleasesApi}/latest';
     try {
       final response = await _client
           .get(
@@ -56,11 +60,14 @@ class UpdateService {
         return null;
       }
 
-      final List data = jsonDecode(response.body) as List;
+      final decoded = jsonDecode(response.body);
+      final data = decoded is List ? decoded : [decoded];
       for (final item in data) {
         if (item is Map<String, dynamic>) {
           final release = AppRelease.fromJson(item);
-          if (!release.draft) return release; // newest non-draft release
+          if (release.draft) continue;
+          if (release.prerelease && !includePrereleases) continue;
+          return release;
         }
       }
       return null;
@@ -73,10 +80,13 @@ class UpdateService {
   Future<AppRelease?> checkForUpdate() async {
     // An unread version would parse as 0.0.0 and make every release look newer.
     if (AppConstants.appVersion.isEmpty) return null;
-    final latest = await fetchLatestRelease();
+    final current = AppVersion.parse(AppConstants.appVersion);
+    // Only someone already on a pre-release (the testing track) is offered the next one.
+    final latest = await fetchLatestRelease(
+      includePrereleases: current.preRelease != null,
+    );
     if (latest == null) return null;
 
-    final current = AppVersion.parse(AppConstants.appVersion);
     if (latest.version.isNewerThan(current)) {
       _logger.info(
         'Update available: ${latest.tagName} (installed ${AppConstants.appVersion})',
@@ -101,25 +111,14 @@ class UpdateService {
       final apks = release.assets
           .where((a) => a.name.toLowerCase().endsWith('.apk'))
           .toList();
-      if (apks.isEmpty) return null;
-      if (apks.length == 1) return apks.first;
-
-      // Match the device's preferred ABI (supportedAbis is best-first).
+      if (apks.length < 2) return apks.isEmpty ? null : apks.first;
+      var abis = const <String>[];
       try {
-        final info = await DeviceInfoPlugin().androidInfo;
-        for (final abi in info.supportedAbis) {
-          final token = abi.toLowerCase();
-          final match = apks.where((a) => a.name.toLowerCase().contains(token));
-          if (match.isNotEmpty) return match.first;
-        }
+        abis = (await DeviceInfoPlugin().androidInfo).supportedAbis;
       } on Exception catch (e) {
         _logger.warning('Could not resolve device ABI: $e');
       }
-      const abiTokens = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'];
-      final universal = apks.where(
-        (a) => !abiTokens.any((t) => a.name.toLowerCase().contains(t)),
-      );
-      return universal.isNotEmpty ? universal.first : apks.first;
+      return ReleaseAssetPolicy.pickApk(apks, abis);
     }
 
     if (Platform.isWindows) {
@@ -166,30 +165,30 @@ class UpdateService {
       throw UpdateIntegrityException.unverifiable();
     }
 
-    final dir = await getTemporaryDirectory();
-    // Feed-supplied name: basename keeps the file inside the temp directory.
+    final url = Uri.tryParse(asset.downloadUrl);
+    if (url == null || !ReleaseAssetPolicy.isTrustedDownload(url)) {
+      throw NetworkException(message: 'Refused an untrusted update download');
+    }
+    // Feed-supplied name: basename keeps the file inside the folder.
     final safeName = p.basename(asset.name);
     if (safeName.isEmpty || safeName == '.' || safeName == '..') {
       throw NetworkException(
         message: 'Invalid update file name: ${asset.name}',
       );
     }
-    final file = File(p.join(dir.path, safeName));
-    if (await file.exists()) {
-      await file.delete();
-    }
 
-    final request = http.Request('GET', Uri.parse(asset.downloadUrl))
-      ..headers['User-Agent'] = AppConstants.userAgent;
-
-    final response = await _client
-        .send(request)
-        .timeout(Duration(seconds: AppConstants.networkTimeoutSeconds));
+    final response = await _sendFollowingTrusted(url);
     if (response.statusCode != 200) {
       throw NetworkException(
         message: 'Failed to download update (HTTP ${response.statusCode})',
       );
     }
+
+    // A fresh 0700 folder: a shared temp dir lets another user swap the file before it runs.
+    final dir = await (await getTemporaryDirectory()).createTemp(
+      'mangabaka-update-',
+    );
+    final file = File(p.join(dir.path, safeName));
 
     final total = response.contentLength ?? asset.size;
     var received = 0;
@@ -214,12 +213,12 @@ class UpdateService {
       complete = true;
     } finally {
       await sink.close();
-      if (!complete && await file.exists()) await file.delete();
+      if (!complete) await _discard(dir);
     }
 
     // A cleanly dropped connection ends the stream without an error.
     if (total > 0 && received != total) {
-      await file.delete();
+      await _discard(dir);
       throw NetworkException(
         message: 'Update download incomplete ($received of $total bytes)',
       );
@@ -228,7 +227,7 @@ class UpdateService {
     hasher.close();
     final actual = digestSink.value.toString();
     if (actual != expected) {
-      await file.delete();
+      await _discard(dir);
       _logger.severe(
         'Update checksum mismatch for ${asset.name}: expected $expected, got $actual',
       );
@@ -238,6 +237,41 @@ class UpdateService {
 
     _logger.info('Downloaded update to ${file.path} ($received bytes)');
     return file;
+  }
+
+  static const _maxRedirects = 5;
+
+  /// Redirects are followed by hand so every hop is checked against the policy.
+  Future<http.StreamedResponse> _sendFollowingTrusted(Uri url) async {
+    var current = url;
+    for (var hop = 0; hop <= _maxRedirects; hop++) {
+      if (!ReleaseAssetPolicy.isTrustedDownload(current)) {
+        throw NetworkException(message: 'Update download left GitHub');
+      }
+      final request = http.Request('GET', current)
+        ..followRedirects = false
+        ..headers['User-Agent'] = AppConstants.userAgent;
+      final response = await _client
+          .send(request)
+          .timeout(Duration(seconds: AppConstants.networkTimeoutSeconds));
+      final location = response.headers['location'];
+      if (response.statusCode < 300 ||
+          response.statusCode >= 400 ||
+          location == null) {
+        return response;
+      }
+      await response.stream.drain<void>();
+      current = current.resolve(location);
+    }
+    throw NetworkException(message: 'Too many redirects for the update');
+  }
+
+  static Future<void> _discard(Directory dir) async {
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException catch (e) {
+      _logger.warning('Could not remove a failed update download: $e');
+    }
   }
 
   Future<void> installDownloaded(File file) =>

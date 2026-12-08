@@ -42,9 +42,28 @@ class LibraryListsService {
   Stream<Set<int>> watchListIdsForSeries(String seriesId) =>
       _dao.watchListIdsForSeries(seriesId);
 
+  int _writeSeq = 0;
+  final Map<int, int> _writtenAt = {};
+
+  void _wrote(Iterable<int> ids) {
+    final seq = ++_writeSeq;
+    for (final id in ids) {
+      _writtenAt[id] = seq;
+    }
+  }
+
+  /// A list written while the fetch was out is newer locally than in the answer, so it is kept.
   Future<void> refresh() async {
+    final started = _writeSeq;
     final lists = await _api.fetchAll();
-    await _dao.replaceAllLists([for (final l in lists) _companion(l)]);
+    final touched = {
+      for (final e in _writtenAt.entries)
+        if (e.value > started) e.key,
+    };
+    _writtenAt.removeWhere((_, seq) => seq <= started);
+    await _dao.replaceAllLists([
+      for (final l in lists) _companion(l),
+    ], keep: touched);
   }
 
   Future<LibraryList> create(String name, {bool isPrivate = false}) async {
@@ -52,6 +71,7 @@ class LibraryListsService {
       LibraryListRules.normalize(name),
       isPrivate: isPrivate,
     );
+    _wrote([list.id]);
     await _dao.upsertLists([_companion(list)]);
     return list;
   }
@@ -70,12 +90,14 @@ class LibraryListsService {
 
   Future<LibraryList> _update(int id, {String? name, bool? isPrivate}) async {
     final list = await _api.update(id, name: name, isPrivate: isPrivate);
+    _wrote([id]);
     await _dao.upsertLists([_companion(list)]);
     return list;
   }
 
   Future<void> delete(int id) async {
     await _api.delete(id);
+    _wrote([id]);
     await _dao.deleteLists([id]);
   }
 
@@ -85,14 +107,16 @@ class LibraryListsService {
     required bool isPrivate,
   }) async {
     for (final chunk in _chunks(ids)) {
-      await _api.batchSetPrivacy(chunk, isPrivate: isPrivate);
+      await _api.bulkSetPrivacy(chunk, isPrivate: isPrivate);
+      _wrote(chunk);
       await _dao.setPrivacy(chunk, isPrivate: isPrivate);
     }
   }
 
   Future<void> deleteMany(Iterable<int> ids) async {
     for (final chunk in _chunks(ids)) {
-      await _api.batchDelete(chunk);
+      await _api.bulkDelete(chunk);
+      _wrote(chunk);
       await _dao.deleteLists(chunk);
     }
   }
@@ -112,7 +136,8 @@ class LibraryListsService {
     return ids;
   }
 
-  /// One request per series: there is no batch membership endpoint besides library writes.
+  /// Up to [LibraryListRules.batchMax] series per request, each chunk all or nothing on the server
+  /// and mirrored as soon as it lands. Returns the ids that failed; throws when every chunk did.
   Future<List<String>> setMembershipMany(
     int listId,
     Iterable<String> seriesIds, {
@@ -122,16 +147,26 @@ class LibraryListsService {
     final failed = <String>[];
     var done = 0;
     Object? firstError;
-    for (final id in seriesIds) {
+    final all = seriesIds.toSet();
+    final byId = {for (final id in all) ?int.tryParse(id): id};
+    failed.addAll(all.where((id) => int.tryParse(id) == null));
+    for (final chunk in _chunks(byId.keys)) {
+      final ids = [for (final id in chunk) byId[id]!];
       try {
-        await setMembership(id, listId, member: member);
+        await _api.bulkUpdateLists(
+          chunk,
+          add: member ? [listId] : const [],
+          remove: member ? const [] : [listId],
+        );
+        await _dao.setListMembers(listId, ids, member: member);
       } catch (e) {
         firstError ??= e;
-        failed.add(id);
+        failed.addAll(ids);
       }
-      onProgress?.call(++done);
+      done += ids.length;
+      onProgress?.call(done);
     }
-    if (failed.isNotEmpty && failed.length == done && firstError != null) {
+    if (failed.length == all.length && firstError != null) {
       throw firstError;
     }
     return failed;

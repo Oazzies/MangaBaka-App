@@ -1,3 +1,4 @@
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -13,7 +14,6 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
 import 'package:mangabaka_app/features/updates/widgets/update_dialog.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SettingsAccountAdvanced {
   SettingsAccountAdvanced._();
@@ -32,10 +32,8 @@ class SettingsAccountAdvanced {
             SettingsItem(
               icon: Icons.manage_accounts_outlined,
               title: l10n.translate('account_settings'),
-              onTap: () => launchUrl(
-                Uri.parse('https://mangabaka.org/my/settings/profile'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onTap: () =>
+                  ExternalLinks.openString('https://mangabaka.org/my/settings/profile'),
               trailing: Icon(
                 Icons.open_in_new_rounded,
                 color: ctx.colors.textMuted,
@@ -79,8 +77,10 @@ class SettingsAccountAdvanced {
 
     if (!context.mounted) return;
     if (InlineSettingsHost.maybeOf(context) != null) return;
+    // Inside the settings dialog one pop closes all of settings; a second would pop the page below.
+    final inDialog = ModalRoute.of(context) is PopupRoute;
     Navigator.pop(context);
-    Navigator.pop(context);
+    if (!inDialog) Navigator.pop(context);
   }
 
   static void advanced(BuildContext context, LocalizationService l10n) {

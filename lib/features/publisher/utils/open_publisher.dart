@@ -7,22 +7,18 @@ import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
+final Set<String> _lookingUp = {};
+
 /// For a publisher known only by name: the library stores names, not ids.
+/// A second tap while the lookup runs is dropped, or it would push the page twice.
 Future<void> openPublisherByName(BuildContext context, String name) async {
-  Publisher? match;
+  final key = name.toLowerCase();
+  if (!_lookingUp.add(key)) return;
+  final Publisher? match;
   try {
-    final found = await getIt<PublisherSearchService>().searchPublishers(
-      query: name,
-      limit: 5,
-    );
-    for (final p in found) {
-      if (p.name.toLowerCase() == name.toLowerCase()) {
-        match = p;
-        break;
-      }
-    }
-  } catch (e) {
-    LoggingService.logger.warning('Publisher lookup for "$name" failed: $e');
+    match = await _findByName(name);
+  } finally {
+    _lookingUp.remove(key);
   }
   if (!context.mounted) return;
   if (match != null && match.id.isNotEmpty) {
@@ -34,4 +30,19 @@ Future<void> openPublisherByName(BuildContext context, String name) async {
       BrowseResultsScreen(sortType: name, sortBy: 'name_asc', publisher: name),
     ),
   );
+}
+
+Future<Publisher?> _findByName(String name) async {
+  try {
+    final found = await getIt<PublisherSearchService>().searchPublishers(
+      query: name,
+      limit: 5,
+    );
+    for (final p in found) {
+      if (p.name.toLowerCase() == name.toLowerCase()) return p;
+    }
+  } catch (e) {
+    LoggingService.logger.warning('Publisher lookup for "$name" failed: $e');
+  }
+  return null;
 }

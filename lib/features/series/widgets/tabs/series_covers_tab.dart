@@ -52,7 +52,14 @@ class SeriesCoversTab extends StatelessWidget {
       );
     }
 
-    final titles = [for (final c in covers!) _formatCoverTitle(l10n, c)];
+    // The viewer only pages through covers that have an image, so its lists are built from those alone.
+    final viewable = [
+      for (final c in covers!)
+        if (_fullUrl(c) != null) c,
+    ];
+    final viewerUrls = [for (final c in viewable) _fullUrl(c)!];
+    final viewerTitles = [for (final c in viewable) _formatCoverTitle(l10n, c)];
+    final viewerNotes = [for (final c in viewable) c.note];
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: GridView.builder(
@@ -63,22 +70,23 @@ class SeriesCoversTab extends StatelessWidget {
         itemCount: covers!.length,
         itemBuilder: (context, index) {
           final cover = covers![index];
-          final url =
-              cover.url ?? cover.urlX350 ?? cover.urlX250 ?? cover.urlX150;
-
           return HoverableCoverItem(
-            cover: cover,
-            allCovers: covers!,
-            url: url,
-            title: titles[index],
+            thumbnailUrl:
+                cover.urlX250 ?? cover.urlX350 ?? cover.urlX150 ?? cover.url,
+            title: _formatCoverTitle(l10n, cover),
             contentRating: contentRating,
-            allTitles: titles,
-            allNotes: covers!.map((c) => c.note).toList(),
+            viewerIndex: viewable.indexOf(cover),
+            viewerUrls: viewerUrls,
+            viewerTitles: viewerTitles,
+            viewerNotes: viewerNotes,
           );
         },
       ),
     );
   }
+
+  static String? _fullUrl(SeriesCover c) =>
+      c.url ?? c.urlX350 ?? c.urlX250 ?? c.urlX150;
 
   Widget _buildCoverSkeleton() {
     return GridView.builder(

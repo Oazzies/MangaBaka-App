@@ -27,11 +27,11 @@ class AppConstants {
   static const String githubReleasesApi =
       'https://api.github.com/repos/$githubOwner/$githubRepo/releases';
   static const String authBaseUrl = 'https://mangabaka.org/auth/oauth2';
+  static const String authIssuer = 'https://mangabaka.org/auth';
   static String get userAgent =>
       '$appName/$appVersion (oazziesmail@gmail.com)';
   static const int networkTimeoutSeconds = 30;
   static const int maxRetries = 3;
-  static const int rateLimitRetryDelaySeconds = 5;
 
   static const int defaultPageLimit = 20;
   static const int libraryPageLimit = 100; // API max

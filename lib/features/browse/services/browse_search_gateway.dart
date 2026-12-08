@@ -75,6 +75,7 @@ class BrowseSearchGateway {
     final total = _resolveTotal(
       reported: result.total,
       pageSize: items.length,
+      received: result.receivedCount,
       alreadyLoaded: alreadyLoaded,
     );
 
@@ -87,7 +88,7 @@ class BrowseSearchGateway {
       items: items,
       total: total.value,
       isTotalCapped: total.isCapped,
-      hasMore: items.length == AppConstants.defaultPageLimit,
+      hasMore: result.receivedCount >= AppConstants.defaultPageLimit,
     );
   }
 
@@ -124,7 +125,7 @@ class BrowseSearchGateway {
     required int page,
     required SearchFilters filters,
   }) async {
-    final series = await _series.searchSeriesByName(
+    final result = await _series.searchSeries(
       '',
       extraParams: {
         'staff': query,
@@ -133,6 +134,7 @@ class BrowseSearchGateway {
         ...filters.toMap(),
       },
     );
+    final series = result.series;
 
     final staff = StaffAggregator.fromSeries(series, query);
     _logger.info(
@@ -143,7 +145,7 @@ class BrowseSearchGateway {
     return BrowsePage(
       items: staff,
       total: staff.length,
-      hasMore: series.length == AppConstants.defaultPageLimit,
+      hasMore: result.receivedCount >= AppConstants.defaultPageLimit,
     );
   }
 
@@ -151,10 +153,11 @@ class BrowseSearchGateway {
   static ({int value, bool isCapped}) _resolveTotal({
     required int reported,
     required int pageSize,
+    required int received,
     required int alreadyLoaded,
   }) {
     if (reported > 0) return (value: reported, isCapped: false);
-    if (pageSize < AppConstants.defaultPageLimit) {
+    if (received < AppConstants.defaultPageLimit) {
       return (value: alreadyLoaded + pageSize, isCapped: false);
     }
     return (value: cappedTotal, isCapped: true);

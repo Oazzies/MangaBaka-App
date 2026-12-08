@@ -1,14 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:async';
-import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/services/library_batch_add.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
@@ -16,26 +16,11 @@ part 'library_crud_batch_part.dart';
 part 'library_crud_progress_part.dart';
 
 mixin LibraryCrudMixin on LibraryServiceBase {
-  Map<String, String> _buildAuthHeaders(String token, {bool json = true}) => {
-    'Authorization': 'Bearer $token',
-    'User-Agent': LibraryConstants.userAgent,
-    if (json) 'Content-Type': 'application/json',
-  };
-
-  /// Never returns a 401: [ProfileAuthService.sendAuthorized] refreshes and retries, or throws.
   Future<http.Response> _sendAuthorized(
     String description,
-    Future<http.Response> Function(Map<String, String> headers) request, {
+    AuthorizedRequest request, {
     bool json = true,
-  }) {
-    return auth.sendAuthorized(
-      (token) => request(_buildAuthHeaders(token, json: json)).timeout(
-        const Duration(seconds: AppConstants.networkTimeoutSeconds),
-        onTimeout: () =>
-            throw TimeoutException('$description request timed out'),
-      ),
-    );
-  }
+  }) => authorizedApi.send(description, request, json: json);
 
   Never _rethrowAsAppException(
     Object e,
@@ -45,22 +30,6 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   ) {
     logger.severe('$operation failed for $seriesId', e, st);
     if (e is AppException) throw e;
-    if (e is http.ClientException || e is SocketException) {
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-    if (e is TimeoutException) {
-      throw NetworkException(
-        message: 'Request timed out.',
-        code: 'TIMEOUT',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
     throw AppError(
       message: 'Failed to $operation',
       originalError: e,
@@ -123,7 +92,8 @@ mixin LibraryCrudMixin on LibraryServiceBase {
       };
       final response = await _sendAuthorized(
         'Update state',
-        (headers) => http.put(url, headers: headers, body: jsonEncode(body)),
+        (client, headers) =>
+            client.put(url, headers: headers, body: jsonEncode(body)),
       );
 
       if (response.statusCode != 200) {
@@ -172,16 +142,33 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     wroteState: wroteState,
   );
 
+  final Map<String, Future<void>> _progressWrites = {};
+
+  /// Writes for one series go out one at a time: rapid +1 taps send absolute values, and two
+  /// requests in flight can land out of order and leave the server behind the local copy.
   Future<void> updateLibraryEntryProgress(
     String seriesId, {
     int? progressChapter,
     int? progressVolume,
-  }) => _updateLibraryEntryProgressImpl(
-    this,
-    seriesId,
-    progressChapter: progressChapter,
-    progressVolume: progressVolume,
-  );
+  }) {
+    final previous = _progressWrites[seriesId] ?? Future<void>.value();
+    final run = previous.then(
+      (_) => _updateLibraryEntryProgressImpl(
+        this,
+        seriesId,
+        progressChapter: progressChapter,
+        progressVolume: progressVolume,
+      ),
+    );
+    final settled = run.then<void>((_) {}, onError: (Object _) {});
+    _progressWrites[seriesId] = settled;
+    settled.whenComplete(() {
+      if (identical(_progressWrites[seriesId], settled)) {
+        _progressWrites.remove(seriesId);
+      }
+    });
+    return run;
+  }
 
   Future<void> createLibraryEntry(String seriesId, String state) =>
       _createLibraryEntryImpl(this, seriesId, state);
@@ -189,12 +176,33 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   /// Most entries the batch endpoint takes in one request.
   static const int batchLimit = 100;
 
-  /// `POST /my/library/batch` *patches* existing entries: leave out series already in the library.
-  /// Each chunk of up to [batchLimit] is atomic; returns how many the server reports as created.
-  Future<int> createLibraryEntriesBatch(
+  /// Each chunk of up to [batchLimit] is atomic. Throws only when nothing was accepted.
+  Future<LibraryBatchAddResult> createLibraryEntriesBatch(
     List<String> seriesIds,
     String state,
-  ) => _createLibraryEntriesBatchImpl(this, seriesIds, state);
+  ) async {
+    LibraryBatchAddResult result = const LibraryBatchAddResult();
+    try {
+      result = await addLibraryEntriesInBatches(
+        api: authorizedApi,
+        logger: logger as Logger,
+        seriesIds: seriesIds,
+        state: state,
+        chunkSize: batchLimit,
+      );
+      return result;
+    } catch (e, st) {
+      _rethrowAsAppException(e, st, 'batch', 'batch add to library');
+    } finally {
+      if (result.anyAccepted) {
+        try {
+          await syncLibrary();
+        } catch (e) {
+          logger.warning('Sync after batch add failed: $e');
+        }
+      }
+    }
+  }
 
   Future<void> deleteEntry(String seriesId) => _deleteEntryImpl(this, seriesId);
 

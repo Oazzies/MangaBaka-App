@@ -6,30 +6,36 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
   final _logger = LoggingService.logger;
   LibraryEntriesDao(super.db);
 
+  exc.DatabaseException _failure(String message, Object e, StackTrace st) {
+    _logger.severe(message, e, st);
+    return exc.DatabaseException(
+      message: message,
+      originalError: e,
+      stackTrace: st,
+    );
+  }
+
   Future<T> _guard<T>(String message, Future<T> Function() run) async {
     try {
       return await run();
     } catch (e, st) {
-      _logger.severe(message, e, st);
-      throw exc.DatabaseException(
-        message: message,
-        originalError: e,
-        stackTrace: st,
-      );
+      throw _failure(message, e, st);
     }
   }
 
+  /// Maps an error the query raises while it is watched, not only one thrown setting it up.
   Stream<T> _guardStream<T>(String message, Stream<T> Function() run) {
+    final Stream<T> source;
     try {
-      return run();
+      source = run();
     } catch (e, st) {
-      _logger.severe(message, e, st);
-      throw exc.DatabaseException(
-        message: message,
-        originalError: e,
-        stackTrace: st,
-      );
+      throw _failure(message, e, st);
     }
+    return source.handleError(
+      (Object e, StackTrace st) =>
+          Error.throwWithStackTrace(_failure(message, e, st), st),
+      test: (e) => e is! exc.DatabaseException,
+    );
   }
 
   Future<Map<String, String>> libraryCoversFor(
@@ -37,11 +43,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
   ) => _guard('Failed to look up library series', () async {
     final ids = seriesIds.toSet().toList();
     final covers = <String, String>{};
-    for (var i = 0; i < ids.length; i += 500) {
-      final chunk = ids.sublist(
-        i,
-        i + 500 > ids.length ? ids.length : i + 500,
-      );
+    for (final chunk in _chunked(ids)) {
       final query =
           selectOnly(libraryEntriesTable).join([
               innerJoin(
@@ -74,19 +76,6 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
           series: row.readTable(seriesTable),
         );
       });
-
-  Future<Map<String, LibraryEntriesTableData>> getEntriesBySeriesIds(
-    Iterable<String> seriesIds,
-  ) {
-    final ids = seriesIds.toList();
-    if (ids.isEmpty) return Future.value({});
-    return _guard('Failed to get entries by series IDs', () async {
-      final rows = await (select(
-        libraryEntriesTable,
-      )..where((t) => t.seriesId.isIn(ids))).get();
-      return {for (final r in rows) r.seriesId: r};
-    });
-  }
 
   Stream<LibraryEntryWithSeries?> watchEntryWithSeries(String seriesId) =>
       _guardStream('Failed to watch entry with series', () {
@@ -136,9 +125,11 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
             .toSet()
             .toList();
 
-        await (delete(
-          db.libraryEntriesTable,
-        )..where((t) => t.seriesId.isIn(uniqueSeriesIds))).go();
+        for (final chunk in _chunked(uniqueSeriesIds)) {
+          await (delete(
+            db.libraryEntriesTable,
+          )..where((t) => t.seriesId.isIn(chunk))).go();
+        }
 
         await db.batch((batch) {
           batch.insertAll(
@@ -169,11 +160,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
     required List<String> deletedSeriesIds,
   }) {
     if (upserts.isEmpty && deletedSeriesIds.isEmpty) return Future.value();
-    int? asInt(Object? v) => switch (v) {
-      final num n => n.toInt(),
-      final String s => num.tryParse(s)?.toInt(),
-      _ => null,
-    };
+    const asInt = api.LibraryEntry.asInt;
     int? asMs(Object? v) =>
         v is String ? DateTime.tryParse(v)?.millisecondsSinceEpoch : null;
     return _guard('Failed to apply library changes', () async {
@@ -182,11 +169,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
           ...deletedSeriesIds,
           for (final e in upserts) e['series_id'].toString(),
         ];
-        for (var i = 0; i < replaced.length; i += 500) {
-          final chunk = replaced.sublist(
-            i,
-            i + 500 > replaced.length ? replaced.length : i + 500,
-          );
+        for (final chunk in _chunked(replaced)) {
           await (delete(
             db.libraryEntriesTable,
           )..where((t) => t.seriesId.isIn(chunk))).go();
@@ -241,11 +224,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
         if (toDelete.isEmpty) return;
 
         await db.transaction(() async {
-          for (var i = 0; i < toDelete.length; i += 500) {
-            final end = (i + 500 > toDelete.length)
-                ? toDelete.length
-                : i + 500;
-            final chunk = toDelete.sublist(i, end);
+          for (final chunk in _chunked(toDelete)) {
             await (delete(
               libraryEntriesTable,
             )..where((t) => t.id.isIn(chunk))).go();
@@ -257,4 +236,11 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
       _guard('Failed to delete all entries', () async {
         await delete(libraryEntriesTable).go();
       });
+}
+
+/// SQLite caps bound variables, so long `isIn` lists go in slices.
+Iterable<List<T>> _chunked<T>(List<T> items, [int size = 500]) sync* {
+  for (var i = 0; i < items.length; i += size) {
+    yield items.sublist(i, i + size > items.length ? items.length : i + size);
+  }
 }

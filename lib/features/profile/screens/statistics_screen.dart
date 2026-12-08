@@ -66,6 +66,8 @@ class _StatisticsScreenState extends State<StatisticsScreen>
           body: WidgetUtils.responsiveConstraint(
             loading
                 ? const Center(child: MbSpinner())
+                : error != null
+                ? Center(child: Text(error!))
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
@@ -84,12 +86,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           _StatData(
                             Icons.book,
                             l10n.translate('total_series'),
-                            '$totalSeries',
+                            '${totals.totalSeries}',
                           ),
                           _StatData(
                             Icons.article,
                             l10n.translate('chapters_read'),
-                            '$chaptersRead',
+                            '${totals.chaptersRead}',
                           ),
                         ]),
                         const SizedBox(height: 16),
@@ -97,12 +99,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           _StatData(
                             Icons.library_books,
                             l10n.translate('volumes_read'),
-                            '$volumesRead',
+                            '${totals.volumesRead}',
                           ),
                           _StatData(
                             Icons.check_circle,
                             l10n.translate('completion'),
-                            '${completionRate.toStringAsFixed(1)}%',
+                            '${totals.completionRate.toStringAsFixed(1)}%',
                           ),
                         ]),
                         const SizedBox(height: 16),
@@ -110,12 +112,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           _StatData(
                             Icons.replay_rounded,
                             l10n.translate('total_rereads'),
-                            '$totalRereads',
+                            '${totals.totalRereads}',
                           ),
                           _StatData(
                             Icons.star,
                             l10n.translate('mean_score'),
-                            meanScore.toStringAsFixed(1),
+                            totals.meanScore.toStringAsFixed(1),
                           ),
                         ]),
                         const SizedBox(height: 16),
@@ -123,7 +125,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           _StatData(
                             Icons.flag,
                             l10n.translate('finish_rate'),
-                            '${finishRate.toStringAsFixed(1)}%',
+                            '${totals.finishRate.toStringAsFixed(1)}%',
                           ),
                         ]),
                         const SizedBox(height: 32),
@@ -136,27 +138,29 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           ),
                         ),
                         const SizedBox(height: 16),
-                        if (highestRated != null)
+                        if (statistics.highestRated != null)
                           StandoutPickCard(
                             icon: Icons.star_rounded,
                             label: l10n.translate('highest_rated'),
-                            title: highestRated!.series.title,
+                            title: statistics.highestRated!.series.title,
                             value:
-                                '${l10n.translate('score')}: ${highestRated!.libraryEntry.rating ?? 0}',
-                            onTap: () => _openSeriesDetail(highestRated!),
+                                '${l10n.translate('score')}: ${statistics.highestRated!.libraryEntry.rating ?? 0}',
+                            onTap: () =>
+                                _openSeriesDetail(statistics.highestRated!),
                           ),
-                        if (mostReread != null) ...[
+                        if (statistics.mostReread != null) ...[
                           const SizedBox(height: 16),
                           StandoutPickCard(
                             icon: Icons.replay_rounded,
                             label: l10n.translate('most_reread'),
-                            title: mostReread!.series.title,
+                            title: statistics.mostReread!.series.title,
                             value:
-                                '${mostReread!.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
-                            onTap: () => _openSeriesDetail(mostReread!),
+                                '${statistics.mostReread!.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
+                            onTap: () =>
+                                _openSeriesDetail(statistics.mostReread!),
                           ),
                         ],
-                        if (topPublishers.isNotEmpty) ...[
+                        if (statistics.topPublishers.isNotEmpty) ...[
                           const SizedBox(height: 32),
                           Text(
                             l10n
@@ -169,11 +173,11 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                             ),
                           ),
                           const SizedBox(height: 16),
-                          for (final p in topPublishers)
+                          for (final p in statistics.topPublishers)
                             _PublisherStatRow(
                               name: p.name,
                               count: p.count,
-                              max: topPublishers.first.count,
+                              max: statistics.topPublishers.first.count,
                               label: l10n
                                   .translate('library_publishers_series')
                                   .replaceAll('{count}', '${p.count}'),

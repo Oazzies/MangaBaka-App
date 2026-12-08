@@ -38,6 +38,19 @@ class SeriesBannerBackground extends StatelessWidget {
     this.heroTagPrefix,
   });
 
+  /// Lets the app bar hand back the same instance while scrolling, so this subtree is not rebuilt.
+  bool sameInputs(SeriesBannerBackground other) =>
+      identical(series, other.series) &&
+      title == other.title &&
+      isWide == other.isWide &&
+      showCover == other.showCover &&
+      horizontalPadding == other.horizontalPadding &&
+      coverHeight == other.coverHeight &&
+      coverWidth == other.coverWidth &&
+      transitionComplete == other.transitionComplete &&
+      onCopy == other.onCopy &&
+      heroTagPrefix == other.heroTagPrefix;
+
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
@@ -63,8 +76,8 @@ class SeriesBannerBackground extends StatelessWidget {
         imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
         child: seriesBannerImage(
           series,
-          // Decoded small: it is blurred past recognition, and a full-resolution banner is real memory.
-          memCacheWidth: isWide ? 1200 : 800,
+          // At this sigma a 256px decode is indistinguishable from a full one, and far cheaper.
+          memCacheWidth: 256,
         ),
       ),
     );

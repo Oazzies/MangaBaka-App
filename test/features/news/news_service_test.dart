@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
@@ -36,6 +38,38 @@ void main() {
 
       expect(news.length, 1);
       expect(news[0].title, 'Test Title');
+    });
+
+    test('a fetch while another is running still gets its page', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = NewsService(
+        client: MockClient((request) async {
+          final page = request.url.queryParameters['page'];
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'id': 'p$page',
+                  'title': 'Page $page',
+                  'url': 'https://example.test',
+                  'author': '',
+                  'source_name': 'ann',
+                  'published_at': '2021-01-01',
+                  'series': [],
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final both = await Future.wait([
+        service.fetchNews(page: 1),
+        service.fetchNews(page: 2),
+      ]);
+
+      expect(both.map((p) => p.single.id), ['p1', 'p2']);
     });
 
     test('getCachedNews returns empty list if no cache', () async {

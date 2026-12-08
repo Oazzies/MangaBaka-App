@@ -1,4 +1,6 @@
 ﻿import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -22,6 +24,7 @@ class SeriesHoverPreviewController {
 
   OverlayEntry? _entry;
   Timer? _dwellTimer;
+  BuildContext? _dwellContext;
   String? _activeSeriesId;
 
   final ValueNotifier<Offset> mousePosition = ValueNotifier<Offset>(
@@ -49,15 +52,27 @@ class SeriesHoverPreviewController {
     }
 
     _dwellTimer?.cancel();
+    _dwellContext = context;
     _dwellTimer = Timer(delay, () {
+      _dwellTimer = null;
+      _dwellContext = null;
       if (!context.mounted) return;
       _display(context: context, series: series, seriesId: targetId);
     });
   }
 
+  /// A hover source leaving the tree takes its pending or shown preview with it.
+  void release(BuildContext context, String? seriesId) {
+    if (identical(_dwellContext, context) ||
+        (seriesId != null && _activeSeriesId == seriesId)) {
+      hide();
+    }
+  }
+
   void hide() {
     _dwellTimer?.cancel();
     _dwellTimer = null;
+    _dwellContext = null;
     _entry?.remove();
     _entry = null;
     _activeSeriesId = null;
@@ -109,11 +124,10 @@ class SeriesHoverPreview extends StatefulWidget {
 class _SeriesHoverPreviewState extends State<SeriesHoverPreview> {
   @override
   void dispose() {
-    final id = widget.series?.id ?? widget.seriesId;
-    if (id != null &&
-        SeriesHoverPreviewController.instance._activeSeriesId == id) {
-      SeriesHoverPreviewController.instance.hide();
-    }
+    SeriesHoverPreviewController.instance.release(
+      context,
+      widget.series?.id ?? widget.seriesId,
+    );
     super.dispose();
   }
 

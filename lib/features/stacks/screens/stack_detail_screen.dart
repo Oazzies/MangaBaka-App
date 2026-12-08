@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
@@ -24,7 +26,6 @@ import 'package:mangabaka_app/features/stacks/widgets/stack_detail_components.da
 import 'package:mangabaka_app/features/stacks/widgets/stack_detail_entries.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_detail_panes.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 export 'package:mangabaka_app/features/stacks/widgets/stack_detail_components.dart'
     show confirmStackDelete;
@@ -81,27 +82,34 @@ class _StackDetailScreenState extends State<StackDetailScreen> {
     _load();
   }
 
+  final LatestRequest _loads = LatestRequest();
+
   void _load() {
-    _detail = _fetch().then((d) {
-      if (mounted) setState(() => _loaded = d);
-      _status.refresh([d.id]);
-      return d;
+    final ticket = _loads.begin();
+    _detail = _fetch().then((result) {
+      final (detail, ownerView) = result;
+      // A refresh started meanwhile owns the screen; this older answer must not overwrite it.
+      if (_loads.isCurrent(ticket) && mounted) {
+        setState(() {
+          _loaded = detail;
+          _ownerView = ownerView;
+        });
+      }
+      _status.refresh([detail.id]);
+      return detail;
     });
   }
 
-  Future<StackDetail> _fetch() async {
+  Future<(StackDetail, bool)> _fetch() async {
     final ownerReadable = stackAccess(_auth) == StackAccess.ready;
     if (widget.asOwner && ownerReadable) {
-      _ownerView = true;
-      return _service.fetchForEdit(widget.stackId);
+      return (await _service.fetchForEdit(widget.stackId), true);
     }
     try {
-      _ownerView = false;
-      return await _service.fetch(widget.stackId);
+      return (await _service.fetch(widget.stackId), false);
     } on StackApiException catch (e) {
       if (e.isNotFound && ownerReadable) {
-        _ownerView = true;
-        return _service.fetchForEdit(widget.stackId);
+        return (await _service.fetchForEdit(widget.stackId), true);
       }
       rethrow;
     }
@@ -246,10 +254,7 @@ class _StackDetailScreenState extends State<StackDetailScreen> {
                   tooltip: _l10n.translate('stacks_open_web'),
                   onPressed: _summary == null
                       ? null
-                      : () => launchUrl(
-                          Uri.parse(_summary!.canonicalUrl),
-                          mode: LaunchMode.externalApplication,
-                        ),
+                      : () => ExternalLinks.openString(_summary!.canonicalUrl),
                 ),
               ],
             ),

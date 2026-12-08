@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
+import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
@@ -64,22 +65,19 @@ class LibraryTabCoordinator {
     _filters = SearchFilters();
   }
 
-  LibraryFilterHelper filterFor(List<LibraryEntry> entries) =>
-      LibraryFilterHelper(
-        allEntries: entries,
-        query: _query,
-        contentPreferences: SettingsManager().contentPreferences,
-        filters: _filters,
-        defaultSortBy: SettingsManager().librarySort,
-      );
+  final LibraryFilterCache _cache = LibraryFilterCache();
 
-  Map<String, int> countsFor(List<LibraryEntry> entries) {
-    final counts = <String, int>{};
-    for (final entry in filterFor(entries).getFilteredAndSorted()) {
-      counts[entry.state] = (counts[entry.state] ?? 0) + 1;
-    }
-    return counts;
-  }
+  LibraryFilterHelper filterFor(List<LibraryEntry> entries) => _cache.helperFor(
+    entries: entries,
+    query: _query,
+    contentPreferences: SettingsManager().contentPreferences,
+    filters: _filters,
+    defaultSortBy: SettingsManager().librarySort,
+  );
+
+  /// Bucketed the way the tabs are, so a legacy state like `on_hold` counts where it shows.
+  Map<String, int> countsFor(List<LibraryEntry> entries) =>
+      filterFor(entries).countsByTab();
 
   void autoSwitch() {
     if (_query.isEmpty && _filters.isEmpty) return;

@@ -26,6 +26,7 @@ Future<void> maybePromptCompleteSeries(
   required Series series,
   required LibraryEntry entry,
   required LibraryService libraryService,
+  String? libraryId,
   int? previousChapter,
   int? updatedChapter,
   int? previousVolume,
@@ -92,7 +93,7 @@ Future<void> maybePromptCompleteSeries(
 
   try {
     await libraryService.updateLibraryEntryState(
-      series.id,
+      libraryId ?? series.id,
       'completed',
       totalChapters: totalChapters,
       totalVolumes: totalVolumes,

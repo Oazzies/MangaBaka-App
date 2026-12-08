@@ -9,7 +9,7 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_panel.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 
 typedef OpenPublisherCallback =
     void Function(BuildContext context, {required String id, Publisher? publisher, String? name});
@@ -209,14 +209,13 @@ class PublisherLinksPanel extends StatelessWidget {
         runSpacing: 8,
         children: [
           for (final link in publisher.links)
-            if (Uri.tryParse(link.link) case final uri? when uri.hasScheme)
+            if (ExternalLinks.parse(link.link) case final uri?)
               MbPill(
                 label: link.type.isEmpty
                     ? uri.host
                     : '${capitalizePublisherKey(link.type)} · ${uri.host}',
                 icon: Icons.link_rounded,
-                onTap: () =>
-                    launchUrl(uri, mode: LaunchMode.externalApplication),
+                onTap: () => ExternalLinks.open(uri),
               ),
         ],
       ),

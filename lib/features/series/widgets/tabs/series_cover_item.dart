@@ -3,28 +3,29 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:mangabaka_app/features/series/models/series_cover.dart';
 import 'package:mangabaka_app/features/series/screens/full_screen_image_screen.dart';
 import 'package:mangabaka_app/features/series/widgets/unblur_warning.dart';
 
 class HoverableCoverItem extends StatefulWidget {
-  final SeriesCover cover;
-  final List<SeriesCover> allCovers;
-  final String? url;
+  final String? thumbnailUrl;
   final String title;
   final String? contentRating;
-  final List<String> allTitles;
-  final List<String?> allNotes;
+
+  // -1 when this cover has no image to open.
+  final int viewerIndex;
+  final List<String> viewerUrls;
+  final List<String> viewerTitles;
+  final List<String?> viewerNotes;
 
   const HoverableCoverItem({
     super.key,
-    required this.cover,
-    required this.allCovers,
-    required this.url,
+    required this.thumbnailUrl,
     required this.title,
     this.contentRating,
-    required this.allTitles,
-    required this.allNotes,
+    required this.viewerIndex,
+    required this.viewerUrls,
+    required this.viewerTitles,
+    required this.viewerNotes,
   });
 
   @override
@@ -34,45 +35,42 @@ class HoverableCoverItem extends StatefulWidget {
 class _HoverableCoverItemState extends State<HoverableCoverItem> {
   bool _hovered = false;
 
+  bool get _opens => widget.viewerIndex >= 0;
+
+  String get _heroTag =>
+      'cover_${widget.viewerIndex}_${widget.viewerUrls[widget.viewerIndex]}';
+
+  Future<void> _open() async {
+    final rating = widget.contentRating;
+    if (rating != null &&
+        WidgetUtils.isRatingBlurred(rating) &&
+        !await confirmUnblur(context)) {
+      return;
+    }
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FullScreenImageScreen(
+          imageUrls: widget.viewerUrls,
+          initialIndex: widget.viewerIndex,
+          heroTag: _heroTag,
+          titles: widget.viewerTitles,
+          notes: widget.viewerNotes,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final thumbnail = widget.thumbnailUrl;
     return MouseRegion(
-      cursor: widget.url != null
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
+      cursor: _opens ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () async {
-          if (widget.url != null) {
-            final rating = widget.contentRating;
-            if (rating != null &&
-                WidgetUtils.isRatingBlurred(rating) &&
-                !await confirmUnblur(context)) {
-              return;
-            }
-            if (!context.mounted) return;
-            final allUrls = widget.allCovers
-                .map((c) => c.url ?? c.urlX350 ?? c.urlX250 ?? c.urlX150)
-                .whereType<String>()
-                .toList();
-
-            final initialIndex = widget.allCovers.indexOf(widget.cover);
-
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => FullScreenImageScreen(
-                  imageUrls: allUrls,
-                  initialIndex: initialIndex,
-                  heroTag: widget.url!,
-                  titles: widget.allTitles,
-                  notes: widget.allNotes,
-                ),
-              ),
-            );
-          }
-        },
+        onTap: _opens ? _open : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -81,7 +79,7 @@ class _HoverableCoverItemState extends State<HoverableCoverItem> {
                 duration: const Duration(milliseconds: 150),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  border: _hovered && widget.url != null
+                  border: _hovered && _opens
                       ? Border.all(
                           color: context.colors.accent.withValues(alpha: 0.6),
                           width: 2,
@@ -90,9 +88,9 @@ class _HoverableCoverItemState extends State<HoverableCoverItem> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
-                  child: widget.url != null
+                  child: _opens && thumbnail != null
                       ? Hero(
-                          tag: widget.url!,
+                          tag: _heroTag,
                           child: ListenableBuilder(
                             listenable: SettingsManager(),
                             builder: (context, _) {
@@ -103,9 +101,12 @@ class _HoverableCoverItemState extends State<HoverableCoverItem> {
                                         widget.contentRating!.toLowerCase(),
                                       );
                               return WidgetUtils.networkImage(
-                                url: widget.url!,
+                                url: thumbnail,
                                 fit: BoxFit.cover,
-                                memCacheWidth: 300,
+                                memCacheWidth: WidgetUtils.decodeWidth(
+                                  context,
+                                  150,
+                                ),
                                 blurred: isBlurred,
                               );
                             },

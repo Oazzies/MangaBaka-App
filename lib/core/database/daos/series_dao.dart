@@ -153,55 +153,6 @@ class SeriesDao extends DatabaseAccessor<AppDatabase> with _$SeriesDaoMixin {
     }
   }
 
-  Future<void> insertLibraryEntry(
-    String id,
-    String state,
-    String seriesId,
-  ) async {
-    try {
-      await into(db.libraryEntriesTable).insert(
-        LibraryEntriesTableCompanion.insert(
-          id: id,
-          state: state,
-          seriesId: seriesId,
-        ),
-      );
-    } catch (e, st) {
-      _logger.severe('Failed to insert library entry', e, st);
-      throw exc.DatabaseException(
-        message: 'Failed to insert library entry',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-  }
-
-  Future<LibraryEntryWithSeries?> getEntryWithSeries(String entryId) async {
-    try {
-      final query = select(db.libraryEntriesTable).join([
-        innerJoin(
-          db.seriesTable,
-          db.seriesTable.id.equalsExp(db.libraryEntriesTable.seriesId),
-        ),
-      ])..where(db.libraryEntriesTable.id.equals(entryId));
-
-      final result = await query.getSingleOrNull();
-      if (result == null) return null;
-
-      return LibraryEntryWithSeries(
-        libraryEntry: result.readTable(db.libraryEntriesTable),
-        series: result.readTable(db.seriesTable),
-      );
-    } catch (e, st) {
-      _logger.severe('Failed to get entry with series', e, st);
-      throw exc.DatabaseException(
-        message: 'Failed to get entry with series',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-  }
-
   Future<void> deleteStaleSeries() async {
     try {
       final sevenDaysAgo = DateTime.now()

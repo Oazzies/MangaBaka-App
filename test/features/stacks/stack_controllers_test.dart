@@ -76,6 +76,7 @@ class _FakeStacks extends Fake implements StackService {
   @override
   Future<StackVisibility> setVisibility(int id, StackVisibility v) async {
     calls.add('visibility $id ${v.name}');
+    if (failNext != null) _fail();
     return v;
   }
 
@@ -215,6 +216,23 @@ void main() {
         c.dispose();
       },
     );
+
+    test('a retry after a failed publish updates the stack it created', () async {
+      final c = StackEditorController(service: service);
+      c.title.text = 'Five';
+      for (var i = 0; i < 5; i++) {
+        c.add(_series(i + 1));
+      }
+      c.setVisibility(StackVisibility.public);
+      service.failNext = Exception('offline');
+      await expectLater(c.save(), throwsException);
+
+      await c.save();
+
+      expect(service.calls, ['create', 'visibility 99 public', 'update 99']);
+      expect(service.lastDraft!.visibility, StackVisibility.public);
+      c.dispose();
+    });
 
     test('editing loads the token and sends it back', () async {
       final c = StackEditorController(stackId: 7, service: service);

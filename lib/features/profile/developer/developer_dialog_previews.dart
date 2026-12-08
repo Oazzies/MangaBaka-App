@@ -108,7 +108,7 @@ Future<void> showDialogPreview(
         isScrollControlled: true,
         builder: (_) => Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: RatingSelectionDialog(
             initialRating: 80,

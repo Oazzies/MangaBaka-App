@@ -1,16 +1,19 @@
 part of 'series_hover_preview.dart';
 
 class _SeriesPreviewCard extends StatelessWidget {
-  final GlobalKey cardKey;
   final Series series;
+  final String synopsis;
 
-  const _SeriesPreviewCard({required this.cardKey, required this.series});
+  const _SeriesPreviewCard({required this.series, required this.synopsis});
 
-  String _cleanSynopsis(String text) {
+  static final RegExp _whitespace = RegExp(r'\s+');
+
+  static String synopsisOf(Series series) {
+    final text = series.description;
     if (text.isEmpty) return '';
     return MarkdownUtils.toPlainText(
       text,
-    ).replaceAll(RegExp(r'\s+'), ' ').trim();
+    ).replaceAll(_whitespace, ' ').trim();
   }
 
   Widget _buildMetaBadge(String label, Color color) {
@@ -62,11 +65,9 @@ class _SeriesPreviewCard extends StatelessWidget {
       subMetaParts.add(year);
     }
 
-    final synopsis = _cleanSynopsis(series.description);
     final genres = series.genres;
 
     return Column(
-      key: cardKey,
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

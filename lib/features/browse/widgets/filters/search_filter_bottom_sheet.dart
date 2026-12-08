@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -36,7 +37,6 @@ class SearchFilterBottomSheet extends StatefulWidget {
 
 class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
   late SearchFilters _filters;
-  late final SeriesSearchService _searchService;
 
   final List<String> _types = filterSeriesTypes;
   final List<String> _statuses = filterPublicationStatuses;
@@ -44,36 +44,20 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
   Map<String, String> _getSortOptions(LocalizationService l10n) =>
       searchSortOptions(l10n, library: widget.showLibrarySorts);
 
-  List<Map<String, dynamic>> _genres = [];
-  List<Map<String, dynamic>> _tags = [];
-  bool _isLoadingMetadata = true;
+  late final SearchFilterController _vocab;
 
   @override
   void initState() {
     super.initState();
     _filters = widget.initialFilters;
-    _searchService = getIt<SeriesSearchService>();
-    _loadMetadata();
+    _vocab = SearchFilterController(searchService: getIt<SeriesSearchService>())
+      ..loadMetadata();
   }
 
-  Future<void> _loadMetadata() async {
-    try {
-      final results = await Future.wait([
-        _searchService.getGenres(),
-        _searchService.getTags(),
-      ]);
-      if (mounted) {
-        setState(() {
-          _genres = results[0];
-          _tags = results[1];
-          _isLoadingMetadata = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoadingMetadata = false);
-      }
-    }
+  @override
+  void dispose() {
+    _vocab.dispose();
+    super.dispose();
   }
 
   @override
@@ -165,55 +149,58 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                 ),
               ),
               Flexible(
-                child: _isLoadingMetadata
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(child: MbSpinner()),
-                      )
-                    : ListView(
-                        shrinkWrap: isDialog,
-                        padding: EdgeInsets.only(
-                          left: AppConstants.horizontalPadding,
-                          right: AppConstants.horizontalPadding,
-                          top: 8,
-                          bottom: 40,
+                child: ListenableBuilder(
+                  listenable: _vocab,
+                  builder: (context, _) => _vocab.isLoadingMetadata
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(child: MbSpinner()),
+                        )
+                      : ListView(
+                          shrinkWrap: isDialog,
+                          padding: EdgeInsets.only(
+                            left: AppConstants.horizontalPadding,
+                            right: AppConstants.horizontalPadding,
+                            top: 8,
+                            bottom: 40,
+                          ),
+                          children: [
+                            SearchFilterSortSection(
+                              filters: _filters,
+                              onFiltersChanged: (newFilters) =>
+                                  setState(() => _filters = newFilters),
+                              l10n: l10n,
+                              sortOptions: sortOptions,
+                            ),
+                            const SizedBox(height: 8),
+                            SearchFilterCategoriesSection(
+                              filters: _filters,
+                              onFiltersChanged: (newFilters) =>
+                                  setState(() => _filters = newFilters),
+                              l10n: l10n,
+                              genres: _vocab.genres,
+                              tags: _vocab.tags,
+                            ),
+                            const SizedBox(height: 8),
+                            SearchFilterTypeStatusSection(
+                              filters: _filters,
+                              onFiltersChanged: (newFilters) =>
+                                  setState(() => _filters = newFilters),
+                              l10n: l10n,
+                              types: _types,
+                              statuses: _statuses,
+                            ),
+                            const SizedBox(height: 8),
+                            SearchFilterDetailsSection(
+                              filters: _filters,
+                              onFiltersChanged: (newFilters) =>
+                                  setState(() => _filters = newFilters),
+                              l10n: l10n,
+                            ),
+                            const SizedBox(height: 32),
+                          ],
                         ),
-                        children: [
-                          SearchFilterSortSection(
-                            filters: _filters,
-                            onFiltersChanged: (newFilters) =>
-                                setState(() => _filters = newFilters),
-                            l10n: l10n,
-                            sortOptions: sortOptions,
-                          ),
-                          const SizedBox(height: 8),
-                          SearchFilterCategoriesSection(
-                            filters: _filters,
-                            onFiltersChanged: (newFilters) =>
-                                setState(() => _filters = newFilters),
-                            l10n: l10n,
-                            genres: _genres,
-                            tags: _tags,
-                          ),
-                          const SizedBox(height: 8),
-                          SearchFilterTypeStatusSection(
-                            filters: _filters,
-                            onFiltersChanged: (newFilters) =>
-                                setState(() => _filters = newFilters),
-                            l10n: l10n,
-                            types: _types,
-                            statuses: _statuses,
-                          ),
-                          const SizedBox(height: 8),
-                          SearchFilterDetailsSection(
-                            filters: _filters,
-                            onFiltersChanged: (newFilters) =>
-                                setState(() => _filters = newFilters),
-                            l10n: l10n,
-                          ),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+                ),
               ),
             ],
           ),

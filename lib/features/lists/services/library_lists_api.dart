@@ -1,6 +1,4 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
@@ -8,8 +6,8 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
-import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
@@ -19,14 +17,14 @@ class LibraryListsApi {
   static const String _base = '${AppConstants.baseApiUrlV2}/my/library';
   static const int pageLimit = 1000;
 
-  final http.Client _http;
   final ProfileAuthService Function() _auth;
+  final AuthorizedApi _api;
 
   LibraryListsApi({
     required http.Client client,
     required ProfileAuthService Function() auth,
-  }) : _http = client,
-       _auth = auth;
+  }) : _auth = auth,
+       _api = AuthorizedApi(auth: auth, client: client);
 
   Future<List<LibraryList>> fetchAll() async {
     final out = <LibraryList>[];
@@ -37,7 +35,7 @@ class LibraryListsApi {
       });
       final body = await _send(
         'fetch lists',
-        (h) => _http.get(uri, headers: h),
+        (c, h) => c.get(uri, headers: h),
       );
       final json = _decode(body, 'fetch lists');
       out.addAll(parseDataList(json, LibraryList.fromJson));
@@ -49,7 +47,7 @@ class LibraryListsApi {
   Future<LibraryList> create(String name, {required bool isPrivate}) async {
     final body = await _send(
       'create list',
-      (h) => _http.post(
+      (c, h) => c.post(
         Uri.parse('$_base/lists'),
         headers: h,
         body: jsonEncode({'name': name, 'is_private': isPrivate}),
@@ -61,7 +59,7 @@ class LibraryListsApi {
   Future<LibraryList> update(int id, {String? name, bool? isPrivate}) async {
     final body = await _send(
       'update list',
-      (h) => _http.patch(
+      (c, h) => c.patch(
         Uri.parse('$_base/lists/$id'),
         headers: h,
         body: jsonEncode({'name': ?name, 'is_private': ?isPrivate}),
@@ -72,30 +70,43 @@ class LibraryListsApi {
 
   Future<void> delete(int id) => _send(
     'delete list',
-    (h) => _http.delete(Uri.parse('$_base/lists/$id'), headers: h),
+    (c, h) => c.delete(Uri.parse('$_base/lists/$id'), headers: h),
     json: false,
   );
 
-  Future<void> batchSetPrivacy(List<int> ids, {required bool isPrivate}) =>
-      _send(
-        'set list visibility',
-        (h) => _http.post(
-          Uri.parse('$_base/lists/batch'),
-          headers: h,
-          body: jsonEncode({
-            'action': 'set_visibility',
-            'ids': ids,
-            'is_private': isPrivate,
-          }),
-        ),
-      );
+  Future<void> bulkSetPrivacy(List<int> ids, {required bool isPrivate}) =>
+      _bulkLists({
+        'action': 'set_visibility',
+        'ids': ids,
+        'is_private': isPrivate,
+      }, 'set list visibility');
 
-  Future<void> batchDelete(List<int> ids) => _send(
-    'delete lists',
-    (h) => _http.post(
-      Uri.parse('$_base/lists/batch'),
+  Future<void> bulkDelete(List<int> ids) =>
+      _bulkLists({'action': 'delete', 'ids': ids}, 'delete lists');
+
+  Future<void> _bulkLists(Map<String, Object> body, String operation) => _send(
+    operation,
+    (c, h) => c.post(
+      Uri.parse('$_base/lists/bulk'),
       headers: h,
-      body: jsonEncode({'action': 'delete', 'ids': ids}),
+      body: jsonEncode(body),
+    ),
+  );
+
+  /// All or nothing: one list not ours, or one series not in the library, refuses the whole call.
+  Future<void> bulkUpdateLists(
+    List<int> seriesIds, {
+    List<int> add = const [],
+    List<int> remove = const [],
+  }) => _send(
+    add.isEmpty ? 'remove series from list' : 'add series to list',
+    (c, h) => c.post(
+      Uri.parse('$_base/bulk'),
+      headers: h,
+      body: jsonEncode({
+        'target': {'series_ids': seriesIds},
+        'change': {'action': 'update_lists', 'add': add, 'remove': remove},
+      }),
     ),
   );
 
@@ -109,8 +120,8 @@ class LibraryListsApi {
     final operation = member ? 'add series to list' : 'remove series from list';
     final body = await _send(
       operation,
-      (h) =>
-          member ? _http.put(uri, headers: h) : _http.delete(uri, headers: h),
+      (c, h) =>
+          member ? c.put(uri, headers: h) : c.delete(uri, headers: h),
       json: false,
     );
     return parseDataList(_decode(body, operation), LibraryList.fromJson);
@@ -137,70 +148,22 @@ class LibraryListsApi {
 
   Future<String> _send(
     String operation,
-    Future<http.Response> Function(Map<String, String> headers) request, {
+    AuthorizedRequest request, {
     bool json = true,
   }) async {
-    final auth = _auth();
-    if (!auth.isLoggedIn) throw SessionExpiredException();
+    if (!_auth().isLoggedIn) throw SessionExpiredException();
     _logger.info('Lists: $operation');
-    try {
-      final response = await auth.sendAuthorized(
-        (token) =>
-            request({
-              'Authorization': 'Bearer $token',
-              'User-Agent': AppConstants.userAgent,
-              if (json) 'Content-Type': 'application/json',
-            }).timeout(
-              const Duration(seconds: AppConstants.networkTimeoutSeconds),
-              onTimeout: () => throw TimeoutException('$operation timed out'),
-            ),
-      );
-      final status = response.statusCode;
-      _report(ok: !isServerErrorStatus(status), statusCode: status);
-      if (status != 200) {
-        _logger.severe('Lists: $operation failed. Status: $status');
-        throw ApiException(
-          message: 'Failed to $operation',
-          statusCode: status,
-          responseBody: response.body,
-          code: 'REQUEST_FAILED',
-        );
-      }
-      return response.body;
-    } on AppException {
-      rethrow;
-    } on TimeoutException catch (e, st) {
-      _report(ok: false, error: 'timeout');
-      throw NetworkException(
-        message: 'Request timed out.',
-        code: 'TIMEOUT',
-        originalError: e,
-        stackTrace: st,
-      );
-    } on http.ClientException catch (e, st) {
-      _report(ok: false, error: e);
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
-      );
-    } on SocketException catch (e, st) {
-      _report(ok: false, error: e);
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
+    final response = await _api.send(operation, request, json: json);
+    final status = response.statusCode;
+    if (status != 200) {
+      _logger.severe('Lists: $operation failed. Status: $status');
+      throw ApiException(
+        message: 'Failed to $operation',
+        statusCode: status,
+        responseBody: response.body,
+        code: 'REQUEST_FAILED',
       );
     }
+    return response.body;
   }
-
-  void _report({required bool ok, int? statusCode, Object? error}) =>
-      reportApiOutcome(
-        ok: ok,
-        context: 'lists',
-        statusCode: statusCode,
-        error: error,
-      );
 }

@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/palette/mb_palette.dart';
 import 'package:mangabaka_app/core/theme/theme_controller.dart';
+import 'package:mangabaka_app/core/widgets/selector_builder.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_window_frame.dart';
 import 'package:mangabaka_app/features/navigation/screens/animated_splash_screen.dart';
@@ -40,7 +41,7 @@ class MangaBakaApp extends StatefulWidget {
 class _MangaBakaAppState extends State<MangaBakaApp> {
   final ThemeController _themes = ThemeController();
 
-  /// The merged listenable fires for every setting; rebuild only on palette or showTooltips changes.
+  /// One ThemeData per brightness: building it is costly and the palette rarely changes.
   final Map<Brightness, (MbPalette, bool, ThemeData)> _cache = {};
 
   bool _showSplash = true;
@@ -61,6 +62,12 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
   void initState() {
     super.initState();
     _themes.addListener(_onThemeChanged);
+    final settings = SettingsManager();
+    // Signed in implies onboarded, so a returning user who cleared settings skips onboarding.
+    if (getIt<ProfileAuthService>().isLoggedIn &&
+        !settings.hasCompletedOnboarding) {
+      settings.setHasCompletedOnboarding(true);
+    }
     _lastPalette = _themes.current;
     _syncWindowBackground(_themes.current);
   }
@@ -103,18 +110,20 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        SettingsManager(),
-        _themes,
-        getIt<ProfileAuthService>(),
-      ]),
-      builder: (context, _) {
-        final settings = SettingsManager();
-        // Signed in implies onboarded, so a returning user who cleared settings skips onboarding.
-        final isPastOnboarding =
-            settings.hasCompletedOnboarding ||
-            getIt<ProfileAuthService>().isLoggedIn;
+    final settings = SettingsManager();
+    return SelectorBuilder(
+      listenable: Listenable.merge([settings, _themes]),
+      select: () => (
+        // Not the live sign-in state: signing in mid-onboarding must not skip its remaining steps.
+        isPastOnboarding: settings.hasCompletedOnboarding,
+        showTooltips: settings.showTooltips,
+        light: _themes.lightPalette,
+        dark: _themes.darkPalette,
+        mode: _themes.materialThemeMode,
+        current: _themes.current,
+      ),
+      builder: (context, app) {
+        final isPastOnboarding = app.isPastOnboarding;
 
         return ExcludeSemantics(
           // The Windows web-view emits an accessibility warning with no widget-level fix.
@@ -123,9 +132,9 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
             navigatorKey: AppConstants.navigatorKey,
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
-            theme: _themeFor(_themes.lightPalette, settings.showTooltips),
-            darkTheme: _themeFor(_themes.darkPalette, settings.showTooltips),
-            themeMode: _themes.materialThemeMode,
+            theme: _themeFor(app.light, app.showTooltips),
+            darkTheme: _themeFor(app.dark, app.showTooltips),
+            themeMode: app.mode,
             builder: (context, child) => DesktopLayoutScope(
               child: DesktopWindowFrame(
                 child: BrowserSignInPrompt(
@@ -135,7 +144,7 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
               ),
             ),
             home: AnnotatedRegion<SystemUiOverlayStyle>(
-              value: AppTheme.overlayFor(_themes.current),
+              value: AppTheme.overlayFor(app.current),
               child: Stack(
                 children: [
                   if (isPastOnboarding)

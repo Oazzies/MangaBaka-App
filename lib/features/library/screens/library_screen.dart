@@ -227,7 +227,7 @@ class LibraryScreenState extends State<LibraryScreen>
           onRetrySync: _session.refresh,
           onDismissError: () => _libraryService.syncStatus.value =
               _libraryService.syncStatus.value.copyWith(clearError: true),
-          onImportFullLibrary: _libraryService.importFullLibrary,
+          onImportFullLibrary: _session.importFullLibrary,
         ),
         if (!_filters.isEmpty)
           Padding(
@@ -242,8 +242,7 @@ class LibraryScreenState extends State<LibraryScreen>
           child: LibraryBody(
             loggedIn: _session.isLoggedIn,
             entriesStream: _session.entriesStream,
-            query: _query,
-            filters: _filters,
+            filterFor: _tabs.filterFor,
             frozenOrders: _tabs.frozenOrders,
             tabController: _tabController,
             scrollControllers: _scrollControllers,

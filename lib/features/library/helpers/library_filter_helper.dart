@@ -198,19 +198,35 @@ class LibraryFilterHelper {
         : 'reading';
   }
 
+  late final Map<String, List<LibraryEntry>> _byTab = () {
+    final out = <String, List<LibraryEntry>>{};
+    for (final entry in getFilteredAndSorted()) {
+      (out[_tabOf(entry)] ??= []).add(entry);
+    }
+    return out;
+  }();
+
+  final Map<String, (LibraryOrderFreeze, int, List<LibraryEntry>)> _frozenTabs =
+      {};
+
   /// [frozen] holds this one tab's rows in place, apart from the other tabs.
   List<LibraryEntry> getByTab(String tabKey, {LibraryOrderFreeze? frozen}) {
-    final items = getFilteredAndSorted()
-        .where((e) => _tabOf(e) == tabKey)
-        .toList();
-    return frozen?.apply(items, _orderContext) ?? items;
+    final items = _byTab[tabKey] ?? const <LibraryEntry>[];
+    if (frozen == null) return items;
+    final cached = _frozenTabs[tabKey];
+    if (cached != null &&
+        identical(cached.$1, frozen) &&
+        cached.$2 == frozen.revision) {
+      return cached.$3;
+    }
+    final ordered = frozen.apply(items, _orderContext);
+    _frozenTabs[tabKey] = (frozen, frozen.revision, ordered);
+    return ordered;
   }
 
-  Map<String, int> countsByTab() {
-    final counts = <String, int>{};
-    for (final entry in getFilteredAndSorted()) {
-      counts.update(_tabOf(entry), (n) => n + 1, ifAbsent: () => 1);
-    }
-    return counts;
-  }
+  late final Map<String, int> _counts = {
+    for (final e in _byTab.entries) e.key: e.value.length,
+  };
+
+  Map<String, int> countsByTab() => _counts;
 }

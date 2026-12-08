@@ -1,6 +1,7 @@
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
@@ -21,8 +22,8 @@ class SearchFilterDetailsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int minYear = 1950;
-    final int maxYear = DateTime.now().year + 1;
+    const minYear = SearchFilterController.minYear;
+    final maxYear = SearchFilterController.maxYear;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,17 +101,14 @@ class SearchFilterDetailsSection extends StatelessWidget {
                     activeColor: context.colors.accent,
                     inactiveColor: context.colors.border.withValues(alpha: 0.2),
                     onChanged: (values) {
-                      final step = SettingsManager().ratingSliderStep.stepValue;
-                      final start = ((values.start / step).round() * step)
-                          .toDouble()
-                          .clamp(0.0, 100.0);
-                      final end = ((values.end / step).round() * step)
-                          .toDouble()
-                          .clamp(0.0, 100.0);
+                      final snapped = SearchFilterController.snapRating(
+                        values,
+                        SettingsManager().ratingSliderStep,
+                      );
                       onFiltersChanged(
                         filters.copyWith(
-                          ratingLower: start,
-                          ratingUpper: end,
+                          ratingLower: snapped.start,
+                          ratingUpper: snapped.end,
                         ),
                       );
                     },
@@ -144,24 +142,14 @@ class SearchFilterDetailsSection extends StatelessWidget {
                     ],
                   ),
                   RangeSlider(
-                    values: RangeValues(
-                      (filters.publishedYearLower ?? minYear).toDouble(),
-                      (filters.publishedYearUpper ?? maxYear).toDouble(),
-                    ),
+                    values: SearchFilterController.yearValues(filters),
                     min: minYear.toDouble(),
                     max: maxYear.toDouble(),
                     divisions: maxYear - minYear,
                     activeColor: context.colors.accent,
                     inactiveColor: context.colors.border.withValues(alpha: 0.2),
                     onChanged: (values) => onFiltersChanged(
-                      filters.copyWith(
-                        publishedYearLower: values.start.toInt() == minYear
-                            ? null
-                            : values.start.toInt(),
-                        publishedYearUpper: values.end.toInt() == maxYear
-                            ? null
-                            : values.end.toInt(),
-                      ),
+                      SearchFilterController.withYears(filters, values),
                     ),
                   ),
                 ],

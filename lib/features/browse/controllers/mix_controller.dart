@@ -136,7 +136,10 @@ class MixController extends ChangeNotifier {
           .toList();
       final contentPrefs = SettingsManager().contentPreferences;
       final auth = getIt<ProfileAuthService>();
-      final userId = auth.isLoggedIn ? (auth.cachedProfile?.id ?? '') : '';
+      // The endpoint takes the 32-character id without hyphens; with them it answers 400.
+      final userId = auth.isLoggedIn
+          ? (auth.cachedProfile?.id ?? '').replaceAll('-', '')
+          : '';
 
       final result = await _mixService.fetchMix(
         seriesIds: ids,
@@ -156,9 +159,8 @@ class MixController extends ChangeNotifier {
     } catch (e, st) {
       if (generation != _mixGeneration) return;
       _logger.severe('MixController._fetchMix error', e, st);
+      // The last mix stays on screen; the error only takes over an empty one.
       _error = ErrorMessages.describe(e);
-      _results = [];
-      _dna = [];
     } finally {
       if (generation == _mixGeneration) {
         _isLoading = false;

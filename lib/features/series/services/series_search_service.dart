@@ -75,13 +75,14 @@ class SeriesSearchService {
     final result = await _api.getJson(
       ApiClient.uri(_baseUrl, params),
       operation: 'search series',
-      parse: (json) => SeriesSearchResult(
-        series: parseDataList(
-          json,
-          Series.fromJson,
-        ).where(filter.allows).toList(),
-        total: totalCount(json),
-      ),
+      parse: (json) {
+        final received = parseDataList(json, Series.fromJson);
+        return SeriesSearchResult(
+          series: received.where(filter.allows).toList(),
+          total: totalCount(json),
+          receivedCount: received.length,
+        );
+      },
     );
 
     _logger.info(
@@ -131,5 +132,14 @@ class SeriesSearchResult {
   final List<Series> series;
   final int total;
 
-  SeriesSearchResult({required this.series, required this.total});
+  final int? _receivedCount;
+
+  SeriesSearchResult({
+    required this.series,
+    required this.total,
+    int? receivedCount,
+  }) : _receivedCount = receivedCount;
+
+  /// What the page held before local filtering: a page is only short when this is.
+  int get receivedCount => _receivedCount ?? series.length;
 }

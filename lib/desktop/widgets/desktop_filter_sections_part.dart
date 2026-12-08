@@ -70,26 +70,21 @@ extension _DesktopFilterSections on _DesktopFilterPanelState {
           min: 0,
           max: 100,
           divisions: SettingsManager().ratingSliderStep.divisions,
-          onChanged: (v) {
-            final step = SettingsManager().ratingSliderStep.stepValue;
-            final start = ((v.start / step).round() * step)
-                .toDouble()
-                .clamp(0.0, 100.0);
-            final end = ((v.end / step).round() * step)
-                .toDouble()
-                .clamp(0.0, 100.0);
-            _updateState(() => _draggingRating = RangeValues(start, end));
-          },
+          onChanged: (v) => _updateState(
+            () => _draggingRating = SearchFilterController.snapRating(
+              v,
+              SettingsManager().ratingSliderStep,
+            ),
+          ),
           onChangeEnd: (v) {
-            final step = SettingsManager().ratingSliderStep.stepValue;
-            final start = ((v.start / step).round() * step)
-                .toDouble()
-                .clamp(0.0, 100.0);
-            final end = ((v.end / step).round() * step)
-                .toDouble()
-                .clamp(0.0, 100.0);
+            final snapped = SearchFilterController.snapRating(
+              v,
+              SettingsManager().ratingSliderStep,
+            );
             _updateState(() => _draggingRating = null);
-            _emit(_f.copyWith(ratingLower: start, ratingUpper: end));
+            _emit(
+              _f.copyWith(ratingLower: snapped.start, ratingUpper: snapped.end),
+            );
           },
         ),
       ),
@@ -101,26 +96,14 @@ extension _DesktopFilterSections on _DesktopFilterPanelState {
         ),
         child: RangeSlider(
           values: _draggingYear ?? _yearValues(),
-          min: _DesktopFilterPanelState._minYear.toDouble(),
-          max: _DesktopFilterPanelState._maxYear.toDouble(),
+          min: SearchFilterController.minYear.toDouble(),
+          max: SearchFilterController.maxYear.toDouble(),
           divisions:
-              _DesktopFilterPanelState._maxYear -
-              _DesktopFilterPanelState._minYear,
+              SearchFilterController.maxYear - SearchFilterController.minYear,
           onChanged: (v) => _updateState(() => _draggingYear = v),
           onChangeEnd: (v) {
             _updateState(() => _draggingYear = null);
-            final lower = v.start.toInt();
-            final upper = v.end.toInt();
-            _emit(
-              _f.copyWithYear(
-                publishedYearLower: lower == _DesktopFilterPanelState._minYear
-                    ? null
-                    : lower,
-                publishedYearUpper: upper == _DesktopFilterPanelState._maxYear
-                    ? null
-                    : upper,
-              ),
-            );
+            _emit(SearchFilterController.withYears(_f, v));
           },
         ),
       ),
@@ -189,10 +172,7 @@ extension _DesktopFilterSections on _DesktopFilterPanelState {
     ];
   }
 
-  RangeValues _yearValues() => RangeValues(
-    (_f.publishedYearLower ?? _DesktopFilterPanelState._minYear).toDouble(),
-    (_f.publishedYearUpper ?? _DesktopFilterPanelState._maxYear).toDouble(),
-  );
+  RangeValues _yearValues() => SearchFilterController.yearValues(_f);
 
   Widget _rangeLabel(RangeValues v, String Function(double) fmt) => Text(
     '${fmt(v.start)} – ${fmt(v.end)}',

@@ -83,7 +83,8 @@ Future<void> _updateLibraryEntryProgressImpl(
 
     final response = await self._sendAuthorized(
       'Update progress',
-      (headers) => http.put(url, headers: headers, body: jsonEncode(body)),
+      (client, headers) =>
+          client.put(url, headers: headers, body: jsonEncode(body)),
     );
 
     if (response.statusCode != 200) {

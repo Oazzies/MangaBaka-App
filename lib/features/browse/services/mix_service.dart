@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/mix_result.dart';
 import 'package:mangabaka_app/features/browse/services/mix_series_json.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
@@ -62,7 +63,13 @@ class MixService {
         operation: 'fetch seed suggestions',
         parse: (json) => parseDataList(
           json,
-          (item) => _mapNestedSeries(item, AutocompleteSeriesResult.fromJson),
+          (item) => _mapNestedSeries(
+            item,
+            (json) => AutocompleteSeriesResult.fromJson(
+              json,
+              preference: SettingsManager().defaultTitleLanguage,
+            ),
+          ),
         ),
       );
     } catch (e) {

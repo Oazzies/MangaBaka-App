@@ -2,18 +2,17 @@ part of 'desktop_filter_panel.dart';
 
 extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
   Widget _genreSection(LocalizationService l10n) {
-    if (_genres.isEmpty) return _loadingLine();
+    if (_vocab.isLoadingMetadata) return _loadingLine();
+    final genres = _vocab.genres;
 
-    final active = _genres.where((g) {
-      final v = g['value']?.toString() ?? '';
-      return _f.genre.contains(v) || _f.genreNot.contains(v);
-    });
     final visible = _showAllGenres
-        ? _genres
-        : {
-            ..._genres.take(_DesktopFilterPanelState._collapsedGenreCount),
-            ...active,
-          }.toList();
+        ? genres
+        : [
+            for (final (i, g) in genres.indexed)
+              if (i < _DesktopFilterPanelState._collapsedGenreCount ||
+                  _isGenreKept(g['value']?.toString() ?? ''))
+                g,
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,23 +28,32 @@ extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
               ),
               onChanged: (s) {
                 final value = g['value']?.toString() ?? '';
+                _pinnedGenres.add(value);
                 final (inc, exc) = _apply(value, s, _f.genre, _f.genreNot);
                 _emit(_f.copyWith(genre: inc, genreNot: exc));
               },
             ),
         ]),
-        if (_genres.length > _DesktopFilterPanelState._collapsedGenreCount) ...[
+        if (genres.length > _DesktopFilterPanelState._collapsedGenreCount) ...[
           const SizedBox(height: 8),
           _TextAction(
             label: _showAllGenres
                 ? l10n.translate('show_less')
-                : '${l10n.translate('show_all')} (${_genres.length})',
-            onTap: () => _updateState(() => _showAllGenres = !_showAllGenres),
+                : '${l10n.translate('show_all')} (${genres.length})',
+            onTap: () => _updateState(() {
+              _showAllGenres = !_showAllGenres;
+              _pinnedGenres.clear();
+            }),
           ),
         ],
       ],
     );
   }
+
+  bool _isGenreKept(String value) =>
+      _pinnedGenres.contains(value) ||
+      _f.genre.contains(value) ||
+      _f.genreNot.contains(value);
 
   String _tagValue(Map<String, dynamic> tag) => widget.tagsByName
       ? tag['name']?.toString() ?? ''
@@ -66,7 +74,7 @@ extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
     final preparedQuery = SearchUtils.prepare(_tagQuery);
     final matches = preparedQuery.isEmpty
         ? const <Map<String, dynamic>>[]
-        : _tags
+        : _vocab.tags
               .where((t) => preparedQuery.matches(t['name']?.toString() ?? ''))
               .take(_DesktopFilterPanelState._maxTagMatches)
               .toList();

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
 import 'package:mangabaka_app/features/news/widgets/referenced_list_item.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
@@ -43,7 +43,7 @@ class NewsListItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppConstants.largeRadius),
       ),
       child: InkWell(
-        onTap: () => launchUrl(Uri.parse(news.url)),
+        onTap: () => ExternalLinks.openString(news.url),
         borderRadius: BorderRadius.circular(AppConstants.largeRadius),
         child: Padding(
           padding: const EdgeInsets.all(16.0),

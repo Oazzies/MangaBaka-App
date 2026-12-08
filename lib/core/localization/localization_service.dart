@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 
 class LocalizationService extends ChangeNotifier {
   static final LocalizationService _instance = LocalizationService._internal();
@@ -16,6 +17,7 @@ class LocalizationService extends ChangeNotifier {
     _instance._currentStrings = {};
     _instance._englishStrings = {};
     _instance._currentLanguage = 'en';
+    _instance._languageLoad.invalidate();
   }
 
   static const String _languageKey =
@@ -25,6 +27,7 @@ class LocalizationService extends ChangeNotifier {
   Map<String, dynamic> _currentStrings = {};
   Map<String, dynamic> _englishStrings = {};
   String _currentLanguage = 'en';
+  final LatestRequest _languageLoad = LatestRequest();
 
   Future<void> init() async {
     try {
@@ -56,7 +59,10 @@ class LocalizationService extends ChangeNotifier {
             : _manifest.keys.first;
       }
 
-      await _loadLanguageStrings(_currentLanguage);
+      final ticket = _languageLoad.begin();
+      final strings = await _readLanguageStrings(_currentLanguage);
+      if (!_languageLoad.isCurrent(ticket)) return;
+      _currentStrings = strings;
 
       notifyListeners();
     } catch (e, st) {
@@ -68,34 +74,34 @@ class LocalizationService extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadLanguageStrings(String langCode) async {
+  Future<Map<String, dynamic>> _readLanguageStrings(String langCode) async {
     try {
       final langString = await rootBundle.loadString(
         'assets/lang/$langCode.json',
       );
       final langData = json.decode(langString);
-      _currentStrings = langData['strings'] ?? {};
+      return langData['strings'] ?? {};
     } catch (e, st) {
       LoggingService.logger.warning(
         'Error loading strings for $langCode',
         e,
         st,
       );
-      _currentStrings = {};
+      return {};
     }
   }
 
   Future<void> setLanguage(String langCode) async {
-    if (_manifest.containsKey(langCode)) {
-      _currentLanguage = langCode;
-      await _loadLanguageStrings(langCode);
-      // Another language was picked meanwhile; applying these would mismatch text and selected code.
-      if (_currentLanguage != langCode) return;
-      notifyListeners();
+    if (!_manifest.containsKey(langCode)) return;
+    final ticket = _languageLoad.begin();
+    final strings = await _readLanguageStrings(langCode);
+    if (!_languageLoad.isCurrent(ticket)) return;
+    _currentLanguage = langCode;
+    _currentStrings = strings;
+    notifyListeners();
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_languageKey, langCode);
-    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, langCode);
   }
 
   String get currentLanguage => _currentLanguage;

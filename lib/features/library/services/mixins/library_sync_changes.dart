@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
 /// Returns entries written, or null once [isStale] turns true mid-page.
@@ -124,9 +125,5 @@ class _LibraryListChanges {
     });
   }
 
-  static int? _asInt(Object? v) => switch (v) {
-    final num n => n.toInt(),
-    final String s => int.tryParse(s),
-    _ => null,
-  };
+  static const _asInt = LibraryEntry.asInt;
 }

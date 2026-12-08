@@ -20,34 +20,19 @@ class _NewsMasonrySliver extends StatelessWidget {
       sliver: DerivedSliverLayoutBuilder<int>(
         derive: (constraints) =>
             (constraints.crossAxisExtent / minColumnWidth).floor().clamp(1, 3),
-        builder: (context, columns) {
-          const gap = 16.0;
-          return SliverToBoxAdapter(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var c = 0; c < columns; c++) ...[
-                  if (c > 0) const SizedBox(width: gap),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        for (var i = c; i < visible.length; i += columns)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: gap),
-                            child: _NewsCard(
-                              key: ValueKey('news_${visible[i].id}'),
-                              news: visible[i],
-                              prefetch: prefetch,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
+        builder: (context, columns) => NewsColumnsSliver(
+          itemCount: visible.length,
+          columns: columns,
+          gap: 16,
+          itemBuilder: (context, i) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _NewsCard(
+              key: ValueKey('news_${visible[i].id}'),
+              news: visible[i],
+              prefetch: prefetch,
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -76,7 +61,7 @@ class _NewsCard extends StatelessWidget {
     final l10n = LocalizationService();
 
     return DesktopHoverSurface(
-      onTap: () => launchUrl(Uri.parse(news.url)),
+      onTap: () => ExternalLinks.openString(news.url),
       idleColor: context.colors.surface,
       hoverColor: context.colors.surfaceRaised,
       borderRadius: BorderRadius.circular(DesktopTokens.panelRadius),

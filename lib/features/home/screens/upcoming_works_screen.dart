@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -79,9 +80,13 @@ class _UpcomingWorksScreenState extends State<UpcomingWorksScreen> {
     super.dispose();
   }
 
+  /// Bumped by every full reload, so a page fetched for the old list is dropped.
+  int _generation = 0;
+
   Future<void> _load() async {
+    final generation = ++_generation;
     final data = await (widget.loader?.call() ?? UpcomingData.load(_home));
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       _data = data;
       _loading = false;
@@ -90,8 +95,10 @@ class _UpcomingWorksScreenState extends State<UpcomingWorksScreen> {
   }
 
   Future<void> _resolveLibrary() async {
-    final resolved = await _data.withLibrary();
-    if (!mounted) return;
+    final base = _data;
+    final resolved = await base.withLibrary();
+    // A page loaded meanwhile replaced the list and runs its own lookup.
+    if (!mounted || !identical(_data, base)) return;
     setState(() => _data = resolved);
   }
 
@@ -99,14 +106,25 @@ class _UpcomingWorksScreenState extends State<UpcomingWorksScreen> {
 
   Future<void> _loadMore() async {
     if (_loadingMore) return;
+    final generation = _generation;
     setState(() => _loadingMore = true);
-    final data = await _data.loadMore(_home);
-    if (!mounted) return;
-    setState(() {
-      _data = data;
-      _loadingMore = false;
-    });
-    _resolveLibrary();
+    try {
+      final data = await _data.loadMore(_home);
+      if (!mounted || generation != _generation) return;
+      setState(() => _data = data);
+      _resolveLibrary();
+    } catch (e, st) {
+      LoggingService.logger.warning('Upcoming page failed', e, st);
+      if (mounted && generation == _generation) {
+        AppSnackBar.show(
+          context,
+          LocalizationService().translate(ErrorMessages.keyFor(e)),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
   }
 
   List<({DateTime? day, List<SeriesWork> works})> _groups(

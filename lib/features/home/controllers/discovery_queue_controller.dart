@@ -78,13 +78,15 @@ class DiscoveryQueueController extends ChangeNotifier {
     if (!_authService.isLoggedIn) {
       _isLoading = false;
       _isReady = false;
-      _errorMessage = 'import_login_required';
+      _errorMessage = 'discovery_queue_sign_in';
       _notify();
       return;
     }
 
     try {
-      final readiness = await _homeService.fetchForYouReadiness();
+      final readiness = await _homeService.fetchForYouReadiness(
+        throwOnError: true,
+      );
       if (_disposed || generation != _loadGeneration) return;
       if (readiness != null && !readiness.isReady) {
         _isReady = false;
@@ -95,7 +97,10 @@ class DiscoveryQueueController extends ChangeNotifier {
       }
 
       _isReady = true;
-      final items = await _homeService.fetchForYou(limit: limit);
+      final items = await _homeService.fetchForYou(
+        limit: limit,
+        throwOnError: true,
+      );
       if (_disposed || generation != _loadGeneration) return;
       _queue = items;
       _currentIndex = 0;

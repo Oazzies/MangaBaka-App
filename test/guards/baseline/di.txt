@@ -16,7 +16,6 @@ lib/features/library/import/import_export_screen.dart get-it 2
 lib/features/library/services/library_service.dart get-it 1
 lib/features/lists/services/library_lists_service.dart get-it 1
 lib/features/profile/services/profile_auth_service.dart get-it 1
-lib/features/profile/services/profile_auth_session_part.dart get-it 1
 lib/features/profile/services/snapshot_service.dart get-it 1
 lib/features/publisher/controllers/publisher_collections_controller.dart get-it 1
 lib/features/publisher/utils/open_publisher.dart get-it 1

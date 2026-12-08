@@ -4,111 +4,116 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
+import 'package:mangabaka_app/features/news/widgets/news_columns_sliver.dart';
 import 'package:mangabaka_app/features/news/widgets/news_list_item.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 
-class NewsFeedGrid extends StatelessWidget {
+/// One or two lazy columns, with the load-more footer after them.
+class NewsFeed extends StatelessWidget {
   final ScrollController scrollController;
   final List<News> newsList;
-  final bool isLoading;
+  final int columns;
+  final bool loadingMore;
+  final bool loadMoreFailed;
+  final VoidCallback onRetryLoadMore;
   final SeriesPrefetch prefetch;
 
-  const NewsFeedGrid({
+  const NewsFeed({
     super.key,
     required this.scrollController,
     required this.newsList,
-    required this.isLoading,
+    required this.columns,
+    required this.loadingMore,
+    required this.loadMoreFailed,
+    required this.onRetryLoadMore,
     required this.prefetch,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final grid = columns > 1;
+    return CustomScrollView(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (int i = 0; i < newsList.length; i += 2)
-                      NewsListItem(
-                        key: ValueKey('grid_${newsList[i].id}'),
-                        news: newsList[i],
-                        prefetch: prefetch,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (int i = 1; i < newsList.length; i += 2)
-                      NewsListItem(
-                        key: ValueKey('grid_${newsList[i].id}'),
-                        news: newsList[i],
-                        prefetch: prefetch,
-                      ),
-                  ],
-                ),
-              ),
-            ],
+      slivers: [
+        SliverPadding(
+          padding: grid
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+              : EdgeInsets.zero,
+          sliver: NewsColumnsSliver(
+            itemCount: newsList.length,
+            columns: columns,
+            gap: 12,
+            itemBuilder: (context, index) {
+              final item = NewsListItem(
+                key: ValueKey('news_${newsList[index].id}'),
+                news: newsList[index],
+                prefetch: prefetch,
+              );
+              return grid ? item : MbEntrance(index: index, child: item);
+            },
           ),
-          if (isLoading)
-            const Padding(
-              padding: EdgeInsets.all(24.0),
-              child: Center(child: MbSpinner()),
-            ),
-        ],
-      ),
+        ),
+        SliverToBoxAdapter(
+          child: LoadMoreFooter(
+            loading: loadingMore,
+            failed: loadMoreFailed,
+            onRetry: onRetryLoadMore,
+          ),
+        ),
+      ],
     );
   }
 }
 
-class NewsFeedList extends StatelessWidget {
-  final ScrollController scrollController;
-  final List<News> newsList;
-  final bool isLoading;
-  final SeriesPrefetch prefetch;
+/// Inside the refresh indicator, so an empty or failed feed can still be pulled.
+class NewsEmptyState extends StatelessWidget {
+  final LocalizationService l10n;
+  final String? errorKey;
+  final VoidCallback onRetry;
 
-  const NewsFeedList({
+  const NewsEmptyState({
     super.key,
-    required this.scrollController,
-    required this.newsList,
-    required this.isLoading,
-    required this.prefetch,
+    required this.l10n,
+    required this.errorKey,
+    required this.onRetry,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      controller: scrollController,
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: newsList.length + (isLoading ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index == newsList.length) {
-          return const Center(
-            child: Padding(padding: EdgeInsets.all(16.0), child: MbSpinner()),
-          );
-        }
-        return MbEntrance(
-          index: index,
-          child: NewsListItem(
-            key: ValueKey('list_${newsList[index].id}'),
-            news: newsList[index],
-            prefetch: prefetch,
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.translate(errorKey ?? 'no_results'),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.sans(color: context.colors.textMuted),
+                  ),
+                  const SizedBox(height: 16),
+                  MbSecondaryButton(
+                    label: l10n.translate(errorKey == null ? 'refresh' : 'retry'),
+                    icon: Icons.refresh_rounded,
+                    expand: false,
+                    onPressed: onRetry,
+                  ),
+                ],
+              ),
+            ),
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

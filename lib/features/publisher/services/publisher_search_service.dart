@@ -8,7 +8,18 @@ import 'package:mangabaka_app/core/utils/content_rating_filter.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
-enum PublisherShelf { newest, popular, highestRated, trending, hiddenGems }
+enum PublisherShelf {
+  newest('published_start_date_desc'),
+  popular('popularity_asc'),
+  highestRated('score_desc'),
+  trending('trending_7d'),
+  hiddenGems(null);
+
+  /// The search `sort_by` the shelf shows and its "see all" opens; hidden gems has its own endpoint.
+  final String? sort;
+
+  const PublisherShelf(this.sort);
+}
 
 class PublisherSearchService {
   static final String _base = '${AppConstants.baseApiUrlV2}/publishers';
@@ -129,12 +140,7 @@ class PublisherSearchService {
       uri = ApiClient.uri('${AppConstants.baseApiUrlV2}/series/search', {
         'publisher_id': publisherId,
         'limit': limit,
-        'sort_by': switch (shelf) {
-          PublisherShelf.newest => 'published_start_date_desc',
-          PublisherShelf.popular => 'popularity_asc',
-          PublisherShelf.highestRated => 'score_desc',
-          _ => 'trending_7d',
-        },
+        'sort_by': shelf.sort,
         // Unrated stubs would otherwise crowd these two shelves.
         if (shelf == PublisherShelf.highestRated) 'rating_lower': 1,
         if (prefs.isNotEmpty) 'content_rating': prefs,

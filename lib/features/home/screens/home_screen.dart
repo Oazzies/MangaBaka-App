@@ -7,8 +7,8 @@ import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
+import 'package:mangabaka_app/features/home/controllers/home_feed_controller.dart';
 import 'package:mangabaka_app/features/home/services/home_service.dart';
-import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
 import 'package:mangabaka_app/features/stacks/widgets/home_stacks_rail.dart';
 import 'package:mangabaka_app/features/home/widgets/home_publishers_rail.dart';
 import 'package:mangabaka_app/features/home/widgets/home_rail.dart';
@@ -16,7 +16,6 @@ import 'package:mangabaka_app/features/home/widgets/home_upcoming_rail.dart';
 import 'package:mangabaka_app/features/home/widgets/home_trending_section.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
-import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
@@ -34,100 +33,22 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static final _logger = LoggingService.logger;
 
-  late final HomeService _homeService;
-  late final ProfileAuthService _auth;
-
-  List<Series> _forYou = const [];
-  List<Series> _trending = const [];
-  List<Series> _rising = const [];
-  List<Series> _hiddenGems = const [];
-  List<Series> _newReleases = const [];
-  List<TopGenreRail> _genreRails = const [];
-  UpcomingData _upcoming = UpcomingData.empty;
-
-  String? _trendingType;
-
-  int _trendingWindowDays = 7;
-
-  bool _loadingRails = true;
-  bool _loadingTrending = true;
-  bool _showForYou = false;
+  late final HomeFeedController _feed;
 
   @override
   void initState() {
     super.initState();
-    _homeService = HomeService();
-    _auth = getIt<ProfileAuthService>();
-    _auth.addListener(_onAuthChanged);
-    _loadRails();
+    _feed = HomeFeedController(
+      auth: getIt<ProfileAuthService>(),
+      publisherSearch: getIt<PublisherSearchService>(),
+    )..start();
     _logger.info('HomeScreen initialized');
   }
 
   @override
   void dispose() {
-    _auth.removeListener(_onAuthChanged);
+    _feed.dispose();
     super.dispose();
-  }
-
-  void _onAuthChanged() {
-    if (!mounted) return;
-    _loadRails();
-  }
-
-  Future<void> _loadRails() async {
-    if (mounted) {
-      setState(() {
-        _loadingRails = true;
-        _loadingTrending = _trending.isEmpty;
-      });
-    }
-
-    final readiness = await _homeService.fetchForYouReadiness();
-    final wantsForYou = readiness?.isReady ?? false;
-
-    final results = await Future.wait([
-      wantsForYou ? _homeService.fetchForYou() : Future.value(<Series>[]),
-      _homeService.fetchTrending(
-        type: _trendingType,
-        windowDays: _trendingWindowDays,
-      ),
-      _homeService.fetchRising(),
-      _homeService.fetchHiddenGems(),
-      _homeService.fetchNewReleases(),
-      _homeService.fetchTopGenreRails(),
-      UpcomingData.load(_homeService),
-    ]);
-
-    if (!mounted) return;
-    setState(() {
-      _forYou = results[0] as List<Series>;
-      _trending = results[1] as List<Series>;
-      _rising = results[2] as List<Series>;
-      _hiddenGems = results[3] as List<Series>;
-      _newReleases = results[4] as List<Series>;
-      _genreRails = results[5] as List<TopGenreRail>;
-      _upcoming = results[6] as UpcomingData;
-      _showForYou = wantsForYou;
-      _loadingRails = false;
-      _loadingTrending = false;
-    });
-    final resolved = await _upcoming.withLibrary();
-    if (!mounted) return;
-    setState(() => _upcoming = resolved);
-  }
-
-  /// Keeps the old results on screen while reloading so the spotlight does not blink.
-  Future<void> _reloadTrending() async {
-    setState(() => _loadingTrending = true);
-    final list = await _homeService.fetchTrending(
-      type: _trendingType,
-      windowDays: _trendingWindowDays,
-    );
-    if (!mounted) return;
-    setState(() {
-      _trending = list;
-      _loadingTrending = false;
-    });
   }
 
   void _openTrendingAll() {
@@ -136,8 +57,10 @@ class _HomeScreenState extends State<HomeScreen> {
       AppTransitions.slideRight(
         BrowseResultsScreen(
           sortType: l10n.translate('trending'),
-          sortBy: _trendingWindowDays == 30 ? 'trending_30d' : 'trending_7d',
-          type: _trendingType,
+          sortBy: _feed.trendingWindowDays == 30
+              ? 'trending_30d'
+              : 'trending_7d',
+          type: _feed.trendingType,
         ),
       ),
     );
@@ -160,9 +83,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([LocalizationService(), SettingsManager()]),
+      listenable: Listenable.merge([
+        LocalizationService(),
+        SettingsManager(),
+        _feed,
+      ]),
       builder: (context, _) {
         final l10n = LocalizationService();
+        final feed = _feed;
 
         return Scaffold(
           backgroundColor: context.colors.background,
@@ -177,36 +105,28 @@ class _HomeScreenState extends State<HomeScreen> {
           body: MbRefreshIndicator(
             color: context.colors.accent,
             backgroundColor: context.colors.surface,
-            onRefresh: _loadRails,
+            onRefresh: feed.refresh,
             child: WidgetUtils.responsiveConstraint(
               ListView(
                 padding: const EdgeInsets.only(top: 8, bottom: 24),
                 children: [
                   HomeTrendingSection(
-                    series: _trending,
-                    loading: _loadingTrending,
-                    selectedType: _trendingType,
-                    window: _trendingWindowDays,
-                    onTypeChanged: (type) {
-                      if (type == _trendingType) return;
-                      setState(() => _trendingType = type);
-                      _reloadTrending();
-                    },
-                    onWindowChanged: (days) {
-                      if (days == _trendingWindowDays) return;
-                      setState(() => _trendingWindowDays = days);
-                      _reloadTrending();
-                    },
+                    series: feed.trending,
+                    loading: feed.loadingTrending,
+                    selectedType: feed.trendingType,
+                    window: feed.trendingWindowDays,
+                    onTypeChanged: feed.setTrendingType,
+                    onWindowChanged: feed.setTrendingWindow,
                     onViewAll: _openTrendingAll,
                   ),
-                  HomeUpcomingRail(data: _upcoming),
-                  if (_showForYou || _loadingRails)
+                  HomeUpcomingRail(data: feed.upcoming),
+                  if (feed.showForYou || feed.loadingRails)
                     HomeRail(
                       title: l10n.translate('for_you'),
-                      series: _forYou,
-                      loading: _loadingRails && _showForYou,
+                      series: feed.forYou,
+                      loading: feed.loadingRails && feed.showForYou,
                     ),
-                  for (final rail in _genreRails)
+                  for (final rail in feed.genreRails)
                     HomeRail(
                       title: l10n
                           .translate('top_in_genre')
@@ -214,25 +134,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       series: rail.series,
                       onViewAll: () => _openGenreAll(rail.genre),
                     ),
-                  HomePublishersRail(service: getIt<PublisherSearchService>()),
+                  HomePublishersRail(publishers: feed.publishers),
                   HomeStacksRail(
                     service: getIt<StackService>(),
                     status: getIt<StackStatusController>(),
                   ),
                   HomeRail(
                     title: l10n.translate('rising'),
-                    series: _rising,
-                    loading: _loadingRails,
+                    series: feed.rising,
+                    loading: feed.loadingRails,
                   ),
                   HomeRail(
                     title: l10n.translate('hidden_gems'),
-                    series: _hiddenGems,
-                    loading: _loadingRails,
+                    series: feed.hiddenGems,
+                    loading: feed.loadingRails,
                   ),
                   HomeRail(
                     title: l10n.translate('new_releases'),
-                    series: _newReleases,
-                    loading: _loadingRails,
+                    series: feed.newReleases,
+                    loading: feed.loadingRails,
                   ),
                 ],
               ),

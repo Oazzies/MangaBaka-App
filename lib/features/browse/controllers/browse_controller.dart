@@ -57,6 +57,12 @@ class BrowseController extends ChangeNotifier {
   String _currentSearchQuery = '';
   String get currentSearchQuery => _currentSearchQuery;
 
+  /// The query the loaded pages answer; the field may hold unsubmitted text.
+  String _activeQuery = '';
+
+  bool _loadMoreFailed = false;
+  bool get loadMoreFailed => _loadMoreFailed;
+
   SearchFilters _currentFilters = SearchFilters();
   SearchFilters get currentFilters => _currentFilters;
 
@@ -74,9 +80,9 @@ class BrowseController extends ChangeNotifier {
   bool get showBackToTop => _showBackToTop;
 
   /// Publishers are browsable without a query, so that tab always has a search context.
-  bool get _hasSearchContext =>
+  bool _hasSearchContext(String query) =>
       _currentType == BrowseType.publishers ||
-      _currentSearchQuery.isNotEmpty ||
+      query.isNotEmpty ||
       _currentFilters.toMap().isNotEmpty;
 
   /// A `PublisherSearchService` sort; null is relevance when searching, most series when browsing.
@@ -115,11 +121,11 @@ class BrowseController extends ChangeNotifier {
         scrollController.position.maxScrollExtent -
             AppConstants.scrollThresholdPx;
 
-    if (isNearEnd && _results.hasMore && !_isLoadingMore && _hasSearchContext) {
-      _logger.fine(
-        'Near end of scroll, loading more results for query: '
-        '"$_currentSearchQuery"',
-      );
+    if (isNearEnd &&
+        _results.hasMore &&
+        !_isLoadingMore &&
+        !_loadMoreFailed &&
+        _hasSearchContext(_activeQuery)) {
       loadMoreResults();
     }
 
@@ -145,6 +151,8 @@ class BrowseController extends ChangeNotifier {
     _results.clear();
     _error = null;
     _currentSearchQuery = '';
+    _activeQuery = '';
+    _loadMoreFailed = false;
     _isLoading = false;
     _isLoadingMore = false;
     notifyListeners();
@@ -154,7 +162,7 @@ class BrowseController extends ChangeNotifier {
     if (_currentType == type) return;
     _logger.info('Switching browse type to: $type');
     _currentType = type;
-    if (_hasSearchContext) {
+    if (_hasSearchContext(_currentSearchQuery)) {
       // The other tab's results cannot stand in for this tab's while it loads.
       _results.clear();
       searchSeries();
@@ -170,6 +178,13 @@ class BrowseController extends ChangeNotifier {
           ? searchSeries()
           : resetSearchState();
     }
+  }
+
+  /// Leaving search in one step, so no intermediate state fires its own request.
+  void exitSearch() {
+    searchController.clear();
+    _currentFilters = SearchFilters();
+    resetSearchState();
   }
 
   void updateFilters(SearchFilters filters) {
@@ -221,6 +236,11 @@ class BrowseController extends ChangeNotifier {
   Future<void> searchSeries() => _searchSeriesImpl(this);
 
   Future<void> loadMoreResults() => _loadMoreResultsImpl(this);
+
+  Future<void> retryLoadMore() {
+    _loadMoreFailed = false;
+    return loadMoreResults();
+  }
 
   static double generateRandomSeed() => Random().nextDouble();
 

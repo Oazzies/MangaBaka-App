@@ -9,6 +9,9 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_nav.dart';
+import 'package:mangabaka_app/features/home/screens/home_screen.dart';
+import 'package:mangabaka_app/features/news/screens/news_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 
 class MockProfileAuthService extends Fake implements ProfileAuthService {
   @override
@@ -122,5 +125,34 @@ void main() {
 
       expect(calls, contains('SystemNavigator.pop'));
     });
+  });
+
+  testWidgets('rotating into the rail layout keeps every tab alive', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: MainScreen()));
+    await tester.pumpAndSettle();
+
+    State stateOf(Type type) =>
+        tester.state(find.byType(type, skipOffstage: false));
+    final before = [
+      for (final type in [HomeScreen, NewsScreen, ProfileScreen, BrowseScreen])
+        stateOf(type),
+    ];
+
+    tester.view.physicalSize = const Size(900, 600);
+    await tester.pumpAndSettle();
+    expect(find.byType(MainNavRail), findsOneWidget);
+
+    final after = [
+      for (final type in [HomeScreen, NewsScreen, ProfileScreen, BrowseScreen])
+        stateOf(type),
+    ];
+    for (var i = 0; i < before.length; i++) {
+      expect(identical(before[i], after[i]), isTrue, reason: '$i');
+    }
   });
 }

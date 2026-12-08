@@ -40,8 +40,8 @@ class SeriesFilterDrawer extends StatelessWidget {
   static Map<String, String> sortOptions(LocalizationService l10n) => {
     'name_asc': l10n.translate('title_asc'),
     'name_desc': l10n.translate('title_desc'),
-    'popularity_asc': l10n.translate('popularity_asc'),
-    'popularity_desc': l10n.translate('popularity_desc'),
+    'popularity_asc': l10n.translate('popularity_most_first'),
+    'popularity_desc': l10n.translate('popularity_least_first'),
     'score_desc': l10n.translate('rating_desc'),
     'score_asc': l10n.translate('rating_asc'),
     'chapters_desc': l10n.translate('chapters_desc'),

@@ -28,6 +28,16 @@ void main() {
     expect(out, contains('x=1'));
   });
 
+  test('masks camelCase token keys and api-key headers', () {
+    final out = r(
+      '{accessToken: aaa, refreshToken: bbb, idToken: ccc, '
+      'codeVerifier: ddd} {x-api-key: mb-eee, X-Api-Key=fff}',
+    );
+    for (final secret in ['aaa', 'bbb', 'ccc', 'ddd', 'mb-eee', 'fff']) {
+      expect(out, isNot(contains(secret)));
+    }
+  });
+
   test('masks the OAuth code only as a query parameter', () {
     expect(
       r('redirect mangabaka://cb?code=SECRET&state=s'),

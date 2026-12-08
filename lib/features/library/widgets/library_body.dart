@@ -10,7 +10,6 @@ import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dar
 import 'package:mangabaka_app/features/series/widgets/series_list_skeleton.dart';
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
@@ -21,8 +20,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 class LibraryBody extends StatelessWidget {
   final bool loggedIn;
   final Stream<List<LibraryEntry>>? entriesStream;
-  final String query;
-  final SearchFilters filters;
+  final LibraryFilterHelper Function(List<LibraryEntry> entries) filterFor;
   final Map<String, LibraryOrderFreeze> frozenOrders;
   final TabController tabController;
   final Map<String, ScrollController> scrollControllers;
@@ -35,8 +33,7 @@ class LibraryBody extends StatelessWidget {
     super.key,
     required this.loggedIn,
     required this.entriesStream,
-    required this.query,
-    required this.filters,
+    required this.filterFor,
     this.frozenOrders = const {},
     required this.tabController,
     required this.scrollControllers,
@@ -143,13 +140,7 @@ class LibraryBody extends StatelessWidget {
           return _buildEmptyLibraryState(context, l10n);
         }
 
-        final filterHelper = LibraryFilterHelper(
-          allEntries: snapshot.data!,
-          query: query,
-          filters: filters,
-          contentPreferences: SettingsManager().contentPreferences,
-          defaultSortBy: SettingsManager().librarySort,
-        );
+        final filterHelper = filterFor(snapshot.data!);
 
         return TabBarView(
           controller: tabController,

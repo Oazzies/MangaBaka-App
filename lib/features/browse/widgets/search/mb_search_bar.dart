@@ -68,6 +68,8 @@ class _MBSearchBarState extends State<MBSearchBar> {
   ) {
     // Answer short queries with nothing so the overlay closes instead of showing stale results.
     if (query.trim().length < SeriesAutocompleteService.minQueryLength) {
+      // A pending request for the longer query would otherwise reopen the overlay.
+      _service.cancel();
       onResults(const []);
       return;
     }

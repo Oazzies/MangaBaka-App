@@ -7,6 +7,8 @@ import 'package:mangabaka_app/features/browse/widgets/results/browse_results_sta
 class BrowseResultsBody extends StatelessWidget {
   final String? error;
   final bool isLoading;
+  final bool loadMoreFailed;
+  final VoidCallback? onRetryLoadMore;
   final List<Series> results;
   final String sortBy;
   final ScrollController scrollController;
@@ -18,6 +20,8 @@ class BrowseResultsBody extends StatelessWidget {
   const BrowseResultsBody({
     required this.error,
     required this.isLoading,
+    this.loadMoreFailed = false,
+    this.onRetryLoadMore,
     required this.results,
     required this.sortBy,
     required this.scrollController,
@@ -30,7 +34,7 @@ class BrowseResultsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null) {
+    if (error != null && results.isEmpty) {
       return BrowseResultsError(error: error!, onRetry: onRetry);
     }
 
@@ -58,6 +62,8 @@ class BrowseResultsBody extends StatelessWidget {
               results: results,
               scrollController: scrollController,
               isLoading: isLoading,
+              loadMoreFailed: loadMoreFailed,
+              onRetryLoadMore: onRetryLoadMore,
               shouldShowRanking: sortBy == 'popularity_asc',
               onSeriesTap: onSeriesTap,
               heroTagPrefix: heroTagPrefix,

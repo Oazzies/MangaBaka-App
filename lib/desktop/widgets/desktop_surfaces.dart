@@ -9,8 +9,8 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_dropdown.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 export 'package:mangabaka_app/desktop/widgets/desktop_dropdown.dart';
+export 'package:mangabaka_app/desktop/widgets/desktop_surface_buttons.dart';
 
-part 'desktop_surface_buttons_part.dart';
 part 'desktop_surface_controls_part.dart';
 
 class DesktopPageHeader extends StatelessWidget {

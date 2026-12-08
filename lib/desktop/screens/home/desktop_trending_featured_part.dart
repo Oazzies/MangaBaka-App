@@ -13,6 +13,7 @@ class _FeaturedCard extends StatelessWidget {
       SettingsManager().defaultTitleLanguage,
     );
     final rating = double.tryParse(series.rating) ?? 0;
+    final decode = WidgetUtils.decodeWidth(context, _FeaturedLayout.maxCover);
     final meta = [
       if (series.type.isNotEmpty) SeriesLabels.type(series.type),
       if (series.year.isNotEmpty) series.year,
@@ -64,7 +65,7 @@ class _FeaturedCard extends StatelessWidget {
                           blurred: WidgetUtils.isRatingBlurred(
                             series.contentRating,
                           ),
-                          memCacheWidth: 500,
+                          memCacheWidth: decode,
                         ),
                       ),
                     ),
@@ -196,11 +197,10 @@ class _FeaturedCard extends StatelessWidget {
 enum _FeaturedSlot { cover, info }
 
 class _FeaturedLayout extends MultiChildLayoutDelegate {
-  static const double _gap = 24;
-
+  static const double _gap = 24, maxCover = 200;
   @override
   void performLayout(Size size) {
-    final coverWidth = (size.width * 0.36).clamp(90.0, 200.0);
+    final coverWidth = (size.width * 0.36).clamp(90.0, maxCover);
     layoutChild(
       _FeaturedSlot.cover,
       BoxConstraints(maxWidth: coverWidth, maxHeight: size.height),

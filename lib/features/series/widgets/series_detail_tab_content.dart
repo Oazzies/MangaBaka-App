@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/series/widgets/tabs/series_similar_tab.da
 import 'package:mangabaka_app/features/series/widgets/tabs/series_news_tab.dart';
 import 'package:mangabaka_app/features/series/widgets/tabs/series_collections_tab.dart';
 import 'package:mangabaka_app/features/series/widgets/tabs/series_works_tab.dart';
+import 'package:mangabaka_app/features/series/widgets/tabs/series_tab_error.dart';
 import 'package:mangabaka_app/features/series/widgets/series_details_grid.dart';
 import 'package:mangabaka_app/features/series/models/series_cover.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
@@ -34,6 +35,8 @@ class SeriesDetailTabContent extends StatelessWidget {
   final List<SeriesCollection>? collections;
   final List<SeriesWork>? works;
   final List<SeriesLink>? enrichedLinks;
+  final Map<String, Object> tabErrors;
+  final ValueChanged<String>? onRetryTab;
   final SeriesListDeps deps;
   final MetadataService metadata;
   final StackService stackService;
@@ -56,6 +59,8 @@ class SeriesDetailTabContent extends StatelessWidget {
     this.collections,
     this.works,
     this.enrichedLinks,
+    this.tabErrors = const {},
+    this.onRetryTab,
     required this.deps,
     required this.metadata,
     required this.stackService,
@@ -67,6 +72,13 @@ class SeriesDetailTabContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tabError = tabErrors[selectedTab];
+    if (tabError != null) {
+      return SeriesTabError(
+        error: tabError,
+        onRetry: () => onRetryTab?.call(selectedTab),
+      );
+    }
     switch (selectedTab) {
       case 'Covers':
         return SeriesCoversTab(

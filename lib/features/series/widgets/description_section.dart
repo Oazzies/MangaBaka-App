@@ -32,6 +32,26 @@ class _DescriptionSectionState extends State<DescriptionSection> {
   /// Bumped to remount the size animation so the automatic expansion does not animate.
   int _epoch = 0;
 
+  List<InlineSpan> _spans = const [];
+  String? _spansText;
+  ThemeData? _spansTheme;
+
+  /// Parsing is the costly part of a rebuild, and expanding or a parent rebuild changes neither input.
+  List<InlineSpan> _cachedSpans(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_spansText == widget.description && identical(_spansTheme, theme)) {
+      return _spans;
+    }
+    _clearRecognizers();
+    _spansText = widget.description;
+    _spansTheme = theme;
+    return _spans = MarkdownUtils.buildTextSpans(
+      text: widget.description,
+      context: context,
+      registerRecognizer: _recognizers.add,
+    );
+  }
+
   void _expandIfItFits() {
     if (!widget.expandIfFits || _fitChecked) return;
     _fitChecked = true;
@@ -39,10 +59,7 @@ class _DescriptionSectionState extends State<DescriptionSection> {
       if (!mounted || expanded) return;
       final box = _key.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
-      final spans = MarkdownUtils.buildTextSpans(
-        text: widget.description,
-        context: context,
-      );
+      final spans = _cachedSpans(context);
       final painter = TextPainter(
         text: TextSpan(
           style: DefaultTextStyle.of(context).style,
@@ -78,7 +95,6 @@ class _DescriptionSectionState extends State<DescriptionSection> {
 
   @override
   Widget build(BuildContext context) {
-    _clearRecognizers();
     _expandIfItFits();
 
     final isLong =
@@ -90,11 +106,7 @@ class _DescriptionSectionState extends State<DescriptionSection> {
             40 ||
         widget.description.length > 400;
 
-    final spans = MarkdownUtils.buildTextSpans(
-      text: widget.description,
-      context: context,
-      registerRecognizer: (r) => _recognizers.add(r),
-    );
+    final spans = _cachedSpans(context);
 
     return Column(
       key: _key,

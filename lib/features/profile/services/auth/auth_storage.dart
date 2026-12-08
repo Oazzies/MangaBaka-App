@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_appauth/flutter_appauth.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
@@ -129,6 +131,49 @@ class AuthStorage {
     final prefs = await SharedPreferences.getInstance();
     for (final key in _allKeys) {
       await prefs.remove(key);
+    }
+  }
+
+  static const refreshNotSavedCode = 'REFRESH_TOKEN_NOT_SAVED';
+
+  /// The refresh token goes first: once rotated, losing it costs every session of the account,
+  /// so a failure to store it stops before the access token is written.
+  Future<void> saveTokens(TokenResponse response) async {
+    final refresh = response.refreshToken;
+    if (refresh != null && refresh.isNotEmpty) {
+      try {
+        await write(kRefreshToken, refresh);
+      } catch (e, st) {
+        _logger.severe('Failed to persist the refresh token', e, st);
+        throw AuthException(
+          message: 'Failed to persist tokens',
+          code: refreshNotSavedCode,
+          originalError: e,
+          stackTrace: st,
+        );
+      }
+    }
+    try {
+      if (response.idToken?.isNotEmpty ?? false) {
+        await write(kIdToken, response.idToken);
+      }
+      await write(kAccessToken, response.accessToken);
+      final exp = response.accessTokenExpirationDateTime
+          ?.toUtc()
+          .toIso8601String();
+      if (exp != null) {
+        await write(kAccessTokenExp, exp);
+      } else {
+        await delete(kAccessTokenExp);
+      }
+    } catch (e, st) {
+      _logger.severe('Failed to persist tokens', e, st);
+      throw AuthException(
+        message: 'Failed to persist tokens',
+        code: 'TOKEN_STORAGE_FAILED',
+        originalError: e,
+        stackTrace: st,
+      );
     }
   }
 

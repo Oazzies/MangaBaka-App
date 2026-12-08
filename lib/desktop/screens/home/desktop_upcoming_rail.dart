@@ -1,12 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
-import 'package:mangabaka_app/features/home/services/home_service.dart';
-import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
+import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
@@ -20,167 +20,128 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 part 'desktop_upcoming_headers_part.dart';
 part 'desktop_upcoming_cards_part.dart';
 
-class DesktopUpcomingRail extends StatefulWidget {
+class DesktopUpcomingRail extends StatelessWidget {
   /// The docked rail clears the window controls floating over it; the overlay sits below the header.
   final double topPadding;
   final SeriesService seriesService;
-  final LibraryService library;
+  final UpcomingData data;
+  final bool loading;
+  final bool loadingMore;
+  final bool loadMoreFailed;
+  final VoidCallback onLoadMore;
+
+  /// Lifted out so the docked and overlay copies of the rail agree.
+  final ValueNotifier<DesktopUpcomingView> view;
 
   const DesktopUpcomingRail({
     super.key,
     required this.seriesService,
-    required this.library,
+    required this.data,
+    required this.loading,
+    required this.loadingMore,
+    required this.loadMoreFailed,
+    required this.onLoadMore,
+    required this.view,
     this.topPadding = 56,
   });
 
   @override
-  State<DesktopUpcomingRail> createState() => _DesktopUpcomingRailState();
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: view,
+    builder: (context, v, _) => _DesktopUpcomingRailBody(rail: this, view: v),
+  );
 }
 
-class _DesktopUpcomingRailState extends State<DesktopUpcomingRail> {
-  final HomeService _home = HomeService();
-  List<SeriesWork> _works = const [];
-  Set<String> _librarySeriesIds = const {};
-  Map<String, String> _seriesCovers = const {};
-  bool _loading = true;
-  bool _onlyLibrary = false;
-  bool _libraryResolved = false;
-  int _page = 1;
-  bool _hasMore = false;
-  bool _loadingMore = false;
-  final Set<String> _collapsedDateGroups = {};
+/// Which works the rail lists, and which date groups are folded away.
+@immutable
+class DesktopUpcomingView {
+  final bool onlyLibrary;
+  final Set<String> collapsed;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  const DesktopUpcomingView({this.onlyLibrary = false, this.collapsed = const {}});
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _libraryResolved = false;
-    });
-    final works = await _home.fetchUpcomingWorks(page: 1, perPage: 40);
-    if (!mounted) return;
-    setState(() {
-      _works = works;
-      _page = 1;
-      _hasMore = works.length >= 25;
-      _loading = false;
-    });
-    await _resolveLibrary();
-  }
+  DesktopUpcomingView toggled(String key) => DesktopUpcomingView(
+    onlyLibrary: onlyLibrary,
+    collapsed: collapsed.contains(key)
+        ? ({...collapsed}..remove(key))
+        : {...collapsed, key},
+  );
+}
 
-  Future<void> _resolveLibrary() async {
-    final works = _works;
-    final ids = {
-      for (final w in works)
-        if (w.seriesId != null) w.seriesId.toString(),
-    };
-    var covers = const <String, String>{};
-    try {
-      covers = await widget.library.database.libraryEntriesDao.libraryCoversFor(
-        ids,
-      );
-    } catch (e, st) {
-      // Library marks are decoration; the rail renders without them.
-      LoggingService.logger.fine('Upcoming rail library lookup failed', e, st);
+/// One row of the lazily built list: a date header, a work, or the footer.
+typedef _RailRow = ({_DateGroup? group, SeriesWork? work});
+
+class _DesktopUpcomingRailBody extends StatelessWidget {
+  final DesktopUpcomingRail rail;
+  final DesktopUpcomingView view;
+
+  const _DesktopUpcomingRailBody({required this.rail, required this.view});
+
+  UpcomingData get _data => rail.data;
+
+  void _setView(DesktopUpcomingView v) => rail.view.value = v;
+
+  List<_RailRow> _rows(List<SeriesWork> works) {
+    final rows = <_RailRow>[];
+    for (final group in _groupByDate(works)) {
+      rows.add((group: group, work: null));
+      if (view.collapsed.contains(_dateGroupKey(group.date))) continue;
+      for (final work in group.works) {
+        rows.add((group: null, work: work));
+      }
     }
-    if (!mounted) return;
-    setState(() {
-      _librarySeriesIds = covers.keys.toSet();
-      _seriesCovers = {
-        for (final e in covers.entries)
-          if (e.value.isNotEmpty) e.key: e.value,
-      };
-      _libraryResolved = true;
-    });
-  }
-
-  /// The API only lists releases from today onward, so paging only reaches further ahead.
-  Future<void> _loadMore() async {
-    if (_loadingMore) return;
-    setState(() => _loadingMore = true);
-    final next = await _home.fetchUpcomingWorks(page: _page + 1);
-    if (!mounted) return;
-    final known = {for (final w in _works) w.id};
-    setState(() {
-      _works = [
-        ..._works,
-        for (final w in next)
-          if (!known.contains(w.id)) w,
-      ];
-      _page++;
-      _hasMore = next.length >= 25;
-      _loadingMore = false;
-      _libraryResolved = false;
-    });
-    await _resolveLibrary();
+    return rows;
   }
 
   Widget _groupedList(List<SeriesWork> works, LocalizationService l10n) {
-    final groups = _groupByDate(works);
-    final rows = <Widget>[];
-    for (final group in groups) {
-      final dateKey = _dateGroupKey(group.date);
-      final isCollapsed = _collapsedDateGroups.contains(dateKey);
-
-      rows.add(
-        _DateHeader(
-          date: group.date,
-          first: rows.isEmpty,
-          l10n: l10n,
-          isCollapsed: isCollapsed,
-          onToggle: () {
-            setState(() {
-              if (isCollapsed) {
-                _collapsedDateGroups.remove(dateKey);
-              } else {
-                _collapsedDateGroups.add(dateKey);
-              }
-            });
-          },
-        ),
-      );
-
-      if (!isCollapsed) {
-        for (final work in group.works) {
-          rows.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _UpcomingWorkCard(
-                work: work,
-                seriesService: widget.seriesService,
-                inLibrary:
-                    work.seriesId != null &&
-                    _librarySeriesIds.contains(work.seriesId.toString()),
-                fallbackCoverUrl: work.seriesId != null
-                    ? _seriesCovers[work.seriesId!.toString()]
-                    : null,
-              ),
-            ),
+    final rows = _rows(works);
+    final showFooter = _data.hasMore && !view.onlyLibrary;
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      itemCount: rows.length + (showFooter ? 1 : 0),
+      itemBuilder: (context, i) {
+        if (i == rows.length) return _footer(l10n);
+        final row = rows[i];
+        final group = row.group;
+        if (group != null) {
+          final key = _dateGroupKey(group.date);
+          return _DateHeader(
+            date: group.date,
+            first: i == 0,
+            l10n: l10n,
+            isCollapsed: view.collapsed.contains(key),
+            onToggle: () => _setView(view.toggled(key)),
           );
         }
-      }
-    }
-    if (_hasMore && !_onlyLibrary) {
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _loadingMore
-              ? const Center(child: MbSpinner())
-              : DesktopPillButton(
-                  label: l10n.translate('upcoming_load_more'),
-                  icon: Icons.expand_more_rounded,
-                  onPressed: _loadMore,
-                ),
-        ),
+        final work = row.work!;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: _UpcomingWorkCard(
+            work: work,
+            seriesService: rail.seriesService,
+            inLibrary: _data.isInLibrary(work),
+            coverUrl: _data.coverFor(work),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _footer(LocalizationService l10n) {
+    if (rail.loadingMore || rail.loadMoreFailed) {
+      return LoadMoreFooter(
+        loading: rail.loadingMore,
+        failed: rail.loadMoreFailed,
+        onRetry: rail.onLoadMore,
       );
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: rows,
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: DesktopPillButton(
+        label: l10n.translate('upcoming_load_more'),
+        icon: Icons.expand_more_rounded,
+        onPressed: rail.onLoadMore,
+      ),
     );
   }
 
@@ -193,7 +154,7 @@ class _DesktopUpcomingRailState extends State<DesktopUpcomingRail> {
     final byDay = <DateTime, List<SeriesWork>>{};
     final undated = <SeriesWork>[];
     for (final w in works) {
-      final d = _parseDay(w.releaseDate);
+      final d = UpcomingData.dayOf(w);
       if (d == null) {
         undated.add(w);
       } else {
@@ -207,29 +168,22 @@ class _DesktopUpcomingRailState extends State<DesktopUpcomingRail> {
     ];
   }
 
-  static DateTime? _parseDay(String raw) {
-    if (raw.length < 10) return null;
-    final d = DateTime.tryParse(raw.substring(0, 10));
-    return d == null ? null : DateTime(d.year, d.month, d.day);
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
+    final onlyLibrary = view.onlyLibrary;
     final waitingForLibrary =
-        _onlyLibrary && !_libraryResolved && _librarySeriesIds.isEmpty;
-    final displayedWorks = _onlyLibrary
-        ? _works.where((w) {
-            final sid = w.seriesId?.toString();
-            return sid != null && _librarySeriesIds.contains(sid);
-          }).toList()
-        : _works;
+        onlyLibrary && !_data.libraryReady && _data.librarySeriesIds.isEmpty;
+    final displayedWorks = onlyLibrary
+        ? _data.works.where(_data.isInLibrary).toList()
+        : _data.works;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20, widget.topPadding, 28, 16),
+          padding: EdgeInsets.fromLTRB(20, rail.topPadding, 28, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -242,26 +196,31 @@ class _DesktopUpcomingRailState extends State<DesktopUpcomingRail> {
               ),
               const SizedBox(height: 12),
               DesktopSegmented<bool>(
-                value: _onlyLibrary,
+                value: onlyLibrary,
                 segments: [
                   (false, l10n.translate('all'), null),
                   (true, l10n.translate('library'), null),
                 ],
-                onChanged: (val) => setState(() => _onlyLibrary = val),
+                onChanged: (val) => _setView(
+                  DesktopUpcomingView(
+                    onlyLibrary: val,
+                    collapsed: view.collapsed,
+                  ),
+                ),
               ),
             ],
           ),
         ),
         Divider(height: 1, color: context.colors.border),
         Expanded(
-          child: _loading || waitingForLibrary
+          child: (rail.loading && displayedWorks.isEmpty) || waitingForLibrary
               ? const Center(child: MbSpinner())
               : displayedWorks.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24.0),
                     child: Text(
-                      _onlyLibrary
+                      onlyLibrary
                           ? l10n.translate('no_upcoming_in_library')
                           : l10n.translate('no_results'),
                       textAlign: TextAlign.center,

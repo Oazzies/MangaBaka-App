@@ -1,7 +1,6 @@
 part of 'desktop_dropdown.dart';
 
 class _DesktopDropdownOverlay<T> extends StatefulWidget {
-  final LayerLink layerLink;
   final Size targetSize;
   final Rect targetRect;
   final bool openUpward;
@@ -11,10 +10,8 @@ class _DesktopDropdownOverlay<T> extends StatefulWidget {
   final double minWidth;
   final bool badgeMenu;
   final ValueChanged<T> onSelected;
-  final VoidCallback onDismiss;
 
   const _DesktopDropdownOverlay({
-    required this.layerLink,
     required this.targetSize,
     required this.targetRect,
     required this.openUpward,
@@ -24,7 +21,6 @@ class _DesktopDropdownOverlay<T> extends StatefulWidget {
     required this.minWidth,
     this.badgeMenu = false,
     required this.onSelected,
-    required this.onDismiss,
   });
 
   @override
@@ -102,12 +98,6 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
 
     return Stack(
       children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: widget.onDismiss,
-          ),
-        ),
         Positioned(
           left: math.max(12.0, menuLeft),
           top: widget.openUpward ? null : widget.targetRect.bottom + 4,
@@ -174,32 +164,29 @@ void showDropdownMenuAt<T>(
   required ValueChanged<T> onSelected,
   double width = 200,
 }) {
-  final overlay = Overlay.maybeOf(context, rootOverlay: true);
-  if (overlay == null) return;
+  final navigator = Navigator.maybeOf(context, rootNavigator: true);
+  if (navigator == null) return;
   final screen = MediaQuery.sizeOf(context);
   final left = (anchor.right - width).clamp(8.0, screen.width - width - 8);
   final target = Rect.fromLTWH(left, anchor.top, width, anchor.height);
-  late final OverlayEntry entry;
-  void close() {
-    if (entry.mounted) entry.remove();
-  }
-
-  entry = OverlayEntry(
-    builder: (ctx) => _DesktopDropdownOverlay<T>(
-      layerLink: LayerLink(),
-      targetSize: target.size,
-      targetRect: target,
+  late final DesktopMenuRoute route;
+  route = DesktopMenuRoute(
+    anchor: () => target,
+    closeOnResize: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    builder: (menuContext, rect) => _DesktopDropdownOverlay<T>(
+      targetSize: rect.size,
+      targetRect: rect,
       openUpward: false,
       items: items,
       selected: null,
-      backgroundColor: context.colors.surface,
+      backgroundColor: menuContext.colors.surface,
       minWidth: width,
       onSelected: (value) {
-        close();
+        route.close();
         onSelected(value);
       },
-      onDismiss: close,
     ),
   );
-  overlay.insert(entry);
+  navigator.push(route);
 }

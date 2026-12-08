@@ -25,7 +25,15 @@ class MockSeriesSearchService extends Fake implements SeriesSearchService {
   Future<SeriesSearchResult> searchSeries(String query, {String? sortBy, String? type, Map<String, dynamic>? extraParams}) async {
     wasCalled = true;
     if (shouldFail) throw Exception('Search failed');
-    return SeriesSearchResult(series: response, total: response.length);
+    final page = extraParams?['page'] ?? 1;
+    // Later pages get their own ids, as the API's would; repeats end the list.
+    final series = page == 1
+        ? response
+        : [
+            for (final s in response)
+              Series.fromJson({'id': '$page-${s.id}', 'title': s.title}),
+          ];
+    return SeriesSearchResult(series: series, total: response.length);
   }
 
   @override

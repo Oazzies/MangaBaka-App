@@ -4,11 +4,11 @@ import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_badge.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/tri_state_chip.dart';
@@ -56,77 +56,55 @@ class _DesktopFilterPanelState extends State<DesktopFilterPanel> {
   static const int _collapsedGenreCount = 16;
   static const int _maxTagMatches = 40;
 
-  List<Map<String, dynamic>> _genres = const [];
-  List<Map<String, dynamic>> _tags = const [];
+  late final SearchFilterController _vocab = SearchFilterController(
+    searchService: widget.searchService,
+  );
 
   bool _showAllGenres = false;
+
+  /// Selected genres past the collapsed count, kept in place until the list is re-collapsed
+  /// so deselecting one never pulls the chip out from under the pointer.
+  final Set<String> _pinnedGenres = {};
   String _tagQuery = '';
   final TextEditingController _tagSearch = TextEditingController();
 
   RangeValues? _draggingRating;
   RangeValues? _draggingYear;
 
-  static final int _minYear = 1950;
-  static final int _maxYear = DateTime.now().year + 1;
-
   SearchFilters get _f => widget.filters;
 
   @override
   void initState() {
     super.initState();
-    _loadMetadata();
+    _vocab.addListener(_onVocab);
+    _vocab.loadMetadata();
   }
 
   @override
   void dispose() {
+    _vocab.removeListener(_onVocab);
+    _vocab.dispose();
     _tagSearch.dispose();
     super.dispose();
   }
 
-  Future<void> _loadMetadata() async {
-    final service = widget.searchService;
-    try {
-      final results = await Future.wait([
-        service.getGenres(),
-        service.getTags(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _genres = results[0];
-        _tags = results[1];
-      });
-    } catch (e, st) {
-      // The panel works without the vocabularies; their lists just stay empty.
-      LoggingService.logger.fine(
-        'Failed to load filter metadata vocabularies',
-        e,
-        st,
-      );
-    }
+  void _onVocab() {
+    if (mounted) setState(() {});
   }
 
   void _emit(SearchFilters next) => widget.onChanged(next);
 
   void _updateState(VoidCallback fn) => setState(fn);
 
-  TriState _stateOf(String value, List<String> inc, List<String> exc) {
-    if (inc.contains(value)) return TriState.include;
-    if (exc.contains(value)) return TriState.exclude;
-    return TriState.off;
-  }
+  TriState _stateOf(String value, List<String> inc, List<String> exc) =>
+      SearchFilterController.stateOf(value, inc, exc);
 
   (List<String>, List<String>) _apply(
     String value,
     TriState next,
     List<String> inc,
     List<String> exc,
-  ) {
-    final newInc = List<String>.from(inc)..remove(value);
-    final newExc = List<String>.from(exc)..remove(value);
-    if (next == TriState.include) newInc.add(value);
-    if (next == TriState.exclude) newExc.add(value);
-    return (newInc, newExc);
-  }
+  ) => SearchFilterController.apply(value, next, inc, exc);
 
   @override
   Widget build(BuildContext context) {

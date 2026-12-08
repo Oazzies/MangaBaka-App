@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
+import 'package:mangabaka_app/features/updates/models/release_asset_policy.dart';
 
 Map<String, dynamic> _releaseJson({
   String tag = 'v99.0.0',
@@ -26,9 +27,25 @@ Map<String, dynamic> _releaseJson({
       'assets': assets ?? [],
     };
 
-http.Client _clientWith(int status, Object body) => MockClient((request) async =>
-    http.Response(jsonEncode(body), status,
-        headers: {'content-type': 'application/json'}));
+/// Serves [body] as the release list; `/latest` answers like GitHub, with the
+/// newest release that is neither a draft nor a pre-release, or 404.
+http.Response _respond(int status, Object body, http.BaseRequest request) {
+  if (request.url.path.endsWith('/latest') && body is List) {
+    final stable = body.cast<Map<String, dynamic>>().where(
+      (r) => r['draft'] != true && r['prerelease'] != true,
+    );
+    return stable.isEmpty
+        ? http.Response(jsonEncode({'message': 'Not Found'}), 404)
+        : http.Response(jsonEncode(stable.first), status);
+  }
+  final perPage = int.tryParse(request.url.queryParameters['per_page'] ?? '');
+  final page = body is List && perPage != null ? body.take(perPage).toList() : body;
+  return http.Response(jsonEncode(page), status,
+      headers: {'content-type': 'application/json'});
+}
+
+http.Client _clientWith(int status, Object body) =>
+    MockClient((request) async => _respond(status, body, request));
 
 class _PubspecBundle extends CachingAssetBundle {
   final String pubspec;
@@ -124,6 +141,72 @@ void main() {
       expect(svc.shouldPrompt(), isFalse);
       expect(svc.shouldPrompt(), isFalse);
       svc.dispose();
+    });
+  });
+
+  group('UpdateService pre-releases', () {
+    test('a stable build finds the newest stable release behind many '
+        'pre-releases', () async {
+      final requested = <Uri>[];
+      final releases = [
+        for (var i = 9; i > 0; i--)
+          _releaseJson(tag: 'v99.1.0-beta.$i', prerelease: true),
+        _releaseJson(tag: 'v99.0.0'),
+      ];
+      final svc = UpdateService(
+        client: MockClient((request) async {
+          requested.add(request.url);
+          return _respond(200, releases, request);
+        }),
+      );
+      expect((await svc.fetchLatestRelease())!.tagName, 'v99.0.0');
+      expect(requested.single.path, endsWith('/releases/latest'));
+      svc.dispose();
+    });
+
+    test('a stable build is not offered a pre-release', () async {
+      final svc = UpdateService(
+        client: _clientWith(200, [
+          _releaseJson(tag: 'v99.1.0-beta.1', prerelease: true),
+          _releaseJson(tag: 'v99.0.0'),
+        ]),
+      );
+      expect((await svc.fetchLatestRelease())!.tagName, 'v99.0.0');
+      expect(
+        (await svc.fetchLatestRelease(includePrereleases: true))!.tagName,
+        'v99.1.0-beta.1',
+      );
+      svc.dispose();
+    });
+  });
+
+  group('ReleaseAssetPolicy.pickApk', () {
+    ReleaseAsset apk(String name) =>
+        ReleaseAsset(name: name, downloadUrl: '', size: 0);
+    final apks = [
+      apk('app-x86_64-release.apk'),
+      apk('app-x86-release.apk'),
+      apk('app-arm64-v8a-release.apk'),
+      apk('app-release.apk'),
+    ];
+
+    test('matches whole ABI tokens', () {
+      expect(ReleaseAssetPolicy.pickApk(apks, ['x86']).name,
+          'app-x86-release.apk');
+      expect(ReleaseAssetPolicy.pickApk(apks, ['arm64-v8a']).name,
+          'app-arm64-v8a-release.apk');
+    });
+
+    test('an AppImage goes to the release page instead', () {
+      expect(ReleaseAssetPolicy.opensReleasePage(apk('MangaBaka.AppImage')),
+          isTrue);
+      expect(ReleaseAssetPolicy.opensReleasePage(apk('mangabaka.deb')),
+          isFalse);
+    });
+
+    test('falls back to the universal build', () {
+      expect(ReleaseAssetPolicy.pickApk(apks, ['mips']).name,
+          'app-release.apk');
     });
   });
 

@@ -10,6 +10,10 @@ class LibraryOrderFreeze extends ChangeNotifier {
 
   Map<String, int>? _rank;
   Object? _context;
+  int _revision = 0;
+
+  /// Changes whenever a held order is let go, so a cached result built on it is stale.
+  int get revision => _revision;
 
   LibraryOrderFreeze({ValueListenable<LibrarySyncStatus>? sync})
     : _sync = sync,
@@ -26,6 +30,7 @@ class LibraryOrderFreeze extends ChangeNotifier {
   void thaw() {
     if (_rank == null) return;
     _rank = null;
+    _revision++;
     notifyListeners();
   }
 

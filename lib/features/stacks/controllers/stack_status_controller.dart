@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_status.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
@@ -33,6 +34,9 @@ class StackStatusController extends ChangeNotifier {
   final Set<int> _busy = {};
   bool _flushScheduled = false;
   bool _wasLoggedIn = false;
+  // A response that lands after a sign-out or account switch belongs to the previous user.
+  final LatestRequest _session = LatestRequest();
+  late int _sessionTicket = _session.begin();
 
   bool get available => _auth.hasStackScopes;
 
@@ -56,8 +60,11 @@ class StackStatusController extends ChangeNotifier {
     if (!available) return;
     final list = ids.toList();
     if (list.isEmpty) return;
+    final ticket = _sessionTicket;
     try {
-      _status.addAll(await _service.status(list));
+      final loaded = await _service.status(list);
+      if (!_session.isCurrent(ticket)) return;
+      _status.addAll(loaded);
       notifyListeners();
     } catch (e) {
       _logger.fine('Stack status refresh failed: $e');
@@ -70,8 +77,11 @@ class StackStatusController extends ChangeNotifier {
     _queued.clear();
     if (ids.isEmpty) return;
     _inFlight.addAll(ids);
+    final ticket = _sessionTicket;
     try {
-      _status.addAll(await _service.status(ids));
+      final loaded = await _service.status(ids);
+      if (!_session.isCurrent(ticket)) return;
+      _status.addAll(loaded);
       notifyListeners();
     } catch (e) {
       // A missing status just leaves the buttons on the listing's counts.
@@ -97,6 +107,7 @@ class StackStatusController extends ChangeNotifier {
     _busy.add(id);
     notifyListeners();
 
+    final ticket = _sessionTicket;
     try {
       final result = await switch (reaction) {
         StackReaction.vote =>
@@ -106,10 +117,11 @@ class StackStatusController extends ChangeNotifier {
         StackReaction.follow =>
           before.hasFollowed ? _service.unfollow(id) : _service.follow(id),
       };
+      if (!_session.isCurrent(ticket)) return;
       if (result.id == id) _status[id] = result;
       if (reaction != StackReaction.vote) markListsChanged();
     } catch (e) {
-      _status[id] = before;
+      if (_session.isCurrent(ticket)) _status[id] = before;
       rethrow;
     } finally {
       _busy.remove(id);
@@ -128,6 +140,9 @@ class StackStatusController extends ChangeNotifier {
   }
 
   void clear() {
+    _sessionTicket = _session.begin();
+    _queued.clear();
+    _busy.clear();
     if (_status.isEmpty) return;
     _status.clear();
     notifyListeners();

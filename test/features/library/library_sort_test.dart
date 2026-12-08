@@ -73,4 +73,14 @@ void main() {
       expect(keys, isNot(contains('trending_7d')));
     });
   });
+
+  test('a random order holds across rebuilds of the same library', () {
+    List<String> shuffled() {
+      final entries = [for (var i = 0; i < 30; i++) _entry('$i')];
+      LibrarySort.apply(entries, 'random');
+      return [for (final e in entries) e.series.id];
+    }
+
+    expect(shuffled(), shuffled());
+  });
 }

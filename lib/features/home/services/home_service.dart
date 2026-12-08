@@ -98,7 +98,11 @@ class HomeService {
     );
   }
 
-  Future<List<Series>> fetchForYou({int limit = 20}) async {
+  /// [throwOnError] is for the discovery queue, where an empty list would read as "no recommendations".
+  Future<List<Series>> fetchForYou({
+    int limit = 20,
+    bool throwOnError = false,
+  }) async {
     final headers = await _authHeaders();
     if (headers == null) return const [];
 
@@ -141,6 +145,7 @@ class HomeService {
           .toList(growable: false);
     } catch (e) {
       _logger.warning('HomeService failed to fetch for-you: $e');
+      if (throwOnError) rethrow;
       return const [];
     }
   }
@@ -214,14 +219,19 @@ class HomeService {
     ];
   }
 
-  /// Null means hide the rail without explanation: logged out, or the probe failed.
-  Future<ForYouReadiness?> fetchForYouReadiness() =>
-      _fetchForYouReadiness(this);
+  /// Null means hide the rail without explanation: logged out, or the probe
+  /// failed. With [throwOnError] a failed probe throws instead.
+  Future<ForYouReadiness?> fetchForYouReadiness({bool throwOnError = false}) =>
+      _fetchForYouReadiness(this, throwOnError: throwOnError);
 
   Future<List<SeriesWork>> fetchUpcomingWorks({
     int page = 1,
     int perPage = 25,
   }) => _fetchUpcomingWorks(this, page: page, perPage: perPage);
+
+  /// Throws, unlike the rails: a failed later page must not read as the last one.
+  Future<List<SeriesWork>> fetchUpcomingPage(int page, {int perPage = 25}) =>
+      _fetchUpcomingPage(this, page: page, perPage: perPage);
 
   void dispose() => _api.close();
 }

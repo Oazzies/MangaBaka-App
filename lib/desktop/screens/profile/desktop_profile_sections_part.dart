@@ -23,18 +23,21 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
           _overview(l10n, twoColumns: true),
-          if (_topPublishers.isNotEmpty) ...[
+          if (statistics.topPublishers.isNotEmpty) ...[
             const SizedBox(height: DesktopTokens.sectionGap),
             _publishersCard(l10n),
           ],
         ],
-        if (_highestRated != null || _mostReread != null) ...[
+        if (statistics.highestRated != null ||
+            statistics.mostReread != null) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
           DesktopSectionTitle(title: l10n.translate('standout_picks')),
           _standouts(l10n),
         ],
         const SizedBox(height: DesktopTokens.sectionGap),
+        // Keyed: the inline overview shifts the rows below it, and keys keep their state.
         _activity(
+          const ValueKey('recently_changed'),
           l10n.translate('recently_changed'),
           recentlyChanged,
           onNearEnd: fetchRecentlyChanged,
@@ -42,6 +45,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         ),
         const SizedBox(height: DesktopTokens.sectionGap),
         _activity(
+          const ValueKey('recently_added'),
           l10n.translate('recently_added'),
           recentlyAdded,
           onNearEnd: fetchRecentlyAdded,
@@ -63,37 +67,37 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       (
         Icons.book_rounded,
         l10n.translate('total_series'),
-        NumberUtils.formatCount(totalSeries),
+        NumberUtils.formatCount(totals.totalSeries),
       ),
       (
         Icons.article_rounded,
         l10n.translate('chapters_read'),
-        NumberUtils.formatCount(chaptersRead),
+        NumberUtils.formatCount(totals.chaptersRead),
       ),
       (
         Icons.library_books_rounded,
         l10n.translate('volumes_read'),
-        NumberUtils.formatCount(volumesRead),
+        NumberUtils.formatCount(totals.volumesRead),
       ),
       (
         Icons.star_rounded,
         l10n.translate('mean_score'),
-        meanScore.toStringAsFixed(1),
+        totals.meanScore.toStringAsFixed(1),
       ),
       (
         Icons.check_circle_rounded,
         l10n.translate('completion'),
-        '${_completionRate.toStringAsFixed(1)}%',
+        '${totals.completionRate.toStringAsFixed(1)}%',
       ),
       (
         Icons.flag_rounded,
         l10n.translate('finish_rate'),
-        '${_finishRate.toStringAsFixed(1)}%',
+        '${totals.finishRate.toStringAsFixed(1)}%',
       ),
       (
         Icons.replay_rounded,
         l10n.translate('total_rereads'),
-        NumberUtils.formatCount(_totalRereads),
+        NumberUtils.formatCount(totals.totalRereads),
       ),
     ];
 
@@ -140,7 +144,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
   }
 
   Widget _publishersCard(LocalizationService l10n) {
-    final max = _topPublishers.first.count;
+    final max = statistics.topPublishers.first.count;
     return DesktopCard(
       showBorder: false,
       padding: const EdgeInsets.fromLTRB(14, 20, 14, 10),
@@ -151,7 +155,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
             title: l10n.translate('library_your_publishers'),
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           ),
-          for (final p in _topPublishers)
+          for (final p in statistics.topPublishers)
             DesktopHoverSurface(
               onTap: () => openPublisherByName(context, p.name),
               borderRadius: BorderRadius.circular(10),
@@ -205,21 +209,21 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
 
   Widget _standouts(LocalizationService l10n) {
     final cards = <Widget>[
-      if (_highestRated != null)
+      if (statistics.highestRated != null)
         _StandoutCard(
-          entry: _highestRated!,
+          entry: statistics.highestRated!,
           label: l10n.translate('highest_rated'),
           icon: Icons.star_rounded,
           value:
-              '${l10n.translate('score')}: ${_highestRated!.libraryEntry.rating ?? 0}',
+              '${l10n.translate('score')}: ${statistics.highestRated!.libraryEntry.rating ?? 0}',
         ),
-      if (_mostReread != null)
+      if (statistics.mostReread != null)
         _StandoutCard(
-          entry: _mostReread!,
+          entry: statistics.mostReread!,
           label: l10n.translate('most_reread'),
           icon: Icons.replay_rounded,
           value:
-              '${_mostReread!.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
+              '${statistics.mostReread!.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
         ),
     ];
     return Row(
@@ -235,14 +239,16 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
   }
 
   Widget _activity(
+    Key key,
     String title,
     List<LibraryEntry> entries, {
     required VoidCallback onNearEnd,
     required bool loading,
   }) {
-    if (!loading && entries.isEmpty) return const SizedBox.shrink();
+    if (!loading && entries.isEmpty) return SizedBox.shrink(key: key);
     final textArea = DesktopCoverCard.textAreaHeight(context);
     return DesktopCarousel(
+      key: key,
       title: title,
       loading: loading,
       itemCount: entries.length,
@@ -252,7 +258,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       onNearEnd: onNearEnd,
       itemBuilder: (context, i) => DesktopCoverCard(
         series: entries[i].series,
-        prefetch: getIt<SeriesService>().fetchSeries,
+        prefetch: getIt<SeriesService>().prefetchSeries,
         heroTag: 'profile_${title}_$i',
         caption: LocalizationService().translate(entries[i].state),
       ),

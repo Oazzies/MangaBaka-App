@@ -55,6 +55,7 @@ class _SectionState extends State<_Section> {
               ),
             ),
           ),
+          // responsive-ok: the filter panel has a fixed width
           AnimatedSize(
             duration: AppMotion.base,
             curve: AppMotion.emphasized,

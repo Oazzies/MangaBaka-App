@@ -147,15 +147,4 @@ void main() {
       );
     });
   });
-
-  group('SnapshotService cache', () {
-    test('setCachedActivities + cachedActivities + clearCache', () {
-      final svc = SnapshotService(auth: _FakeAuth());
-      expect(svc.cachedActivities, isNull);
-      svc.setCachedActivities([]);
-      expect(svc.cachedActivities, isNotNull);
-      svc.clearCache();
-      expect(svc.cachedActivities, isNull);
-    });
-  });
 }

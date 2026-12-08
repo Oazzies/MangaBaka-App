@@ -36,21 +36,21 @@ void main() {
       expect(r.allTitles, containsAll(['Naruto', 'ナルト', 'naruto']));
     });
 
-    test('fromJson prefers x150 cover, then x350', () {
-      final withX150 = AutocompleteSeriesResult.fromJson({
+    test('fromJson reads the cover like every other series', () {
+      final nested = AutocompleteSeriesResult.fromJson({
         'id': 1,
         'cover': {
           'x150': {'x1': 'small.png'},
           'x350': {'x1': 'med.png'},
         },
       });
-      expect(withX150.thumbnailUrl, 'small.png');
+      expect(nested.thumbnailUrl, 'med.png');
 
-      final onlyX350 = AutocompleteSeriesResult.fromJson({
+      final flat = AutocompleteSeriesResult.fromJson({
         'id': 2,
-        'cover': {'x350': {'x1': 'med.png'}},
+        'cover': {'x150': 'small.png'},
       });
-      expect(onlyX350.thumbnailUrl, 'med.png');
+      expect(flat.thumbnailUrl, 'small.png');
     });
 
     test('fromJson clamps genres to first three', () {
@@ -83,7 +83,7 @@ void main() {
       expect(r.allTitles.where((t) => t == 'X').length, 1);
     });
 
-    test('fromJson parses and prioritizes titles array', () {
+    test('fromJson keeps the editorial title over titles[] guesses', () {
       final r = AutocompleteSeriesResult.fromJson({
         'id': 1,
         'title': 'Legacy Title',
@@ -92,8 +92,22 @@ void main() {
           {'title': 'Alternative Title', 'language': 'ja', 'is_primary': false},
         ],
       });
-      expect(r.title, 'Primary English Title');
-      expect(r.allTitles, containsAll(['Primary English Title', 'Alternative Title']));
+      expect(r.title, 'Legacy Title');
+      expect(
+        r.allTitles,
+        containsAll(['Legacy Title', 'Primary English Title', 'Alternative Title']),
+      );
+    });
+
+    test('fromJson picks English from a v2 titles array', () {
+      final r = AutocompleteSeriesResult.fromJson({
+        'id': 3,
+        'titles': [
+          {'title': '葬送のフリーレン', 'language': 'ja', 'is_primary': true},
+          {'title': 'Frieren', 'language': 'en', 'is_primary': true},
+        ],
+      });
+      expect(r.title, 'Frieren');
     });
 
     test('equality is based on id only', () {

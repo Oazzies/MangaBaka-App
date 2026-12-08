@@ -3,7 +3,6 @@ part of 'desktop_import_export_view.dart';
 extension _DesktopExportReview on DesktopImportExportView {
   List<Widget> _reviewActions(BuildContext context, LocalizationService l10n) {
     final c = controller;
-    final canAdd = c.selectedCount > 0 && !c.isAdding && !c.isMatching;
     return [
       DesktopPillButton(
         label: l10n.translate(c.selectedCount == 0 ? 'select_all' : 'clear'),
@@ -13,12 +12,10 @@ extension _DesktopExportReview on DesktopImportExportView {
         onPressed: () => c.selectAll(c.selectedCount == 0),
       ),
       DesktopPillButton(
-        label: l10n
-            .translate('import_add_n')
-            .replaceAll('{count}', '${c.selectedCount}'),
+        label: importAddLabel(l10n, c),
         icon: Icons.playlist_add_check_rounded,
         primary: true,
-        onPressed: canAdd ? onAdd : null,
+        onPressed: c.canAdd ? onAdd : null,
         trailing: c.isAdding
             ? MbSpinner(
                 size: 14,
