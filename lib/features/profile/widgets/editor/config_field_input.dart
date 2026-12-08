@@ -105,7 +105,11 @@ class _ConfigFieldInputState extends State<ConfigFieldInput> {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         style: AppTypography.sans(color: context.colors.text, fontSize: 14),
-        decoration: editorInputDecoration(context, error: error),
+        decoration: editorInputDecoration(
+          context,
+          hint: f.defaultValue?.toString(),
+          error: error,
+        ),
         onChanged: (v) => widget.onChanged(int.tryParse(v)),
       ),
       ConfigFieldKind.choice => MbDropdown<String>(
@@ -166,12 +170,12 @@ class _ConfigFieldInputState extends State<ConfigFieldInput> {
         ),
       ),
     };
-    final labelled = f.kind != ConfigFieldKind.boolean;
+    final dropdown =
+        f.kind == ConfigFieldKind.choice ||
+        (f.kind == ConfigFieldKind.integer && widget.idChoices != null);
+    final labelled = f.kind != ConfigFieldKind.boolean && !dropdown;
     final inlineError =
-        error != null &&
-        (f.kind == ConfigFieldKind.multiChoice ||
-            f.kind == ConfigFieldKind.choice ||
-            (f.kind == ConfigFieldKind.integer && widget.idChoices != null));
+        error != null && (f.kind == ConfigFieldKind.multiChoice || dropdown);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -19,8 +19,10 @@ IconData blockTypeIcon(String? key) => switch (key) {
 
 String blockTypeLabel(String? key) {
   final l10n = LocalizationService();
-  if (key == null) return l10n.translate('profile_edit_block_unknown');
-  return l10n.translateOr('profile_block_$key', key);
+  final unknown = l10n.translate('profile_edit_block_unknown');
+  return key == null
+      ? unknown
+      : l10n.translateOr('profile_block_$key', unknown);
 }
 
 Future<ProfileBlockType?> showBlockTypeSheet(
