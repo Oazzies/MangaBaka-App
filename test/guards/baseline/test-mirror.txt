@@ -22,7 +22,6 @@ lib/features/series/services/metadata_cache.dart missing-test 1
 lib/features/series/services/mixins/series_fetch_mixin.dart missing-test 1
 lib/features/series/services/series_list_deps.dart missing-test 1
 lib/features/stacks/controllers/stack_editor_controller.dart missing-test 1
-lib/features/stacks/controllers/stack_status_controller.dart missing-test 1
 lib/features/stacks/services/stack_authed_client.dart missing-test 1
 lib/features/stacks/services/stack_exceptions.dart missing-test 1
 lib/features/updates/services/update_exceptions.dart missing-test 1
