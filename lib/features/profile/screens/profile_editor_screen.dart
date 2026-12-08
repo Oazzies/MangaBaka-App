@@ -12,6 +12,7 @@ import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_editor_pag
 import 'package:mangabaka_app/features/profile/controllers/profile_editor_controller.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/models/profile_edit_rules.dart';
+import 'package:mangabaka_app/features/profile/services/my_stack_choices.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_block_rails.dart';
@@ -68,15 +69,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     series: getIt<SeriesService>(),
     pickFile: widget.pickFile,
     myStacks: stackAccess(getIt<ProfileAuthService>()) == ScopeAccess.ready
-        ? _myStacks
+        ? () => myStackChoices(getIt<StackService>())
         : null,
   );
   bool _showErrors = false;
-
-  static Future<List<(int, String)>> _myStacks() async {
-    final page = await getIt<StackService>().mine(limit: 100);
-    return [for (final s in page.items) (s.id, s.title)];
-  }
 
   @override
   void initState() {
