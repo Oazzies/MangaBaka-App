@@ -229,6 +229,8 @@ class ProfileEditorController extends ChangeNotifier {
     _automaticLayout = false;
   }
 
+  void _changed() => notifyListeners();
+
   TextEditingController _linkController(String text) =>
       TextEditingController(text: text)..addListener(notifyListeners);
 
