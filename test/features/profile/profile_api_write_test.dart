@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/exceptions/server_api_exception.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -106,6 +108,31 @@ void main() {
   });
 
   group('uploadBanner', () {
+    testWidgets('a slow upload gets minutes, not the usual 30 seconds', (
+      tester,
+    ) async {
+      final never = Completer<http.Response>();
+      handler = (_) => throw UnimplementedError();
+      api = ProfileApi(
+        auth: auth,
+        client: MockClient((r) {
+          requests.add(r);
+          return never.future;
+        }),
+      );
+      Object? failure;
+      api
+          .uploadBanner(BannerUpload(name: 'b.png', bytes: Uint8List(8)))
+          .catchError((Object e) {
+            failure = e;
+            return null;
+          });
+      await tester.pump(const Duration(minutes: 1));
+      expect(failure, isNull);
+      await tester.pump(ProfileApi.uploadTimeout);
+      expect(failure, isA<NetworkException>());
+    });
+
     test('puts the file as multipart field "file"', () async {
       handler = (_) => json({'status': 200, 'data': uploadBannerJson()});
       final bytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);

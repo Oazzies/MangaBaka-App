@@ -110,6 +110,9 @@ class ProfileApi {
     return details;
   }
 
+  /// Up to 15 MB on a phone's uplink needs far more than the usual request timeout.
+  static const Duration uploadTimeout = Duration(minutes: 5);
+
   Future<ProfileBanner?> uploadBanner(BannerUpload upload) {
     final boundary = 'mangabaka-${Random.secure().nextInt(1 << 32)}';
     return _sendMy(
@@ -122,6 +125,7 @@ class ProfileApi {
         },
         body: _multipart(boundary, upload),
       ),
+      timeout: uploadTimeout,
       parse: (json) => ProfileBanner.fromJson(_data(json)),
     );
   }
@@ -137,9 +141,17 @@ class ProfileApi {
     String operation,
     AuthorizedRequest request, {
     bool json = false,
+    Duration timeout = const Duration(
+      seconds: AppConstants.networkTimeoutSeconds,
+    ),
     required T Function(Object? json) parse,
   }) async {
-    final response = await _authed.send(operation, request, json: json);
+    final response = await _authed.send(
+      operation,
+      request,
+      json: json,
+      timeout: timeout,
+    );
     if (response.statusCode != 200) {
       _logger.severe('$operation failed. Status: ${response.statusCode}');
       throw ServerApiException.fromResponse(
