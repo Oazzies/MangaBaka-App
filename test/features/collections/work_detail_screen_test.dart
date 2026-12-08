@@ -130,8 +130,8 @@ void main() {
   testWidgets('a missing work says so without a retry', (tester) async {
     await pump(tester, 'gone');
 
+    expect(find.text("That couldn't be found."), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
-    expect(find.byType(WorkDetailScreen), findsOneWidget);
     await disposeApp(tester);
   });
 }
