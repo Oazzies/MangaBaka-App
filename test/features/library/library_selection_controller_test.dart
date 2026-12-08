@@ -1,0 +1,229 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
+import 'package:mangabaka_app/features/library/models/library_bulk_change.dart';
+import 'package:mangabaka_app/features/library/models/library_bulk_filter.dart';
+import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
+
+import '../lists/lists_fakes.dart';
+import 'library_bulk_fakes.dart';
+
+void main() {
+  late FakeBulkApi api;
+  late FakeEntriesLibrary library;
+  late LibraryBulkFilter? filter;
+  late List<String> visible;
+  late LibrarySelectionController selection;
+
+  const reading = LibraryBulkFilter(state: ['reading']);
+  List<String> ids(int n, {int from = 1}) => [
+    for (var i = from; i < from + n; i++) '$i',
+  ];
+
+  setUp(() async {
+    await resetServiceLocator();
+    getIt.registerSingleton<LoggingService>(LoggingService());
+    api = FakeBulkApi();
+    library = FakeEntriesLibrary(const []);
+    filter = reading;
+    visible = ids(250);
+    api.matched = 250;
+    selection = LibrarySelectionController(
+      bulk: LibraryBulkService(api: api, library: library),
+      scopeOf: () => (filter: filter, ids: visible),
+    );
+  });
+
+  tearDown(() async {
+    selection.dispose();
+    await resetServiceLocator();
+  });
+
+  Future<void> enter() async {
+    selection.toggle('1');
+    await pumpEventQueue();
+  }
+
+  group('select all matching offer', () {
+    test('counts once on entering and offers the server count', () async {
+      expect(selection.isSelecting, isFalse);
+      await enter();
+      expect(api.summaries, [reading]);
+      expect(selection.selectAllCount, 250);
+    });
+
+    test(
+      'is hidden when the server count differs from what is shown',
+      () async {
+        api.matched = 249;
+        await enter();
+        expect(selection.selectAllCount, isNull);
+      },
+    );
+
+    test('is not asked for when the filter does not map', () async {
+      filter = null;
+      await enter();
+      expect(api.summaries, isEmpty);
+      expect(selection.selectAllCount, isNull);
+    });
+
+    test('is not asked for above 2500', () async {
+      visible = ids(2501);
+      api.matched = 2501;
+      await enter();
+      expect(api.summaries, isEmpty);
+    });
+
+    test('a scope change recounts; an unchanged one does not', () async {
+      await enter();
+      selection.scopeChanged();
+      await pumpEventQueue();
+      expect(api.summaries, hasLength(1));
+      visible = ids(10);
+      filter = const LibraryBulkFilter(state: ['paused']);
+      api.matched = 10;
+      selection.scopeChanged();
+      expect(selection.selectAllCount, isNull);
+      await pumpEventQueue();
+      expect(api.summaries, hasLength(2));
+      expect(selection.selectAllCount, 10);
+    });
+
+    test('a stale count answering late is ignored', () async {
+      final gate = Completer<void>();
+      final slow = _GatedApi(gate.future)..matched = 250;
+      final s = LibrarySelectionController(
+        bulk: LibraryBulkService(api: slow, library: library),
+        scopeOf: () => (filter: filter, ids: visible),
+      );
+      s.toggle('1');
+      visible = ids(5);
+      filter = const LibraryBulkFilter(state: ['dropped']);
+      slow.gate = null;
+      slow.matched = 5;
+      s.scopeChanged();
+      await pumpEventQueue();
+      gate.complete();
+      await pumpEventQueue();
+      expect(s.selectAllCount, 5);
+      s.dispose();
+    });
+
+    test('no offer once everything shown is selected', () async {
+      visible = ids(3);
+      api.matched = 3;
+      await enter();
+      selection.selectAll(visible);
+      expect(selection.selectAllCount, isNull);
+    });
+  });
+
+  group('writes', () {
+    test('all matching sends one filter call with expected_count', () async {
+      await enter();
+      selection.selectAllMatching();
+      expect(selection.count, 250);
+      expect(selection.isAllMatching, isTrue);
+      final result = await selection.apply(const BulkSetState('completed'));
+      expect(result!.allSucceeded, isTrue);
+      expect(api.idCalls, isEmpty);
+      expect(api.filterCalls.single.$1, reading);
+      expect(api.filterCalls.single.$2, 250);
+      expect(selection.isSelecting, isFalse);
+    });
+
+    test('the matching snapshot survives a later filter change', () async {
+      await enter();
+      selection.selectAllMatching();
+      filter = const LibraryBulkFilter(state: ['paused']);
+      visible = ids(4);
+      selection.scopeChanged();
+      await selection.apply(const BulkSetVisibility(isPrivate: true));
+      expect(api.filterCalls.single.$1, reading);
+      expect(api.filterCalls.single.$2, 250);
+    });
+
+    test('a manual toggle after select all falls back to ids', () async {
+      await enter();
+      selection.selectAllMatching();
+      selection.toggle('7');
+      expect(selection.isAllMatching, isFalse);
+      await selection.apply(const BulkSetState('paused'));
+      expect(api.filterCalls, isEmpty);
+      expect(api.idCalls.map((c) => c.length), [100, 100, 49]);
+    });
+
+    test('removal never uses the filter target', () async {
+      await enter();
+      selection.selectAllMatching();
+      final result = await selection.apply(const BulkDelete());
+      expect(api.filterCalls, isEmpty);
+      expect(api.idCalls.map((c) => c.length), [100, 100, 50]);
+      expect(result!.succeeded, 250);
+    });
+
+    test(
+      'a 409 keeps the selection, drops the snapshot and recounts',
+      () async {
+        await enter();
+        selection.selectAllMatching();
+        api.failCall[0] = conflictError();
+        final result = await selection.apply(const BulkSetState('dropped'));
+        expect(result!.conflict, isTrue);
+        expect(selection.count, 250);
+        expect(selection.isAllMatching, isFalse);
+        await pumpEventQueue();
+        expect(api.summaries, hasLength(2));
+        expect(library.syncs, 1);
+      },
+    );
+
+    test('partial failure keeps only the failed ids selected', () async {
+      selection.selectAll(ids(150));
+      api.failCall[1] = ApiException(message: 'x', statusCode: 500);
+      final result = await selection.apply(const BulkSetState('paused'));
+      expect(result!.succeeded, 100);
+      expect(selection.selected, ids(50, from: 101).toSet());
+    });
+
+    test('nothing selected sends nothing', () async {
+      selection.begin();
+      expect(await selection.apply(const BulkDelete()), isNull);
+      expect(api.idCalls, isEmpty);
+    });
+  });
+
+  test('begin enters an empty selection that clear leaves', () async {
+    selection.begin();
+    expect(selection.isSelecting, isTrue);
+    expect(selection.count, 0);
+    selection.clear();
+    expect(selection.isSelecting, isFalse);
+  });
+
+  test('retain drops series that left the library', () {
+    selection.selectAll(['1', '2', '3']);
+    selection.retain({'1', '3'});
+    expect(selection.selected, {'1', '3'});
+  });
+}
+
+class _GatedApi extends FakeBulkApi {
+  Future<void>? gate;
+
+  _GatedApi(this.gate);
+
+  @override
+  Future<LibraryBulkSummary> summary(LibraryBulkFilter filter) async {
+    final g = gate;
+    final answer = matched;
+    if (g != null) await g;
+    summaries.add(filter);
+    return LibraryBulkSummary(matched: answer);
+  }
+}
