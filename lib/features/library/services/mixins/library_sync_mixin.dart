@@ -206,12 +206,17 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       }
 
       if (_isStale(generation)) return;
-      if (seen != null && seen.isNotEmpty) {
-        await database.libraryEntriesDao.deleteEntriesNotIn(seen.toList());
-      }
+      // A bootstrap replays every entry and list, so whatever it did not name is gone.
+      await database.transaction(() async {
+        if (seen != null && seen.isNotEmpty) {
+          await database.libraryEntriesDao.deleteEntriesNotIn(seen.toList());
+        }
+        if (seenLists != null) {
+          await database.libraryListsDao.pruneListsNotIn(seenLists);
+          await database.libraryListsDao.pruneMembershipsWithoutEntry();
+        }
+      });
       if (seenLists != null) {
-        await database.libraryListsDao.pruneListsNotIn(seenLists);
-        await database.libraryListsDao.pruneMembershipsWithoutEntry();
         await prefs.setInt(libraryFeedDataKey, libraryFeedDataVersion);
       }
       await prefs.setBool(_isIncompleteKey, false);

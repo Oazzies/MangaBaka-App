@@ -162,8 +162,10 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
       self.logger.info(
         'Entry $seriesId deleted from server (or already gone). Updating DB...',
       );
-      await self.database.libraryEntriesDao.deleteEntry(seriesId);
-      await self.database.libraryListsDao.removeSeries([seriesId]);
+      await self.database.transaction(() async {
+        await self.database.libraryEntriesDao.deleteEntry(seriesId);
+        await self.database.libraryListsDao.removeSeries([seriesId]);
+      });
     } else {
       self.logger.severe(
         'Failed to delete entry for $seriesId. Status: ${response.statusCode}',

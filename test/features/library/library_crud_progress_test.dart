@@ -149,6 +149,20 @@ void main() {
       );
       expect(await h.entryFor('42'), isNotNull);
     });
+
+    test('a failed local cleanup rolls the whole delete back', () async {
+      await h.seedEntry('42');
+      await h.db.customStatement('DROP TABLE library_list_entries_table');
+
+      await expectLater(
+        h.withServer(
+          (_) async => http.Response('', 200),
+          () => h.service.deleteEntry('42'),
+        ),
+        throwsA(anything),
+      );
+      expect(await h.entryFor('42'), isNotNull);
+    });
   });
 
   group('updateLibraryEntryNote', () {
