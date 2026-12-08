@@ -42,19 +42,15 @@ class AuthorizedApi {
     // Without an injected client one per request, so a test's http.runWithClient zone applies.
     final client = _client ?? http.Client();
     try {
-      var response = await _once(operation, client, request, json);
-      for (var attempt = 0; attempt < maxRateLimitRetries; attempt++) {
-        if (response.statusCode != 429) break;
-        final wait = RateLimitPolicy.rateLimitWait(response, attempt);
-        if (wait == null) break;
-        _logger.warning(
-          '$operation: rate limited, retry ${attempt + 1}/$maxRateLimitRetries '
-          'in ${wait.inMilliseconds}ms',
-        );
-        await _delay(wait);
-        response = await _once(operation, client, request, json);
-      }
-      return response;
+      return await RateLimitPolicy.retrying(
+        () => _once(operation, client, request, json),
+        operation: operation,
+        maxRetries: maxRateLimitRetries,
+        delay: _delay,
+        log: _logger.warning,
+        // A 503 on a write is the server's answer, not a cue to send it again.
+        accept: (r) => r.statusCode != 429,
+      );
     } on AppException {
       rethrow;
     } on TimeoutException catch (e, st) {
