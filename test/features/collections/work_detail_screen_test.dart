@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
@@ -43,6 +44,41 @@ void main() {
     expect(find.text('ISBN-13'), findsOneWidget);
     expect(find.text('127 × 180.98 mm'), findsOneWidget);
     expect(find.text('Multiple covers'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('an identifier carries a copy button', (tester) async {
+    final copied = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(tester, WorkFixtures.fullId);
+
+    final button = find.byTooltip('Copy ISBN-13');
+    await scrollTo(tester, button);
+    expect(
+      find.descendant(of: button, matching: find.byIcon(Icons.copy_rounded)),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('978-6-075-78567-7'));
+    await tester.pump();
+    expect(copied, isEmpty);
+
+    await tester.tap(button);
+    await tester.pump();
+    expect(copied, [
+      {'text': '978-6-075-78567-7'},
+    ]);
     await disposeApp(tester);
   });
 
