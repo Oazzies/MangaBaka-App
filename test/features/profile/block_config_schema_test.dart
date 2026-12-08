@@ -12,6 +12,14 @@ ConfigField _field(String key, String name) =>
     _schema(key).fields.firstWhere((f) => f.name == name);
 
 void main() {
+  test('a schema is parsed once and shared', () {
+    final raw = <String, dynamic>{'type': 'object'};
+    expect(
+      identical(BlockConfigSchema.of(raw), BlockConfigSchema.of(raw)),
+      isTrue,
+    );
+  });
+
   test('reads every field kind the spec uses', () {
     expect(_field('text', 'title').kind, ConfigFieldKind.text);
     expect(_field('text', 'body').kind, ConfigFieldKind.markdown);

@@ -175,6 +175,7 @@ class ProfileEditorController extends ChangeNotifier {
 
   void editLayout(void Function(ProfileLayoutDraft draft) edit) {
     edit(_layout);
+    _problems = null;
     _automaticLayout = false;
     notifyListeners();
   }
@@ -194,7 +195,11 @@ class ProfileEditorController extends ChangeNotifier {
   (int, LinkProblem)? get linkProblem =>
       ProfileEditRules.linksProblem([for (final l in _links) l.text]);
 
-  List<LayoutProblem> get layoutProblems => _layout.problems(catalog);
+  // Cleared on every layout change; rows read it on each rebuild, keystrokes included.
+  List<LayoutProblem>? _problems;
+
+  List<LayoutProblem> get layoutProblems =>
+      _problems ??= _layout.problems(catalog);
 
   bool get hasProblems =>
       bioLength > ProfileEditRules.bioMax ||
@@ -231,6 +236,7 @@ class ProfileEditorController extends ChangeNotifier {
 
   void _setBlocks(MyProfileBlocks blocks) {
     _blocks = blocks;
+    _problems = null;
     _layout = ProfileLayoutDraft(blocks.layout);
     _automaticLayout = false;
   }

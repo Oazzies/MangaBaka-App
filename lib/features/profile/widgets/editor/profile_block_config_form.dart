@@ -19,7 +19,7 @@ Future<Map<String, dynamic>?> showProfileBlockConfigForm(
 }) => showAdaptiveForm<Map<String, dynamic>>(
   context: context,
   title: blockTypeLabel(type.key),
-  tall: BlockConfigSchema.fromJson(
+  tall: BlockConfigSchema.of(
     type.configSchema,
   ).fields.any((f) => f.kind == ConfigFieldKind.markdown),
   builder: (_) =>
@@ -43,7 +43,7 @@ class ProfileBlockConfigForm extends StatefulWidget {
 }
 
 class _ProfileBlockConfigFormState extends State<ProfileBlockConfigForm> {
-  late final BlockConfigSchema _schema = BlockConfigSchema.fromJson(
+  late final BlockConfigSchema _schema = BlockConfigSchema.of(
     widget.type.configSchema,
   );
   late Map<String, dynamic> _config = Map.of(widget.config);

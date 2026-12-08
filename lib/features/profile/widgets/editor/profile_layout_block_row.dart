@@ -97,9 +97,7 @@ class ProfileLayoutBlockRow extends StatelessWidget {
   bool _editable(LayoutItem item) {
     final type = item.typeIn(_c.catalog);
     if (type == null || item.isSplit) return false;
-    return BlockConfigSchema.fromJson(
-      type.configSchema,
-    ).fields.any((f) => f.editable);
+    return BlockConfigSchema.of(type.configSchema).editable;
   }
 }
 
@@ -200,9 +198,7 @@ class _ColumnSlot extends StatelessWidget {
             )
           else ...[
             if (type != null &&
-                BlockConfigSchema.fromJson(
-                  type.configSchema,
-                ).fields.any((f) => f.editable))
+                BlockConfigSchema.of(type.configSchema).editable)
               IconButton(
                 tooltip: l10n.translate('profile_edit_block_settings'),
                 icon: Icon(Icons.edit_rounded, color: c.text, size: 20),

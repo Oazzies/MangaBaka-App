@@ -275,6 +275,14 @@ void main() {
       },
     );
 
+    test('layout problems are worked out once per layout change', () {
+      final first = h.c.layoutProblems;
+      h.c.bio.text = 'Typing';
+      expect(identical(h.c.layoutProblems, first), isTrue);
+      h.c.editLayout((d) => d.removeAt(0));
+      expect(identical(h.c.layoutProblems, first), isFalse);
+    });
+
     test('back to the automatic layout sends null', () async {
       h.c.useAutomaticLayout();
       await h.c.save();

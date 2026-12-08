@@ -70,7 +70,7 @@ class LayoutItem {
     'version': type.version,
     'config': type.key == splitKey
         ? {'columns': List<Object?>.filled(columnCount, null)}
-        : BlockConfigSchema.fromJson(type.configSchema).initialConfig(),
+        : BlockConfigSchema.of(type.configSchema).initialConfig(),
   });
 }
 
@@ -152,7 +152,7 @@ class ProfileLayoutDraft {
       final type = item.typeIn(catalog);
       if (type == null || item.isSplit) return;
       if (_jsonEquals(stored[item.id], item.json)) return;
-      final schema = BlockConfigSchema.fromJson(type.configSchema);
+      final schema = BlockConfigSchema.of(type.configSchema);
       for (final MapEntry(:key, :value)
           in schema.problems(item.config).entries) {
         out.add((index: index, column: column, field: key, problem: value));

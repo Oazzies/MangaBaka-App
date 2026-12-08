@@ -62,6 +62,7 @@ Future<ProfileDetails> _save(ProfileEditorController c) async {
         await _reloadBlocksAfterSave(c);
       } else if (layout != null) {
         c._layout.markSaved(layout);
+        c._problems = null;
         c._blocks = MyProfileBlocks(
           layoutMode: ProfileLayoutMode.custom,
           blocks: c._blocks.blocks,
@@ -93,5 +94,6 @@ Future<void> _reloadBlocksAfterSave(ProfileEditorController c) async {
     LoggingService.logger.warning('Re-reading the layout failed', e, st);
     c._automaticLayout = false;
     c._layout.markSaved();
+    c._problems = null;
   }
 }
