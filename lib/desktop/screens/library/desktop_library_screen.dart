@@ -10,6 +10,7 @@ import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_lists_section.dart';
+import 'package:mangabaka_app/desktop/screens/library/desktop_library_selection.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_status_list.dart';
 import 'package:mangabaka_app/desktop/screens/lists/desktop_lists_page.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
@@ -21,6 +22,7 @@ import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
+import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
@@ -35,7 +37,6 @@ import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/library_list_flows.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_action_menu.dart';
-import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
@@ -123,7 +124,22 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   void _onEntries(List<LibraryEntry> entries) {
     if (!mounted) return;
     lists.setEntries(entries);
+    selection.controller.retain({for (final e in entries) e.series.id});
     setState(() => _entries = entries);
+    selection.controller.scopeChanged();
+  }
+
+  @override
+  DesktopLibraryShown? selectionShown() {
+    final entries = _entries;
+    if (entries == null) return null;
+    return (
+      entries: _helper(entries).getByTabOrAll(_status),
+      state: _status == allKey ? null : _status,
+      listId: listScope,
+      query: _query,
+      filters: _filters,
+    );
   }
 
   Future<void> _login() async {
@@ -137,7 +153,8 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   }
 
   void _openDetail(api.Series series) {
-    if (selectedSeries.isNotEmpty) return toggleSeries(series);
+    final selection = this.selection.controller;
+    if (selection.isSelecting) return selection.toggle(series.id);
     Navigator.of(context)
         .push(AppTransitions.slideUp(SeriesDetailScreen(series: series)))
         .then((_) {
@@ -166,11 +183,18 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   void _setQuery(String q) {
     setState(() => _query = q);
     _followMatches();
+    selection.controller.scopeChanged();
   }
 
   void _setFilters(SearchFilters f) {
     setState(() => _filters = f);
     _followMatches();
+    selection.controller.scopeChanged();
+  }
+
+  void _setStatus(String key) {
+    setState(() => _status = key);
+    selection.controller.scopeChanged();
   }
 
   /// The status the user was on is rarely what a search meant, so an empty one switches to All.
@@ -233,7 +257,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
                       selected: _status,
                       counts: counts,
                       total: total,
-                      onSelected: (key) => setState(() => _status = key),
+                      onSelected: _setStatus,
                     ),
                     const SizedBox(height: 28),
                     DesktopLibraryListsSection(

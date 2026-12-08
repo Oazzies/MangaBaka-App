@@ -74,8 +74,7 @@ class _DesktopLibraryGrid extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final void Function(api.Series) onItemTap;
   final SeriesListDeps deps;
-  final Set<String> selectedIds;
-  final ValueChanged<api.Series>? onItemLongPress;
+  final LibrarySelectionController selection;
 
   /// Shown instead of the empty-library state while a list scopes the page.
   final Widget? emptyScope;
@@ -88,8 +87,7 @@ class _DesktopLibraryGrid extends StatelessWidget {
     required this.onRefresh,
     required this.onItemTap,
     required this.deps,
-    this.selectedIds = const {},
-    this.onItemLongPress,
+    required this.selection,
     this.emptyScope,
   });
 
@@ -114,16 +112,20 @@ class _DesktopLibraryGrid extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
         horizontal: DesktopTokens.pagePadding - 12,
       ),
-      child: LibraryGridList(
-        key: PageStorageKey<String>('desktop_library_$storageKey'),
-        items: items,
-        tabKey: status,
-        scrollController: scrollController,
-        onRefresh: onRefresh,
-        onItemTap: onItemTap,
-        deps: deps,
-        selectedIds: selectedIds,
-        onItemLongPress: onItemLongPress,
+      child: ListenableBuilder(
+        listenable: selection,
+        builder: (context, _) => LibraryGridList(
+          key: PageStorageKey<String>('desktop_library_$storageKey'),
+          items: items,
+          tabKey: status,
+          scrollController: scrollController,
+          onRefresh: onRefresh,
+          onItemTap: onItemTap,
+          deps: deps,
+          selectedIds: selection.selected,
+          selecting: selection.isSelecting,
+          onItemLongPress: (series) => selection.toggle(series.id),
+        ),
       ),
     );
   }

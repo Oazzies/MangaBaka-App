@@ -50,6 +50,7 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
                         icon: Icons.import_export_rounded,
                         onPressed: () => ImportExportScreen.open(context),
                       ),
+                      selection.selectButton(l10n),
                       DesktopPillButton(
                         label: l10n.translate(
                           status.isSyncing ? 'syncing' : 'sync_now',
@@ -76,29 +77,19 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
               onFiltersChanged: _setFilters,
             ),
             Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: _DesktopLibraryGrid(
-                      helper: helper,
-                      status: _status,
-                      storageKey: '${listScope}_$_status',
-                      scrollController: _scrollController,
-                      onRefresh: _session.refresh,
-                      onItemTap: _openDetail,
-                      deps: _listDeps,
-                      selectedIds: selectedSeries,
-                      onItemLongPress: scoped == null ? null : toggleSeries,
-                      emptyScope: scopedEmpty(l10n),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 8,
-                    child: selectionBar(l10n),
-                  ),
-                ],
+              child: selection.overlay(
+                scoped: scoped,
+                child: _DesktopLibraryGrid(
+                  helper: helper,
+                  status: _status,
+                  storageKey: '${listScope}_$_status',
+                  scrollController: _scrollController,
+                  onRefresh: _session.refresh,
+                  onItemTap: _openDetail,
+                  deps: _listDeps,
+                  selection: selection.controller,
+                  emptyScope: scopedEmpty(l10n),
+                ),
               ),
             ),
           ],
