@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/features/series/widgets/series_filter_scope.dart';
 import 'package:mangabaka_app/features/series/widgets/series_tags_fade_out.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
@@ -105,7 +106,7 @@ class _SeriesGroupedTagsState extends State<SeriesGroupedTags> {
   void _handleTagTap(String tag) {
     final state = SeriesDetailScreen.of(context);
     if (state == null) return;
-    if (state.drawerFilters != null) {
+    if (SeriesFilterScope.readFilters(context) != null) {
       state.handleTagLongPress(tag);
     } else {
       state.handleTagTap(tag);
@@ -116,7 +117,7 @@ class _SeriesGroupedTagsState extends State<SeriesGroupedTags> {
       SeriesDetailScreen.of(context)?.handleTagLongPress(tag);
 
   void _ensureContent() {
-    final filters = SeriesDetailScreen.of(context)?.drawerFilters;
+    final filters = SeriesFilterScope.filtersOf(context);
     if (filters != _lastDrawerFilters || _cachedExpanded != _tagsExpanded) {
       _cachedContent = null;
       _lastDrawerFilters = filters;

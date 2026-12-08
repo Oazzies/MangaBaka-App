@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/features/series/widgets/series_filter_scope.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/mb_card.dart';
@@ -36,7 +37,8 @@ class SeriesInformationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detailState = SeriesDetailScreen.of(context);
-    final isSelecting = detailState?.drawerFilters != null;
+    final filters = SeriesFilterScope.filtersOf(context);
+    final isSelecting = filters != null;
 
     final start = series.published?['start_date']?.toString() ?? '';
     final end = series.published?['end_date']?.toString() ?? '';
@@ -49,13 +51,13 @@ class SeriesInformationCard extends StatelessWidget {
         int.tryParse(start.split('-')[0]) ?? int.tryParse(series.year);
 
     final isTypeSelected =
-        detailState?.drawerFilters?.type.contains(series.type) ?? false;
+        filters?.type.contains(series.type) ?? false;
     final isStatusSelected =
-        detailState?.drawerFilters?.status.contains(series.status) ?? false;
+        filters?.status.contains(series.status) ?? false;
     final isYearSelected =
         yearVal != null &&
-        detailState?.drawerFilters?.publishedYearLower == yearVal &&
-        detailState?.drawerFilters?.publishedYearUpper == yearVal;
+        filters?.publishedYearLower == yearVal &&
+        filters?.publishedYearUpper == yearVal;
 
     final rows = <Widget>[
       if (series.type.isNotEmpty)
@@ -145,7 +147,7 @@ class SeriesInformationCard extends StatelessWidget {
           label: l10n.translate('authors'),
           items: series.authors,
           isSelected: (name) =>
-              detailState?.drawerFilters?.staff.contains(name) ?? false,
+              filters?.staff.contains(name) ?? false,
           onTap: (authorName) {
             if (isSelecting) {
               detailState?.handleStaffToggle(authorName);
@@ -159,7 +161,7 @@ class SeriesInformationCard extends StatelessWidget {
           label: l10n.translate('artists'),
           items: series.artists,
           isSelected: (name) =>
-              detailState?.drawerFilters?.staff.contains(name) ?? false,
+              filters?.staff.contains(name) ?? false,
           onTap: (artistName) {
             if (isSelecting) {
               detailState?.handleStaffToggle(artistName);
@@ -173,7 +175,7 @@ class SeriesInformationCard extends StatelessWidget {
           label: l10n.translate('publishers'),
           publishers: series.publisherRefs,
           isSelected: (name) =>
-              detailState?.drawerFilters?.publisher.contains(name) ?? false,
+              filters?.publisher.contains(name) ?? false,
           onTap: (publisher) {
             if (isSelecting) {
               detailState?.handlePublisherToggle(publisher.name);
@@ -193,7 +195,7 @@ class SeriesInformationCard extends StatelessWidget {
           label: l10n.translate('publishers'),
           items: series.publishers,
           isSelected: (name) =>
-              detailState?.drawerFilters?.publisher.contains(name) ?? false,
+              filters?.publisher.contains(name) ?? false,
           onTap: (publisherName) {
             if (isSelecting) {
               detailState?.handlePublisherToggle(publisherName);

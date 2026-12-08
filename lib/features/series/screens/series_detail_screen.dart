@@ -74,7 +74,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   LibraryListsService get listsService => getIt<LibraryListsService>();
   StackStatusController get stackStatus => getIt<StackStatusController>();
 
-  Stream<LibraryEntry?>? _entryStream;
+  final ValueNotifier<LibraryEntry?> libraryEntry = ValueNotifier(null);
+  StreamSubscription<LibraryEntry?>? _entrySub;
   bool _isAdding = false;
   String _selectedTab = 'Info';
 
@@ -86,8 +87,6 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   Future<void> whenReadyToApplyData() => _canApplyData.future;
 
   Future<void> get transitionSettled => _canApplyData.future;
-
-  SearchFilters? get drawerFilters => _filterDrawer.filters;
 
   @override
   LibraryService get libraryService => _libraryService;
@@ -123,7 +122,12 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
 
     _libraryService = getIt<LibraryService>();
     _seriesService = getIt<SeriesService>();
-    _entryStream = _libraryService.watchEntryFromDb(widget.series.id);
+    _entrySub = _libraryService
+        .watchEntryFromDb(widget.series.id)
+        .listen(
+          (entry) => libraryEntry.value = entry,
+          onError: (Object e) => _logger.warning('Library entry watch failed: $e'),
+        );
     fullSeries = widget.series;
 
     _filterDrawer = SeriesFilterDrawerController(vsync: this);
@@ -177,6 +181,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
     // Unblocks a fetch still awaiting the gate, or its continuation stays suspended forever.
     _completeCanApplyData();
     _filterDrawer.dispose();
+    _entrySub?.cancel();
+    libraryEntry.dispose();
     super.dispose();
   }
 
@@ -258,16 +264,12 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        LocalizationService(),
-        _auth,
-        _filterDrawer,
-      ]),
+      listenable: Listenable.merge([LocalizationService(), _auth]),
       builder: (context, _) {
         return SeriesDetailScaffold(
           state: this,
           filterDrawer: _filterDrawer,
-          entryStream: _entryStream,
+          entry: libraryEntry,
           embedded: widget.embedded,
           rightRail: widget.rightRail,
           isAdding: _isAdding,

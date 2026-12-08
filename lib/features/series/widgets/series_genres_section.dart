@@ -1,3 +1,4 @@
+import 'package:mangabaka_app/features/series/widgets/series_filter_scope.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -26,7 +27,8 @@ class SeriesGenresSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (series.genres.isEmpty) return const SizedBox.shrink();
     final detailState = SeriesDetailScreen.of(context);
-    final isSelecting = detailState?.drawerFilters != null;
+    final filters = SeriesFilterScope.filtersOf(context);
+    final isSelecting = filters != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,8 +43,7 @@ class SeriesGenresSection extends StatelessWidget {
                 builder: (context) {
                   final genre = series.genres[i];
                   final isSelected =
-                      detailState?.drawerFilters?.genre.contains(genre) ??
-                      false;
+                      filters?.genre.contains(genre) ?? false;
                   return ChipBase(
                     label: Text(
                       metadata.getGenreLabel(genre),
