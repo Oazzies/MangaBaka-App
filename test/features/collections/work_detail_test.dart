@@ -39,7 +39,7 @@ void main() {
     test('lists each edition once across collections', () {
       final w = WorkDetail.fromJson(WorkFixtures.fullJson());
       expect(w.editions.map((e) => e.id), [WorkFixtures.editionId]);
-      expect(w.editions.single.language, 'English (English)');
+      expect(w.editions.single.name, 'Standard Edition');
     });
 
     test('a sparse work leaves everything empty instead of failing', () {
@@ -68,21 +68,26 @@ void main() {
     });
   });
 
-  group('Edition.fromJson', () {
-    test('reads the language name and override text', () {
-      final e = Edition.fromJson({
-        ...WorkFixtures.editionJson(),
-        'override_text': 'Deluxe',
-      });
-      expect(e.name, 'Standard Edition');
-      expect(e.language, 'English (English)');
-      expect(e.overrideText, 'Deluxe');
+  group('Edition', () {
+    test('reads the live shape, a null description as empty', () {
+      final e = Edition.fromJson(WorkFixtures.sparseEditionJson());
+      expect(e.name, 'Omnibus Edition');
+      expect(e.description, isEmpty);
     });
 
-    test('the list shape without a language still parses', () {
-      final e = Edition.fromJson({'id': 'x', 'name': 'Omnibus Edition'});
-      expect(e.language, isEmpty);
-      expect(e.description, isEmpty);
+    test('a fetched edition keeps what the shown one had', () {
+      const shown = Edition(id: 'e1', name: 'Omnibus', description: 'Kept');
+      final merged = const Edition(id: 'e1', name: '').mergedOver(shown);
+      expect(merged.name, 'Omnibus');
+      expect(merged.description, 'Kept');
+
+      final fresher = const Edition(
+        id: 'e1',
+        name: 'Omnibus Edition',
+        description: 'Two volumes in one',
+      ).mergedOver(shown);
+      expect(fresher.name, 'Omnibus Edition');
+      expect(fresher.description, 'Two volumes in one');
     });
   });
 }

@@ -8,9 +8,11 @@ import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
+import 'package:mangabaka_app/features/collections/screens/collection_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/collections/widgets/edition_detail_body.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_panel.dart';
+import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
 class EditionDetailScreen extends StatefulWidget {
@@ -18,12 +20,16 @@ class EditionDetailScreen extends StatefulWidget {
 
   /// Shown at once; the request only refreshes it.
   final Edition? initial;
+
+  /// The collections in this edition the opener already knows; the API lists none.
+  final List<SeriesCollection> partOf;
   final CollectionService? service;
 
   const EditionDetailScreen({
     super.key,
     required this.editionId,
     this.initial,
+    this.partOf = const [],
     this.service,
   });
 
@@ -31,10 +37,11 @@ class EditionDetailScreen extends StatefulWidget {
     BuildContext context, {
     required String id,
     Edition? initial,
+    List<SeriesCollection> partOf = const [],
   }) {
     return Navigator.of(context).push(
       AppTransitions.slideRight(
-        EditionDetailScreen(editionId: id, initial: initial),
+        EditionDetailScreen(editionId: id, initial: initial, partOf: partOf),
       ),
     );
   }
@@ -58,6 +65,12 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
 
   void _retry() => setState(_load);
 
+  void _openCollection(SeriesCollection collection) {
+    Navigator.of(context).push(
+      AppTransitions.slideRight(CollectionDetailScreen(collection: collection)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
@@ -65,12 +78,18 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
     return FutureBuilder<Edition>(
       future: _edition,
       builder: (context, snapshot) {
-        final edition = snapshot.data ?? widget.initial;
+        final initial = widget.initial;
+        final fetched = snapshot.data;
+        final edition = fetched == null
+            ? initial
+            : (initial == null ? fetched : fetched.mergedOver(initial));
         final title = edition?.name ?? l10n.translate('work_edition');
         final Widget body;
         if (edition != null) {
           body = EditionDetailBody(
             edition: edition,
+            partOf: widget.partOf,
+            onOpenCollection: _openCollection,
             horizontalPadding: desktop ? DesktopTokens.pagePadding : 16,
           );
         } else if (snapshot.hasError) {
