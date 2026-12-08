@@ -15,27 +15,37 @@ import 'package:mangabaka_app/features/series/models/series.dart' as api;
 /// Selection on the phone Library tabs: the shown tab is the scope "Select all" counts.
 class LibraryTabSelection {
   final LibraryTabCoordinator tabs;
-  final LibraryListsController lists;
+  final LibraryService _library;
+  final LibraryListsService _listsService;
   late final LibrarySelectionController controller;
   List<LibraryEntry>? _seen;
+
+  /// Opened on the first selection, so a Library that is never selected in watches no lists.
+  LibraryListsController? _lists;
 
   LibraryTabSelection({
     required this.tabs,
     required LibraryService library,
     required LibraryListsService listsService,
-  }) : lists = LibraryListsController(
-         service: listsService,
-         library: library,
-         watchEntries: false,
-       ) {
+  }) : _library = library,
+       _listsService = listsService {
     controller = LibrarySelectionController(
       bulk: LibraryBulkService.forAccount(
         auth: () => library.auth,
         library: library,
       ),
       scopeOf: _scope,
-    );
+    )..addListener(_openLists);
     tabs.onScopeChanged = _onScope;
+  }
+
+  void _openLists() {
+    if (_lists != null || !controller.isSelecting) return;
+    _lists = LibraryListsController(
+      service: _listsService,
+      library: _library,
+      watchEntries: false,
+    )..setEntries(tabs.entries);
   }
 
   LibrarySelectionScope _scope() {
@@ -56,7 +66,7 @@ class LibraryTabSelection {
     final entries = tabs.entries;
     if (!identical(entries, _seen)) {
       _seen = entries;
-      lists.setEntries(entries);
+      _lists?.setEntries(entries);
       controller.retain({for (final e in entries) e.series.id});
     }
     controller.scopeChanged();
@@ -86,13 +96,21 @@ class LibraryTabSelection {
 
   Widget overlay(Widget child) => LibrarySelectionOverlay(
     selection: controller,
-    actions: LibraryBulkActions(selection: controller, lists: lists).actions,
+    actions: (context) => switch (_lists) {
+      null => const [],
+      final lists => LibraryBulkActions(
+        selection: controller,
+        lists: lists,
+      ).actions(context),
+    },
     child: child,
   );
 
   void dispose() {
     tabs.onScopeChanged = null;
-    controller.dispose();
-    lists.dispose();
+    controller
+      ..removeListener(_openLists)
+      ..dispose();
+    _lists?.dispose();
   }
 }
