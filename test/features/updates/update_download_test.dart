@@ -8,6 +8,16 @@ import 'package:http/testing.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
 
+const _release = AppRelease(
+  tagName: 'v9.9.9',
+  name: 'v9.9.9',
+  body: '',
+  htmlUrl: '',
+  draft: false,
+  prerelease: false,
+  assets: [],
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -36,6 +46,7 @@ void main() {
   });
 
   UpdateService serviceServing(List<int> body) => UpdateService(
+        requireSignature: false,
         client: MockClient((_) async {
           downloads++;
           return http.Response.bytes(body, 200);
@@ -54,7 +65,7 @@ void main() {
     final svc = serviceServing(payload);
 
     await expectLater(
-      svc.downloadAsset(asset()),
+      svc.downloadAsset(_release, asset()),
       throwsA(isA<UpdateIntegrityException>()
           .having((e) => e.code, 'code', 'CHECKSUM_MISSING')),
     );
@@ -65,7 +76,7 @@ void main() {
   test('returns the file when its checksum matches', () async {
     final svc = serviceServing(payload);
 
-    final file = await svc.downloadAsset(asset(sha: payloadSha));
+    final file = await svc.downloadAsset(_release, asset(sha: payloadSha));
 
     expect(await file.readAsBytes(), payload);
   });
@@ -75,7 +86,7 @@ void main() {
     final svc = serviceServing(tampered);
 
     await expectLater(
-      svc.downloadAsset(asset(sha: payloadSha)),
+      svc.downloadAsset(_release, asset(sha: payloadSha)),
       throwsA(isA<UpdateIntegrityException>()
           .having((e) => e.code, 'code', 'CHECKSUM_MISMATCH')),
     );
@@ -91,7 +102,7 @@ void main() {
       sha256: payloadSha,
     );
 
-    final file = await svc.downloadAsset(hostile);
+    final file = await svc.downloadAsset(_release, hostile);
 
     expect(file.parent.parent.path, tempDir.path);
     expect(file.uri.pathSegments.last, 'evil.exe');
@@ -100,8 +111,8 @@ void main() {
   test('downloads into a fresh folder of its own', () async {
     final svc = serviceServing(payload);
 
-    final first = await svc.downloadAsset(asset(sha: payloadSha));
-    final second = await svc.downloadAsset(asset(sha: payloadSha));
+    final first = await svc.downloadAsset(_release, asset(sha: payloadSha));
+    final second = await svc.downloadAsset(_release, asset(sha: payloadSha));
 
     expect(first.parent.path, isNot(second.parent.path));
     expect(first.parent.parent.path, tempDir.path);
@@ -120,13 +131,14 @@ void main() {
         size: payload.length,
         sha256: payloadSha,
       );
-      await expectLater(svc.downloadAsset(untrusted), throwsA(anything));
+      await expectLater(svc.downloadAsset(_release, untrusted), throwsA(anything));
     }
     expect(downloads, 0);
   });
 
   test('follows a redirect to the asset host but not elsewhere', () async {
     UpdateService redirectingTo(String location) => UpdateService(
+          requireSignature: false,
           client: MockClient((request) async {
             downloads++;
             if (request.url.host == 'github.com') {
@@ -138,13 +150,13 @@ void main() {
 
     final ok = await redirectingTo(
       'https://release-assets.githubusercontent.com/x/setup.exe',
-    ).downloadAsset(asset(sha: payloadSha));
+    ).downloadAsset(_release, asset(sha: payloadSha));
     expect(await ok.readAsBytes(), payload);
 
     downloads = 0;
     await expectLater(
       redirectingTo('https://evil.example/setup.exe')
-          .downloadAsset(asset(sha: payloadSha)),
+          .downloadAsset(_release, asset(sha: payloadSha)),
       throwsA(anything),
     );
     expect(downloads, 1);

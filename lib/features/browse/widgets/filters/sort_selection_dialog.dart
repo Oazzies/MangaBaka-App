@@ -12,6 +12,7 @@ class SortSelectionDialog {
     required Map<String, String> sortOptions,
     required SearchFilters currentFilters,
     required ValueChanged<String?> onSortSelected,
+    String? defaultLabel,
   }) {
     showAdaptiveSheet(
       context: context,
@@ -51,13 +52,13 @@ class SortSelectionDialog {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _SelectionTile(
-                        label: l10n.translate('default'),
+                        label: defaultLabel ?? l10n.translate('default'),
                         isSelected: currentFilters.sortBy == null,
                         onTap: () {
                           onSortSelected(null);
                           Navigator.pop(dialogContext);
                         },
-                        isLast: false,
+                        isLast: sortOptions.isEmpty,
                       ),
                       ...sortOptions.entries.map((e) {
                         final isSelected = currentFilters.sortBy == e.key;

@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/link_chip.dart';
 import 'package:mangabaka_app/features/series/widgets/chip.dart';
@@ -58,6 +59,7 @@ class WidgetUtils {
     int? memCacheWidth,
     int? memCacheHeight,
     bool blurred = false,
+    double opacity = 1,
     Duration fadeIn = const Duration(milliseconds: 140),
   }) {
     if (memCacheWidth != null && url.isNotEmpty) {
@@ -66,8 +68,12 @@ class WidgetUtils {
     }
     if (url.isEmpty) {
       final iconSize = (width != null && width.isFinite) ? width : 24.0;
-      return errorWidget ?? _BrokenImageIcon(size: iconSize);
+      return errorWidget ?? _BrokenImageIcon(size: iconSize, opacity: opacity);
     }
+    // Modulating by white at this alpha fades like an Opacity widget without its layer.
+    final tint = opacity < 1
+        ? FixedColors.onImage.withValues(alpha: opacity)
+        : null;
 
     final Widget image = url.startsWith('assets/')
         ? Image.asset(
@@ -75,9 +81,12 @@ class WidgetUtils {
             width: width,
             height: height,
             fit: fit,
+            color: tint,
+            colorBlendMode: BlendMode.modulate,
             errorBuilder: (context, error, stackTrace) {
               final iconSize = (width != null && width.isFinite) ? width : 24.0;
-              return errorWidget ?? _BrokenImageIcon(size: iconSize);
+              return errorWidget ??
+                  _BrokenImageIcon(size: iconSize, opacity: opacity);
             },
           )
         : CachedNetworkImage(
@@ -88,12 +97,15 @@ class WidgetUtils {
             fit: fit,
             memCacheWidth: memCacheWidth,
             memCacheHeight: memCacheHeight,
+            color: tint,
+            colorBlendMode: BlendMode.modulate,
             placeholder: (context, url) =>
-                placeholder ?? const _ImagePlaceholder(),
+                placeholder ?? _ImagePlaceholder(opacity: opacity),
             errorWidget: (context, url, error) {
               LoggingService.logger.warning('Image load failed: $url — $error');
               final iconSize = (width != null && width.isFinite) ? width : 24.0;
-              return errorWidget ?? _BrokenImageIcon(size: iconSize);
+              return errorWidget ??
+                  _BrokenImageIcon(size: iconSize, opacity: opacity);
             },
             fadeOutDuration: Duration.zero,
             filterQuality: FilterQuality.medium,
@@ -183,20 +195,28 @@ class AppTooltip extends StatelessWidget {
 
 class _BrokenImageIcon extends StatelessWidget {
   final double size;
-  const _BrokenImageIcon({required this.size});
+  final double opacity;
+  const _BrokenImageIcon({required this.size, this.opacity = 1});
 
   @override
-  Widget build(BuildContext context) =>
-      Icon(Icons.broken_image, size: size, color: context.colors.textMuted);
+  Widget build(BuildContext context) => Icon(
+    Icons.broken_image,
+    size: size,
+    color: _faded(context.colors.textMuted, opacity),
+  );
 }
 
 class _ImagePlaceholder extends StatelessWidget {
-  const _ImagePlaceholder();
+  final double opacity;
+  const _ImagePlaceholder({this.opacity = 1});
 
   @override
   Widget build(BuildContext context) =>
-      ColoredBox(color: context.colors.surface);
+      ColoredBox(color: _faded(context.colors.surface, opacity));
 }
+
+Color _faded(Color color, double opacity) =>
+    opacity < 1 ? color.withValues(alpha: color.a * opacity) : color;
 
 class _SectionLabel extends StatelessWidget {
   final String text;

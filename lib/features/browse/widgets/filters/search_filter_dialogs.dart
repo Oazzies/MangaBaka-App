@@ -11,11 +11,13 @@ class SearchFilterDialogs {
     required Map<String, String> sortOptions,
     required SearchFilters currentFilters,
     required ValueChanged<String?> onSortSelected,
+    String? defaultLabel,
   }) {
     SortSelectionDialog.show(
       context: context,
       l10n: l10n,
       sortOptions: sortOptions,
+      defaultLabel: defaultLabel,
       currentFilters: currentFilters,
       onSortSelected: onSortSelected,
     );

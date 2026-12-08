@@ -1,20 +1,59 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Both are built; only the shown one paints, hit-tests and reaches semantics.
-class FitOrElse extends MultiChildRenderObjectWidget {
-  FitOrElse({super.key, required Widget child, required Widget fallback})
-    : super(children: [child, fallback]);
+/// Both are built; only the shown one paints, hit-tests, takes focus and reaches semantics.
+class FitOrElse extends StatefulWidget {
+  final Widget child;
+  final Widget fallback;
+
+  const FitOrElse({super.key, required this.child, required this.fallback});
+
+  @override
+  State<FitOrElse> createState() => _FitOrElseState();
+}
+
+class _FitOrElseState extends State<FitOrElse> {
+  bool _showsFallback = false;
+
+  // Layout picks the branch; focus can only follow once the frame is done.
+  void _onFlip(bool showsFallback) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _showsFallback != showsFallback) {
+        setState(() => _showsFallback = showsFallback);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _FitOrElseLayout(
+    onFlip: _onFlip,
+    children: [
+      ExcludeFocus(excluding: _showsFallback, child: widget.child),
+      ExcludeFocus(excluding: !_showsFallback, child: widget.fallback),
+    ],
+  );
+}
+
+class _FitOrElseLayout extends MultiChildRenderObjectWidget {
+  final ValueChanged<bool> onFlip;
+
+  const _FitOrElseLayout({required this.onFlip, super.children});
 
   @override
   MultiChildRenderObjectElement createElement() => _FitOrElseElement(this);
 
   @override
-  RenderFitOrElse createRenderObject(BuildContext context) => RenderFitOrElse();
+  RenderFitOrElse createRenderObject(BuildContext context) =>
+      RenderFitOrElse()..onFlip = onFlip;
+
+  @override
+  void updateRenderObject(BuildContext context, RenderFitOrElse renderObject) {
+    renderObject.onFlip = onFlip;
+  }
 }
 
 class _FitOrElseElement extends MultiChildRenderObjectElement {
-  _FitOrElseElement(FitOrElse super.widget);
+  _FitOrElseElement(_FitOrElseLayout super.widget);
 
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
@@ -32,6 +71,7 @@ class RenderFitOrElse extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _FitParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FitParentData> {
   bool showsFallback = false;
+  ValueChanged<bool>? onFlip;
 
   RenderBox? get _shown => showsFallback ? lastChild : firstChild;
 
@@ -53,6 +93,7 @@ class RenderFitOrElse extends RenderBox
     if (fits == showsFallback) {
       showsFallback = !fits;
       markNeedsSemanticsUpdate();
+      onFlip?.call(showsFallback);
     }
     // A hidden child left unlaid out stays dirty while its parents go clean, and the next markNeedsLayout asserts.
     final fallback = lastChild!;

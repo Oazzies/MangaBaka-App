@@ -6,7 +6,6 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
-import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/library/services/mappers/library_entry_memo.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_crud_mixin.dart';
@@ -101,18 +100,23 @@ class LibraryService extends LibraryServiceBase
     : _auth = auth,
       _db = database ?? getIt<db.AppDatabase>();
 
-  Stream<api.LibraryEntry?> watchEntryFromDb(String seriesId) {
-    return _db.libraryEntriesDao
-        .watchEntryWithSeries(seriesId)
-        .map(
-          (dbEntry) => dbEntry != null
-              ? DbToApiMapper.libraryEntryFromDb(dbEntry)
-              : null,
-        )
-        .handleError((error, stackTrace) {
-          _logger.severe('Error watching entry from db: $error\n$stackTrace');
-          return null;
-        }, test: (error) => true);
+  /// A view on the shared library watch: no query of its own, and it emits only when this
+  /// entry's mapped object changes, which [LibraryEntryMemo] limits to real row changes.
+  Stream<api.LibraryEntry?> watchEntryFromDb(String seriesId) => _sharedEntries
+      .map((entries) => _entriesById(entries)[seriesId])
+      .distinct(identical)
+      // The shared watch already logged it.
+      .handleError((Object _) {});
+
+  List<api.LibraryEntry>? _indexedEntries;
+  Map<String, api.LibraryEntry> _entryIndex = const {};
+
+  Map<String, api.LibraryEntry> _entriesById(List<api.LibraryEntry> entries) {
+    if (!identical(entries, _indexedEntries)) {
+      _indexedEntries = entries;
+      _entryIndex = {for (final entry in entries) entry.series.id: entry};
+    }
+    return _entryIndex;
   }
 
   /// Every reader shares one database watch and one mapping; a late subscriber gets the latest

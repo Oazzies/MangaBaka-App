@@ -18,6 +18,7 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
+import 'package:mangabaka_app/features/series/services/series_cover_queue.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
@@ -39,6 +40,9 @@ class DesktopHomeScreen extends StatefulWidget {
 class DesktopHomeScreenState extends State<DesktopHomeScreen>
     implements DesktopRefreshable {
   late final HomeFeedController _feed;
+  late final SeriesCoverQueue _upcomingCovers = SeriesCoverQueue(
+    fetch: getIt<SeriesService>().fetchSeriesBatch,
+  );
   final ValueNotifier<DesktopUpcomingView> _upcomingView = ValueNotifier(
     const DesktopUpcomingView(),
   );
@@ -61,6 +65,7 @@ class DesktopHomeScreenState extends State<DesktopHomeScreen>
   @override
   void dispose() {
     _feed.dispose();
+    _upcomingCovers.dispose();
     _upcomingView.dispose();
     super.dispose();
   }

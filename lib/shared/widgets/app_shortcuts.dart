@@ -96,6 +96,7 @@ class AppShortcuts extends StatelessWidget {
                     navigator.maybePop();
                     return;
                   }
+                  if (MainScreen.popOpenScreen()) return;
                   DesktopShell.current?.popContent();
                 });
                 return null;
@@ -106,6 +107,7 @@ class AppShortcuts extends StatelessWidget {
                 navigator.maybePop();
                 return null;
               }
+              if (MainScreen.popOpenScreen()) return null;
               DesktopShell.current?.popContent();
               return null;
             },

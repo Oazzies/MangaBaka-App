@@ -21,6 +21,7 @@ import 'package:mangabaka_app/features/library/widgets/sync_progress_overlay.dar
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/widgets/main_nav_rail.dart';
 import 'package:mangabaka_app/features/navigation/widgets/nav_rail_scope.dart';
+import 'package:mangabaka_app/features/navigation/widgets/tab_navigator.dart';
 import 'package:mangabaka_app/features/news/screens/news_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -40,6 +41,15 @@ class MainScreen extends StatefulWidget {
     mainScreenKey.currentState?._onItemTapped(index);
   }
 
+  /// Back for input the system back gesture does not cover, such as Escape.
+  static bool popOpenScreen() {
+    final navigator =
+        mainScreenKey.currentState?._contentNavigatorKey.currentState;
+    if (navigator == null || !navigator.canPop()) return false;
+    navigator.maybePop();
+    return true;
+  }
+
   @override
   State<MainScreen> createState() => MainScreenState();
 }
@@ -54,14 +64,11 @@ class MainScreenState extends State<MainScreen> {
   /// Cached once so [IndexedStack] never recreates its children.
   late final List<Widget> _pages;
 
-  /// The flat and rail layouts place the pages at different depths; keys carry their state across.
-  final _homeKey = GlobalKey();
-  final _newsKey = GlobalKey();
-  final _profileKey = GlobalKey();
-
-  /// Nested so the navbar stays visible while a pushed route is open.
+  /// Moves the navigator between layouts, so a rotation keeps the screens opened in a tab.
+  final _tabNavigatorKey = GlobalKey();
   final GlobalKey<NavigatorState> _contentNavigatorKey =
       GlobalKey<NavigatorState>();
+  late final Widget _syncOverlay;
 
   /// Rebuilding the nested route on a tab change would drop its pushed stack.
   late final ValueNotifier<int> _selectedIndexNotifier;
@@ -72,12 +79,13 @@ class MainScreenState extends State<MainScreen> {
     _selectedIndex = SettingsManager().defaultStartPage.index;
     _selectedIndexNotifier = ValueNotifier<int>(_selectedIndex);
     _pages = [
-      HomeScreen(key: _homeKey),
+      const HomeScreen(),
       LibraryScreen(key: LibraryScreen.libraryScreenKey),
       _browsePage(),
-      NewsScreen(key: _newsKey),
-      ProfileScreen(key: _profileKey),
+      const NewsScreen(),
+      const ProfileScreen(),
     ];
+    _syncOverlay = SyncProgressOverlay(libraryService: getIt<LibraryService>());
     _logger.info('MainScreen initialized with tab index: $_selectedIndex');
     if (_selectedIndex == NavTabs.browse) _autoFocusBrowseSearch();
   }
@@ -110,11 +118,11 @@ class MainScreenState extends State<MainScreen> {
   }
 
   void _onItemTapped(int index) {
+    _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (_selectedIndex == index) return;
     _logger.info('Tab switched to: $index');
     setState(() => _selectedIndex = index);
     _selectedIndexNotifier.value = index;
-    _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (index == NavTabs.browse) _autoFocusBrowseSearch();
   }
 
@@ -152,31 +160,17 @@ class MainScreenState extends State<MainScreen> {
 
     final isTablet = MediaQuery.sizeOf(context).width >= _tabletWidth;
 
-    if (!isTablet) return _phoneLayout(l10n);
-    return _tabletLayout(context, l10n, position);
-  }
-
-  Widget _phoneLayout(LocalizationService l10n) {
-    return Scaffold(
-      backgroundColor: context.colors.background,
-      body: _withHealthBanner(_flatContent()),
-      bottomNavigationBar: _bottomNav(l10n),
-    );
+    if (!isTablet) return _bottomBarLayout(l10n);
+    return _tabletLayout(l10n, position);
   }
 
   Widget _tabletLayout(
-    BuildContext context,
     LocalizationService l10n,
     LandscapeAppBarPosition position,
   ) {
     switch (position) {
       case LandscapeAppBarPosition.bottom:
-        // Full-screen pushes: a nested navigator would only cost them height here.
-        return Scaffold(
-          backgroundColor: context.colors.background,
-          body: _withHealthBanner(_flatContent()),
-          bottomNavigationBar: _bottomNav(l10n),
-        );
+        return _bottomBarLayout(l10n);
 
       case LandscapeAppBarPosition.right:
         return _railLayout(l10n, NavRailSide.right);
@@ -194,16 +188,24 @@ class MainScreenState extends State<MainScreen> {
       side: side,
     );
     final content = Expanded(
-      child: NavRailScope(child: _withHealthBanner(_nestedContent())),
+      child: NavRailScope(child: _withHealthBanner(_tabContent())),
     );
 
-    return Scaffold(
-      backgroundColor: context.colors.background,
-      body: Row(
+    return Material(
+      color: context.colors.background,
+      child: Row(
         children: side == NavRailSide.left
             ? [rail, const NavRailDivider(), content]
             : [content, const NavRailDivider(), rail],
       ),
+    );
+  }
+
+  // Not a Scaffold: the tab and screen scaffolds below must stay root ones to show snack bars.
+  Widget _bottomBarLayout(LocalizationService l10n) {
+    return Material(
+      color: context.colors.background,
+      child: _withHealthBanner(_tabContent(bottomBar: _bottomNav(l10n))),
     );
   }
 
@@ -213,37 +215,14 @@ class MainScreenState extends State<MainScreen> {
     destinations: navDestinations(l10n),
   );
 
-  Widget _flatContent() {
-    return Stack(
-      children: [
-        IndexedStack(index: _selectedIndex, children: _pages),
-        SyncProgressOverlay(libraryService: getIt<LibraryService>()),
-      ],
-    );
-  }
-
-  Widget _nestedContent() {
-    return Stack(
-      children: [
-        NavigatorPopHandler<Object?>(
-          onPopWithResult: (_) => _contentNavigatorKey.currentState?.maybePop(),
-          child: Navigator(
-            key: _contentNavigatorKey,
-            onGenerateInitialRoutes: (_, _) => [
-              PageRouteBuilder<void>(
-                opaque: true,
-                pageBuilder: (_, _, _) => ValueListenableBuilder<int>(
-                  valueListenable: _selectedIndexNotifier,
-                  builder: (_, index, _) =>
-                      IndexedStack(index: index, children: _pages),
-                ),
-                transitionsBuilder: (_, _, _, child) => child,
-              ),
-            ],
-          ),
-        ),
-        SyncProgressOverlay(libraryService: getIt<LibraryService>()),
-      ],
+  Widget _tabContent({Widget? bottomBar}) {
+    return TabNavigator(
+      key: _tabNavigatorKey,
+      navigatorKey: _contentNavigatorKey,
+      selectedIndex: _selectedIndexNotifier,
+      pages: _pages,
+      overlay: _syncOverlay,
+      bottomBar: bottomBar,
     );
   }
 

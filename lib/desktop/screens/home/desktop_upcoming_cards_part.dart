@@ -5,11 +5,15 @@ class _UpcomingWorkCard extends StatelessWidget {
   final bool inLibrary;
   final String? coverUrl;
   final SeriesService seriesService;
+  final SeriesCoverQueue covers;
+  final bool onScreen;
 
   const _UpcomingWorkCard({
     required this.work,
     required this.inLibrary,
     required this.seriesService,
+    required this.covers,
+    required this.onScreen,
     this.coverUrl,
   });
 
@@ -60,7 +64,12 @@ class _UpcomingWorkCard extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 68,
-                child: _UpcomingWorkCover(url: coverUrl),
+                child: DesktopUpcomingCover(
+                  url: coverUrl,
+                  seriesId: work.seriesId?.toString(),
+                  covers: covers,
+                  onScreen: onScreen,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -155,33 +164,6 @@ class _UpcomingWorkCard extends StatelessWidget {
       series: initialSeries,
       seriesId: work.seriesId.toString(),
       child: card,
-    );
-  }
-}
-
-/// No per-card series fetch: a work without its own cover or a library one shows the placeholder.
-class _UpcomingWorkCover extends StatelessWidget {
-  final String? url;
-
-  const _UpcomingWorkCover({required this.url});
-
-  @override
-  Widget build(BuildContext context) {
-    final url = this.url;
-    if (url != null && url.isNotEmpty) {
-      return WidgetUtils.networkImage(
-        url: url,
-        fit: BoxFit.cover,
-        memCacheWidth: WidgetUtils.decodeWidth(context, 48),
-      );
-    }
-    return ColoredBox(
-      color: context.colors.surfaceRaised,
-      child: Icon(
-        Icons.book_outlined,
-        size: 20,
-        color: context.colors.textMuted,
-      ),
     );
   }
 }

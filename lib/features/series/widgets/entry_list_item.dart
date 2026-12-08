@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_series_row.dart';
 import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
@@ -41,7 +42,7 @@ class _EntryListItemState extends State<EntryListItem> {
   int? _optimisticProgress;
   bool _hovered = false;
 
-  // The DB watch stream is cached: created in build it re-registers a drift watch query every rebuild.
+  // Created in build, every rebuild would resubscribe and the row would flash without its entry.
   Stream<LibraryEntry?>? _entryStream;
 
   @override
@@ -225,7 +226,8 @@ class _EntryListItemState extends State<EntryListItem> {
               entry: entry,
               heroTagPrefix: widget.heroTagPrefix,
               optimisticProgress: _optimisticProgress,
-              hovered: _hovered,
+              // A grid cell's hover border doubles as its keyboard focus ring.
+              hovered: _hovered || FocusRing.shows(Focus.maybeOf(context)),
             ),
 
             if (!style.isGrid &&

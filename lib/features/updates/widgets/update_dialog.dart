@@ -72,6 +72,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       }
 
       final file = await _service.downloadAsset(
+        widget.release,
         asset,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);

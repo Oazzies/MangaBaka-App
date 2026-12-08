@@ -2,11 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_dropdown.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 
-import 'package:mangabaka_app/features/profile/widgets/dialogs/selection_bottom_sheet.dart';
-
 class GeneralSettingsDialogs {
+  static void _pick<T>(
+    BuildContext context, {
+    required String title,
+    String? subtitle,
+    required List<T> options,
+    required T currentValue,
+    required String Function(T) getLabel,
+    required ValueChanged<T> onSelected,
+  }) {
+    showMbOptionSheet<T>(
+      context,
+      title: title,
+      subtitle: subtitle,
+      options: [for (final option in options) (option, getLabel(option))],
+      current: currentValue,
+      onSelected: onSelected,
+    );
+  }
+
   static String getAppStartPageName(AppStartPage page) {
     final l10n = LocalizationService();
     switch (page) {
@@ -25,8 +43,8 @@ class GeneralSettingsDialogs {
 
   static void showAppStartPageSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<AppStartPage>(
-      context: context,
+    _pick<AppStartPage>(
+      context,
       title: l10n.translate('start_page'),
       options: AppStartPage.values,
       currentValue: SettingsManager().defaultStartPage,
@@ -40,8 +58,8 @@ class GeneralSettingsDialogs {
 
   static void showRatingSliderStepSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<RatingSliderStep>(
-      context: context,
+    _pick<RatingSliderStep>(
+      context,
       title: l10n.translate('rating_step'),
       options: RatingSliderStep.values,
       currentValue: SettingsManager().ratingSliderStep,
@@ -56,8 +74,8 @@ class GeneralSettingsDialogs {
 
   static void showAddLibraryDefaultTabSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<String>(
-      context: context,
+    _pick<String>(
+      context,
       title: l10n.translate('library_default'),
       options: const [
         'reading',
@@ -70,7 +88,6 @@ class GeneralSettingsDialogs {
       ],
       currentValue: SettingsManager().addLibraryDefaultTab,
       getLabel: getLibraryTabName,
-      isScrollable: true,
       onSelected: (tab) => SettingsManager().setAddLibraryDefaultTab(tab),
     );
   }
@@ -85,13 +102,12 @@ class GeneralSettingsDialogs {
 
   static void showLibrarySortSelectionDialog(BuildContext context) {
     final options = librarySortOptions();
-    SelectionBottomSheet.showSelectionBottomSheet<String>(
-      context: context,
+    _pick<String>(
+      context,
       title: LocalizationService().translate('default_library_sort'),
       options: options.keys.toList(),
       currentValue: SettingsManager().librarySort,
       getLabel: (key) => options[key] ?? key,
-      isScrollable: true,
       onSelected: SettingsManager().setLibrarySort,
     );
   }
@@ -110,8 +126,8 @@ class GeneralSettingsDialogs {
 
   static void showTitleLanguageSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<TitleLanguage>(
-      context: context,
+    _pick<TitleLanguage>(
+      context,
       title: l10n.translate('title_language'),
       options: TitleLanguage.values,
       currentValue: SettingsManager().defaultTitleLanguage,
@@ -132,8 +148,8 @@ class GeneralSettingsDialogs {
   static void showLanguageSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
     final languages = l10n.getLanguages();
-    SelectionBottomSheet.showSelectionBottomSheet<String>(
-      context: context,
+    _pick<String>(
+      context,
       title: l10n.translate('language'),
       options: languages.map((l) => l['code'] as String).toList(),
       currentValue: l10n.currentLanguage,
@@ -158,8 +174,8 @@ class GeneralSettingsDialogs {
 
   static void showLibraryProgressTypeSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<LibraryProgressType>(
-      context: context,
+    _pick<LibraryProgressType>(
+      context,
       title: l10n.translate('library_progress_type'),
       subtitle: l10n.translate('library_progress_type_subtitle'),
       options: LibraryProgressType.values,
@@ -185,8 +201,8 @@ class GeneralSettingsDialogs {
 
   static void showLandscapeAppBarPositionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<LandscapeAppBarPosition>(
-      context: context,
+    _pick<LandscapeAppBarPosition>(
+      context,
       title: l10n.translate('landscape_appbar_position'),
       subtitle: l10n.translate('landscape_appbar_position_subtitle'),
       options: LandscapeAppBarPosition.values,
@@ -211,8 +227,8 @@ class GeneralSettingsDialogs {
 
   static void showAutoCompleteProgressSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<AutoCompleteProgressMode>(
-      context: context,
+    _pick<AutoCompleteProgressMode>(
+      context,
       title: l10n.translate('auto_complete_chapters'),
       subtitle: l10n.translate('auto_complete_chapters_subtitle'),
       options: AutoCompleteProgressMode.values,
@@ -227,8 +243,8 @@ class GeneralSettingsDialogs {
     BuildContext context,
   ) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<AutoCompleteProgressMode>(
-      context: context,
+    _pick<AutoCompleteProgressMode>(
+      context,
       title: l10n.translate('auto_complete_series_status'),
       subtitle: l10n.translate('auto_complete_series_status_subtitle'),
       options: AutoCompleteProgressMode.values,
@@ -255,8 +271,8 @@ class GeneralSettingsDialogs {
 
   static void showProgressOverflowSelectionDialog(BuildContext context) {
     final l10n = LocalizationService();
-    SelectionBottomSheet.showSelectionBottomSheet<ProgressOverflowMode>(
-      context: context,
+    _pick<ProgressOverflowMode>(
+      context,
       title: l10n.translate('progress_overflow'),
       subtitle: l10n.translate('progress_overflow_subtitle'),
       options: ProgressOverflowMode.values,

@@ -14,6 +14,9 @@ class DesktopIconButton extends StatelessWidget {
   final double size;
   final bool filled;
 
+  /// For a button without a [tooltip]; an icon alone gives a screen reader nothing to say.
+  final String? semanticLabel;
+
   const DesktopIconButton({
     super.key,
     required this.icon,
@@ -22,6 +25,7 @@ class DesktopIconButton extends StatelessWidget {
     this.color,
     this.size = 20,
     this.filled = false,
+    this.semanticLabel,
   });
 
   @override
@@ -34,6 +38,7 @@ class DesktopIconButton extends StatelessWidget {
     return DesktopHoverSurface(
       onTap: onPressed,
       tooltip: tooltip,
+      semanticLabel: semanticLabel ?? tooltip,
       idleColor: idle,
       hoverColor: !enabled
           ? idle
@@ -97,6 +102,7 @@ class DesktopPillButton extends StatelessWidget {
     return DesktopHoverSurface(
       onTap: onPressed,
       tooltip: tooltip,
+      semanticLabel: label,
       idleColor: idle,
       hoverColor: !enabled
           ? idle

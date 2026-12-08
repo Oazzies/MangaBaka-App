@@ -14,6 +14,9 @@ class FilterChipsRow extends StatelessWidget {
   final MetadataService metadata;
   final Widget? leading;
 
+  /// While a text query ranks by relevance the sort chip reads Relevance and cannot be cleared.
+  final bool relevanceOnly;
+
   /// One line of [stripHeight], built even with no chips, so the first filter moves nothing below.
   const FilterChipsRow({
     super.key,
@@ -21,6 +24,7 @@ class FilterChipsRow extends StatelessWidget {
     required this.onFiltersChanged,
     required this.metadata,
     this.leading,
+    this.relevanceOnly = false,
   });
 
   @override
@@ -34,6 +38,7 @@ class FilterChipsRow extends StatelessWidget {
           onChanged: onFiltersChanged,
           l10n: l10n,
           metadata: metadata,
+          relevanceOnly: relevanceOnly,
         );
         if (chips.isNotEmpty) {
           chips.add(

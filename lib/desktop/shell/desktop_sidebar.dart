@@ -137,9 +137,11 @@ class _Brand extends StatelessWidget {
       return Center(
         child: Tooltip(
           message: l10n.translate('expand_sidebar'),
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(onTap: onToggle, child: logo),
+          child: DesktopPressable(
+            onTap: onToggle,
+            semanticLabel: l10n.translate('expand_sidebar'),
+            borderRadius: BorderRadius.circular(8),
+            builder: (_, _, _) => logo,
           ),
         ),
       );
@@ -199,6 +201,7 @@ class _SidebarItem extends StatelessWidget {
       selectedColor: context.colors.accent,
       hoverColor: context.colors.surface,
       tooltip: collapsed ? '$label  ($shortcut)' : null,
+      semanticLabel: label,
       borderRadius: BorderRadius.circular(12),
       padding: EdgeInsets.symmetric(
         horizontal: collapsed ? 0 : 12,

@@ -218,14 +218,16 @@ class DesktopShellState extends State<DesktopShell> {
                     top: 0,
                     bottom: 0,
                     child: RepaintBoundary(
-                      child: DesktopSidebar(
-                        auth: getIt<ProfileAuthService>(),
-                        selectedIndex: _index.value,
-                        onSelected: select,
-                        onSearch: focusSearch,
-                        collapsed: collapsed,
-                        onToggleCollapsed: () =>
-                            setState(() => _collapsedOverride = !collapsed),
+                      child: FocusTraversalGroup(
+                        child: DesktopSidebar(
+                          auth: getIt<ProfileAuthService>(),
+                          selectedIndex: _index.value,
+                          onSelected: select,
+                          onSearch: focusSearch,
+                          collapsed: collapsed,
+                          onToggleCollapsed: () =>
+                              setState(() => _collapsedOverride = !collapsed),
+                        ),
                       ),
                     ),
                   ),

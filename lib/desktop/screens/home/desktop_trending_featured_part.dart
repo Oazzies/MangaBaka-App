@@ -30,12 +30,10 @@ class _FeaturedCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Opacity(
+            WidgetUtils.networkImage(
+              url: series.coverUrl,
+              memCacheWidth: 24,
               opacity: 0.35,
-              child: WidgetUtils.networkImage(
-                url: series.coverUrl,
-                memCacheWidth: 24,
-              ),
             ),
             DecoratedBox(
               decoration: BoxDecoration(

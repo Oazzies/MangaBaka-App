@@ -8,19 +8,25 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
         railWidth: DesktopHomeScreenState._railWidth,
         open: !showRail && _upcomingOpen,
         built: !showRail && _upcomingBuilt,
-        rail: _upcomingRail(topPadding: 16),
+        rail: _upcomingRail(
+          topPadding: 16,
+          onScreen: !showRail && _upcomingOpen,
+        ),
       );
 
-  Widget _upcomingRail({double topPadding = 56}) => DesktopUpcomingRail(
-    seriesService: getIt<SeriesService>(),
-    data: _feed.upcoming,
-    loading: _feed.loadingRails,
-    loadingMore: _feed.loadingMoreUpcoming,
-    loadMoreFailed: _feed.upcomingLoadMoreFailed,
-    onLoadMore: _feed.loadMoreUpcoming,
-    view: _upcomingView,
-    topPadding: topPadding,
-  );
+  Widget _upcomingRail({double topPadding = 56, bool onScreen = true}) =>
+      DesktopUpcomingRail(
+        seriesService: getIt<SeriesService>(),
+        covers: _upcomingCovers,
+        data: _feed.upcoming,
+        loading: _feed.loadingRails,
+        loadingMore: _feed.loadingMoreUpcoming,
+        loadMoreFailed: _feed.upcomingLoadMoreFailed,
+        onLoadMore: _feed.loadMoreUpcoming,
+        view: _upcomingView,
+        topPadding: topPadding,
+        onScreen: onScreen,
+      );
 
   Widget _padded(Widget child) => Padding(
     padding: const EdgeInsets.fromLTRB(

@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_pressable.dart';
 import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -74,8 +75,6 @@ class DesktopCoverCard extends StatefulWidget {
 }
 
 class _DesktopCoverCardState extends State<DesktopCoverCard> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) {
     final series = widget.series;
@@ -87,110 +86,110 @@ class _DesktopCoverCardState extends State<DesktopCoverCard> {
 
     return SeriesHoverPreview(
       series: series,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) {
-          setState(() => _hovered = true);
-          widget.prefetch(series.id);
+      child: DesktopPressable(
+        onHover: (hovered) {
+          if (hovered) widget.prefetch(series.id);
         },
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          onTap: () {
-            SeriesHoverPreviewController.instance.hide();
-            if (widget.onTap != null) {
-              widget.onTap!();
-            } else {
-              openSeriesDetail(context, series, heroTag: widget.heroTag);
-            }
-          },
-          child: _sized(
-            // Fractional-scale pixel rounding can overflow by under a pixel; ClipRect absorbs it.
-            ClipRect(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Sized at layout, so a resize never rebuilds the card. Never animate the size:
-                  // covers then tween on every resize frame and overflow their slot.
-                  AspectRatio(
-                    aspectRatio: 2 / 3,
-                    child: AnimatedContainer(
-                      duration: AppMotion.fast,
-                      curve: AppMotion.emphasized,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _hovered
-                              ? context.colors.accent
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                        boxShadow: _hovered ? context.colors.softShadow : null,
+        onTap: () {
+          SeriesHoverPreviewController.instance.hide();
+          if (widget.onTap != null) {
+            widget.onTap!();
+          } else {
+            openSeriesDetail(context, series, heroTag: widget.heroTag);
+          }
+        },
+        // The accent border it draws when lit is its focus ring.
+        showRing: false,
+        semanticLabel: widget.showTitle ? null : title,
+        builder: (context, hovered, focused) => _sized(
+          // Fractional-scale pixel rounding can overflow by under a pixel; ClipRect absorbs it.
+          ClipRect(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Sized at layout, so a resize never rebuilds the card. Never animate the size:
+                // covers then tween on every resize frame and overflow their slot.
+                AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: AnimatedContainer(
+                    duration: AppMotion.fast,
+                    curve: AppMotion.emphasized,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: hovered || focused
+                            ? context.colors.accent
+                            : Colors.transparent,
+                        width: 2,
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: WidgetUtils.networkImage(
-                          url: series.coverUrl,
-                          blurred: WidgetUtils.isRatingBlurred(
-                            series.contentRating,
-                          ),
-                          memCacheWidth: WidgetUtils.decodeWidth(
-                            context,
-                            widget.width ?? DesktopCoverCard.fillDecodeWidth,
-                          ),
+                      boxShadow: hovered || focused
+                          ? context.colors.softShadow
+                          : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: WidgetUtils.networkImage(
+                        url: series.coverUrl,
+                        blurred: WidgetUtils.isRatingBlurred(
+                          series.contentRating,
+                        ),
+                        memCacheWidth: WidgetUtils.decodeWidth(
+                          context,
+                          widget.width ?? DesktopCoverCard.fillDecodeWidth,
                         ),
                       ),
                     ),
                   ),
-                  if (widget.showTitle) ...[
-                    const SizedBox(height: DesktopCoverCard._titleGap),
-                    // Fixed size, not natural height: see textAreaHeight.
-                    SizedBox(
-                      height: DesktopCoverCard._titleAreaHeight(textScale),
-                      child: ClipRect(
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sans(
-                            color: _hovered
-                                ? context.colors.accent
-                                : context.colors.text,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                          ),
+                ),
+                if (widget.showTitle) ...[
+                  const SizedBox(height: DesktopCoverCard._titleGap),
+                  // Fixed size, not natural height: see textAreaHeight.
+                  SizedBox(
+                    height: DesktopCoverCard._titleAreaHeight(textScale),
+                    child: ClipRect(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.sans(
+                          color: hovered || focused
+                              ? context.colors.accent
+                              : context.colors.text,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
                         ),
                       ),
                     ),
-                    const SizedBox(height: DesktopCoverCard._metaGap),
-                    SizedBox(
-                      height: DesktopCoverCard._metaAreaHeight(textScale),
-                      child: ClipRect(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: widget.caption != null
-                              ? Text(
-                                  widget.caption!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.sans(
-                                    color: context.colors.textMuted,
-                                    fontSize: 12,
-                                  ),
-                                )
-                              : rating > 0 && widget.showRating
-                              ? MbRatingStars(
-                                  rating: rating,
-                                  outOf: 100,
-                                  fontSize: 11,
-                                )
-                              : const SizedBox.shrink(),
-                        ),
+                  ),
+                  const SizedBox(height: DesktopCoverCard._metaGap),
+                  SizedBox(
+                    height: DesktopCoverCard._metaAreaHeight(textScale),
+                    child: ClipRect(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: widget.caption != null
+                            ? Text(
+                                widget.caption!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.sans(
+                                  color: context.colors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              )
+                            : rating > 0 && widget.showRating
+                            ? MbRatingStars(
+                                rating: rating,
+                                outOf: 100,
+                                fontSize: 11,
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),

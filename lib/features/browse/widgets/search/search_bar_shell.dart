@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
@@ -38,6 +39,8 @@ class SearchBarShell extends StatefulWidget {
 
   final VoidCallback? onFilterTapOverride;
 
+  final ValueListenable<bool>? sortsByRelevance;
+
   final SuggestionRequest requestSuggestions;
 
   /// Null means suggestions are always enabled.
@@ -62,6 +65,7 @@ class SearchBarShell extends StatefulWidget {
     this.showLibrarySorts = false,
     this.showFilterButton = true,
     this.onFilterTapOverride,
+    this.sortsByRelevance,
     this.suggestionsEnabled,
     this.rebuildOn,
   });
@@ -191,7 +195,9 @@ class _SearchBarShellState extends State<SearchBarShell> {
       textController: _text,
       focusNode: _focusNode,
       controller: _controller,
-      filters: _filters,
+      filters: (widget.sortsByRelevance?.value ?? false)
+          ? _filters.copyWithSortBy(null)
+          : _filters,
       onSubmitted: widget.onSubmitted,
       onChanged: widget.onChanged,
       onBackTap: widget.onBackTap,
@@ -207,6 +213,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
       context,
       initialFilters: _filters,
       showLibrarySorts: widget.showLibrarySorts,
+      relevanceOnly: widget.sortsByRelevance?.value ?? false,
       onApply: (filters) {
         setState(() => _filters = filters);
         widget.onFilterApplied?.call(filters);

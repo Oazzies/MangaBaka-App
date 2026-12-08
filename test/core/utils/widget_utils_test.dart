@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,43 @@ void main() {
       expect(find.text('TAGS'), findsOneWidget);
       expect(find.text('Action'), findsOneWidget);
       expect(find.text('Comedy'), findsOneWidget);
+    });
+
+    test('networkImage fades a network image with a modulate tint', () {
+      final image = WidgetUtils.networkImage(
+        url: 'https://example.com/cover.jpg',
+        opacity: 0.35,
+      ) as CachedNetworkImage;
+
+      expect(image.colorBlendMode, BlendMode.modulate);
+      expect(image.color!.a, closeTo(0.35, 0.01));
+      expect(image.color!.r, 1);
+    });
+
+    test('networkImage leaves an opaque image untinted', () {
+      final image = WidgetUtils.networkImage(
+        url: 'https://example.com/cover.jpg',
+      ) as CachedNetworkImage;
+
+      expect(image.color, isNull);
+    });
+
+    testWidgets('networkImage fades an asset without an Opacity layer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WidgetUtils.networkImage(
+            url: 'assets/series_222_cover.jpg',
+            opacity: 0.35,
+          ),
+        ),
+      );
+
+      expect(find.byType(Opacity), findsNothing);
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.colorBlendMode, BlendMode.modulate);
+      expect(image.color!.a, closeTo(0.35, 0.01));
     });
   });
 }

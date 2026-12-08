@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
+import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item_layouts.dart';
@@ -55,54 +56,59 @@ class _DesktopSeriesRowState extends State<DesktopSeriesRow> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: DerivedLayoutBuilder<int>(
-        derive: (constraints) => DesktopSeriesTable.columnCount(
-          _style,
-          constraints.maxWidth,
-          reserveAction: reserveAction,
-        ),
-        builder: (context, count) {
-          final columns = DesktopSeriesTable.firstColumns(_style, count);
+      // The tap target is the list's wrapper around this row, so the ring follows its focus.
+      child: FocusRing(
+        borderRadius: BorderRadius.circular(10),
+        fill: _hovered ? context.colors.surface : null,
+        child: DerivedLayoutBuilder<int>(
+          derive: (constraints) => DesktopSeriesTable.columnCount(
+            _style,
+            constraints.maxWidth,
+            reserveAction: reserveAction,
+          ),
+          builder: (context, count) {
+            final columns = DesktopSeriesTable.firstColumns(_style, count);
 
-          // Only the hover fill animates; the height is set outright.
-          return SizedBox(
-            height: height,
-            child: AnimatedContainer(
-              duration: AppMotion.fast,
-              padding: const EdgeInsets.symmetric(
-                horizontal: DesktopSeriesTable.sidePadding,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: _hovered ? context.colors.surface : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  EntryListLayoutHelper.buildCoverImage(
-                    series: _series,
-                    heroTagPrefix: widget.heroTagPrefix,
-                    width: coverWidth,
-                    height: height - 12,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  const SizedBox(width: DesktopSeriesTable.coverGap),
-                  Expanded(child: _titleCell(l10n)),
-                  for (final column in columns)
-                    SizedBox(width: column.width, child: _cell(column, l10n)),
-                  if (reserveAction)
-                    SizedBox(
-                      width: DesktopSeriesTable.quickProgressWidth,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: widget.trailing,
-                      ),
+            // Only the hover fill animates; the height is set outright.
+            return SizedBox(
+              height: height,
+              child: AnimatedContainer(
+                duration: AppMotion.fast,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DesktopSeriesTable.sidePadding,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _hovered ? context.colors.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    EntryListLayoutHelper.buildCoverImage(
+                      series: _series,
+                      heroTagPrefix: widget.heroTagPrefix,
+                      width: coverWidth,
+                      height: height - 12,
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                ],
+                    const SizedBox(width: DesktopSeriesTable.coverGap),
+                    Expanded(child: _titleCell(l10n)),
+                    for (final column in columns)
+                      SizedBox(width: column.width, child: _cell(column, l10n)),
+                    if (reserveAction)
+                      SizedBox(
+                        width: DesktopSeriesTable.quickProgressWidth,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: widget.trailing,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

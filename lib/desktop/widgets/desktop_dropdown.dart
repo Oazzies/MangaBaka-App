@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_dropdown_row.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_menu_route.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_pressable.dart';
 
 part 'desktop_dropdown_overlay_part.dart';
-part 'desktop_dropdown_row_part.dart';
 
 class DesktopDropdownItem<T> {
   final T value;
@@ -79,7 +81,7 @@ class DesktopDropdown<T> extends StatefulWidget {
 
 class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
   DesktopMenuRoute? _route;
-  bool _isHovered = false;
+  final FocusNode _focusNode = FocusNode(debugLabel: 'DesktopDropdown');
 
   bool get _isOpen => _route != null;
 
@@ -90,6 +92,7 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
     if (route != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => route.close());
     }
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -111,6 +114,7 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
   void _openMenu() {
     final navigator = Navigator.maybeOf(context, rootNavigator: true);
     if (_isOpen || navigator == null || _anchor() == null) return;
+    final fromKeyboard = _focusNode.hasPrimaryFocus;
 
     final route = DesktopMenuRoute(
       anchor: _anchor,
@@ -128,6 +132,7 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
               widget.menuBackgroundColor ?? menuContext.colors.surface,
           minWidth: widget.minWidth,
           badgeMenu: widget.badgeMenu,
+          focusItem: fromKeyboard,
           onSelected: (val) {
             _route?.close();
             widget.onSelected(val);
@@ -157,66 +162,66 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
         ? '${widget.label} · ${widget.valueLabel}'
         : widget.valueLabel;
 
-    final Widget content = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: _toggleMenu,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          curve: AppMotion.emphasized,
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: _isOpen
-                ? (widget.backgroundColor != null ? bg : context.colors.border)
-                : (_isHovered ? hoverBg : bg),
-            borderRadius: BorderRadius.circular(widget.radius),
-            border: widget.border,
-          ),
-          child: Row(
-            mainAxisSize: widget.width != null
-                ? MainAxisSize.max
-                : MainAxisSize.min,
-            children: [
-              if (widget.leading != null) ...[
-                widget.leading!,
-                const SizedBox(width: 8),
-              ] else if (widget.icon != null) ...[
-                Icon(widget.icon, size: 17, color: fg),
-                const SizedBox(width: 8),
-              ],
-              if (widget.width != null)
-                Expanded(
-                  child: Text(
-                    displayText.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.display(color: fg, fontSize: 12.5),
-                  ),
-                )
-              else
-                Flexible(
-                  child: Text(
-                    displayText.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.display(color: fg, fontSize: 12.5),
-                  ),
-                ),
+    final Widget content = DesktopPressable(
+      focusNode: _focusNode,
+      onTap: _toggleMenu,
+      borderRadius: BorderRadius.circular(widget.radius),
+      ringFill: bg,
+      semanticLabel: displayText,
+      expanded: _isOpen,
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.emphasized,
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: _isOpen
+              ? (widget.backgroundColor != null ? bg : context.colors.border)
+              : (hovered ? hoverBg : bg),
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: widget.border,
+        ),
+        child: Row(
+          mainAxisSize: widget.width != null
+              ? MainAxisSize.max
+              : MainAxisSize.min,
+          children: [
+            if (widget.leading != null) ...[
+              widget.leading!,
               const SizedBox(width: 8),
-              AnimatedRotation(
-                turns: _isOpen ? 0.5 : 0.0,
-                duration: AppMotion.fast,
-                curve: AppMotion.emphasized,
-                child: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: fg,
+            ] else if (widget.icon != null) ...[
+              Icon(widget.icon, size: 17, color: fg),
+              const SizedBox(width: 8),
+            ],
+            if (widget.width != null)
+              Expanded(
+                child: Text(
+                  displayText.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.display(color: fg, fontSize: 12.5),
+                ),
+              )
+            else
+              Flexible(
+                child: Text(
+                  displayText.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.display(color: fg, fontSize: 12.5),
                 ),
               ),
-            ],
-          ),
+            const SizedBox(width: 8),
+            AnimatedRotation(
+              turns: _isOpen ? 0.5 : 0.0,
+              duration: AppMotion.fast,
+              curve: AppMotion.emphasized,
+              child: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: fg,
+              ),
+            ),
+          ],
         ),
       ),
     );

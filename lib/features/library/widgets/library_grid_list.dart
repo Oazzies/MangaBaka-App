@@ -96,7 +96,7 @@ class LibraryGridList extends StatelessWidget {
       heroTagPrefix: 'library',
       listStyle: activeStyle,
     );
-    return MouseRegion(
+    final row = MouseRegion(
       onEnter: (_) => deps.prefetch(entry.series.id),
       child: GestureDetector(
         onTap: () => onItemTap(entry.series),
@@ -111,6 +111,17 @@ class LibraryGridList extends StatelessWidget {
           child: item,
         ),
       ),
+    );
+    return FocusableActionDetector(
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            onItemTap(entry.series);
+            return null;
+          },
+        ),
+      },
+      child: row,
     );
   }
 

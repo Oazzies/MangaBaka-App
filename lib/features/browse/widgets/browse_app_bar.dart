@@ -56,6 +56,7 @@ class BrowseAppBar extends StatelessWidget implements PreferredSizeWidget {
           controller: controller.searchController,
           initialFilters: controller.currentFilters,
           suggestionsAllowed: controller.currentType == BrowseType.series,
+          sortsByRelevance: controller.sortsByRelevance,
           onScanTap: onScanTap,
           showFilterButton: controller.currentType != BrowseType.staff,
           onFilterTapOverride: controller.currentType == BrowseType.publishers

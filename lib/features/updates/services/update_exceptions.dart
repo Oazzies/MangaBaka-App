@@ -26,6 +26,27 @@ class UpdateIntegrityException extends UpdateException {
             'installed from inside the app.',
         code: 'CHECKSUM_MISSING',
       );
+
+  UpdateIntegrityException.unsigned()
+    : super(
+        l10nKey: 'update_error_signature_missing',
+        message: 'This update has no valid signature.',
+        code: 'SIGNATURE_MISSING',
+      );
+
+  UpdateIntegrityException.badSignature()
+    : super(
+        l10nKey: 'update_error_checksum_mismatch',
+        message: 'The update signature does not match.',
+        code: 'SIGNATURE_INVALID',
+      );
+
+  UpdateIntegrityException.noSigningKey()
+    : super(
+        l10nKey: 'update_error_signature_missing',
+        message: 'This build has no update signing key pinned.',
+        code: 'SIGNING_KEY_UNSET',
+      );
 }
 
 class InstallPermissionException extends UpdateException {

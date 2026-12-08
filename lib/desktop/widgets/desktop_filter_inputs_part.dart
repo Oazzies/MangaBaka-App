@@ -2,12 +2,14 @@ part of 'desktop_filter_panel.dart';
 
 class _MiniToggle extends StatelessWidget {
   final IconData icon;
+  final String label;
   final bool active;
   final Color color;
   final VoidCallback onTap;
 
   const _MiniToggle({
     required this.icon,
+    required this.label,
     required this.active,
     required this.color,
     required this.onTap,
@@ -18,6 +20,8 @@ class _MiniToggle extends StatelessWidget {
     return DesktopHoverSurface(
       onTap: onTap,
       selected: active,
+      semanticLabel: label,
+      toggled: active,
       selectedColor: color.withValues(alpha: 0.2),
       borderRadius: BorderRadius.circular(8),
       padding: const EdgeInsets.all(4),

@@ -90,7 +90,7 @@ Subfolders inside these are fine (`widgets/filters/`, `services/import/`). A `ut
 - **External URLs** open only through `ExternalLinks.open`, which allows http and https and nothing else. A URL from the API, a deep link or user content is never passed to `launchUrl` directly.
 - **Deep links** are parsed only by `DeepLinkTarget.parse`, an allowlist of known routes. A deep link never triggers a write to the user's account by itself.
 - **Network**: no certificate overrides, no `HttpOverrides` in `lib/`, no WebView.
-- **Updates**: `UpdateService` refuses to install a download without a sha256 digest from GitHub.
+- **Updates**: `UpdateService` refuses to install a download without a sha256 digest from GitHub. On Windows and Linux that digest must also be listed in the release's Ed25519-signed manifest, checked against the key pinned in `UpdateSigningKey`.
 - **Permissions**: a new Android permission, macOS entitlement or OAuth scope is a reviewed decision, called out in the PR. A feature needing a new scope prompts the user to sign in again rather than asking for it on refresh.
 - **CI** rules are in [CONTRIBUTING.md](CONTRIBUTING.md#ci).
 
