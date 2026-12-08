@@ -148,18 +148,6 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     }
   }
 
-  String _buildProfileTitle(String? username, LocalizationService l10n) {
-    if (profile == null) return l10n.translate('profile');
-    if (username == null) return l10n.translate('your_profile');
-
-    final suffix = l10n.translate('profile_title_suffix');
-    return switch (l10n.currentLanguage) {
-      'es' || 'fr' => '$suffix de $username',
-      'ja' => '$usernameの$suffix',
-      _ => '${l10n.formatPossessive(username)} $suffix',
-    };
-  }
-
   Widget _buildBody(LocalizationService l10n) {
     if (loading) return const Center(child: MbSpinner());
     if (error != null) return Center(child: Text(error!));
@@ -216,16 +204,13 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
       listenable: LocalizationService(),
       builder: (context, _) {
         final l10n = LocalizationService();
-        final username = profile?.nickname?.isNotEmpty == true
-            ? profile!.nickname
-            : profile?.preferredUsername;
 
         return Scaffold(
           backgroundColor: context.colors.background,
           appBar: AppBar(
             centerTitle: true,
             title: Text(
-              _buildProfileTitle(username, l10n).toUpperCase(),
+              l10n.translate('profile').toUpperCase(),
               style: AppTypography.display(
                 color: context.colors.text,
                 fontSize: 20,
