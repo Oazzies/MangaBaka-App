@@ -13,6 +13,7 @@ class EditionDetailBody extends StatelessWidget {
   final ValueChanged<SeriesCollection> onOpenCollection;
   final double horizontalPadding;
   final double maxWidth;
+  final Alignment alignment;
 
   const EditionDetailBody({
     super.key,
@@ -21,13 +22,14 @@ class EditionDetailBody extends StatelessWidget {
     required this.onOpenCollection,
     this.horizontalPadding = 16,
     this.maxWidth = 800,
+    this.alignment = Alignment.topCenter,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     return Align(
-      alignment: Alignment.topCenter,
+      alignment: alignment,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: ListView(
