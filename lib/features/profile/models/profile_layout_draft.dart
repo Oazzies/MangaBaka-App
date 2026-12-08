@@ -5,8 +5,7 @@ import 'package:mangabaka_app/features/profile/models/my_profile_blocks.dart';
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/models/profile_edit_rules.dart';
 
-/// One entry of the layout as `PATCH /v2/my/profile` takes it, kept as raw JSON so whatever this
-/// version does not understand goes back exactly as it was read.
+/// Kept as raw JSON, so whatever this version does not understand goes back exactly as read.
 class LayoutItem {
   static const String splitKey = 'split';
   static const int columnCount = 2;
@@ -75,7 +74,6 @@ class LayoutItem {
   });
 }
 
-/// Where a problem is: a top-level block, or a column of a split block.
 typedef LayoutProblem = ({
   int index,
   int? column,
@@ -131,7 +129,6 @@ class ProfileLayoutDraft {
     _items[index] = item.withColumn(column, inner.withConfig(config));
   }
 
-  /// A new block of [type] in the column, or an empty column for null.
   void setColumn(int index, int column, ProfileBlockType? type) {
     _items[index] = _items[index].withColumn(
       column,

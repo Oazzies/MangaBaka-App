@@ -24,8 +24,7 @@ Map<String, dynamic> _patchBody(ProfileEditorController c) {
   return body;
 }
 
-/// Each step that succeeds becomes the new saved state, so a failure further on leaves only what
-/// is still unsaved for the next attempt.
+/// Each step that succeeds becomes the saved state, so a later failure leaves only the rest to retry.
 Future<ProfileDetails> _save(ProfileEditorController c) async {
   if (c._saving) return c._details;
   c._saving = true;

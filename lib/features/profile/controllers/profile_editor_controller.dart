@@ -13,7 +13,6 @@ import 'package:mangabaka_app/features/series/models/series_cover.dart';
 
 part 'profile_editor_save_part.dart';
 
-/// What happens to the banner when the editor saves.
 sealed class BannerChange {
   const BannerChange();
 }
@@ -36,8 +35,7 @@ class RemoveBanner extends BannerChange {
   const RemoveBanner();
 }
 
-/// Your profile while you edit it. Nothing is sent until [save], which sends the banner upload
-/// or removal first and then one PATCH with only the fields that changed.
+/// Nothing is sent until [save]: the banner upload or removal first, then one PATCH of what changed.
 class ProfileEditorController extends ChangeNotifier {
   ProfileEditorController({required ProfileApi api}) : _api = api {
     bio.addListener(notifyListeners);
@@ -70,7 +68,6 @@ class ProfileEditorController extends ChangeNotifier {
   MyProfileBlocks get blocks => _blocks;
   ProfileLayoutDraft get layout => _layout;
 
-  /// Only the block types this app can render; others can't be added.
   List<ProfileBlockType> get catalog =>
       _blocks.catalog.where(LayoutItem.supports).toList();
   BannerChange get bannerChange => _banner;
@@ -79,14 +76,13 @@ class ProfileEditorController extends ChangeNotifier {
   List<TextEditingController> get links => List.unmodifiable(_links);
   bool get automaticLayout => _automaticLayout;
 
-  /// The banner as it will be once saved, null for none.
   bool get hasBanner => switch (_banner) {
     KeepBanner() => _details.banner != null,
     RemoveBanner() => false,
     _ => true,
   };
 
-  /// An upload, staged or saved: the only kind that may name its series.
+  /// Only an uploaded banner may name a series (`banner_series_id`).
   bool get bannerIsUpload => switch (_banner) {
     UploadBanner() => true,
     KeepBanner() => _details.banner?.source == ProfileBannerSource.upload,
@@ -122,7 +118,6 @@ class ProfileEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// After the server refused the layout as older than the one it holds: read it again.
   Future<void> reloadLayout() async {
     final blocks = await _api.fetchMyBlocks();
     if (_disposed) return;
@@ -178,7 +173,6 @@ class ProfileEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Every change to [layout] goes through here, so listeners hear of it.
   void editLayout(void Function(ProfileLayoutDraft draft) edit) {
     edit(_layout);
     _automaticLayout = false;

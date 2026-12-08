@@ -5,7 +5,6 @@ import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 
-/// The profile editor in the desktop shell, framed the way the stack editor is.
 class DesktopProfileEditorPage extends StatelessWidget {
   final String title;
   final bool saving;

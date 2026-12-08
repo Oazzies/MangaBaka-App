@@ -9,7 +9,6 @@ import 'package:mangabaka_app/features/series/widgets/note_editor_toolbar.dart';
 import 'package:mangabaka_app/features/series/widgets/note_markdown_helpers.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
-/// The bio in markdown, written and previewed the way a series note is.
 class ProfileBioEditor extends StatefulWidget {
   final TextEditingController controller;
 

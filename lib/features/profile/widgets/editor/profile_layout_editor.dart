@@ -11,7 +11,6 @@ import 'package:mangabaka_app/features/profile/widgets/editor/profile_editor_act
 import 'package:mangabaka_app/features/profile/widgets/editor/profile_layout_block_row.dart';
 import 'package:mangabaka_app/features/series/widgets/note_editor_toolbar.dart';
 
-/// The blocks of your public page: reorder, add, remove and set them up, or preview them.
 class ProfileLayoutEditor extends StatefulWidget {
   final ProfileEditorActions actions;
   final ProfileBlockRails rails;

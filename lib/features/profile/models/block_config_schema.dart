@@ -13,7 +13,6 @@ enum ConfigFieldKind {
 
 typedef FieldProblem = ({String key, Map<String, String> args});
 
-/// One property of a block type's `config_schema`.
 class ConfigField {
   final String name;
   final ConfigFieldKind kind;
@@ -99,7 +98,6 @@ class ConfigField {
 
   bool get editable => kind != ConfigFieldKind.unknown;
 
-  /// What a new block holds for this field when the schema requires it.
   Object? get initialValue =>
       defaultValue ??
       switch (kind) {
@@ -196,7 +194,6 @@ class ConfigField {
   }
 }
 
-/// A block type's `config_schema` from `GET /v2/my/profile/blocks`, as form fields.
 class BlockConfigSchema {
   final List<ConfigField> fields;
 

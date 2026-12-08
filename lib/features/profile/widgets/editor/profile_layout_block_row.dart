@@ -8,7 +8,6 @@ import 'package:mangabaka_app/features/profile/models/profile_layout_draft.dart'
 import 'package:mangabaka_app/features/profile/widgets/editor/block_type_sheet.dart';
 import 'package:mangabaka_app/features/profile/widgets/editor/profile_editor_actions.dart';
 
-/// One block of the layout: its type, the title it was given, and what can be done with it.
 class ProfileLayoutBlockRow extends StatelessWidget {
   final int index;
   final ProfileEditorActions actions;
