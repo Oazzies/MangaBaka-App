@@ -11,13 +11,16 @@ import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_feed_view.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
-/// The signed-in user's own activity, every card, paged by scrolling.
+/// Every activity card of [username], or of the signed-in user when null, paged by scrolling.
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key});
+  final String? username;
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(AppTransitions.slideRight(const ActivityScreen()));
+  const ActivityScreen({super.key, this.username});
+
+  static Future<void> open(BuildContext context, {String? username}) =>
+      Navigator.of(
+        context,
+      ).push(AppTransitions.slideRight(ActivityScreen(username: username)));
 
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
@@ -27,8 +30,15 @@ class _ActivityScreenState extends State<ActivityScreen> {
   late final ActivityService _service = getIt<ActivityService>();
   late final ActivityFeedController _controller = ActivityFeedController(
     query: ActivityQuery.forPreferences(),
-    load: (query, cursor, limit) =>
-        _service.mine(query: query, cursor: cursor, limit: limit),
+    load: (query, cursor, limit) => switch (widget.username) {
+      final name? => _service.forUser(
+        name,
+        query: query,
+        cursor: cursor,
+        limit: limit,
+      ),
+      null => _service.mine(query: query, cursor: cursor, limit: limit),
+    },
   );
 
   @override
