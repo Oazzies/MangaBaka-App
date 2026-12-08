@@ -43,7 +43,7 @@ class _BulkStatusChoiceState extends State<BulkStatusChoice> {
     final c = context.colors;
     final state = _state;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

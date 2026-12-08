@@ -99,7 +99,7 @@ class _BulkListsChoiceState extends State<BulkListsChoice> {
           ...widget.lists.all,
         ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
