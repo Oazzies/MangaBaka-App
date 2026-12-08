@@ -10,6 +10,7 @@
     "discover": "Discover",
     "current": "Current",
     "activity": "Activity",
+    "activity_by_user": "Activity by {name}",
     "library": "Library",
     "browse": "Browse",
     "news": "News",
