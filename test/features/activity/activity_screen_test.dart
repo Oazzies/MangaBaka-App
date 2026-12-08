@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -144,9 +145,16 @@ void main() {
 
   testWidgets('the desktop profile row opens the feed page', (tester) async {
     DesktopLayout.debugOverride = true;
+    final controller = recentActivityController(getIt<ActivityService>());
+    addTearDown(controller.dispose);
+    unawaited(controller.refresh());
     await pump(
       tester,
-      Scaffold(body: ListView(children: const [DesktopRecentActivity()])),
+      Scaffold(
+        body: ListView(
+          children: [DesktopRecentActivity(controller: controller)],
+        ),
+      ),
       const Size(1280, 800),
     );
     expect(find.byType(ActivityRailTile), findsWidgets);

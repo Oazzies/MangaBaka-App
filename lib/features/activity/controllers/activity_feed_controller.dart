@@ -74,6 +74,20 @@ class ActivityFeedController extends ChangeNotifier {
 
   Future<void> retry() => _failedReplace ? refresh() : loadMore();
 
+  /// Forgets every card, for the next account; a load in flight is dropped.
+  void clear() {
+    _generation++;
+    _cards.clear();
+    _cursor = null;
+    _hasMore = true;
+    _loading = false;
+    _loadedOnce = false;
+    _error = null;
+    _restartSpent = false;
+    _failedReplace = false;
+    _notify();
+  }
+
   Future<void> loadMore() async {
     if (_loading || !_hasMore || !_loadedOnce) return;
     await _fetch(replace: false);

@@ -1,17 +1,76 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
+import 'package:mangabaka_app/desktop/screens/profile/desktop_recent_activity.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
+import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
 
+import '../support/fake_backend.dart';
 import '../support/test_app.dart';
 
 void main() {
-  setUp(() => setUpEnvironment(const Environment()));
+  late FakeBackend backend;
+
+  setUp(() async => backend = await setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
+
+  int activityCalls() =>
+      backend.requests.where((u) => u.path == '/v2/my/activity').length;
+
+  Future<void> pumpProfile(WidgetTester tester, Size size) async {
+    DesktopLayout.debugOverride = true;
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = size;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(inkPalette, showTooltips: false),
+        home: const Scaffold(body: DesktopProfileScreen()),
+      ),
+    );
+    await settle(tester);
+  }
+
+  testWidgets('recent activity is not fetched again when scrolled back', (
+    tester,
+  ) async {
+    await pumpProfile(tester, const Size(1040, 700));
+    expect(find.byType(ActivityRailTile), findsWidgets);
+    expect(activityCalls(), 1);
+
+    final column = find.byType(Scrollable).first;
+    await tester.drag(column, const Offset(0, -3000));
+    await settle(tester);
+    expect(
+      find.byType(DesktopRecentActivity, skipOffstage: false),
+      findsNothing,
+    );
+    await tester.drag(column, const Offset(0, 3000));
+    await tester.pump();
+    expect(find.byType(ActivityRailTile), findsWidgets);
+    await settle(tester);
+    expect(activityCalls(), 1);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a finished sync reloads recent activity', (tester) async {
+    await pumpProfile(tester, const Size(1400, 900));
+    expect(activityCalls(), 1);
+    final sync = getIt<LibraryService>().syncStatus;
+    sync.value = sync.value.copyWith(isSyncing: true);
+    await tester.pump();
+    sync.value = sync.value.copyWith(isSyncing: false);
+    await settle(tester);
+    expect(activityCalls(), 2);
+    expect(find.byType(ActivityRailTile), findsWidgets);
+    await disposeApp(tester);
+  });
 
   testWidgets('crossing the sidebar width keeps the main column mounted', (
     tester,

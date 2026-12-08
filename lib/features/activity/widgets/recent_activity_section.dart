@@ -9,37 +9,42 @@ import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
 ActivityFeedController recentActivityController(ActivityService service) =>
     ActivityFeedController.own(service, pageSize: RecentActivitySection.count);
 
-/// The newest cards of the user's own activity, opening the full feed.
+/// The newest cards of the user's own activity, opening the full feed. Reads [controller] when
+/// given, which its owner loads; otherwise loads its own from [service].
 class RecentActivitySection extends StatefulWidget {
   static const int count = 16;
 
-  final ActivityService service;
+  final ActivityService? service;
+  final ActivityFeedController? controller;
   final double gutter;
 
   const RecentActivitySection({
     super.key,
-    required this.service,
+    this.service,
+    this.controller,
     this.gutter = 0,
-  });
+  }) : assert(service != null || controller != null);
 
   @override
   State<RecentActivitySection> createState() => _RecentActivitySectionState();
 }
 
 class _RecentActivitySectionState extends State<RecentActivitySection> {
-  late final ActivityFeedController _controller = recentActivityController(
-    widget.service,
-  );
+  ActivityFeedController? _owned;
+
+  ActivityFeedController get _controller => widget.controller ?? _owned!;
 
   @override
   void initState() {
     super.initState();
-    _controller.refresh();
+    if (widget.controller == null) {
+      _owned = recentActivityController(widget.service!)..refresh();
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _owned?.dispose();
     super.dispose();
   }
 
