@@ -25,7 +25,10 @@ class LibraryBulkService {
   LibraryBulkService.forAccount({
     required ProfileAuthService Function() auth,
     required LibraryService library,
-  }) : this(api: LibraryBulkApi(auth: auth), library: library);
+  }) : this(
+         api: LibraryBulkApi(auth: auth),
+         library: library,
+       );
 
   Future<LibraryBulkSummary> summary(LibraryBulkFilter filter) =>
       _api.summary(filter);
@@ -43,6 +46,7 @@ class LibraryBulkService {
     final failed = all.difference(byId.values.toSet());
     Object? error = failed.isEmpty ? null : const FormatException('bad id');
     var conflict = false;
+    var unknown = false;
     final ids = byId.keys.toList();
     for (var i = 0; i < ids.length; i += LibraryBulkApi.maxIds) {
       final chunk = ids.sublist(
@@ -55,11 +59,12 @@ class LibraryBulkService {
         _logger.warning('Library: bulk chunk of ${chunk.length} failed', e, st);
         error ??= e;
         conflict = conflict || _isConflict(e);
+        unknown = unknown || !_refused(e);
         failed.addAll(chunk.map((n) => byId[n]!));
       }
     }
     final succeeded = all.length - failed.length;
-    if (succeeded > 0 || conflict) _sync();
+    if (succeeded > 0 || conflict || unknown) _sync();
     return LibraryBulkResult(
       total: all.length,
       succeeded: succeeded,
@@ -81,7 +86,7 @@ class LibraryBulkService {
     } catch (e, st) {
       _logger.warning('Library: bulk filter change failed', e, st);
       final conflict = _isConflict(e);
-      if (conflict) _sync();
+      if (conflict || !_refused(e)) _sync();
       return LibraryBulkResult(
         total: expectedCount,
         succeeded: 0,
@@ -92,6 +97,13 @@ class LibraryBulkService {
   }
 
   static bool _isConflict(Object e) => e is ApiException && e.statusCode == 409;
+
+  // Only a definite refusal wrote nothing; a timeout or a 5xx may have written.
+  static bool _refused(Object e) =>
+      (e is ApiException && e.statusCode >= 400 && e.statusCode < 500) ||
+      e is AuthException ||
+      e is SessionExpiredException ||
+      e is ArgumentError;
 
   void _sync() {
     unawaited(

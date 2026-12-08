@@ -150,4 +150,24 @@ void main() {
       ),
     );
   });
+
+  testWidgets('a write waits past the usual request timeout', (tester) async {
+    final auth = FakeAuth(signedIn: true);
+    final slow = LibraryBulkApi(
+      auth: () => auth,
+      client: MockClient((r) async {
+        await Future<void>.delayed(const Duration(seconds: 45));
+        return json({
+          'status': 200,
+          'data': {'updated': 1, 'skipped': 0},
+        });
+      }),
+    );
+    Object? outcome;
+    slow
+        .sendIds([1], const BulkSetState('paused'))
+        .then((_) => outcome = 'done', onError: (Object e) => outcome = e);
+    await tester.pump(const Duration(seconds: 46));
+    expect(outcome, 'done');
+  });
 }

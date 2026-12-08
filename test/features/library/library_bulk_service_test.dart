@@ -69,6 +69,45 @@ void main() {
     expect(library.syncs, 0);
   });
 
+  group('an outcome that is not known still syncs', () {
+    for (final (name, error) in [
+      ('a timeout', NetworkException(message: 't', code: 'TIMEOUT')),
+      ('a network error', NetworkException(message: 'n')),
+      ('a 502', ApiException(message: 'x', statusCode: 502)),
+      ('an unexpected error', StateError('boom')),
+    ]) {
+      test('$name on ids', () async {
+        api.failCall[0] = error;
+        final result = await service.applyToIds(ids(3), const BulkDelete());
+        expect(result.noneSucceeded, isTrue);
+        await pumpEventQueue();
+        expect(library.syncs, 1);
+      });
+
+      test('$name on a filter target', () async {
+        api.failCall[0] = error;
+        await service.applyToFilter(
+          const LibraryBulkFilter(),
+          10,
+          const BulkSetState('dropped'),
+        );
+        await pumpEventQueue();
+        expect(library.syncs, 1);
+      });
+    }
+  });
+
+  test('a refused filter target does not sync', () async {
+    api.failCall[0] = ApiException(message: 'x', statusCode: 400);
+    await service.applyToFilter(
+      const LibraryBulkFilter(),
+      10,
+      const BulkSetState('dropped'),
+    );
+    await pumpEventQueue();
+    expect(library.syncs, 0);
+  });
+
   test('an id that is not a number is never sent', () async {
     final result = await service.applyToIds(['5', 'abc'], const BulkDelete());
     expect(api.idCalls.single, [5]);
