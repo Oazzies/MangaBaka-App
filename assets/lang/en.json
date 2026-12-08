@@ -939,6 +939,7 @@
     "unknown_title": "Unknown Title",
     "mangabaka_id": "MangaBaka ID",
     "tag_group_other": "Other",
+    "tag_unknown": "Tag {id}",
     "mix_hide_library_subtext": "Leave series already in your library out of the mix",
     "lists": "Lists",
     "lists_new": "New list",

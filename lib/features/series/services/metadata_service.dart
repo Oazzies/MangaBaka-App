@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
@@ -72,7 +73,6 @@ class MetadataService {
     endpoint: '/genres',
     operation: 'fetch genres',
     cacheKey: MetadataCache.genresKey,
-    current: () => _genresList,
     apply: _applyGenres,
   );
 
@@ -80,17 +80,16 @@ class MetadataService {
     endpoint: '/tags',
     operation: 'fetch tags',
     cacheKey: MetadataCache.tagsKey,
-    current: () => _tagsList,
     apply: _applyTags,
   );
 
   /// Failures are swallowed on purpose: the cached vocabulary stays and the user cannot act on them.
-  /// Compares full encodings (lengths missed renames) to skip a SharedPreferences write per launch.
+  /// Compares full encodings (lengths missed renames) against the stored string, so the list
+  /// is encoded once per launch, not twice.
   Future<void> _refresh({
     required String endpoint,
     required String operation,
     required String cacheKey,
-    required List<Map<String, dynamic>> Function() current,
     required void Function(List<Map<String, dynamic>> items) apply,
   }) async {
     try {
@@ -101,11 +100,9 @@ class MetadataService {
       );
       if (items.isEmpty) return;
 
-      final encoded = jsonEncode(items);
-      if (encoded == jsonEncode(current())) return;
+      if (!await _cache.writeIfChanged(cacheKey, jsonEncode(items))) return;
 
       apply(items);
-      await _cache.write(cacheKey, encoded);
       _logger.info('Updated and cached ${items.length} entries from $endpoint');
     } catch (e) {
       _logger.warning('Metadata refresh failed for $endpoint: $e');
@@ -158,7 +155,9 @@ class MetadataService {
   String? getTagPath(String tagName) =>
       _lookupTag(tagName)?['name_path']?.toString();
 
-  String getTagName(int id) => _tagNameById[id] ?? 'Tag $id';
+  String getTagName(int id) =>
+      _tagNameById[id] ??
+      LocalizationService().translate('tag_unknown').replaceAll('{id}', '$id');
 
   void dispose() => _api.close();
 }
