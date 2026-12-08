@@ -48,6 +48,13 @@
                 <data android:scheme="mangabaka"/>
             </intent-filter>
 
+            <!-- Share a tracker or MangaBaka link from another app -->
+            <intent-filter android:label="Open in MangaBaka">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+
 
         </activity>
         <!-- Don't delete the meta-data below.

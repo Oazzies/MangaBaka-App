@@ -77,7 +77,7 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<UpdateService>(() => UpdateService());
 
   getIt.registerSingleton<DeepLinkService>(
-    DeepLinkService(),
+    DeepLinkService(sourceLookup: getIt<SourceLookupService>()),
     dispose: (service) => service.dispose(),
   );
 }
