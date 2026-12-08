@@ -29,6 +29,7 @@ import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/translation_credits_screen.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
+import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/full_screen_image_screen.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
@@ -144,6 +145,14 @@ final smokeRoutes = <SmokeRoute>[
     'edition detail',
     EditionDetailScreen,
     () => const EditionDetailScreen(editionId: WorkFixtures.editionId),
+  ),
+  SmokeRoute.push(
+    'edition detail (opened from a work)',
+    EditionDetailScreen,
+    () => EditionDetailScreen(
+      editionId: WorkFixtures.sparseEditionId,
+      partOf: [SeriesCollection.fromJson(WorkFixtures.collectionJson())],
+    ),
   ),
   SmokeRoute.push(
     'publisher detail',

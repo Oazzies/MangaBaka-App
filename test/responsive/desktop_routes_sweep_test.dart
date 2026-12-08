@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/library_list_flows.dart';
+import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 
 import '../support/fixtures.dart';
@@ -55,6 +56,10 @@ void main() {
         const WorkDetailScreen(workId: WorkFixtures.sparseId),
     'edition detail': () =>
         const EditionDetailScreen(editionId: WorkFixtures.editionId),
+    'edition detail (opened from a work)': () => EditionDetailScreen(
+      editionId: WorkFixtures.sparseEditionId,
+      partOf: [SeriesCollection.fromJson(WorkFixtures.collectionJson())],
+    ),
   };
 
   for (final env in const [Environment(), Environment(language: 'de')]) {
