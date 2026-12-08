@@ -227,7 +227,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
               onRetryLoadMore: c.retryLoadMore,
               scrollController: c.scrollController,
               error: c.error,
-              onRetry: c.searchSeries,
+              onRetry: c.errorRetryable ? c.searchSeries : null,
               onNavigateToDetail: _openDetail,
               onNavigateToResults: _openResults,
               onNavigateToMix: _openMix,

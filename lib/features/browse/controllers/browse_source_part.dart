@@ -32,6 +32,7 @@ Future<void> _lookupSourceImpl(BrowseController self, SourceLink link) async {
     self._error = e is SourceLookupException
         ? LocalizationService().translate(e.failure.messageKey)
         : ErrorMessages.describe(e);
+    self._errorRetryable = e is! SourceLookupException;
     self._notify();
   }
 }
