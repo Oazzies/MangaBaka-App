@@ -106,6 +106,21 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a block that goes away keeps the blocks below mounted', (
+    tester,
+  ) async {
+    Element stack() => tester.element(
+      find.byWidgetPredicate(
+        (w) => w is ProfileBlockView && w.block.id == 'stack',
+      ),
+    );
+    await pump(tester, [F.text(id: 'intro'), F.stack()]);
+    final before = stack();
+    await pump(tester, [F.stack()]);
+    expect(stack(), same(before));
+    await disposeApp(tester);
+  });
+
   testWidgets('a stack with nothing left in it is left out', (tester) async {
     await pump(tester, [F.stack(count: 0), F.text()]);
     expect(find.text('MY FAVORITE ISEKAIS'), findsNothing);

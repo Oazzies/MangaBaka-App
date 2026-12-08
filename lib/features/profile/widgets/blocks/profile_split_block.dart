@@ -19,14 +19,11 @@ class ProfileSplitBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keys = ProfileBlockView.keysFor(block.columns);
     final columns = [
       for (final (i, c) in block.columns.indexed)
         if (c != null && ProfileBlockView.shows(c, own: options.own))
-          ProfileBlockView(
-            key: ValueKey('${c.key}:${c.id}:$i'),
-            block: c,
-            options: options,
-          ),
+          ProfileBlockView(key: keys[i], block: c, options: options),
     ];
     if (columns.length < 2) return columns.firstOrNull ?? const SizedBox();
     return DerivedLayoutBuilder<bool>(
@@ -45,6 +42,7 @@ class ProfileSplitBlock extends StatelessWidget {
               ),
             // One wrapper in both directions, so turning the phone never remounts a column.
             Flexible(
+              key: column.key,
               flex: sideBySide ? 1 : 0,
               fit: FlexFit.tight,
               // Rows scroll past their column edge; side by side they would overlap.
