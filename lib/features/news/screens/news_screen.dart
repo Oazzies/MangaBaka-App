@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/exceptions/error_messages.dart';
-import 'package:mangabaka_app/features/news/models/news.dart';
+import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
 import 'package:mangabaka_app/features/news/widgets/news_feed_views.dart';
@@ -17,6 +16,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 
 class NewsScreen extends StatefulWidget {
   const NewsScreen({super.key});
@@ -27,112 +27,60 @@ class NewsScreen extends StatefulWidget {
 
 class _NewsScreenState extends State<NewsScreen> {
   static final _logger = LoggingService.logger;
-  late final NewsService _newsService;
+  late final NewsFeedController _feed;
   late final SeriesService _seriesService = getIt<SeriesService>();
-  final List<News> _newsList = [];
   final ScrollController _scrollController = ScrollController();
-  bool _isLoading = false;
-  bool _hasMore = true;
-  bool _isBackgroundRefresh = false;
-  int _currentPage = 1;
-  String? _errorKey;
   bool _showBackToTop = false;
   Timer? _refreshFloor;
+  Completer<void>? _refreshFloorDone;
 
   @override
   void initState() {
     super.initState();
-    _logger.info('News screen initialized');
-    _newsService = getIt<NewsService>();
-    _loadCachedAndFetch();
+    _feed = NewsFeedController(service: getIt<NewsService>())
+      ..addListener(_onFeedChanged);
+    _feed.start();
     _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
-    _refreshFloor?.cancel();
+    _endRefreshFloor();
+    _feed
+      ..removeListener(_onFeedChanged)
+      ..dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadCachedAndFetch() async {
-    _logger.fine('Loading cached news...');
-    final cachedNews = await _newsService.getCachedNews();
-    if (mounted && cachedNews.isNotEmpty) {
-      _logger.info('Loaded ${cachedNews.length} news items from cache');
-      setState(() {
-        _newsList.addAll(cachedNews);
-        _currentPage =
-            2; // advance so an immediate scroll doesn't re-fetch page 1
-      });
-    }
-    _fetchNews(initial: true, isBackground: cachedNews.isNotEmpty);
-  }
-
-  Future<void> _fetchNews({
-    bool initial = false,
-    bool isBackground = false,
-  }) async {
-    if (_isLoading || _isBackgroundRefresh) return;
-
-    _logger.info(
-      'Fetching news: initial=$initial, isBackground=$isBackground, page=$_currentPage',
-    );
-    setState(() {
-      _errorKey = null;
-      if (isBackground) {
-        _isBackgroundRefresh = true;
-      } else {
-        _isLoading = true;
-      }
+  void _onFeedChanged() {
+    if (!mounted) return;
+    setState(() {});
+    // A page that does not fill the screen leaves nothing to scroll for the next one.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _checkPaginationTrigger();
     });
-
-    try {
-      final pageToFetch = initial ? 1 : _currentPage;
-      final newNews = await _newsService.fetchNews(
-        page: pageToFetch,
-        limit: AppConstants.defaultPageLimit,
-      );
-      if (!mounted) return;
-
-      _logger.info(
-        'Received ${newNews.length} news items for page $pageToFetch',
-      );
-
-      setState(() {
-        if (initial) {
-          _newsList.clear();
-          _currentPage = 1;
-        }
-        _newsList.addAll(newNews);
-        _isLoading = false;
-        _isBackgroundRefresh = false;
-        _hasMore = newNews.length == AppConstants.defaultPageLimit;
-        _currentPage++;
-      });
-    } catch (e, st) {
-      _logger.severe('Error in NewsScreen while fetching news', e, st);
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _isBackgroundRefresh = false;
-        if (!isBackground) _errorKey = ErrorMessages.keyFor(e);
-      });
-    }
   }
 
   Future<void> _onRefresh() async {
     _logger.info('User triggered manual refresh for news');
-    // Leave _isLoading alone: _fetchNews bails when it is set, skipping the refresh.
-    setState(() {
-      _currentPage = 1;
-      _hasMore = true;
-    });
+    await Future.wait([_feed.refresh(), _startRefreshFloor()]);
+  }
 
-    final floor = Completer<void>();
+  /// Keeps the indicator up long enough not to flicker. A cancelled floor still
+  /// completes, or the refresh awaiting it would never end.
+  Future<void> _startRefreshFloor() {
+    _endRefreshFloor();
+    final done = Completer<void>();
+    _refreshFloorDone = done;
+    _refreshFloor = Timer(const Duration(milliseconds: 800), done.complete);
+    return done.future;
+  }
+
+  void _endRefreshFloor() {
     _refreshFloor?.cancel();
-    _refreshFloor = Timer(const Duration(milliseconds: 800), floor.complete);
-    await Future.wait([_fetchNews(initial: true), floor.future]);
+    final done = _refreshFloorDone;
+    if (done != null && !done.isCompleted) done.complete();
   }
 
   void _onScroll() {
@@ -141,15 +89,11 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   void _checkPaginationTrigger() {
-    final nearBottom =
-        _scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent -
-            AppConstants.scrollThresholdPx;
-    if (nearBottom && _hasMore && !_isLoading) {
-      _logger.fine(
-        'Scroll reached bottom, fetching more news (page $_currentPage)',
-      );
-      _fetchNews(initial: false);
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >=
+        position.maxScrollExtent - AppConstants.scrollThresholdPx) {
+      _feed.loadMore();
     }
   }
 
@@ -234,29 +178,26 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildContent(LocalizationService l10n, bool isGrid) {
-    if (_newsList.isEmpty && !_isLoading && !_isBackgroundRefresh) {
-      return Center(
-        child: Text(
-          l10n.translate(_errorKey ?? 'no_results'),
-          style: AppTypography.sans(color: context.colors.textMuted),
-        ),
-      );
+    final items = _feed.items;
+    if (items.isEmpty && _feed.refreshing) {
+      return const Center(child: MbSpinner());
     }
-
     return MbRefreshIndicator(
       onRefresh: _onRefresh,
-      child: isGrid
-          ? NewsFeedGrid(
-              scrollController: _scrollController,
-              newsList: _newsList,
-              isLoading: _isLoading,
-              prefetch: _seriesService.fetchSeries,
+      child: items.isEmpty
+          ? NewsEmptyState(
+              l10n: l10n,
+              errorKey: _feed.errorKey,
+              onRetry: _feed.refresh,
             )
-          : NewsFeedList(
+          : NewsFeed(
               scrollController: _scrollController,
-              newsList: _newsList,
-              isLoading: _isLoading,
-              prefetch: _seriesService.fetchSeries,
+              newsList: items,
+              columns: isGrid ? 2 : 1,
+              loadingMore: _feed.loadingMore,
+              loadMoreFailed: _feed.loadMoreFailed,
+              onRetryLoadMore: _feed.retryLoadMore,
+              prefetch: _seriesService.prefetchSeries,
             ),
     );
   }

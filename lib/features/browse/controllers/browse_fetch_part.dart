@@ -16,8 +16,10 @@ Future<void> _searchSeriesImpl(BrowseController self) async {
     '"${self._currentSearchQuery}" with filters: ${self._currentFilters.toMap()}',
   );
   self._requestGeneration++;
+  self._activeQuery = self._currentSearchQuery;
   self._isLoading = true;
   self._isLoadingMore = false;
+  self._loadMoreFailed = false;
   self._error = null;
   self._results.restart();
   self._notify();
@@ -29,7 +31,7 @@ Future<void> _loadMoreResultsImpl(BrowseController self) async {
   if (self._isLoading || self._isLoadingMore || !self._results.hasMore) return;
 
   BrowseController._logger.info(
-    'Loading more results for query: "${self._currentSearchQuery}", '
+    'Loading more results for query: "${self._activeQuery}", '
     'page: ${self._results.page + 1}',
   );
   self._isLoadingMore = true;
@@ -48,7 +50,7 @@ Future<void> _fetchPageImpl(
     switch (self._currentType) {
       case BrowseType.series:
         final page = await self._gateway.fetchSeries(
-          query: self._currentSearchQuery,
+          query: self._activeQuery,
           page: self._results.page,
           filters: self._currentFilters,
           alreadyLoaded: self._results.loadedCount(BrowseType.series),
@@ -58,7 +60,7 @@ Future<void> _fetchPageImpl(
 
       case BrowseType.publishers:
         final page = await self._gateway.fetchPublishers(
-          query: self._currentSearchQuery,
+          query: self._activeQuery,
           page: self._results.page,
           sortBy: self._publisherSort,
           alreadyLoaded: self._results.loadedCount(BrowseType.publishers),
@@ -68,7 +70,7 @@ Future<void> _fetchPageImpl(
 
       case BrowseType.staff:
         final page = await self._gateway.fetchStaff(
-          query: self._currentSearchQuery,
+          query: self._activeQuery,
           page: self._results.page,
           filters: self._currentFilters,
         );
@@ -84,19 +86,21 @@ Future<void> _fetchPageImpl(
     if (generation != self._requestGeneration) return;
     BrowseController._logger.severe(
       'Failed to fetch search results for type ${self._currentType}, query '
-      '"${self._currentSearchQuery}" at page ${self._results.page}',
+      '"${self._activeQuery}" at page ${self._results.page}',
       e,
       st,
     );
+    self._isLoading = false;
+    self._isLoadingMore = false;
     if (isLoadMore) {
       self._results.retreatPage();
+      // Stops the scroll listener retrying on every frame; the footer offers a retry.
+      self._loadMoreFailed = true;
     } else {
       // Results from the previous search would read as answers to this one.
       self._results.clear();
+      self._error = ErrorMessages.describe(e);
     }
-    self._isLoading = false;
-    self._isLoadingMore = false;
-    self._error = ErrorMessages.describe(e);
     self._notify();
   }
 }
@@ -146,9 +150,14 @@ Future<String?> _handleBarcodeScanImpl(
   return failure.messageKey;
 }
 
-Future<bool> _searchForImpl(BrowseController self, String title) async {
+/// Null when the search itself failed, so a network error is not reported as "no series".
+Future<bool?> _searchForImpl(BrowseController self, String title) async {
   self.searchController.text = title;
   self._currentSearchQuery = title;
+  // A scan always looks for series, unnarrowed by whatever tab or filters were left open.
+  self._currentType = BrowseType.series;
+  self._currentFilters = SearchFilters();
   await self.searchSeries();
+  if (self._error != null) return null;
   return self._results.series.isNotEmpty;
 }

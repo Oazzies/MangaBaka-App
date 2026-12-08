@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_detail.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_draft.dart';
@@ -25,10 +26,21 @@ class StackService {
   final StackAuthedClient _client;
 
   StackService({http.Client? client, ApiClient? api, ProfileAuthService? auth})
-    : _api = api ?? ApiClient(healthContext: 'stacks', client: client),
-      _http = client ?? http.Client(),
-      _ownsHttp = client == null,
-      _client = StackAuthedClient(auth: auth);
+    : this._(
+        client ?? http.Client(),
+        ownsHttp: client == null,
+        api: api ?? ApiClient(healthContext: 'stacks', client: client),
+        auth: auth,
+      );
+
+  StackService._(
+    this._http, {
+    required bool ownsHttp,
+    required ApiClient api,
+    ProfileAuthService? auth,
+  }) : _ownsHttp = ownsHttp,
+       _api = api,
+       _client = StackAuthedClient(auth: auth, client: _http);
 
   Future<PagedList<StackSummary>> browse({
     int page = 1,
@@ -100,7 +112,7 @@ class StackService {
   Future<StackDetail> fetchForEdit(int id) async {
     final body = await _authed(
       'fetch stack for editing',
-      (h) => _http.get(Uri.parse('$_base/my/stacks/$id'), headers: h),
+      (c, h) => c.get(Uri.parse('$_base/my/stacks/$id'), headers: h),
     );
     return ApiClient.decode(
       body,
@@ -112,8 +124,8 @@ class StackService {
   Future<List<MySeriesStack>> myStacksForSeries(String seriesId) async {
     final body = await _authed(
       'fetch my stacks for series',
-      (h) =>
-          _http.get(Uri.parse('$_base/my/series/$seriesId/stacks'), headers: h),
+      (c, h) =>
+          c.get(Uri.parse('$_base/my/series/$seriesId/stacks'), headers: h),
     );
     return ApiClient.decode(
       body,
@@ -123,12 +135,12 @@ class StackService {
   }
 
   Future<Map<int, StackStatus>> status(Iterable<int> ids) =>
-      _client.fetchStatus(_http, _base, ids);
+      _client.fetchStatus(_base, ids);
 
   Future<StackDetail> create(StackDraft draft) async {
     final body = await _authed(
       'create stack',
-      (h) => _http.post(
+      (c, h) => c.post(
         Uri.parse('$_base/my/stacks'),
         headers: h,
         body: jsonEncode(draft.toCreateJson()),
@@ -142,7 +154,7 @@ class StackService {
   Future<StackDetail> update(int id, StackDraft draft, String token) async {
     final body = await _authed(
       'update stack',
-      (h) => _http.put(
+      (c, h) => c.put(
         Uri.parse('$_base/my/stacks/$id'),
         headers: h,
         body: jsonEncode(draft.toUpdateJson(token)),
@@ -154,7 +166,7 @@ class StackService {
   Future<void> delete(int id) async {
     await _authed(
       'delete stack',
-      (h) => _http.delete(Uri.parse('$_base/my/stacks/$id'), headers: h),
+      (c, h) => c.delete(Uri.parse('$_base/my/stacks/$id'), headers: h),
       json: false,
     );
   }
@@ -165,7 +177,7 @@ class StackService {
   ) async {
     final body = await _authed(
       'change stack visibility',
-      (h) => _http.put(
+      (c, h) => c.put(
         Uri.parse('$_base/my/stacks/$id/visibility'),
         headers: h,
         body: jsonEncode({'visibility': visibility.apiValue}),
@@ -188,7 +200,7 @@ class StackService {
   }) async {
     final body = await _authed(
       'add series to stack',
-      (h) => _http.post(
+      (c, h) => c.post(
         Uri.parse('$_base/my/stacks/$stackId/entries'),
         headers: h,
         body: jsonEncode({
@@ -215,7 +227,7 @@ class StackService {
   Future<StackStatus> unfollow(int id) => _toggle('followed', id, add: false);
 
   Future<StackStatus> _toggle(String what, int id, {required bool add}) =>
-      _client.toggle(_http, _base, what, id, add: add);
+      _client.toggle(_base, what, id, add: add);
 
   static StackDetail _detail(dynamic json) =>
       StackAuthedClient.decodeDetail(json);
@@ -240,13 +252,13 @@ class StackService {
     int page,
     int limit,
     String operation,
-  ) => _client.myList(_http, url, page, limit, operation);
+  ) => _client.myList(url, page, limit, operation);
 
   Future<T> _guard<T>(Future<T> Function() run) => _client.guard(run);
 
   Future<String> _authed(
     String operation,
-    Future<http.Response> Function(Map<String, String> headers) request, {
+    AuthorizedRequest request, {
     Set<int> accepted = const {200},
     bool json = true,
   }) => _client.send(operation, request, accepted: accepted, json: json);

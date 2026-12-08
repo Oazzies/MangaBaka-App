@@ -46,6 +46,20 @@ class LibrarySeriesClient {
     List<String> ids, {
     bool Function()? isStale,
   }) async {
+    // One client for the whole lookup keeps its connections alive between requests.
+    final client = http.Client();
+    try {
+      return await _fetchWith(client, ids, isStale);
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<SeriesLookup> _fetchWith(
+    http.Client client,
+    List<String> ids,
+    bool Function()? isStale,
+  ) async {
     final found = <Series>[];
     final failed = <String>{};
     var requests = 0;
@@ -59,14 +73,14 @@ class LibrarySeriesClient {
     for (var i = 0; i < ids.length; i += batchSize) {
       if (!await next()) return SeriesLookup(found);
       final end = i + batchSize > ids.length ? ids.length : i + batchSize;
-      found.addAll(await _fetchChunk(ids.sublist(i, end), failed));
+      found.addAll(await _fetchChunk(client, ids.sublist(i, end), failed));
     }
     final have = {for (final s in found) s.id};
     for (final id in ids) {
       if (have.contains(id) || failed.contains(id)) continue;
       if (!await next()) return SeriesLookup(found, failed: failed);
       try {
-        final one = await _fetchOne(id);
+        final one = await _fetchOne(client, id);
         if (one != null) found.add(one);
       } on AppException catch (e) {
         _logger.warning('Series $id could not be fetched: $e');
@@ -78,13 +92,14 @@ class LibrarySeriesClient {
 
   /// A body that can't be read adds the chunk to [failed]; it is not split.
   Future<List<Series>> _fetchChunk(
+    http.Client client,
     List<String> chunk,
     Set<String> failed,
   ) async {
     final uri = Uri.parse(
       '${AppConstants.baseApiUrl}/series/batch',
     ).replace(queryParameters: {'id': chunk});
-    final response = await _get(uri, 'Series batch');
+    final response = await _get(client, uri, 'Series batch');
     if (response.statusCode != 200) {
       _logger.warning(
         'Series batch got ${response.statusCode} for ${chunk.length} ids: '
@@ -93,8 +108,8 @@ class LibrarySeriesClient {
       if (chunk.length == 1) return const [];
       final mid = chunk.length ~/ 2;
       return [
-        ...await _fetchChunk(chunk.sublist(0, mid), failed),
-        ...await _fetchChunk(chunk.sublist(mid), failed),
+        ...await _fetchChunk(client, chunk.sublist(0, mid), failed),
+        ...await _fetchChunk(client, chunk.sublist(mid), failed),
       ];
     }
 
@@ -121,9 +136,9 @@ class LibrarySeriesClient {
 
   /// Null when the catalog has no series with [id] at all: a 404. Any other
   /// answer that isn't a series throws, so the caller can try again later.
-  Future<Series?> _fetchOne(String id) async {
+  Future<Series?> _fetchOne(http.Client client, String id) async {
     final uri = Uri.parse('${AppConstants.baseApiUrl}/series/$id');
-    final response = await _get(uri, 'Series $id');
+    final response = await _get(client, uri, 'Series $id');
     final status = response.statusCode;
     if (status == 404) {
       _logger.warning('Series $id is not in the catalog; skipped.');
@@ -163,9 +178,14 @@ class LibrarySeriesClient {
       );
 
   /// Retries 429 and 5xx; any other status is returned for the caller to handle.
-  Future<http.Response> _get(Uri uri, String label, {int attempt = 0}) async {
+  Future<http.Response> _get(
+    http.Client client,
+    Uri uri,
+    String label, {
+    int attempt = 0,
+  }) async {
     try {
-      final response = await http
+      final response = await client
           .get(uri, headers: {'User-Agent': LibraryConstants.userAgent})
           .timeout(Duration(seconds: AppConstants.networkTimeoutSeconds));
       final status = response.statusCode;
@@ -182,7 +202,7 @@ class LibrarySeriesClient {
         '$label got $status; retrying in ${wait}s (attempt ${attempt + 1}).',
       );
       await _pause(Duration(seconds: wait.clamp(1, 60)));
-      return _get(uri, label, attempt: attempt + 1);
+      return _get(client, uri, label, attempt: attempt + 1);
     } on TimeoutException catch (e, st) {
       throw NetworkException(
         message: 'Request timed out.',

@@ -30,13 +30,16 @@ class MetadataCache {
     }
   }
 
-  Future<void> write(String key, String encoded) async {
+  /// False when [encoded] matches what is stored, so a launch with nothing new writes nothing.
+  Future<bool> writeIfChanged(String key, String encoded) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(key) == encoded) return false;
       await prefs.setString(key, encoded);
     } catch (e) {
       _logger.warning('Failed to cache metadata "$key": $e');
     }
+    return true;
   }
 
   Future<void> _remove(String key) async {

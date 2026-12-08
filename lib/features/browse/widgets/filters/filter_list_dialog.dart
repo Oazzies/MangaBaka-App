@@ -2,6 +2,7 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/tri_state_chip.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_list_item.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -49,18 +50,19 @@ class _FilterListDialogState extends State<FilterListDialog> {
     _excludes = List.from(widget.initialExcludes);
   }
 
-  TriState _getTriState(String value) {
-    if (_includes.contains(value)) return TriState.include;
-    if (_excludes.contains(value)) return TriState.exclude;
-    return TriState.off;
-  }
+  TriState _getTriState(String value) =>
+      SearchFilterController.stateOf(value, _includes, _excludes);
 
   void _updateTriState(String value, TriState state) {
     setState(() {
-      _includes.remove(value);
-      _excludes.remove(value);
-      if (state == TriState.include) _includes.add(value);
-      if (state == TriState.exclude) _excludes.add(value);
+      final (includes, excludes) = SearchFilterController.apply(
+        value,
+        state,
+        _includes,
+        _excludes,
+      );
+      _includes = includes;
+      _excludes = excludes;
       widget.onApply(_includes, _excludes);
     });
   }

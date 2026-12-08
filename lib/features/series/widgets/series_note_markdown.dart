@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 
 class SeriesNoteMarkdown extends StatelessWidget {
   final String data;
@@ -28,12 +28,8 @@ class SeriesNoteMarkdown extends StatelessWidget {
       selectable: selectable,
       softLineBreak: true,
       onTapLink: (text, href, title) {
-        if (href == null) return;
-        final uri = Uri.tryParse(href);
-        if (uri != null &&
-            (uri.scheme == 'http' || uri.scheme == 'https')) {
-          launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
+        final uri = ExternalLinks.parse(href);
+        if (uri != null) ExternalLinks.open(uri);
       },
       styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
         p: bodyStyle,

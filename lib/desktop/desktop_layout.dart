@@ -9,6 +9,9 @@ class DesktopLayout {
   /// Below this the sidebar, a filter panel and a useful results grid no longer fit side by side.
   static const double minWidth = 1000;
 
+  /// The window around [minWidth] of content; macOS and Linux only, the Windows runner sizes its own.
+  static const Size minWindowSize = Size(minWidth + 64, 700);
+
   @visibleForTesting
   static bool? debugOverride;
 

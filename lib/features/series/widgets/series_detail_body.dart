@@ -1,12 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_sheet.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
-import 'package:mangabaka_app/features/series/widgets/complete_progress_dialog.dart';
+import 'package:mangabaka_app/features/series/widgets/library_state_change.dart';
 import 'package:mangabaka_app/features/series/widgets/layouts/series_detail_mobile_layout.dart';
 import 'package:mangabaka_app/features/series/widgets/layouts/series_detail_wide_layout.dart';
 import 'package:mangabaka_app/features/series/widgets/series_detail_app_bar.dart';
@@ -18,7 +18,7 @@ class SeriesDetailBody extends StatelessWidget {
   /// Passed whole, not as a dozen fields: it changes as a unit on every fetch.
   final SeriesDetailScreenState state;
 
-  final Stream<LibraryEntry?>? entryStream;
+  final ValueListenable<LibraryEntry?> entry;
   final SettingsManager settings;
   final LocalizationService l10n;
 
@@ -39,7 +39,7 @@ class SeriesDetailBody extends StatelessWidget {
   const SeriesDetailBody({
     super.key,
     required this.state,
-    required this.entryStream,
+    required this.entry,
     required this.settings,
     required this.l10n,
     this.embedded = false,
@@ -77,51 +77,47 @@ class SeriesDetailBody extends StatelessWidget {
           },
         ),
       },
-      child: StreamBuilder<LibraryEntry?>(
-        stream: entryStream,
-        builder: (context, snapshot) {
-          return RepaintBoundary(
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
+      child: RepaintBoundary(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          slivers: [
+            ValueListenableBuilder<LibraryEntry?>(
+              valueListenable: entry,
+              builder: (context, current, _) => SeriesDetailAppBar(
+                series: series,
+                title: series.getDisplayTitle(settings.defaultTitleLanguage),
+                entry: current,
+                isWide: isWide || isTablet,
+                embedded: embedded,
+                horizontalPadding: isWide ? 40.0 : 16.0,
+                onBack: () => Navigator.pop(context),
+                onShare: (anchor) => state.shareLink(anchor: anchor),
+                onDelete: state.showDeleteConfirmationDialog,
+                onCopy: state.copyToClipboard,
+                heroTagPrefix: state.widget.heroTagPrefix,
               ),
-              slivers: [
-                SeriesDetailAppBar(
-                  series: series,
-                  title: series.getDisplayTitle(settings.defaultTitleLanguage),
-                  entry: snapshot.data,
-                  isWide: isWide || isTablet,
-                  embedded: embedded,
-                  horizontalPadding: isWide ? 40.0 : 16.0,
-                  onBack: () => Navigator.pop(context),
-                  onShare: (anchor) => state.shareLink(anchor: anchor),
-                  onDelete: state.showDeleteConfirmationDialog,
-                  onCopy: state.copyToClipboard,
-                  heroTagPrefix: state.widget.heroTagPrefix,
-                ),
-                if (state.fetchError) SeriesDetailErrorBanner(onRetry: onRetry),
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: _maxContentWidth,
-                      ),
-                      child: _layout(
-                        context: context,
-                        series: series,
-                        entry: snapshot.data,
-                        isLoaded: isLoaded,
-                        isWide: isWide,
-                      ),
-                    ),
+            ),
+            if (state.fetchError)
+              SeriesDetailErrorBanner(error: state.lastError, onRetry: onRetry),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child: _layout(
+                    context: context,
+                    series: series,
+                    isLoaded: isLoaded,
+                    isWide: isWide,
                   ),
                 ),
-                // Clears the floating action button.
-                const SliverToBoxAdapter(child: SizedBox(height: 80)),
-              ],
+              ),
             ),
-          );
-        },
+            // Clears the floating action button.
+            const SliverToBoxAdapter(child: SizedBox(height: 80)),
+          ],
+        ),
       ),
     );
   }
@@ -129,71 +125,34 @@ class SeriesDetailBody extends StatelessWidget {
   Widget _layout({
     required BuildContext context,
     required Series series,
-    required LibraryEntry? entry,
     required bool isLoaded,
     required bool isWide,
   }) {
     final title = series.getDisplayTitle(settings.defaultTitleLanguage);
-    final id = series.id;
+    final id = state.librarySeriesId;
 
     final library = state.libraryService;
-    Future<void> setState(String value) async {
-      final totalChapters = int.tryParse(series.totalChapters);
-      final totalVolumes = int.tryParse(series.finalVolume);
+    Future<bool> changeState(String value) => changeLibraryState(
+      context,
+      library: library,
+      libraryId: id,
+      series: series,
+      entry: entry.value,
+      state: value,
+    );
 
-      if (value == 'completed' &&
-          settings.autoCompleteChapterProgress ==
-              AutoCompleteProgressMode.prompt) {
-        final currentChapter = entry?.progressChapter ?? 0;
-        final currentVolume = entry?.progressVolume ?? 0;
-        final chaptersCanUpdate =
-            totalChapters != null &&
-            totalChapters > 0 &&
-            currentChapter < totalChapters;
-        final volumesCanUpdate =
-            totalVolumes != null &&
-            totalVolumes > 0 &&
-            currentVolume < totalVolumes;
-
-        if (chaptersCanUpdate || volumesCanUpdate) {
-          final choice = await showCompleteProgressDialog(
-            context,
-            currentChapter: currentChapter,
-            totalChapters: totalChapters,
-            currentVolume: currentVolume,
-            totalVolumes: totalVolumes,
-          );
-          await library.updateLibraryEntryState(
-            id,
-            value,
-            totalChapters: totalChapters,
-            totalVolumes: totalVolumes,
-            completeChapters: choice?.updateChapters ?? false,
-            completeVolumes: choice?.updateVolumes ?? false,
-          );
-          return;
-        }
-      }
-
-      await library.updateLibraryEntryState(
-        id,
-        value,
-        totalChapters: totalChapters,
-        totalVolumes: totalVolumes,
-      );
+    // Read at tap time: the entry changes without this layout rebuilding.
+    void withEntry(void Function(LibraryEntry) action) {
+      final current = entry.value;
+      if (current != null) action(current);
     }
-    void setRating(int rating) => library.updateLibraryEntryRating(id, rating);
 
-    void updateChapter() => entry == null
-        ? null
-        : state.showUpdateProgressDialog(entry, isChapter: true);
-    void updateVolume() => entry == null
-        ? null
-        : state.showUpdateProgressDialog(entry, isChapter: false);
-    void updateRating() =>
-        entry == null ? null : state.showUpdateRatingDialog(entry);
-    void updateNote() =>
-        entry == null ? null : state.showUpdateNoteDialog(entry);
+    void updateChapter() =>
+        withEntry((e) => state.showUpdateProgressDialog(e, isChapter: true));
+    void updateVolume() =>
+        withEntry((e) => state.showUpdateProgressDialog(e, isChapter: false));
+    void updateRating() => withEntry(state.showUpdateRatingDialog);
+    void updateNote() => withEntry(state.showUpdateNoteDialog);
     void editLists() => showSeriesListsSheet(
       context,
       service: state.listsService,
@@ -201,30 +160,35 @@ class SeriesDetailBody extends StatelessWidget {
       series: series,
     );
 
-    SeriesDetailTabContent tabContent({
+    Widget tabContent({
       required double hPadding,
       bool isWide = false,
       bool wideRightPaddingOnly = false,
-    }) => SeriesDetailTabContent(
-      series: series,
-      entry: entry,
-      l10n: l10n,
-      selectedTab: state.selectedTab,
-      covers: state.covers,
-      related: state.related,
-      similar: state.similar,
-      readersAlsoLike: state.readersAlsoLike,
-      news: state.news,
-      collections: state.collections,
-      works: state.works,
-      enrichedLinks: state.enrichedLinks,
-      deps: state.listDeps,
-      metadata: state.metadata,
-      stackService: state.stackService,
-      stackStatus: state.stackStatus,
-      isWide: isWide,
-      hPadding: hPadding,
-      wideRightPaddingOnly: wideRightPaddingOnly,
+    }) => ValueListenableBuilder<LibraryEntry?>(
+      valueListenable: entry,
+      builder: (context, current, _) => SeriesDetailTabContent(
+        series: series,
+        entry: current,
+        l10n: l10n,
+        selectedTab: state.selectedTab,
+        covers: state.covers,
+        related: state.related,
+        similar: state.similar,
+        readersAlsoLike: state.readersAlsoLike,
+        news: state.news,
+        collections: state.collections,
+        works: state.works,
+        enrichedLinks: state.enrichedLinks,
+        tabErrors: state.tabErrors,
+        onRetryTab: state.fetchTabData,
+        deps: state.listDeps,
+        metadata: state.metadata,
+        stackService: state.stackService,
+        stackStatus: state.stackStatus,
+        isWide: isWide,
+        hPadding: hPadding,
+        wideRightPaddingOnly: wideRightPaddingOnly,
+      ),
     );
 
     if (isWide) {
@@ -238,8 +202,7 @@ class SeriesDetailBody extends StatelessWidget {
         onAuthorTap: onAuthorTap,
         onPublisherTap: onPublisherTap,
         onTabChanged: onTabChanged,
-        onStateChanged: setState,
-        onRatingChanged: setRating,
+        onStateChanged: changeState,
         isLoggedIn: state.isLoggedIn,
         metadata: state.metadata,
         isAdding: state.isAdding,
@@ -270,8 +233,7 @@ class SeriesDetailBody extends StatelessWidget {
       selectedTab: state.selectedTab,
       metadata: state.metadata,
       onTabChanged: onTabChanged,
-      onStateChanged: setState,
-      onRatingChanged: setRating,
+      onStateChanged: changeState,
       onUpdateChapter: updateChapter,
       onUpdateVolume: updateVolume,
       onUpdateRating: updateRating,

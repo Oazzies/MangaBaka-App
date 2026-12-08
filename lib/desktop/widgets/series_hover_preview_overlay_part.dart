@@ -17,13 +17,11 @@ class _SeriesPreviewOverlay extends StatefulWidget {
 
 class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
     with SingleTickerProviderStateMixin {
-  final GlobalKey _cardKey = GlobalKey();
-  double _measuredHeight = 560.0;
-
   late final AnimationController _animController;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
   Series? _series;
+  String _synopsis = '';
 
   @override
   void initState() {
@@ -40,8 +38,13 @@ class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
     _scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
     _animController.forward();
 
-    _series = widget.initialSeries;
+    if (widget.initialSeries case final series?) _show(series);
     _loadFullSeriesIfNeeded();
+  }
+
+  void _show(Series series) {
+    _series = series;
+    _synopsis = _SeriesPreviewCard.synopsisOf(series);
   }
 
   Future<void> _loadFullSeriesIfNeeded() async {
@@ -49,7 +52,7 @@ class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
     final cached = seriesService.cache[widget.seriesId];
     if (cached != null) {
       if (mounted && (_series == null || _series!.description.isEmpty)) {
-        setState(() => _series = cached);
+        setState(() => _show(cached));
       }
       return;
     }
@@ -60,7 +63,7 @@ class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
       try {
         final fetched = await seriesService.fetchSeries(widget.seriesId);
         if (mounted) {
-          setState(() => _series = fetched);
+          setState(() => _show(fetched));
         }
       } catch (e, st) {
         // Fall back to initial series if fetch fails
@@ -81,95 +84,75 @@ class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final series = _series ?? widget.initialSeries;
+    final series = _series;
     if (series == null) return const SizedBox.shrink();
 
-    const double previewWidth = 230.0;
-    const double cursorOffset = 18.0;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final ro = _cardKey.currentContext?.findRenderObject() as RenderBox?;
-      if (ro != null && ro.hasSize && ro.size.height > 50) {
-        if ((ro.size.height - _measuredHeight).abs() > 4) {
-          setState(() {
-            _measuredHeight = ro.size.height;
-          });
-        }
-      }
-    });
-
+    // Follows the pointer by relayout alone: the card is neither rebuilt nor measured per move.
     return IgnorePointer(
-      ignoring: true,
-      child: ValueListenableBuilder<Offset>(
-        valueListenable: SeriesHoverPreviewController.instance.mousePosition,
-        builder: (context, mousePos, child) {
-          final screenSize = MediaQuery.sizeOf(context);
-          final double x = mousePos.dx;
-          final double y = mousePos.dy;
-
-          final bool flipLeft =
-              (x + cursorOffset + previewWidth) > (screenSize.width - 20.0);
-          final double left = flipLeft
-              ? (x - cursorOffset - previewWidth).clamp(
-                  12.0,
-                  screenSize.width - previewWidth - 12.0,
-                )
-              : (x + cursorOffset).clamp(
-                  12.0,
-                  screenSize.width - previewWidth - 12.0,
-                );
-
-          final double effectiveHeight = _measuredHeight;
-          const double bottomMargin = 16.0;
-          final double maxTop =
-              screenSize.height - effectiveHeight - bottomMargin;
-          final double desiredTop = y - 100.0;
-          final double top = desiredTop.clamp(
-            12.0,
-            maxTop < 12.0 ? 12.0 : maxTop,
-          );
-
-          return Stack(
-            children: [
-              Positioned(
-                left: left,
-                top: top,
-                width: previewWidth,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: (screenSize.height - 24.0).clamp(
-                      200.0,
-                      double.infinity,
-                    ),
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: DefaultTextStyle(
-                      style: AppTypography.sans(
-                        color: context.colors.text,
-                      ).copyWith(decoration: TextDecoration.none),
-                      child: FadeTransition(
-                        opacity: _fade,
-                        child: ScaleTransition(
-                          scale: _scale,
-                          child: SingleChildScrollView(
-                            physics: const ClampingScrollPhysics(),
-                            child: _SeriesPreviewCard(
-                              cardKey: _cardKey,
-                              series: series,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+      child: CustomSingleChildLayout(
+        delegate: _PreviewPlacement(
+          SeriesHoverPreviewController.instance.mousePosition,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: AppTypography.sans(
+              color: context.colors.text,
+            ).copyWith(decoration: TextDecoration.none),
+            child: FadeTransition(
+              opacity: _fade,
+              child: ScaleTransition(
+                scale: _scale,
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: _SeriesPreviewCard(
+                    series: series,
+                    synopsis: _synopsis,
                   ),
                 ),
               ),
-            ],
-          );
-        },
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _PreviewPlacement extends SingleChildLayoutDelegate {
+  final ValueListenable<Offset> mouse;
+
+  _PreviewPlacement(this.mouse) : super(relayout: mouse);
+
+  static const double width = 230;
+  static const double _cursorOffset = 18;
+  static const double _edge = 12;
+  static const double _bottomMargin = 16;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.tightFor(width: width).copyWith(
+        maxHeight: math.max(200.0, constraints.maxHeight - 2 * _edge),
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final pos = mouse.value;
+    final maxLeft = math.max(_edge, size.width - width - _edge);
+    final flipLeft = pos.dx + _cursorOffset + width > size.width - 20;
+    final left = (flipLeft
+            ? pos.dx - _cursorOffset - width
+            : pos.dx + _cursorOffset)
+        .clamp(_edge, maxLeft);
+    final maxTop = math.max(
+      _edge,
+      size.height - childSize.height - _bottomMargin,
+    );
+    final top = (pos.dy - 100).clamp(_edge, maxTop);
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(_PreviewPlacement oldDelegate) =>
+      oldDelegate.mouse != mouse;
 }

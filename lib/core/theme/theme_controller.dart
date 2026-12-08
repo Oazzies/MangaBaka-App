@@ -41,6 +41,9 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   List<MbThemeSpec> _custom = const [];
   List<String>? _lastEncodedCustom;
 
+  /// Every setting change calls [_resolve]; only these inputs can change a palette.
+  Object? _lastInputs;
+
   /// Call once after [SettingsManager.init].
   void init() {
     if (_initialised) return;
@@ -63,6 +66,7 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
     c._mode = AppThemeMode.dark;
     c._custom = const [];
     c._lastEncodedCustom = null;
+    c._lastInputs = null;
   }
 
   AppThemeMode get mode => _mode;
@@ -180,6 +184,15 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _resolve({bool notify = true}) {
     final encoded = _settings.customThemes;
+    final inputs = (
+      encoded,
+      _settings.darkThemeId,
+      _settings.lightThemeId,
+      _settings.accentOverride,
+      _settings.themeMode,
+    );
+    if (inputs == _lastInputs) return;
+    _lastInputs = inputs;
     if (!identical(encoded, _lastEncodedCustom)) {
       _lastEncodedCustom = encoded;
       _custom = [for (final e in encoded) ?MbThemeSpec.decode(e)];

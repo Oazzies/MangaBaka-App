@@ -28,9 +28,17 @@ class MemoryAuthStorage extends AuthStorage {
 }
 
 class FakeAuthNetwork extends AuthNetworkClient {
+  final List<String> revoked = [];
+
   @override
-  Future<MbProfile> fetchProfile(String accessToken) async =>
+  Future<MbProfile> fetchProfile(AuthorizedSend send) async =>
       MbProfile(id: 'user-1', role: 'user', scopes: const []);
+
+  @override
+  Future<void> revokeRefreshToken(
+    String refreshToken, {
+    required String clientId,
+  }) async => revoked.add(refreshToken);
 }
 
 TokenResponse tokens(

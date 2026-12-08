@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/core/utils/json_utils.dart';
+
 class SeriesLink {
   final String id;
   final String url;
@@ -17,12 +19,12 @@ class SeriesLink {
 
   factory SeriesLink.fromJson(Map<String, dynamic> json) {
     return SeriesLink(
-      id: json['id'] ?? '',
-      url: json['url'] ?? '',
-      name: json['name'] ?? '',
-      nameDisplay: json['name_display'] ?? '',
-      type: json['type'] ?? '',
-      language: json['language'],
+      id: JsonUtils.stringOr(json['id']),
+      url: JsonUtils.stringOr(json['url']),
+      name: JsonUtils.stringOr(json['name']),
+      nameDisplay: JsonUtils.stringOr(json['name_display']),
+      type: JsonUtils.stringOr(json['type']),
+      language: json['language']?.toString(),
     );
   }
 }

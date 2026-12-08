@@ -41,3 +41,20 @@ Future<bool> _noStoredSeries(AppDatabase database) async {
     ..limit(1);
   return await query.getSingleOrNull() == null;
 }
+
+extension on LibrarySyncMixin {
+  /// Settling the owner may clear the library, which cancels any run in flight,
+  /// so it happens before this run claims the sync.
+  Future<void> _settleOwner() async {
+    try {
+      await auth.ensureLibraryOwner();
+    } catch (e, st) {
+      logger.severe('Library owner check failed', e, st);
+      syncStatus.value = syncStatus.value.copyWith(
+        isSyncing: false,
+        error: ErrorMessages.describe(e),
+      );
+      rethrow;
+    }
+  }
+}

@@ -44,7 +44,7 @@ void main() {
 
   ReleaseAsset asset({String? sha}) => ReleaseAsset(
         name: 'windows-mangabaka-app-v9.9.9-setup.exe',
-        downloadUrl: 'https://example.test/setup.exe',
+        downloadUrl: 'https://github.com/Oazzies/MangaBaka-App/releases/download/v9.9.9/setup.exe',
         size: payload.length,
         sha256: sha,
       );
@@ -86,14 +86,67 @@ void main() {
     final svc = serviceServing(payload);
     final hostile = ReleaseAsset(
       name: '../../evil.exe',
-      downloadUrl: 'https://example.test/evil.exe',
+      downloadUrl: 'https://github.com/Oazzies/MangaBaka-App/releases/download/v9.9.9/evil.exe',
       size: payload.length,
       sha256: payloadSha,
     );
 
     final file = await svc.downloadAsset(hostile);
 
-    expect(file.parent.path, tempDir.path);
+    expect(file.parent.parent.path, tempDir.path);
     expect(file.uri.pathSegments.last, 'evil.exe');
+  });
+
+  test('downloads into a fresh folder of its own', () async {
+    final svc = serviceServing(payload);
+
+    final first = await svc.downloadAsset(asset(sha: payloadSha));
+    final second = await svc.downloadAsset(asset(sha: payloadSha));
+
+    expect(first.parent.path, isNot(second.parent.path));
+    expect(first.parent.parent.path, tempDir.path);
+  });
+
+  test('refuses a download URL outside the project releases', () async {
+    final svc = serviceServing(payload);
+    for (final url in [
+      'http://github.com/Oazzies/MangaBaka-App/releases/download/v1/a.exe',
+      'https://github.com/someone/else/releases/download/v1/a.exe',
+      'https://example.test/a.exe',
+    ]) {
+      final untrusted = ReleaseAsset(
+        name: 'a.exe',
+        downloadUrl: url,
+        size: payload.length,
+        sha256: payloadSha,
+      );
+      await expectLater(svc.downloadAsset(untrusted), throwsA(anything));
+    }
+    expect(downloads, 0);
+  });
+
+  test('follows a redirect to the asset host but not elsewhere', () async {
+    UpdateService redirectingTo(String location) => UpdateService(
+          client: MockClient((request) async {
+            downloads++;
+            if (request.url.host == 'github.com') {
+              return http.Response('', 302, headers: {'location': location});
+            }
+            return http.Response.bytes(payload, 200);
+          }),
+        );
+
+    final ok = await redirectingTo(
+      'https://release-assets.githubusercontent.com/x/setup.exe',
+    ).downloadAsset(asset(sha: payloadSha));
+    expect(await ok.readAsBytes(), payload);
+
+    downloads = 0;
+    await expectLater(
+      redirectingTo('https://evil.example/setup.exe')
+          .downloadAsset(asset(sha: payloadSha)),
+      throwsA(anything),
+    );
+    expect(downloads, 1);
   });
 }

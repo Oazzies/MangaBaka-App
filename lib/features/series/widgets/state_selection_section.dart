@@ -8,7 +8,7 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class StateSelectionSection extends StatefulWidget {
   final String? currentState;
-  final Function(String) onStateChanged;
+  final Future<bool> Function(String) onStateChanged;
 
   const StateSelectionSection({
     super.key,
@@ -69,14 +69,7 @@ class _StateSelectionSectionState extends State<StateSelectionSection> {
                 size: 20,
               ),
               selected: activeState,
-              onSelected: (value) {
-                if (value != activeState) {
-                  setState(() {
-                    _tempState = value;
-                  });
-                  widget.onStateChanged(value);
-                }
-              },
+              onSelected: (value) => _select(value, activeState),
               items: LibraryScreenConstants.tabs.map((tab) {
                 return DesktopDropdownItem<String>(
                   value: tab.key,
@@ -90,6 +83,14 @@ class _StateSelectionSectionState extends State<StateSelectionSection> {
         );
       },
     );
+  }
+
+  Future<void> _select(String value, String previous) async {
+    if (value == previous) return;
+    setState(() => _tempState = value);
+    final changed = await widget.onStateChanged(value);
+    if (changed || !mounted || _tempState != value) return;
+    setState(() => _tempState = previous);
   }
 
   IconData _getIconForState(String state) => StatusIcons.forState(state);

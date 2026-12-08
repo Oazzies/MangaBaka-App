@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
@@ -18,14 +19,13 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 class SeriesDetailMobileLayout extends StatelessWidget {
   final Series series;
   final String title;
-  final LibraryEntry? entry;
+  final ValueListenable<LibraryEntry?> entry;
   final LocalizationService l10n;
   final bool isDataLoaded;
   final String selectedTab;
   final MetadataService metadata;
   final ValueChanged<String> onTabChanged;
-  final Function(String) onStateChanged;
-  final Function(int) onRatingChanged;
+  final Future<bool> Function(String) onStateChanged;
   final VoidCallback onUpdateChapter;
   final VoidCallback onUpdateVolume;
   final VoidCallback onUpdateRating;
@@ -47,7 +47,6 @@ class SeriesDetailMobileLayout extends StatelessWidget {
     required this.metadata,
     required this.onTabChanged,
     required this.onStateChanged,
-    required this.onRatingChanged,
     required this.onUpdateChapter,
     required this.onUpdateVolume,
     required this.onUpdateRating,
@@ -112,21 +111,26 @@ class SeriesDetailMobileLayout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (entry != null) ...[
-            SeriesMyListCard(
-              series: series,
-              entry: entry!,
-              l10n: l10n,
-              onStateChanged: onStateChanged,
-              onUpdateChapter: onUpdateChapter,
-              onUpdateVolume: onUpdateVolume,
-              onUpdateRating: onUpdateRating,
-              onUpdateNote: onUpdateNote,
-              listsService: listsService,
-              onEditLists: onEditLists,
-            ),
-            const SizedBox(height: 22),
-          ],
+          ValueListenableBuilder<LibraryEntry?>(
+            valueListenable: entry,
+            builder: (context, current, _) => current == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 22),
+                    child: SeriesMyListCard(
+                      series: series,
+                      entry: current,
+                      l10n: l10n,
+                      onStateChanged: onStateChanged,
+                      onUpdateChapter: onUpdateChapter,
+                      onUpdateVolume: onUpdateVolume,
+                      onUpdateRating: onUpdateRating,
+                      onUpdateNote: onUpdateNote,
+                      listsService: listsService,
+                      onEditLists: onEditLists,
+                    ),
+                  ),
+          ),
           ExternalRatingsSection(series: series),
           if (series.description.isNotEmpty) ...[
             SeriesSectionHeader(title: l10n.translate('description')),

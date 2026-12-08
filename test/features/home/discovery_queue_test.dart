@@ -62,11 +62,21 @@ class FakeHomeService extends Fake implements HomeService {
     _makeSeries('s2', 'Series Two'),
   ];
 
-  @override
-  Future<ForYouReadiness?> fetchForYouReadiness() async => readiness;
+  Object? error;
 
   @override
-  Future<List<Series>> fetchForYou({int limit = 20}) async => forYouSeries;
+  Future<ForYouReadiness?> fetchForYouReadiness({
+    bool throwOnError = false,
+  }) async {
+    if (error != null && throwOnError) throw error!;
+    return readiness;
+  }
+
+  @override
+  Future<List<Series>> fetchForYou({
+    int limit = 20,
+    bool throwOnError = false,
+  }) async => forYouSeries;
 
   @override
   void dispose() {}
@@ -115,8 +125,22 @@ void main() {
       await controller.loadQueue();
 
       expect(controller.isReady, isFalse);
-      expect(controller.errorMessage, 'import_login_required');
+      expect(controller.errorMessage, 'discovery_queue_sign_in');
       expect(controller.queue, isEmpty);
+    });
+
+    test('a failed probe is an error, not an empty queue', () async {
+      home.error = Exception('offline');
+      final controller = DiscoveryQueueController(
+        homeService: home,
+        libraryService: library,
+        authService: auth,
+      );
+
+      await controller.loadQueue();
+
+      expect(controller.errorMessage, isNotNull);
+      expect(controller.isLoading, isFalse);
     });
 
     test('reports not ready if readiness probe indicates coldStart', () async {

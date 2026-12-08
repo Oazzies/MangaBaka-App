@@ -1,266 +1,149 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
-import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 
 part 'statistics_queries_part.dart';
 
-class StatisticsService with _StatisticsQueriesMixin {
-  @override
+typedef LibraryTotals = ({
+  int totalSeries,
+  int chaptersRead,
+  int volumesRead,
+  int totalRereads,
+  double meanScore,
+  double completionRate,
+  double finishRate,
+});
+
+typedef PublisherCount = ({String name, int count});
+
+typedef LibraryStatistics = ({
+  LibraryTotals totals,
+  LibraryEntryWithSeries? highestRated,
+  LibraryEntryWithSeries? mostReread,
+  List<PublisherCount> topPublishers,
+});
+
+class StatisticsService {
+  static const LibraryTotals emptyTotals = (
+    totalSeries: 0,
+    chaptersRead: 0,
+    volumesRead: 0,
+    totalRereads: 0,
+    meanScore: 0.0,
+    completionRate: 0.0,
+    finishRate: 0.0,
+  );
+
+  static const LibraryStatistics empty = (
+    totals: emptyTotals,
+    highestRated: null,
+    mostReread: null,
+    topPublishers: <PublisherCount>[],
+  );
+
   final _logger = LoggingService.logger;
-  @override
   final AppDatabase _db;
 
   StatisticsService(this._db);
 
-  Future<int> getTotalSeries({List<String>? contentPreferences}) async {
+  /// Without [highlights], only the single aggregate query runs.
+  Future<LibraryStatistics> getStatistics({
+    List<String>? contentPreferences,
+    bool highlights = true,
+  }) async {
     try {
-      final count = drift.countAll();
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-        ),
-      ])..addColumns([count]);
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
+      final totals = await _totals(contentPreferences);
+      if (!highlights) {
+        return (
+          totals: totals,
+          highestRated: null,
+          mostReread: null,
+          topPublishers: const <PublisherCount>[],
         );
       }
-
-      final result = await query.getSingle();
-      final val = result.read(count) ?? 0;
-      _logger.fine('Total series count: $val');
-      return val;
+      return (
+        totals: totals,
+        highestRated: await _topEntry(
+          contentPreferences,
+          _db.libraryEntriesTable.rating,
+        ),
+        mostReread: await _topEntry(
+          contentPreferences,
+          _db.libraryEntriesTable.numberOfRereads,
+          positiveOnly: true,
+        ),
+        topPublishers: await _topPublishers(contentPreferences),
+      );
     } catch (e, st) {
-      _logger.severe('Failed to get total series from DB', e, st);
+      _logger.severe('Failed to read library statistics', e, st);
       throw DatabaseException(
-        message: 'Failed to get total series',
+        message: 'Failed to read library statistics',
         originalError: e,
         stackTrace: st,
       );
     }
   }
 
-  Future<int> getChaptersRead({List<String>? contentPreferences}) async {
-    try {
-      final sum = _db.libraryEntriesTable.progressChapter.sum();
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-        ),
-      ])..addColumns([sum]);
+  Future<LibraryTotals> _totals(List<String>? contentPreferences) async {
+    final entries = _db.libraryEntriesTable;
+    final total = drift.countAll();
+    final chapters = entries.progressChapter.sum();
+    final volumes = entries.progressVolume.sum();
+    final rereads = entries.numberOfRereads.sum();
+    final mean = entries.rating.avg();
+    final completed = drift.countAll(
+      filter: entries.state.equals('completed'),
+    );
+    final dropped = drift.countAll(filter: entries.state.equals('dropped'));
 
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
+    final query = _whereRated(
+      _db.selectOnly(entries).join([_seriesJoin()])
+        ..addColumns([
+          total,
+          chapters,
+          volumes,
+          rereads,
+          mean,
+          completed,
+          dropped,
+        ]),
+      contentPreferences,
+    );
+    final row = await query.getSingle();
 
-      final result = await query.getSingle();
-      final val = result.read(sum) ?? 0;
-      _logger.fine('Total chapters read: $val');
-      return val;
-    } catch (e, st) {
-      _logger.severe('Failed to get chapters read from DB', e, st);
-      throw DatabaseException(
-        message: 'Failed to get chapters read',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
+    final count = row.read(total) ?? 0;
+    final done = row.read(completed) ?? 0;
+    final quit = row.read(dropped) ?? 0;
+    return (
+      totalSeries: count,
+      chaptersRead: row.read(chapters) ?? 0,
+      volumesRead: row.read(volumes) ?? 0,
+      totalRereads: row.read(rereads) ?? 0,
+      meanScore: row.read(mean) ?? 0.0,
+      completionRate: count == 0 ? 0.0 : done / count * 100,
+      finishRate: done + quit == 0 ? 0.0 : done / (done + quit) * 100,
+    );
   }
 
-  Future<int> getVolumesRead({List<String>? contentPreferences}) async {
-    try {
-      final sum = _db.libraryEntriesTable.progressVolume.sum();
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
+  drift.Join _seriesJoin() => drift.innerJoin(
+    _db.seriesTable,
+    _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
+  );
+
+  Q _whereRated<Q extends drift.JoinedSelectStatement>(
+    Q query,
+    List<String>? contentPreferences,
+  ) {
+    if (contentPreferences != null && contentPreferences.isNotEmpty) {
+      query.where(
+        _db.seriesTable.contentRating.isIn(
+          contentPreferences.map((e) => e.toLowerCase()).toList(),
         ),
-      ])..addColumns([sum]);
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
-
-      final result = await query.getSingle();
-      final val = result.read(sum) ?? 0;
-      _logger.fine('Total volumes read: $val');
-      return val;
-    } catch (e, st) {
-      _logger.severe('Failed to get volumes read from DB', e, st);
-      throw DatabaseException(
-        message: 'Failed to get volumes read',
-        originalError: e,
-        stackTrace: st,
       );
     }
-  }
-
-  Future<double> getCompletionRate({List<String>? contentPreferences}) async {
-    try {
-      final totalCount = drift.countAll();
-      final completedCount = drift.countAll(
-        filter: _db.libraryEntriesTable.state.equals('completed'),
-      );
-
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-        ),
-      ])..addColumns([totalCount, completedCount]);
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
-
-      final result = await query.getSingle();
-      final total = result.read(totalCount) ?? 0;
-      if (total == 0) return 0.0;
-
-      final completed = result.read(completedCount) ?? 0;
-      final rate = (completed / total) * 100;
-      _logger.fine('Completion rate: $rate% ($completed/$total)');
-      return rate;
-    } catch (e, st) {
-      _logger.severe('Failed to calculate completion rate', e, st);
-      throw DatabaseException(
-        message: 'Failed to get completion rate',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-  }
-
-  Future<int> getTotalRereads({List<String>? contentPreferences}) async {
-    try {
-      final sum = _db.libraryEntriesTable.numberOfRereads.sum();
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-        ),
-      ])..addColumns([sum]);
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
-
-      final result = await query.getSingle();
-      final val = result.read(sum) ?? 0;
-      _logger.fine('Total rereads: $val');
-      return val;
-    } catch (e, st) {
-      _logger.severe('Failed to get total rereads from DB', e, st);
-      throw DatabaseException(
-        message: 'Failed to get total rereads',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-  }
-
-  Future<double> getMeanScore({List<String>? contentPreferences}) async {
-    try {
-      final avg = _db.libraryEntriesTable.rating.avg();
-      final query =
-          _db.selectOnly(_db.libraryEntriesTable).join([
-              drift.innerJoin(
-                _db.seriesTable,
-                _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-              ),
-            ])
-            ..addColumns([avg])
-            ..where(_db.libraryEntriesTable.rating.isNotNull());
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
-
-      final result = await query.getSingle();
-      final val = result.read(avg) ?? 0.0;
-      _logger.fine('Mean score: $val');
-      return val;
-    } catch (e, st) {
-      _logger.severe('Failed to calculate mean score', e, st);
-      throw DatabaseException(
-        message: 'Failed to get mean score',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-  }
-
-  Future<double> getFinishRate({List<String>? contentPreferences}) async {
-    try {
-      final completedExpr = _db.libraryEntriesTable.state.equals('completed');
-      final droppedExpr = _db.libraryEntriesTable.state.equals('dropped');
-
-      final completedCount = drift.countAll(filter: completedExpr);
-      final droppedCount = drift.countAll(filter: droppedExpr);
-
-      final query = _db.selectOnly(_db.libraryEntriesTable).join([
-        drift.innerJoin(
-          _db.seriesTable,
-          _db.seriesTable.id.equalsExp(_db.libraryEntriesTable.seriesId),
-        ),
-      ])..addColumns([completedCount, droppedCount]);
-
-      if (contentPreferences != null && contentPreferences.isNotEmpty) {
-        query.where(
-          _db.seriesTable.contentRating.isIn(
-            contentPreferences.map((e) => e.toLowerCase()).toList(),
-          ),
-        );
-      }
-
-      final result = await query.getSingle();
-      final completed = result.read(completedCount) ?? 0;
-      final dropped = result.read(droppedCount) ?? 0;
-
-      final total = completed + dropped;
-      if (total == 0) return 0.0;
-
-      final rate = (completed / total) * 100;
-      _logger.fine(
-        'Finish rate: $rate% ($completed completed, $dropped dropped)',
-      );
-      return rate;
-    } catch (e, st) {
-      _logger.severe('Failed to calculate finish rate', e, st);
-      throw DatabaseException(
-        message: 'Failed to get finish rate',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
+    return query;
   }
 }

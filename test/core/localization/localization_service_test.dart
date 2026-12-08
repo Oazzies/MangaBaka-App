@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
@@ -82,6 +83,38 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('mangabaka_app_language_pref'), 'ja');
+    });
+
+    test('a slower earlier language load does not override a newer pick',
+        () async {
+      final service = LocalizationService();
+      await service.init();
+      rootBundle.clear();
+      addTearDown(rootBundle.clear);
+      final jaGate = Completer<void>();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMessageHandler('flutter/assets', (message) async {
+        final key = utf8.decode(message!.buffer.asUint8List());
+        final strings = switch (key) {
+          'assets/lang/ja.json' => {'app_title': 'まんがバカ'},
+          'assets/lang/en.json' => {'app_title': 'MangaBaka'},
+          _ => null,
+        };
+        if (strings == null) return null;
+        if (key.endsWith('ja.json')) await jaGate.future;
+        return ByteData.view(
+          utf8.encode(json.encode({'strings': strings})).buffer,
+        );
+      });
+
+      final slow = service.setLanguage('ja');
+      await service.setLanguage('en');
+      jaGate.complete();
+      await slow;
+
+      expect(service.currentLanguage, 'en');
+      expect(service.translate('app_title'), 'MangaBaka');
     });
 
     test('defaults to English when translation is missing in target language', () async {

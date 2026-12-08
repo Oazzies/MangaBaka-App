@@ -1,21 +1,26 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:mangabaka_app/core/database/app_data_location.dart';
 import 'package:mangabaka_app/core/logging/log_redactor.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 class LoggingService {
   static final Logger _logger = Logger('MangaBakaApp');
-  static final List<String> _logBuffer = [];
+  static final ListQueue<String> _logBuffer = ListQueue<String>();
   static const int _maxLogs = 1000;
-  static const int _maxLogFileBytes = 10 * 1024 * 1024;
+  static const int _defaultMaxLogFileBytes = 10 * 1024 * 1024;
+
+  @visibleForTesting
+  static int maxLogFileBytes = _defaultMaxLogFileBytes;
   static const Duration _flushInterval = Duration(seconds: 2);
 
   static File? _logFile;
+  static int _logFileBytes = 0;
   static StreamSubscription<LogRecord>? _subscription;
   static Timer? _flushTimer;
 
@@ -35,6 +40,8 @@ class LoggingService {
     _subscription = null;
     _writeChain = Future<void>.value();
     _logFile = null;
+    _logFileBytes = 0;
+    maxLogFileBytes = _defaultMaxLogFileBytes;
   }
 
   static Future<void> setup() async {
@@ -42,12 +49,15 @@ class LoggingService {
     Logger.root.level = kReleaseMode ? Level.INFO : Level.ALL;
 
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      _logFile = File(p.join(directory.path, 'app_logs.txt'));
-
-      if (await _logFile!.exists() &&
-          await _logFile!.length() > _maxLogFileBytes) {
-        await _logFile!.writeAsString('');
+      final directory = await AppDataLocation.directoryFor(
+        AppDataLocation.logFiles,
+      );
+      final file = File(p.join(directory.path, AppDataLocation.logFiles.first));
+      _logFile = file;
+      _logFileBytes = await file.exists() ? await file.length() : 0;
+      if (_logFileBytes > maxLogFileBytes) {
+        await file.writeAsString('');
+        _logFileBytes = 0;
       }
     } catch (e, st) {
       if (kDebugMode) {
@@ -86,7 +96,7 @@ class LoggingService {
 
     _logBuffer.add(logMessage);
     if (_logBuffer.length > _maxLogs) {
-      _logBuffer.removeAt(0);
+      _logBuffer.removeFirst();
     }
 
     if (_logFile != null) {
@@ -99,10 +109,19 @@ class LoggingService {
 
     final payload = '${_pendingWrites.join('\n')}\n';
     _pendingWrites.clear();
+    final bytes = utf8.encode(payload).length;
 
     _writeChain = _writeChain.then((_) async {
+      final file = _logFile;
+      if (file == null) return;
       try {
-        await _logFile!.writeAsString(payload, mode: FileMode.append);
+        // Starts over rather than growing past the cap in a long session.
+        final overflow = _logFileBytes + bytes > maxLogFileBytes;
+        await file.writeAsString(
+          payload,
+          mode: overflow ? FileMode.write : FileMode.append,
+        );
+        _logFileBytes = overflow ? bytes : _logFileBytes + bytes;
       } catch (e, st) {
         if (kDebugMode) {
           developer.log(
@@ -125,20 +144,25 @@ class LoggingService {
   static Future<void> clearLogs() async {
     _logBuffer.clear();
     _pendingWrites.clear();
-    // A fresh chain drops queued writes, so the file ends up empty regardless.
-    _writeChain = Future<void>.value();
-    try {
-      await _logFile?.writeAsString('');
-    } catch (e, st) {
-      if (kDebugMode) {
-        developer.log(
-          'Failed to clear log file: $e',
-          name: 'MangaBakaApp',
-          error: e,
-          stackTrace: st,
-        );
+    final file = _logFile;
+    if (file == null) return;
+    // Queued on the write chain, so a flush already underway cannot land after the truncate.
+    _writeChain = _writeChain.then((_) async {
+      try {
+        await file.writeAsString('');
+        _logFileBytes = 0;
+      } catch (e, st) {
+        if (kDebugMode) {
+          developer.log(
+            'Failed to clear log file: $e',
+            name: 'MangaBakaApp',
+            error: e,
+            stackTrace: st,
+          );
+        }
       }
-    }
+    });
+    await _writeChain;
   }
 
   static Future<String?> getLogFilePath() async {

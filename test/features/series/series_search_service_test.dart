@@ -107,6 +107,29 @@ void main() {
       expect(fakeSeriesService.precacheCount, 1);
     });
 
+    test('receivedCount counts the page before local filtering', () async {
+      mockClient.response = http.Response(jsonEncode({
+        'data': [
+          for (var i = 1; i <= 3; i++)
+            {
+              'id': '$i',
+              'title': 'T$i',
+              'content_rating': 'safe',
+              'rating': i == 1 ? '0' : '80',
+            },
+        ]
+      }), 200);
+
+      final result = await service.searchSeries(
+        '',
+        sortBy: 'score_desc',
+        extraParams: {'page': 1},
+      );
+
+      expect(result.series, hasLength(2));
+      expect(result.receivedCount, 3);
+    });
+
     test('searchSeriesByName handles API errors', () async {
       mockClient.response = http.Response('Error', 500);
 

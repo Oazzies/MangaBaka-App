@@ -76,38 +76,10 @@ class ThemeActions {
         ? clip!.text!.trim()
         : '';
     if (!context.mounted) return;
-    final field = TextEditingController(text: prefill);
     final code = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(_l10n.translate('theme_import').toUpperCase()),
-        content: SizedBox(
-          width: 420,
-          child: TextField(
-            controller: field,
-            autofocus: prefill.isEmpty,
-            minLines: 2,
-            maxLines: 4,
-            style: AppTypography.sans(color: ctx.colors.text, fontSize: 13),
-            decoration: InputDecoration(
-              hintText: _l10n.translate('theme_import_hint'),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: TextButton.styleFrom(foregroundColor: ctx.colors.textMuted),
-            child: Text(_l10n.translate('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, field.text),
-            child: Text(_l10n.translate('theme_import')),
-          ),
-        ],
-      ),
+      builder: (_) => _ImportDialog(prefill: prefill),
     );
-    field.dispose();
     if (code == null || code.trim().isEmpty) return;
     final spec = await _themes.importShareCode(code);
     if (!context.mounted) return;
@@ -178,5 +150,61 @@ class ThemeActions {
       case 'delete':
         await delete(context, spec);
     }
+  }
+}
+
+/// Owns its controller: disposing it after `showDialog` returns races the exit animation.
+class _ImportDialog extends StatefulWidget {
+  final String prefill;
+
+  const _ImportDialog({required this.prefill});
+
+  @override
+  State<_ImportDialog> createState() => _ImportDialogState();
+}
+
+class _ImportDialogState extends State<_ImportDialog> {
+  late final TextEditingController _field = TextEditingController(
+    text: widget.prefill,
+  );
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = LocalizationService();
+    return AlertDialog(
+      title: Text(l10n.translate('theme_import').toUpperCase()),
+      content: SizedBox(
+        width: 420,
+        child: TextField(
+          controller: _field,
+          autofocus: widget.prefill.isEmpty,
+          minLines: 2,
+          maxLines: 4,
+          style: AppTypography.sans(color: context.colors.text, fontSize: 13),
+          decoration: InputDecoration(
+            hintText: l10n.translate('theme_import_hint'),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          style: TextButton.styleFrom(
+            foregroundColor: context.colors.textMuted,
+          ),
+          child: Text(l10n.translate('cancel')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _field.text),
+          child: Text(l10n.translate('theme_import')),
+        ),
+      ],
+    );
   }
 }

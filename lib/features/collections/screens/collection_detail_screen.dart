@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/collections/widgets/collection_card.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
@@ -14,7 +15,6 @@ import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart'
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
   final SeriesCollection collection;
@@ -54,9 +54,16 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   }
 
   void _onScroll() {
+    // After a failure only the retry button fetches, or every scroll tick would.
+    if (_failed || !_scroll.hasClients) return;
     if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
       _loadMore();
     }
+  }
+
+  Future<void> _retry() {
+    _failed = false;
+    return _loadMore();
   }
 
   Future<void> _loadMore() async {
@@ -77,6 +84,10 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
         _hasNext = page.hasNext;
         _page++;
         _loading = false;
+      });
+      // A first page shorter than the screen never scrolls, so nothing else asks for page two.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onScroll();
       });
     } catch (e) {
       _logger.warning('Collection works failed: $e');
@@ -179,16 +190,11 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: _loading
-                      ? const MbSpinner()
-                      : _failed
-                      ? TextButton(
-                          onPressed: _loadMore,
-                          child: Text(l10n.translate('retry')),
-                        )
-                      : const SizedBox.shrink(),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: LoadMoreFooter(
+                  loading: _loading,
+                  failed: _failed,
+                  onRetry: _retry,
                 ),
               ),
             ),

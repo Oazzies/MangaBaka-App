@@ -23,6 +23,8 @@ final h = AnimatedContainer(
   duration: d,
   width: available / 2,
 );
+final i = AnimatedSize(duration: d, child: grid);
+final j = Image.asset(a, cacheWidth: (width * dpr).round());
 ''',
       });
       expect(
@@ -36,6 +38,8 @@ final h = AnimatedContainer(
           '6 intrinsic',
           '7 shrink-wrap',
           '8 animated-size',
+          '12 animated-size-widget',
+          '13 live-decode-width',
         ]),
       );
     });
@@ -49,6 +53,9 @@ final a = DerivedLayoutBuilder(builder: build);
 final b = MediaQuery.sizeOf(context);
 final c = Image(memCacheWidth: WidgetUtils.decodeWidth(width, dpr));
 final d = AnimatedContainer(duration: d, width: 48);
+final f = Image.asset(a, cacheWidth: 96);
+// $ok: a fixed-width panel
+final g = AnimatedSize(duration: d, child: body);
 // $ok: a two-item list inside a dialog
 final e = ListView(
   shrinkWrap: true,

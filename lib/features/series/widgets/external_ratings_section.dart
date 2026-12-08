@@ -4,7 +4,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/utils/json_utils.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class ExternalRatingsSection extends StatelessWidget {
@@ -102,8 +102,8 @@ class ExternalRatingsSection extends StatelessWidget {
   }
 
   Widget _buildRatingItem(BuildContext context, String key, dynamic data) {
-    final rating = data['rating_normalized'];
-    final url = _getUrl(key, data);
+    final rating = JsonUtils.normalizedRating(data)!;
+    final url = ExternalLinks.parse(_getUrl(key, data));
     final String displayName = _getDisplayName(key);
 
     return WidgetUtils.tooltip(
@@ -111,12 +111,7 @@ class ExternalRatingsSection extends StatelessWidget {
           .translate('open_link')
           .replaceAll('{name}', displayName),
       child: InkWell(
-        onTap: url != null && url.isNotEmpty
-            ? () => launchUrl(
-                Uri.parse(url),
-                mode: LaunchMode.externalApplication,
-              )
-            : null,
+        onTap: url == null ? null : () => ExternalLinks.open(url),
         borderRadius: BorderRadius.circular(4),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -126,7 +121,7 @@ class ExternalRatingsSection extends StatelessWidget {
               _getFavicon(context, key),
               const SizedBox(width: 8),
               Text(
-                rating.toString(),
+                rating.toStringAsFixed(1),
                 style: AppTypography.sans(
                   color: context.colors.text,
                   fontSize: 14,

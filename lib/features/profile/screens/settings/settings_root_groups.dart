@@ -1,3 +1,4 @@
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -9,7 +10,6 @@ import 'package:mangabaka_app/features/profile/screens/settings/settings_categor
 import 'package:mangabaka_app/features/profile/screens/translation_credits_screen.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 List<Widget> buildSettingsGroups(
   BuildContext context,
@@ -137,8 +137,7 @@ Widget _externalLink({
   return SettingsItem(
     leadingIcon: leading,
     title: title,
-    onTap: () =>
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+    onTap: () => ExternalLinks.openString(url),
     trailing: Builder(
       builder: (context) =>
           Icon(

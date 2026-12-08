@@ -76,7 +76,11 @@ class _LibrarySearchBarState extends State<LibrarySearchBar> {
       onResults(const []);
       return;
     }
-    final results = _autocomplete.search(query, _entries);
+    final results = _autocomplete.search(
+      query,
+      _entries,
+      contentPreferences: SettingsManager().contentPreferences,
+    );
     // The library matcher already scores prefixes; re-ranking on them would fight its order.
     AutocompleteRanking.sort(results, query, preferPrefixMatches: false);
     onResults(results);

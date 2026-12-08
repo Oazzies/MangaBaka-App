@@ -67,6 +67,8 @@ class SearchBarController extends ChangeNotifier {
     _disposed = true;
     _blurTimer?.cancel();
     focusNode.removeListener(_onFocusChange);
+    // The node can be the caller's and outlive this controller.
+    if (focusNode.onKeyEvent == handleKeyEvent) focusNode.onKeyEvent = null;
     super.dispose();
   }
 

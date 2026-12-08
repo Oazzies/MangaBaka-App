@@ -122,10 +122,8 @@ class _IdentityCard extends StatelessWidget {
             DesktopPillButton(
               label: l10n.translate('account_settings'),
               icon: Icons.open_in_new_rounded,
-              onPressed: () => launchUrl(
-                Uri.parse('https://mangabaka.org/my/settings/profile'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: () =>
+                  ExternalLinks.openString('https://mangabaka.org/my/settings/profile'),
             ),
             DesktopIconButton(
               icon: Icons.logout_rounded,

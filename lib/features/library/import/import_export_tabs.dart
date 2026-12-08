@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_import_export_view.dart';
 import 'package:mangabaka_app/features/library/export/export_service.dart';
 import 'package:mangabaka_app/features/library/import/bulk_import_controller.dart';
+import 'package:mangabaka_app/features/library/import/import_export_actions.dart';
 import 'package:mangabaka_app/features/library/import/import_export_tiles.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 
@@ -134,17 +135,10 @@ class ImportResultsView extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: c.selectedCount == 0 || c.isAdding || c.isMatching
-                    ? null
-                    : onAdd,
+                onPressed: c.canAdd ? onAdd : null,
                 child: c.isAdding
                     ? const MbSpinner(size: 18, strokeWidth: 2)
-                    : Text(
-                        l10n
-                            .translate('import_add_n')
-                            .replaceAll('{count}', '${c.selectedCount}')
-                            .toUpperCase(),
-                      ),
+                    : Text(importAddLabel(l10n, c).toUpperCase()),
               ),
             ),
           ),

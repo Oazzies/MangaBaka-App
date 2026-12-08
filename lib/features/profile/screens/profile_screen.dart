@@ -35,6 +35,10 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   late final SnapshotService _snapshotService;
 
   bool _wasSyncing = false;
+  bool _signedIn = false;
+
+  /// Unseen in the tab stack until first shown; nothing is fetched before that.
+  bool _activated = false;
 
   @override
   ProfileAuthService get auth => _auth;
@@ -51,7 +55,6 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   @override
   void initState() {
     super.initState();
-    _logger.info('Profile screen initialized');
     _auth = getIt<ProfileAuthService>();
     _auth.addListener(_onAuthStateChanged);
     _libraryService = getIt<LibraryService>();
@@ -59,41 +62,41 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _statisticsService = getIt<StatisticsService>();
     _snapshotService = getIt<SnapshotService>();
 
+    _signedIn = _auth.isLoggedIn;
     profile = _auth.cachedProfile;
-    if (profile != null) {
-      _logger.info(
-        'Using cached profile for username: ${profile!.preferredUsername ?? profile!.id}',
-      );
-      loading = false;
-      fetchStatistics();
-      fetchRecentlyChanged(initial: true);
-      fetchRecentlyAdded(initial: true);
-      _logger.fine('Silently refreshing profile data in background');
-      _auth
-          .fetchProfile(forceRefresh: true)
-          .then((p) {
-            if (mounted) {
-              _logger.fine('Background profile refresh complete');
-              setState(() => profile = p);
-            }
-          })
-          .catchError((e) {
-            _logger.warning('Silently refreshing profile data failed: $e');
-          });
-    } else if (_auth.isLoggedIn) {
-      _logger.info(
-        'User logged in but no cached profile found. Triggering full bootstrap.',
-      );
+    loading = _signedIn && profile == null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_activated || !Visibility.of(context)) return;
+    _activated = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _activate();
+    });
+  }
+
+  void _activate() {
+    _logger.info('Profile screen activated');
+    if (!_auth.isLoggedIn) return;
+    if (profile == null) {
       bootstrap();
-    } else {
-      _logger.info('User not logged in. Displaying login prompt.');
-      loading = false;
+      return;
     }
+    loadProfileData();
+    _auth
+        .fetchProfile(forceRefresh: true)
+        .then((p) {
+          if (mounted) setState(() => profile = p);
+        })
+        .catchError((Object e) {
+          _logger.warning('Silently refreshing profile data failed: $e');
+        });
   }
 
   @override
   void dispose() {
-    _logger.info('Disposing profile screen');
     _auth.removeListener(_onAuthStateChanged);
     _libraryService.syncStatus.removeListener(_onSyncStatusChanged);
     super.dispose();
@@ -102,40 +105,32 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   void _onSyncStatusChanged() {
     if (!mounted) return;
     final isSyncing = _libraryService.syncStatus.value.isSyncing;
-
-    if (_wasSyncing && !isSyncing && _auth.isLoggedIn) {
+    if (_activated && _wasSyncing && !isSyncing && _auth.isLoggedIn) {
       _logger.info('Library sync completed. Refreshing profile statistics.');
-      fetchStatistics();
-      fetchRecentlyChanged(initial: true);
-      fetchRecentlyAdded(initial: true);
+      loadProfileData();
     }
-
     _wasSyncing = isSyncing;
   }
 
   void _onAuthStateChanged() {
     if (!mounted) return;
-    _logger.info(
-      'Auth state changed in ProfileScreen. LoggedIn: ${_auth.isLoggedIn}',
-    );
+    final signedIn = _auth.isLoggedIn;
+    final signedInNow = signedIn && !_signedIn;
+    _signedIn = signedIn;
     setState(() {
-      profile = _auth.cachedProfile;
-      if (!_auth.isLoggedIn) {
-        _logger.fine('User logged out. Clearing profile UI state.');
-        totalSeries = 0;
-        chaptersRead = 0;
-        volumesRead = 0;
-        meanScore = 0.0;
-        recentlyChanged.clear();
-        recentlyAdded.clear();
-        error = null;
-        loading = false;
-        profile = null;
-      } else if (profile == null && _auth.isLoggedIn) {
-        _logger.info('User logged in. Triggering bootstrap for profile data.');
-        bootstrap();
+      if (signedIn) {
+        profile = _auth.cachedProfile ?? profile;
+      } else {
+        clearProfileData();
       }
     });
+    // login() loads by itself; a sign-in from another tab is picked up here.
+    if (!signedInNow || !_activated || loading) return;
+    if (profile == null) {
+      bootstrap();
+    } else {
+      loadProfileData();
+    }
   }
 
   String _buildProfileTitle(String? username, LocalizationService l10n) {
@@ -169,10 +164,10 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
           children: [
             const SizedBox(height: 16),
             ProfileStatisticsSection(
-              totalSeries: totalSeries,
-              chaptersRead: chaptersRead,
-              volumesRead: volumesRead,
-              meanScore: meanScore,
+              totalSeries: totals.totalSeries,
+              chaptersRead: totals.chaptersRead,
+              volumesRead: totals.volumesRead,
+              meanScore: totals.meanScore,
             ),
             const SizedBox(height: 16),
             MyStacksEntryCard(service: getIt<StackService>()),

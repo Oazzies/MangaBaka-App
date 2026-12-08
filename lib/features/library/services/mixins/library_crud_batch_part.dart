@@ -10,7 +10,7 @@ Future<void> _updateLibraryEntryRatingImpl(
   try {
     final response = await self._sendAuthorized(
       'Update rating',
-      (headers) => http.put(
+      (client, headers) => client.put(
         url,
         headers: headers,
         body: jsonEncode({'rating': rating}),
@@ -49,7 +49,7 @@ Future<void> _updateLibraryEntryNoteImpl(
   try {
     final response = await self._sendAuthorized(
       'Update note',
-      (headers) => http.put(
+      (client, headers) => client.put(
         url,
         headers: headers,
         body: jsonEncode({'note': normalized}),
@@ -115,7 +115,7 @@ Future<void> _createLibraryEntryImpl(
   try {
     final response = await self._sendAuthorized(
       'Create entry',
-      (headers) => http.post(
+      (client, headers) => client.post(
         url,
         headers: headers,
         body: jsonEncode({'state': state}),
@@ -148,84 +148,13 @@ Future<void> _createLibraryEntryImpl(
   }
 }
 
-Future<int> _createLibraryEntriesBatchImpl(
-  LibraryCrudMixin self,
-  List<String> seriesIds,
-  String state,
-) async {
-  final ids = [
-    for (final id in seriesIds)
-      if (int.tryParse(id) != null) int.parse(id),
-  ];
-  if (ids.isEmpty) return 0;
-
-  self.logger.info('Batch-adding ${ids.length} series with state: $state');
-  final url = Uri.parse('${LibraryConstants.baseUrl}/batch');
-  var created = 0;
-  var anyAccepted = false;
-
-  try {
-    for (var i = 0; i < ids.length; i += LibraryCrudMixin.batchLimit) {
-      final chunk = ids.sublist(
-        i,
-        min(i + LibraryCrudMixin.batchLimit, ids.length),
-      );
-      final response = await self._sendAuthorized(
-        'Batch add',
-        (headers) => http.post(
-          url,
-          headers: headers,
-          body: jsonEncode([
-            for (final id in chunk) {'series_id': id, 'state': state},
-          ]),
-        ),
-      );
-
-      if (response.statusCode != 200) {
-        self.logger.severe('Batch add failed. Status: ${response.statusCode}');
-        throw ApiException(
-          message: 'Failed to add series to library',
-          statusCode: response.statusCode,
-          responseBody: response.body,
-          code: 'BATCH_CREATE_FAILED',
-        );
-      }
-      anyAccepted = true;
-      // The chunk is already accepted; a bad body only costs the count, not the remaining chunks.
-      Object? data;
-      try {
-        final decoded = jsonDecode(response.body);
-        data = decoded is Map ? decoded['data'] : null;
-      } on FormatException catch (e) {
-        self.logger.warning('Batch add response was not JSON: $e');
-      }
-      if (data is List) {
-        created += data
-            .where((e) => e is Map && e['action'] == 'created')
-            .length;
-      }
-    }
-  } catch (e, st) {
-    self._rethrowAsAppException(e, st, 'batch', 'batch add to library');
-  } finally {
-    if (anyAccepted) {
-      try {
-        await self.syncLibrary();
-      } catch (e) {
-        self.logger.warning('Sync after batch add failed: $e');
-      }
-    }
-  }
-  return created;
-}
-
 Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
   self.logger.info('Deleting library entry for $seriesId');
   final url = Uri.parse('${LibraryConstants.baseUrl}/$seriesId');
   try {
     final response = await self._sendAuthorized(
       'Delete entry',
-      (headers) => http.delete(url, headers: headers),
+      (client, headers) => client.delete(url, headers: headers),
       json: false,
     );
 
@@ -233,8 +162,10 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
       self.logger.info(
         'Entry $seriesId deleted from server (or already gone). Updating DB...',
       );
-      await self.database.libraryEntriesDao.deleteEntry(seriesId);
-      await self.database.libraryListsDao.removeSeries([seriesId]);
+      await self.database.transaction(() async {
+        await self.database.libraryEntriesDao.deleteEntry(seriesId);
+        await self.database.libraryListsDao.removeSeries([seriesId]);
+      });
     } else {
       self.logger.severe(
         'Failed to delete entry for $seriesId. Status: ${response.statusCode}',
@@ -253,21 +184,25 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
 
 Future<void> _clearLibraryImpl(LibraryCrudMixin self) async {
   self.logger.info('User requested full library clear');
+  self.setIsSyncCancelled(true);
+  self.resetInitialSyncTask();
+  // The invalidated sync loop leaves isSyncing set, which would refuse the next sync.
+  self.syncStatus.value = self.syncStatus.value.copyWith(
+    isSyncing: false,
+    clearError: true,
+  );
   try {
-    self.setIsSyncCancelled(true);
-    self.resetInitialSyncTask();
-    // The invalidated sync loop leaves isSyncing set, which would refuse the next sync.
-    self.syncStatus.value = self.syncStatus.value.copyWith(
-      isSyncing: false,
-      clearError: true,
-    );
-    await self.database.libraryEntriesDao.deleteAllEntries();
-    await self.database.libraryListsDao.clearAll();
+    await self.database.transaction(() async {
+      await self.database.libraryEntriesDao.deleteAllEntries();
+      await self.database.libraryListsDao.clearAll();
+    });
     self.logger.info('Local library database cleared');
-
-    await clearLibrarySyncPrefs();
-    self.logger.info('Library sync preferences reset');
   } catch (e, st) {
     self.logger.severe('Failed to clear library', e, st);
+    rethrow;
+  } finally {
+    // Without a cursor the next sync scans from the start and prunes whatever a failed clear left.
+    await clearLibrarySyncPrefs();
+    self.logger.info('Library sync preferences reset');
   }
 }

@@ -178,6 +178,10 @@ class Series {
     return Series.fromSimilarJson(patched);
   }
 
+  // Not `as Map?`: one oddly typed field would fail the whole series and its page.
+  static Map<String, dynamic>? _mapOf(Object? raw) =>
+      raw is Map ? raw.cast<String, dynamic>() : null;
+
   static List<String> _namesOf(Object? raw) {
     if (raw is! List) return <String>[];
     return [
@@ -189,7 +193,7 @@ class Series {
   }
 
   factory Series.fromJson(Map<String, dynamic> json) {
-    final source = (json['source'] as Map?)?.cast<String, dynamic>();
+    final source = _mapOf(json['source']);
 
     String rating = json['rating']?.toString() ?? '';
     if (source != null && source.isNotEmpty) {
@@ -223,17 +227,17 @@ class Series {
         json['description']?.toString() ?? '',
       ),
       year: json['year']?.toString() ?? '',
-      published: (json['published'] as Map?)?.cast<String, dynamic>(),
+      published: _mapOf(json['published']),
       status: JsonUtils.stringOr(json['status']),
       isLicensed: json['is_licensed']?.toString() ?? '',
       hasAnime: json['has_anime']?.toString() ?? '',
-      anime: (json['anime'] as Map?)?.cast<String, dynamic>(),
+      anime: _mapOf(json['anime']),
       contentRating: JsonUtils.stringOr(json['content_rating']),
       type: JsonUtils.stringOr(json['type']),
       rating: rating,
       finalVolume: json['final_volume']?.toString() ?? '',
       totalChapters: json['total_chapters']?.toString() ?? '',
-      links: (json['links'] as List?) ?? [],
+      links: json['links'] is List ? json['links'] as List : [],
       publishers: _namesOf(json['publishers']),
       publisherRefs: [
         for (final p
@@ -245,7 +249,7 @@ class Series {
       genres: JsonUtils.stringList(json['genres']),
       tags: JsonUtils.stringList(json['tags']),
       lastUpdated: JsonUtils.stringOr(json['last_updated_at']),
-      relationships: (json['relationships'] as Map?)?.cast<String, dynamic>(),
+      relationships: _mapOf(json['relationships']),
       source: source,
     );
   }

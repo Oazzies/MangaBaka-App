@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
@@ -50,14 +51,14 @@ class SeriesAddToLibraryButton extends StatelessWidget {
 
 class SeriesDetailFAB extends StatelessWidget {
   final bool isLoggedIn;
-  final Stream<LibraryEntry?>? entryStream;
+  final ValueListenable<LibraryEntry?> entry;
   final bool isAdding;
   final VoidCallback onAdd;
 
   const SeriesDetailFAB({
     super.key,
     required this.isLoggedIn,
-    required this.entryStream,
+    required this.entry,
     required this.isAdding,
     required this.onAdd,
   });
@@ -66,10 +67,10 @@ class SeriesDetailFAB extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isLoggedIn) return const SizedBox.shrink();
 
-    return StreamBuilder<LibraryEntry?>(
-      stream: entryStream,
-      builder: (context, snapshot) {
-        if (snapshot.data == null) {
+    return ValueListenableBuilder<LibraryEntry?>(
+      valueListenable: entry,
+      builder: (context, current, _) {
+        if (current == null) {
           return WidgetUtils.tooltip(
             message: LocalizationService().translate('add_to_library'),
             child: FloatingActionButton.extended(

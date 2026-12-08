@@ -56,7 +56,7 @@ void main() {
     test('popular and highest-rated carry a sort', () {
       expect((parse('https://mangabaka.org/popular') as SearchTarget)
           .filters
-          .sortBy, 'popularity_desc');
+          .sortBy, 'popularity_asc');
       expect((parse('https://mangabaka.org/highest-rated') as SearchTarget)
           .filters
           .sortBy, 'score_desc');
@@ -100,6 +100,31 @@ void main() {
       expect(parse('https://mangabaka.org/stacks/oops'), isA<StackHubTarget>());
       expect(parse('https://mangabaka.org/my/stacks'), isA<MyStacksTarget>());
       expect(parse('https://mangabaka.org/my/lists'), isA<MyListsTarget>());
+    });
+  });
+
+  group('untrusted input', () {
+    test('links from other schemes and hosts are not ours', () {
+      final oauth = Uri.parse('dev.oazzies.mangabaka-app://oauthredirect?code=x');
+      expect(DeepLinkTarget.isOurs(oauth), isFalse);
+      expect(DeepLinkTarget.parse(oauth), isNull);
+      expect(parse('https://evil.example/manga/1'), isNull);
+      expect(DeepLinkTarget.isOurs(Uri.parse('mangabaka://manga/1')), isTrue);
+    });
+
+    test('a publisher id must be a number', () {
+      expect(parse('mangabaka://publisher/..%2F..%2Fv1%2Fmy%2Flibrary'),
+          isA<PublisherListTarget>());
+    });
+
+    test('search drops values the API would refuse', () {
+      final t = parse(
+        'https://mangabaka.org/search?sort_by=drop_table&type=manga'
+        '&type=comic&status=releasing&status=bogus',
+      ) as SearchTarget;
+      expect(t.filters.sortBy, isNull);
+      expect(t.filters.type, ['manga']);
+      expect(t.filters.status, ['releasing']);
     });
   });
 

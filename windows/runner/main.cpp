@@ -26,8 +26,21 @@ bool SendAppLinkToInstance(const std::wstring& title) {
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // FindWindow alone misses an instance still starting up; the mutex exists from its first line.
+  HANDLE instance_mutex =
+      ::CreateMutexW(nullptr, FALSE, L"Local\\MangaBaka.SingleInstance");
+  const bool already_running =
+      instance_mutex != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS;
+
   // Must equal the title passed to window.Create().
   if (SendAppLinkToInstance(L"MangaBaka")) {
+    return EXIT_SUCCESS;
+  }
+  if (already_running) {
+    for (int attempt = 0; attempt < 50; ++attempt) {
+      ::Sleep(100);
+      if (SendAppLinkToInstance(L"MangaBaka")) break;
+    }
     return EXIT_SUCCESS;
   }
 

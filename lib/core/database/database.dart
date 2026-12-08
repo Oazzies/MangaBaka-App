@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:mangabaka_app/core/database/app_data_location.dart';
+import 'package:mangabaka_app/core/database/column_migration.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart' as exc;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
@@ -138,6 +137,7 @@ class AppDatabase extends _$AppDatabase {
             Set<String> existing,
           ) async {
             if (!existing.contains(col.name)) {
+              ensureAddable(col, table);
               await m.addColumn(table, col);
               LoggingService.logger.info(
                 'Migration: Added column ${col.name} to ${table.actualTableName}.',
@@ -214,8 +214,7 @@ class AppDatabase extends _$AppDatabase {
     final logger = LoggingService.logger;
     return LazyDatabase(() async {
       try {
-        final dbFolder = await getApplicationDocumentsDirectory();
-        final file = File(p.join(dbFolder.path, 'manga_db.sqlite'));
+        final file = await AppDataLocation.databaseFile();
         return NativeDatabase.createInBackground(file);
       } catch (e, st) {
         logger.severe('Failed to open database connection', e, st);

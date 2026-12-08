@@ -36,8 +36,9 @@ class UpcomingData {
   /// The API's fixed page size; a shorter page is the last one.
   static const int pageSize = 25;
 
+  /// Throws on failure, leaving this page where it was.
   Future<UpcomingData> loadMore(HomeService home) async {
-    final next = await home.fetchUpcomingWorks(page: page + 1);
+    final next = await home.fetchUpcomingPage(page + 1, perPage: pageSize);
     final known = {for (final w in works) w.id};
     return UpcomingData(
       works: [
@@ -63,7 +64,7 @@ class UpcomingData {
   }
 
   static Future<UpcomingData> load(HomeService home) async {
-    final works = await home.fetchUpcomingWorks(page: 1);
+    final works = await home.fetchUpcomingWorks(page: 1, perPage: pageSize);
     return UpcomingData(
       works: works,
       librarySeriesIds: const {},

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/screens/collection_detail_screen.dart';
@@ -48,6 +49,8 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
 
   List<Publisher> _matches = const [];
   bool _searching = false;
+  final LatestRequest _searchRequest = LatestRequest();
+  final LatestRequest _listRequest = LatestRequest();
 
   Publisher? _publisher;
   final List<SeriesCollection> _list = [];
@@ -108,38 +111,43 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
   }
 
   Future<void> _search(String value) async {
+    final ticket = _searchRequest.begin();
     setState(() => _searching = true);
     try {
       final found = await _publishers.searchPublishers(
         query: value.trim(),
         limit: 20,
       );
-      if (mounted && value == _query.text) {
+      if (mounted && _searchRequest.isCurrent(ticket)) {
         setState(() => _matches = found);
       }
     } catch (e) {
       _logger.warning('Publisher search failed: $e');
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && _searchRequest.isCurrent(ticket)) {
+        setState(() => _searching = false);
+      }
     }
   }
 
   void _choosePublisher(Publisher publisher) {
     FocusScope.of(context).unfocus();
+    _resetList(publisher);
+    _loadCollections();
+  }
+
+  void _clearPublisher() => _resetList(null);
+
+  /// Also stales a page still loading for the previous publisher, which would block this one.
+  void _resetList(Publisher? publisher) {
+    _listRequest.invalidate();
     setState(() {
       _publisher = publisher;
       _list.clear();
       _page = 1;
       _hasNext = false;
-      _editionFilter = null;
-    });
-    _loadCollections();
-  }
-
-  void _clearPublisher() {
-    setState(() {
-      _publisher = null;
-      _list.clear();
+      _loadingList = false;
+      _listFailed = false;
       _editionFilter = null;
     });
   }
@@ -147,6 +155,7 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
   Future<void> _loadCollections() async {
     final publisher = _publisher;
     if (publisher == null || _loadingList) return;
+    final ticket = _listRequest.begin();
     setState(() {
       _loadingList = true;
       _listFailed = false;
@@ -156,7 +165,7 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
         publisher.id,
         page: _page,
       );
-      if (!mounted || _publisher != publisher) return;
+      if (!mounted || !_listRequest.isCurrent(ticket)) return;
       setState(() {
         _list.addAll(page.items);
         _hasNext = page.hasNext;
@@ -164,9 +173,11 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
       });
     } catch (e) {
       _logger.warning('Publisher collections failed: $e');
-      if (mounted) setState(() => _listFailed = true);
+      if (mounted && _listRequest.isCurrent(ticket)) {
+        setState(() => _listFailed = true);
+      }
     } finally {
-      if (mounted) {
+      if (mounted && _listRequest.isCurrent(ticket)) {
         setState(() => _loadingList = false);
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _loadMoreIfNeeded(),

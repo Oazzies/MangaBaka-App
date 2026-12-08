@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,50 @@ void main() {
         ),
       );
       expect((await h.entryFor('42'))!.progressChapter, 5);
+    });
+
+    test('sends a second write only once the first has landed', () async {
+      await h.seedEntry('42', chapter: 5);
+      final firstLanded = Completer<void>();
+
+      await h.withServer(
+        (request) async {
+          if (h.requests.length == 1) await firstLanded.future;
+          return http.Response('{}', 200);
+        },
+        () async {
+          final first = h.service.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 6,
+          );
+          final second = h.service.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 7,
+          );
+          await pumpEventQueue();
+          expect(h.requests, hasLength(1));
+          firstLanded.complete();
+          await Future.wait([first, second]);
+        },
+      );
+
+      expect([
+        for (final r in h.requests) jsonDecode(r.body)['progress_chapter'],
+      ], [6, 7]);
+      expect((await h.entryFor('42'))!.progressChapter, 7);
+    });
+
+    test('rolls an entry with no progress back to none', () async {
+      await h.seedEntry('42');
+
+      await expectLater(
+        h.withServer(
+          (_) async => http.Response('bad', 422),
+          () => h.service.updateLibraryEntryProgress('42', progressChapter: 1),
+        ),
+        throwsA(isA<ApiException>()),
+      );
+      expect((await h.entryFor('42'))!.progressChapter, isNull);
     });
 
     test(
@@ -104,44 +149,20 @@ void main() {
       );
       expect(await h.entryFor('42'), isNotNull);
     });
-  });
 
-  group('createLibraryEntriesBatch', () {
-    test(
-      'sends numeric ids in chunks of 100 and counts created entries',
-      () async {
-        final ids = [for (var i = 1; i <= 150; i++) '$i', 'not-a-number'];
+    test('a failed local cleanup rolls the whole delete back', () async {
+      await h.seedEntry('42');
+      await h.db.customStatement('DROP TABLE library_list_entries_table');
 
-        final created = await h.withServer(
-          (r) async {
-            if (r.method == 'GET') {
-              return http.Response(jsonEncode({'data': []}), 200);
-            }
-            final chunk = jsonDecode(r.body) as List;
-            return http.Response(
-              jsonEncode({
-                'data': [
-                  for (final _ in chunk) {'action': 'created'},
-                ],
-              }),
-              200,
-            );
-          },
-          () => h.service.createLibraryEntriesBatch(ids, 'plan_to_read'),
-        );
-
-        final posts = h.requests.where((r) => r.method == 'POST').toList();
-        expect(posts, hasLength(2));
-        expect((jsonDecode(posts[0].body) as List), hasLength(100));
-        expect((jsonDecode(posts[1].body) as List), hasLength(50));
-        expect((jsonDecode(posts[0].body) as List).first, {
-          'series_id': 1,
-          'state': 'plan_to_read',
-        });
-        expect(created, 150);
-        expect(h.requests.any((r) => r.method == 'GET'), isTrue);
-      },
-    );
+      await expectLater(
+        h.withServer(
+          (_) async => http.Response('', 200),
+          () => h.service.deleteEntry('42'),
+        ),
+        throwsA(anything),
+      );
+      expect(await h.entryFor('42'), isNotNull);
+    });
   });
 
   group('updateLibraryEntryNote', () {

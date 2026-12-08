@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/collections/screens/collections_browse_screen.dart';
@@ -15,7 +14,7 @@ import 'package:mangabaka_app/features/staff/widgets/staff_list_item.dart';
 class BrowsePeopleResults extends StatelessWidget {
   final List<dynamic> searchResults;
   final BrowseType browseType;
-  final bool isLoadingMore;
+  final Widget? footer;
   final ScrollController scrollController;
   final void Function(String, String, {String? staff}) onNavigateToResults;
 
@@ -23,7 +22,7 @@ class BrowsePeopleResults extends StatelessWidget {
     super.key,
     required this.searchResults,
     required this.browseType,
-    required this.isLoadingMore,
+    this.footer,
     required this.scrollController,
     required this.onNavigateToResults,
   });
@@ -31,12 +30,8 @@ class BrowsePeopleResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cellHeight = browseType == BrowseType.publishers ? 136.0 : 88.0;
-    final itemCount = searchResults.length + (isLoadingMore ? 1 : 0);
-
-    Widget spinner() => const Padding(
-      padding: EdgeInsets.all(16.0),
-      child: Center(child: MbSpinner()),
-    );
+    final footer = this.footer;
+    final itemCount = searchResults.length + (footer == null ? 0 : 1);
 
     Widget buildItem(BuildContext context, int index, EdgeInsetsGeometry? margin) {
       if (browseType == BrowseType.publishers) {
@@ -56,7 +51,7 @@ class BrowsePeopleResults extends StatelessWidget {
         staff: staff,
         margin: margin,
         onTap: () =>
-            onNavigateToResults(staff.name, 'popularity_desc', staff: staff.name),
+            onNavigateToResults(staff.name, 'popularity_asc', staff: staff.name),
       );
     }
 
@@ -72,7 +67,7 @@ class BrowsePeopleResults extends StatelessWidget {
         ),
         itemCount: itemCount,
         itemBuilder: (context, index) => index >= searchResults.length
-            ? spinner()
+            ? footer!
             : buildItem(context, index, EdgeInsets.zero),
       );
     }
@@ -82,7 +77,7 @@ class BrowsePeopleResults extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       itemCount: itemCount,
       itemBuilder: (context, index) => index >= searchResults.length
-          ? spinner()
+          ? footer!
           : buildItem(context, index, null),
     );
   }

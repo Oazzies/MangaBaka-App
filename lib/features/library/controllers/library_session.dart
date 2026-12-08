@@ -69,7 +69,11 @@ class LibrarySession extends ChangeNotifier {
     _logger.info('Setting up library entries stream and sync tasks');
     _entriesStream = _library.watchEntriesFromDb();
     _subscription?.cancel();
-    _subscription = _entriesStream?.listen(onEntries);
+    _subscription = _entriesStream?.listen(
+      onEntries,
+      // Already logged where the watch failed; a subscription without onError would rethrow it.
+      onError: (Object _) {},
+    );
     _runInitialSync();
   }
 
@@ -84,14 +88,34 @@ class LibrarySession extends ChangeNotifier {
     try {
       await _library.performInitialSyncIfNeeded();
       _logger.info('Initial sync task completed');
-      final incomplete = await _library.isLibraryIncomplete();
-      if (_disposed) return;
-      _isIncomplete = incomplete;
-      _safeNotify();
     } catch (e, st) {
       // The local copy stays usable and the banner offers a retry, so this must not throw.
       _logger.severe('Initial sync task failed', e, st);
     }
+    await _readIncomplete();
+  }
+
+  /// Any scan can finish or leave the library partial, so the banner follows each one.
+  Future<void> _readIncomplete() async {
+    try {
+      final incomplete = await _library.isLibraryIncomplete();
+      if (_disposed || !_loggedIn || incomplete == _isIncomplete) return;
+      _isIncomplete = incomplete;
+      _safeNotify();
+    } catch (e, st) {
+      _logger.warning('Could not read whether the library is complete', e, st);
+    }
+  }
+
+  Future<void> importFullLibrary() async {
+    _logger.info('User asked for a full library import');
+    try {
+      await _library.importFullLibrary();
+    } catch (e, st) {
+      // Reported to the user through the sync status banner.
+      _logger.severe('Full library import failed', e, st);
+    }
+    await _readIncomplete();
   }
 
   /// Returns an error message key on failure; null on success or cancel (a choice, not an error).
@@ -126,6 +150,7 @@ class LibrarySession extends ChangeNotifier {
       // Reported to the user through the sync status banner.
       _logger.severe('Manual refresh failed', e, st);
     }
+    await _readIncomplete();
   }
 
   void _safeNotify() {

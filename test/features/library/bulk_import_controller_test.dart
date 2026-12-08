@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/features/library/import/bulk_import_controller.dart';
+import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
 Series _series(String id, String title) =>
@@ -30,6 +33,9 @@ void main() {
       Map<String, List<Series>> matches = const {},
       Set<String> inLibrary = const {},
       Set<String> failing = const {},
+      Set<String> onAccount = const {},
+      Set<String> rejectedStates = const {},
+      ValueNotifier<LibrarySyncStatus>? syncStatus,
     }) {
       batches = [];
       return BulkImportController(
@@ -40,8 +46,13 @@ void main() {
         isInLibrary: (id) async => inLibrary.contains(id),
         addBatch: (ids, state) async {
           batches.add([...ids, state]);
-          return ids.length;
+          if (rejectedStates.contains(state)) throw Exception('rejected');
+          return LibraryBatchAddResult(
+            added: ids.where((id) => !onAccount.contains(id)).toSet(),
+            skipped: ids.where(onAccount.contains).toSet(),
+          );
         },
+        syncStatus: syncStatus,
       );
     }
 
@@ -76,7 +87,7 @@ void main() {
       await c.start('Frieren\nSousou no Frieren');
       c.setTargetState('reading');
 
-      final created = await c.addSelected();
+      final created = (await c.addSelected()).added.length;
 
       expect(created, 1);
       expect(batches, [
@@ -108,7 +119,7 @@ void main() {
       c.setTargetState('reading');
       c.toggle(c.rows[1]);
 
-      final created = await c.addSelected();
+      final created = (await c.addSelected()).added.length;
 
       expect(created, 1);
       expect(batches, [
@@ -125,7 +136,7 @@ void main() {
       await c.start('title,status\nA,Completed\nB,\nC,Dropped');
       c.setTargetState('reading');
 
-      final created = await c.addSelected();
+      final created = (await c.addSelected()).added.length;
 
       expect(created, 3);
       // B named no state, so it takes the one chosen for the import.
@@ -179,6 +190,81 @@ void main() {
       expect(c.rows.single.match!.id, '9');
       expect(c.rows.single.status, ImportRowStatus.inLibrary);
       expect(c.rows.single.selected, isFalse);
+    });
+
+    test('a series already on the account ends up marked as in it', () async {
+      final c = build(
+        matches: {
+          'A': [_series('1', 'A')],
+          'B': [_series('2', 'B')],
+        },
+        onAccount: {'2'},
+      );
+      await c.start('A\nB');
+
+      final result = await c.addSelected();
+
+      expect(result.added, {'1'});
+      expect(result.skipped, {'2'});
+      expect(
+        c.rows.map((r) => r.status),
+        everyElement(ImportRowStatus.inLibrary),
+      );
+      expect(c.selectedCount, 0);
+    });
+
+    test('a failed batch keeps what the others added', () async {
+      final c = build(
+        matches: {
+          'A': [_series('1', 'A')],
+          'B': [_series('2', 'B')],
+        },
+        rejectedStates: {'dropped'},
+      );
+      await c.start('title,status\nA,Completed\nB,Dropped');
+
+      final result = await c.addSelected();
+
+      expect(result.added, {'1'});
+      expect(result.failed, {'2'});
+      expect(c.rows[0].status, ImportRowStatus.inLibrary);
+      expect(c.rows[1].selected, isTrue);
+    });
+
+    test('when every batch fails the error reaches the caller', () async {
+      final c = build(
+        matches: {
+          'A': [_series('1', 'A')],
+        },
+        rejectedStates: {'plan_to_read'},
+      );
+      await c.start('A');
+
+      await expectLater(c.addSelected(), throwsException);
+      expect(c.isAdding, isFalse);
+    });
+
+    test('nothing is added while the library syncs', () async {
+      final sync = ValueNotifier(const LibrarySyncStatus(isSyncing: true));
+      final c = build(
+        matches: {
+          'A': [_series('1', 'A')],
+        },
+        syncStatus: sync,
+      );
+      await c.start('A');
+
+      expect(c.canAdd, isFalse);
+      expect((await c.addSelected()).isEmpty, isTrue);
+      expect(batches, isEmpty);
+
+      var notified = false;
+      c.addListener(() => notified = true);
+      sync.value = const LibrarySyncStatus();
+      expect(notified, isTrue);
+      expect(c.canAdd, isTrue);
+      c.dispose();
+      sync.dispose();
     });
   });
 }

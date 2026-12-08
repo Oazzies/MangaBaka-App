@@ -17,6 +17,31 @@ abstract final class RateLimitPolicy {
     return wait;
   }
 
+  /// The one retry loop for 429 and 503: [send] runs again after each wait [rateLimitWait] allows.
+  /// [accept] stops it early for a status the caller wants to see as is.
+  static Future<http.Response> retrying(
+    Future<http.Response> Function() send, {
+    required String operation,
+    required int maxRetries,
+    required Future<void> Function(Duration) delay,
+    required void Function(String message) log,
+    bool Function(http.Response response)? accept,
+  }) async {
+    var response = await send();
+    for (var attempt = 0; attempt < maxRetries; attempt++) {
+      if (accept?.call(response) ?? false) break;
+      final wait = rateLimitWait(response, attempt);
+      if (wait == null) break;
+      log(
+        '$operation: HTTP ${response.statusCode}, retry ${attempt + 1}/'
+        '$maxRetries in ${wait.inMilliseconds}ms',
+      );
+      await delay(wait);
+      response = await send();
+    }
+    return response;
+  }
+
   static Duration? parseRetryAfter(String? value, {DateTime? now}) {
     if (value == null) return null;
     final trimmed = value.trim();

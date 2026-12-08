@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_draft.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
@@ -23,6 +25,7 @@ void main() {
   late ProfileAuthService auth;
   late StackService service;
   late int refreshCalls;
+  late MemoryAuthStorage storage;
 
   http.Response json(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
@@ -37,8 +40,11 @@ void main() {
     SettingsManager.resetForTesting();
     await SettingsManager().init();
 
-    final storage = MemoryAuthStorage();
+    storage = MemoryAuthStorage();
     seedSession(storage, access: 'old');
+    storage.values[AuthStorage.kGrantedScopes] = AppConstants
+        .stackOauthScopes
+        .join(' ');
     refreshCalls = 0;
     auth = ProfileAuthService(
       storage: storage,
@@ -107,6 +113,23 @@ void main() {
   });
 
   group('authed calls', () {
+
+    test('without the stack scopes nothing is sent', () async {
+      storage.values.remove(AuthStorage.kGrantedScopes);
+      await auth.init();
+
+      await expectLater(
+        service.mine(),
+        throwsA(
+          isA<StackApiException>().having(
+            (e) => e.isMissingScope,
+            'isMissingScope',
+            isTrue,
+          ),
+        ),
+      );
+      expect(requests, isEmpty);
+    });
     test('status batches ids in chunks of 50 with the bearer token', () async {
       handler = (r) => json({
         'status': 200,

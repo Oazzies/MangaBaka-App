@@ -65,7 +65,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   late final SeriesListDeps listDeps = SeriesListDeps(
     auth: _auth,
     library: _libraryService,
-    prefetch: _seriesService.fetchSeries,
+    prefetch: _seriesService.prefetchSeries,
   );
 
   bool get isLoggedIn => _auth.isLoggedIn;
@@ -74,7 +74,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   LibraryListsService get listsService => getIt<LibraryListsService>();
   StackStatusController get stackStatus => getIt<StackStatusController>();
 
-  Stream<LibraryEntry?>? _entryStream;
+  final ValueNotifier<LibraryEntry?> libraryEntry = ValueNotifier(null);
+  StreamSubscription<LibraryEntry?>? _entrySub;
   bool _isAdding = false;
   String _selectedTab = 'Info';
 
@@ -87,8 +88,6 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
 
   Future<void> get transitionSettled => _canApplyData.future;
 
-  SearchFilters? get drawerFilters => _filterDrawer.filters;
-
   @override
   LibraryService get libraryService => _libraryService;
 
@@ -96,7 +95,10 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   SeriesService get seriesService => _seriesService;
 
   @override
-  Series get series => widget.series;
+  Series get series => fullSeries ?? widget.series;
+
+  @override
+  String get librarySeriesId => widget.series.id;
 
   @override
   bool get isAdding => _isAdding;
@@ -120,7 +122,12 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
 
     _libraryService = getIt<LibraryService>();
     _seriesService = getIt<SeriesService>();
-    _entryStream = _libraryService.watchEntryFromDb(widget.series.id);
+    _entrySub = _libraryService
+        .watchEntryFromDb(widget.series.id)
+        .listen(
+          (entry) => libraryEntry.value = entry,
+          onError: (Object e) => _logger.warning('Library entry watch failed: $e'),
+        );
     fullSeries = widget.series;
 
     _filterDrawer = SeriesFilterDrawerController(vsync: this);
@@ -174,6 +181,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
     // Unblocks a fetch still awaiting the gate, or its continuation stays suspended forever.
     _completeCanApplyData();
     _filterDrawer.dispose();
+    _entrySub?.cancel();
+    libraryEntry.dispose();
     super.dispose();
   }
 
@@ -220,7 +229,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
       AppTransitions.slideRight(
         BrowseResultsScreen(
           sortType: authorName,
-          sortBy: 'popularity_desc',
+          sortBy: 'popularity_asc',
           staff: authorName,
         ),
       ),
@@ -234,7 +243,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
       AppTransitions.slideRight(
         BrowseResultsScreen(
           sortType: publisherName,
-          sortBy: 'popularity_desc',
+          sortBy: 'popularity_asc',
           publisher: publisherName,
         ),
       ),
@@ -242,14 +251,13 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   }
 
   void _retryFetch() {
-    setState(() {
-      isDataLoaded = false;
-      fetchError = false;
-    });
-    fetchFullData();
+    setState(() => fetchError = false);
+    fetchFullData(refresh: true);
   }
 
   void _onTabChanged(String tab) {
+    // The tab bar reports one tap twice: from onTap and from its controller.
+    if (tab == _selectedTab) return;
     _logger.info('Series detail tab switched to: $tab');
     setState(() => _selectedTab = tab);
     fetchTabData(tab);
@@ -258,16 +266,12 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        LocalizationService(),
-        _auth,
-        _filterDrawer,
-      ]),
+      listenable: Listenable.merge([LocalizationService(), _auth]),
       builder: (context, _) {
         return SeriesDetailScaffold(
           state: this,
           filterDrawer: _filterDrawer,
-          entryStream: _entryStream,
+          entry: libraryEntry,
           embedded: widget.embedded,
           rightRail: widget.rightRail,
           isAdding: _isAdding,

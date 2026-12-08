@@ -170,4 +170,20 @@ void main() {
     expect(found, ['1']);
     expect(pauses, [const Duration(seconds: 7)]);
   });
+
+  test('one lookup shares a single http client', () async {
+    var clients = 0;
+    await http.runWithClient(
+      () => client().fetch(['1', '2']),
+      () {
+        clients++;
+        return MockClient(
+          (r) async => r.url.path == '/v1/series/batch'
+              ? ok([series('1')])
+              : ok(series('2')),
+        );
+      },
+    );
+    expect(clients, 1);
+  });
 }

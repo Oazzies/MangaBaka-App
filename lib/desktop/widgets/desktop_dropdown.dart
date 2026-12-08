@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_menu_route.dart';
 
 part 'desktop_dropdown_overlay_part.dart';
 part 'desktop_dropdown_row_part.dart';
@@ -77,75 +78,72 @@ class DesktopDropdown<T> extends StatefulWidget {
 }
 
 class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
-  final LayerLink _layerLink = LayerLink();
-  OverlayEntry? _overlayEntry;
-  bool _isOpen = false;
+  DesktopMenuRoute? _route;
   bool _isHovered = false;
+
+  bool get _isOpen => _route != null;
 
   @override
   void dispose() {
-    _closeMenu(notify: false);
+    final route = _route;
+    // The navigator is locked while this tree is torn down; the route also sees a null anchor.
+    if (route != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => route.close());
+    }
     super.dispose();
   }
 
   void _toggleMenu() {
     if (_isOpen) {
-      _closeMenu();
+      _route?.close();
     } else {
       _openMenu();
     }
   }
 
-  void _openMenu() {
-    if (_isOpen) return;
-
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-
-    final renderBox = context.findRenderObject() as RenderBox?;
-    if (renderBox == null || !renderBox.hasSize) return;
-
-    final targetSize = renderBox.size;
-    final targetRect = renderBox.localToGlobal(Offset.zero) & targetSize;
-    final screenSize = MediaQuery.sizeOf(context);
-
-    final spaceBelow = screenSize.height - targetRect.bottom;
-    final spaceAbove = targetRect.top;
-    final openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
-
-    setState(() => _isOpen = true);
-
-    _overlayEntry = OverlayEntry(
-      builder: (ctx) => _DesktopDropdownOverlay<T>(
-        layerLink: _layerLink,
-        targetSize: targetSize,
-        targetRect: targetRect,
-        openUpward: openUpward,
-        items: widget.items,
-        selected: widget.selected,
-        backgroundColor: widget.menuBackgroundColor ?? context.colors.surface,
-        minWidth: widget.minWidth,
-        badgeMenu: widget.badgeMenu,
-        onSelected: (val) {
-          _closeMenu();
-          widget.onSelected(val);
-        },
-        onDismiss: _closeMenu,
-      ),
-    );
-
-    overlay.insert(_overlayEntry!);
+  Rect? _anchor() {
+    if (!mounted) return null;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  void _closeMenu({bool notify = true}) {
-    if (!_isOpen && _overlayEntry == null) return;
-    _overlayEntry?.remove();
-    _overlayEntry = null;
-    if (notify && mounted) {
-      setState(() => _isOpen = false);
-    } else {
-      _isOpen = false;
-    }
+  void _openMenu() {
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    if (_isOpen || navigator == null || _anchor() == null) return;
+
+    final route = DesktopMenuRoute(
+      anchor: _anchor,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      builder: (menuContext, rect) {
+        final screen = MediaQuery.sizeOf(menuContext);
+        final spaceBelow = screen.height - rect.bottom;
+        return _DesktopDropdownOverlay<T>(
+          targetSize: rect.size,
+          targetRect: rect,
+          openUpward: spaceBelow < 220 && rect.top > spaceBelow,
+          items: widget.items,
+          selected: widget.selected,
+          backgroundColor:
+              widget.menuBackgroundColor ?? menuContext.colors.surface,
+          minWidth: widget.minWidth,
+          badgeMenu: widget.badgeMenu,
+          onSelected: (val) {
+            _route?.close();
+            widget.onSelected(val);
+          },
+        );
+      },
+    );
+    setState(() => _route = route);
+    navigator.push(route).whenComplete(() {
+      if (!identical(_route, route)) return;
+      if (mounted) {
+        setState(() => _route = null);
+      } else {
+        _route = null;
+      }
+    });
   }
 
   @override
@@ -159,70 +157,65 @@ class _DesktopDropdownState<T> extends State<DesktopDropdown<T>> {
         ? '${widget.label} · ${widget.valueLabel}'
         : widget.valueLabel;
 
-    final Widget content = CompositedTransformTarget(
-      link: _layerLink,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: GestureDetector(
-          onTap: _toggleMenu,
-          child: AnimatedContainer(
-            duration: AppMotion.fast,
-            curve: AppMotion.emphasized,
-            padding: widget.padding,
-            decoration: BoxDecoration(
-              color: _isOpen
-                  ? (widget.backgroundColor != null
-                        ? bg
-                        : context.colors.border)
-                  : (_isHovered ? hoverBg : bg),
-              borderRadius: BorderRadius.circular(widget.radius),
-              border: widget.border,
-            ),
-            child: Row(
-              mainAxisSize: widget.width != null
-                  ? MainAxisSize.max
-                  : MainAxisSize.min,
-              children: [
-                if (widget.leading != null) ...[
-                  widget.leading!,
-                  const SizedBox(width: 8),
-                ] else if (widget.icon != null) ...[
-                  Icon(widget.icon, size: 17, color: fg),
-                  const SizedBox(width: 8),
-                ],
-                if (widget.width != null)
-                  Expanded(
-                    child: Text(
-                      displayText.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(color: fg, fontSize: 12.5),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: Text(
-                      displayText.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(color: fg, fontSize: 12.5),
-                    ),
-                  ),
+    final Widget content = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: _toggleMenu,
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          curve: AppMotion.emphasized,
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: _isOpen
+                ? (widget.backgroundColor != null ? bg : context.colors.border)
+                : (_isHovered ? hoverBg : bg),
+            borderRadius: BorderRadius.circular(widget.radius),
+            border: widget.border,
+          ),
+          child: Row(
+            mainAxisSize: widget.width != null
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            children: [
+              if (widget.leading != null) ...[
+                widget.leading!,
                 const SizedBox(width: 8),
-                AnimatedRotation(
-                  turns: _isOpen ? 0.5 : 0.0,
-                  duration: AppMotion.fast,
-                  curve: AppMotion.emphasized,
-                  child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: fg,
+              ] else if (widget.icon != null) ...[
+                Icon(widget.icon, size: 17, color: fg),
+                const SizedBox(width: 8),
+              ],
+              if (widget.width != null)
+                Expanded(
+                  child: Text(
+                    displayText.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.display(color: fg, fontSize: 12.5),
+                  ),
+                )
+              else
+                Flexible(
+                  child: Text(
+                    displayText.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.display(color: fg, fontSize: 12.5),
                   ),
                 ),
-              ],
-            ),
+              const SizedBox(width: 8),
+              AnimatedRotation(
+                turns: _isOpen ? 0.5 : 0.0,
+                duration: AppMotion.fast,
+                curve: AppMotion.emphasized,
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: fg,
+                ),
+              ),
+            ],
           ),
         ),
       ),

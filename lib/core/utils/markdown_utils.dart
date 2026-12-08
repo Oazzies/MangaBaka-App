@@ -1,13 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/markdown_normalizer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class MarkdownUtils {
-  static final _logger = LoggingService.logger;
-
   static final RegExp _spanPattern = RegExp(
     r'(\[(?:[^\]]+)\]\((?:[^\)]+)\))|'
     r'(<(?:https?://[^\s>]+)>)|'
@@ -26,18 +23,11 @@ class MarkdownUtils {
   static String toPlainText(String raw) => MarkdownNormalizer.toPlainText(raw);
 
   static Future<void> openUrl(String url) async {
-    try {
-      String clean = url.trim();
-      if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
-        clean = 'https://$clean';
-      }
-      final uri = Uri.parse(clean);
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        _logger.warning('Could not launch external URL: $clean');
-      }
-    } catch (e, st) {
-      _logger.warning('Failed to launch URL: $url', e, st);
+    var clean = url.trim();
+    if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+      clean = 'https://$clean';
     }
+    await ExternalLinks.openString(clean);
   }
 
   /// Pass [registerRecognizer] to track gesture recognizers for disposal.

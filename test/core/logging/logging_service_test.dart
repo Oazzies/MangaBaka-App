@@ -58,6 +58,33 @@ void main() {
       expect(content.contains('Test log message'), true);
     });
 
+    test('clearLogs empties the file even with a flush underway', () async {
+      await LoggingService.setup();
+      LoggingService.logger.info('Written just before the clear');
+
+      final flushing = LoggingService.flush();
+      await LoggingService.clearLogs();
+      await flushing;
+
+      final logFilePath = await LoggingService.getLogFilePath();
+      expect(await File(logFilePath!).readAsString(), isEmpty);
+    });
+
+    test('starts the file over once it would pass the size cap', () async {
+      await LoggingService.setup();
+      LoggingService.maxLogFileBytes = 400;
+
+      for (var i = 0; i < 20; i++) {
+        LoggingService.logger.info('line $i ${'x' * 40}');
+        await LoggingService.flush();
+      }
+
+      final logFilePath = await LoggingService.getLogFilePath();
+      final length = await File(logFilePath!).length();
+      expect(length, lessThanOrEqualTo(400));
+      expect(await File(logFilePath).readAsString(), contains('line 19'));
+    });
+
     test('clearLogs clears both buffer and file', () async {
       await LoggingService.setup();
       LoggingService.logger.info('Message to clear');

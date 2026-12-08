@@ -5,6 +5,11 @@ Route<dynamic>? _replicaRoute(Route<dynamic> route) {
     return PageRouteBuilder<dynamic>(
       settings: route.settings,
       opaque: route.opaque,
+      fullscreenDialog: route.fullscreenDialog,
+      maintainState: route.maintainState,
+      barrierDismissible: route.barrierDismissible,
+      barrierColor: route.barrierColor,
+      barrierLabel: route.barrierLabel,
       pageBuilder: route.pageBuilder,
       transitionsBuilder: route.transitionsBuilder,
       transitionDuration: route.transitionDuration,
@@ -15,6 +20,8 @@ Route<dynamic>? _replicaRoute(Route<dynamic> route) {
     return MaterialPageRoute<dynamic>(
       settings: route.settings,
       builder: route.builder,
+      fullscreenDialog: route.fullscreenDialog,
+      maintainState: route.maintainState,
     );
   }
   return null;
@@ -54,6 +61,7 @@ bool _goBackImpl(DesktopShellState self) {
 }
 
 bool _goForwardImpl(DesktopShellState self) {
+  DesktopMenuRoute.closeAll(self.context);
   final navigator = self._contentNavigatorKey.currentState;
   if (navigator != null && self._routeForward.isNotEmpty) {
     self._replaying = true;

@@ -1,4 +1,10 @@
-part of 'desktop_surfaces.dart';
+import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+
+const double _disabledAlpha = 0.35;
 
 class DesktopIconButton extends StatelessWidget {
   final IconData icon;
@@ -21,19 +27,25 @@ class DesktopIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    final idle = filled
+        ? context.colors.surfaceRaised
+        : context.colors.surface.withValues(alpha: 0);
+    final fg = color ?? context.colors.text;
     return DesktopHoverSurface(
       onTap: onPressed,
       tooltip: tooltip,
-      idleColor: filled ? context.colors.surfaceRaised : null,
-      hoverColor: filled ? context.colors.border : context.colors.surfaceRaised,
+      idleColor: idle,
+      hoverColor: !enabled
+          ? idle
+          : filled
+          ? context.colors.border
+          : context.colors.surfaceRaised,
       borderRadius: BorderRadius.circular(AppConstants.pillRadius),
       padding: const EdgeInsets.all(10),
       child: Icon(
         icon,
         size: size,
-        color: enabled
-            ? (color ?? context.colors.text)
-            : context.colors.textMuted.withValues(alpha: 0.4),
+        color: enabled ? fg : fg.withValues(alpha: _disabledAlpha),
       ),
     );
   }
@@ -65,20 +77,30 @@ class DesktopPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = danger
+    final enabled = onPressed != null;
+    final base = danger
         ? context.colors.error
         : primary
         ? context.colors.onAccent
         : context.colors.text;
+    final dimFill = primary && !danger && !enabled;
+    final fg = enabled || dimFill
+        ? base
+        : base.withValues(alpha: _disabledAlpha);
+    final idle = danger
+        ? dangerColor(context.colors)
+        : primary
+        ? context.colors.accent.withValues(
+            alpha: dimFill ? _disabledAlpha : 1,
+          )
+        : context.colors.surfaceRaised;
     return DesktopHoverSurface(
       onTap: onPressed,
       tooltip: tooltip,
-      idleColor: danger
-          ? dangerColor(context.colors)
-          : primary
-          ? context.colors.accent
-          : context.colors.surfaceRaised,
-      hoverColor: danger
+      idleColor: idle,
+      hoverColor: !enabled
+          ? idle
+          : danger
           ? dangerHoverColor(context.colors)
           : primary
           ? context.colors.hoverOf(context.colors.accent)

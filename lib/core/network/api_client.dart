@@ -111,20 +111,15 @@ class ApiClient {
   }) async {
     _logger.info('$operation: GET $url');
     try {
-      var response = await _get(url, operation, headers, timeout);
-
-      for (var attempt = 0; attempt < maxRateLimitRetries; attempt++) {
+      final response = await RateLimitPolicy.retrying(
+        () => _get(url, operation, headers, timeout),
+        operation: operation,
+        maxRetries: maxRateLimitRetries,
+        delay: _delay,
+        log: _logger.warning,
         // A caller that accepts the status wants to see it, not a retry.
-        if (acceptedStatuses.contains(response.statusCode)) break;
-        final wait = rateLimitWait(response, attempt);
-        if (wait == null) break;
-        _logger.warning(
-          '$operation: HTTP ${response.statusCode}, retry ${attempt + 1}/'
-          '$maxRateLimitRetries in ${wait.inMilliseconds}ms',
-        );
-        await _delay(wait);
-        response = await _get(url, operation, headers, timeout);
-      }
+        accept: (r) => acceptedStatuses.contains(r.statusCode),
+      );
 
       _logger.fine('$operation: status ${response.statusCode}');
       _report(

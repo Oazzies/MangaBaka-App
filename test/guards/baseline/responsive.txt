@@ -1,5 +1,6 @@
 # Shrink only: fix the violations, then lower or delete the entry.
 # UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
+lib/core/network/backend_health_banner.dart animated-size-widget 1
 lib/core/utils/widget_utils.dart live-decode-width 1
 lib/core/utils/widget_utils.dart runtime-blur 1
 lib/core/widgets/derived_layout_builder.dart layout-builder 2
@@ -9,9 +10,11 @@ lib/features/appearance/screens/appearance_settings.dart layout-builder 1
 lib/features/appearance/screens/theme_editor.dart layout-builder 1
 lib/features/appearance/widgets/accent_picker.dart animated-size 2
 lib/features/appearance/widgets/color_picker_controls.dart layout-builder 2
+lib/features/appearance/widgets/theme_editor_controls.dart animated-size-widget 1
 lib/features/appearance/widgets/theme_preview_card.dart animated-size 2
 lib/features/appearance/widgets/theme_preview_card.dart layout-builder 1
 lib/features/browse/widgets/filters/sort_selection_dialog.dart media-query-of 1
+lib/features/browse/widgets/search/search_suggestions_panel.dart animated-size-widget 1
 lib/features/browse/widgets/shortcuts/shortcut_section.dart layout-builder 1
 lib/features/browse/widgets/shortcuts/shortcut_section.dart shrink-wrap 1
 lib/features/home/screens/discovery_queue_screen.dart layout-builder 1
@@ -23,26 +26,27 @@ lib/features/navigation/widgets/onboarding/camera_permission_page.dart layout-bu
 lib/features/navigation/widgets/onboarding/import_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/login_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/onboarding_bottom_controls.dart animated-size 1
-lib/features/navigation/widgets/onboarding/onboarding_bottom_controls.dart media-query-of 1
 lib/features/navigation/widgets/onboarding/open_links_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/theme_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/welcome_page.dart layout-builder 1
 lib/features/news/screens/news_screen.dart media-query-of 2
-lib/features/profile/developer/developer_dialog_previews.dart media-query-of 1
-lib/features/profile/screens/settings_category_screen.dart media-query-of 1
-lib/features/profile/widgets/dialogs/selection_bottom_sheet.dart media-query-of 1
 lib/features/profile/widgets/dialogs/selection_bottom_sheet.dart shrink-wrap 1
+lib/features/profile/widgets/settings/list_customization_settings.dart animated-size-widget 1
+lib/features/profile/widgets/settings/list_customization_toggles.dart animated-size-widget 1
 lib/features/publisher/widgets/share_bar_row.dart layout-builder 1
 lib/features/series/mixins/series_detail_actions_mixin.dart media-query-of 1
 lib/features/series/widgets/app_bar/raised_control.dart animated-size 2
 lib/features/series/widgets/app_bar/series_banner_background.dart runtime-blur 1
+lib/features/series/widgets/description_section.dart animated-size-widget 1
 lib/features/series/widgets/rating_selection_dialog.dart media-query-of 1
 lib/features/series/widgets/series_detail_app_bar.dart layout-builder 1
 lib/features/series/widgets/series_detail_body.dart layout-builder 1
 lib/features/series/widgets/series_detail_scaffold.dart layout-builder 1
 lib/features/series/widgets/series_filter_drawer.dart media-query-of 1
+lib/features/series/widgets/series_grouped_tags.dart animated-size-widget 1
 lib/features/series/widgets/series_grouped_tags.dart layout-builder 1
 lib/features/series/widgets/series_hero.dart live-decode-width 1
+lib/features/series/widgets/series_tag_group.dart animated-size-widget 1
 lib/features/series/widgets/state_selection_section.dart layout-builder 1
 lib/features/series/widgets/tabs/series_collections_tab.dart layout-builder 1
 lib/features/series/widgets/tabs/series_collections_tab.dart media-query-of 2

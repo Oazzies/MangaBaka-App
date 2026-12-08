@@ -70,6 +70,11 @@ void main() {
   });
 
 
+  Future<void> seed(List<api.LibraryEntry> entries) async {
+    await db.seriesDao.upsertSeries([for (final e in entries) e.series]);
+    await db.libraryEntriesDao.upsertLibraryEntries(entries);
+  }
+
   tearDown(() async {
     await db.close();
     await resetServiceLocator();
@@ -77,7 +82,7 @@ void main() {
 
   group('LibraryCrudMixin.clearLibrary', () {
     test('removes all library entries from the database', () async {
-      await service.saveEntries([_entry('s1'), _entry('s2')]);
+      await seed([_entry('s1'), _entry('s2')]);
 
       final before = await db.libraryEntriesDao.watchAllEntriesWithSeries().first;
       expect(before, hasLength(2));
@@ -124,6 +129,23 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.get(key), isNull);
+    });
+
+    test('a failed clear rethrows, keeps the rows and forgets the cursor', () async {
+      SharedPreferences.setMockInitialValues({
+        AppConstants.libraryCursorKey: 'cursor-of-the-last-account',
+        AppConstants.lastSyncKey: '2026-01-01T00:00:00Z',
+      });
+      await seed([_entry('s1')]);
+      await db.customStatement('DROP TABLE library_list_entries_table');
+
+      await expectLater(service.clearLibrary(), throwsA(anything));
+
+      final rows = await db.libraryEntriesDao.watchAllEntriesWithSeries().first;
+      expect(rows, hasLength(1), reason: 'one transaction, rolled back whole');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(AppConstants.libraryCursorKey), isNull);
+      expect(prefs.getString(AppConstants.lastSyncKey), isNull);
     });
 
     test('sets isSyncCancelled to true', () async {

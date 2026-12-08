@@ -30,6 +30,7 @@ class StackEditorController extends ChangeNotifier {
   final List<EditableStackEntry> entries = [];
 
   String? _token;
+  int? _createdId;
   bool isSpoilerLocked = false;
   String? minContentRating;
 
@@ -232,9 +233,12 @@ class StackEditorController extends ChangeNotifier {
     notifyListeners();
     try {
       final StackDetail saved;
-      final id = stackId;
+      final id = stackId ?? _createdId;
       if (id == null) {
         var created = await _service.create(draft);
+        // A retry after a failed publish must update this stack, not create a second one.
+        _createdId = created.id;
+        _token = created.token;
         if (visibility != StackVisibility.draft) {
           await _service.setVisibility(created.id, visibility);
           created = created.copyWith(

@@ -14,7 +14,7 @@ class SeriesMyListCard extends StatelessWidget {
   final Series series;
   final LibraryEntry entry;
   final LocalizationService l10n;
-  final Function(String) onStateChanged;
+  final Future<bool> Function(String) onStateChanged;
   final VoidCallback onUpdateChapter;
   final VoidCallback onUpdateVolume;
   final VoidCallback onUpdateRating;

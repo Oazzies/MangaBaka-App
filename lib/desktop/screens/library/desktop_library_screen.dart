@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/constants/status_icons.dart';
 import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
 import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
@@ -7,11 +6,11 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_lists_section.dart';
+import 'package:mangabaka_app/desktop/screens/library/desktop_library_status_list.dart';
 import 'package:mangabaka_app/desktop/screens/lists/desktop_lists_page.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_filter_panel.dart';
@@ -23,6 +22,7 @@ import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
+import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
@@ -45,7 +45,6 @@ import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/widgets/series_list_skeleton.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 part 'desktop_library_rail_part.dart';
 part 'desktop_library_lists_part.dart';
@@ -73,7 +72,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   late final LibrarySession _session;
   late final LibraryOrderFreeze _order;
   final FocusNode _searchFocus = FocusNode();
-  final Map<String, ScrollController> _scrollControllers = {};
+  final ScrollController _scrollController = ScrollController();
 
   List<LibraryEntry>? _entries;
   String _status = LibraryScreenConstants.tabs.first.key;
@@ -109,9 +108,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
     _session.dispose();
     _order.dispose();
     disposeLists();
-    for (final c in _scrollControllers.values) {
-      c.dispose();
-    }
+    _scrollController.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
@@ -128,9 +125,6 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
     lists.setEntries(entries);
     setState(() => _entries = entries);
   }
-
-  ScrollController _scrollFor(String key) =>
-      _scrollControllers.putIfAbsent(key, ScrollController.new);
 
   Future<void> _login() async {
     final errorKey = await _session.login();
@@ -156,9 +150,11 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
     _openDetail(BrowseHelpers.convertAutocompleteToSeries(result));
   }
 
+  final LibraryFilterCache _filterCache = LibraryFilterCache();
+
   LibraryFilterHelper _helper(List<LibraryEntry> entries) =>
-      LibraryFilterHelper(
-        allEntries: scopedEntries(entries),
+      _filterCache.helperFor(
+        entries: scopedEntries(entries),
         query: _query,
         filters: _filters,
         contentPreferences: SettingsManager().contentPreferences,
@@ -232,7 +228,8 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _StatusList(
+                    DesktopLibraryStatusList(
+                      allKey: allKey,
                       selected: _status,
                       counts: counts,
                       total: total,

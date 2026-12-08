@@ -71,15 +71,22 @@ class DeepLinkService {
   }
 
   void _handle(Uri uri) {
-    if (!SettingsManager().openLinksInApp) {
-      _logger.fine('DeepLinkService: ignoring link (toggle off): $uri');
+    // Query strings can carry an OAuth code or state; the path is enough to debug with.
+    final shown = '${uri.scheme}://${uri.host}${uri.path}';
+    // The OAuth redirect arrives on the same stream; the sign-in flow owns it.
+    if (!DeepLinkTarget.isOurs(uri)) {
+      _logger.fine('DeepLinkService: ignoring ${uri.scheme} link');
       return;
     }
-    _logger.info('DeepLinkService: handling link: $uri');
+    if (!SettingsManager().openLinksInApp) {
+      _logger.fine('DeepLinkService: ignoring link (toggle off): $shown');
+      return;
+    }
+    _logger.info('DeepLinkService: handling link: $shown');
 
     final target = DeepLinkTarget.parse(uri);
     if (target == null) {
-      _logger.fine('DeepLinkService: no handler for link: $uri');
+      _logger.fine('DeepLinkService: no handler for link: $shown');
       _whenReady(
         (ctx) => AppSnackBar.show(
           ctx,

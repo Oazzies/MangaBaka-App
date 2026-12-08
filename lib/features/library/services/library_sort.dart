@@ -1,9 +1,15 @@
+import 'dart:math';
+
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 
 abstract final class LibrarySort {
+  /// One seed per run: a rebuild keeps the random order instead of reshuffling under the user.
+  static final int _randomSeed = Random().nextInt(1 << 31);
+
   static void apply(List<LibraryEntry> entries, String sortBy) {
     if (sortBy == 'random') {
-      entries.shuffle();
+      entries.sort((a, b) => a.series.id.compareTo(b.series.id));
+      entries.shuffle(Random(_randomSeed));
       return;
     }
     entries.sort((a, b) => _compare(a, b, sortBy));

@@ -132,7 +132,7 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
   void _realign() {
     if (!_scroll.hasClients || !mounted) return;
     final p = _scroll.position;
-    if (p.pixels == 0) return;
+    if (!p.hasContentDimensions || p.pixels == 0) return;
     final g = _geometry(p.viewportDimension);
     final step = g.itemWidth + widget.spacing;
     final target = ((p.pixels / step).round() * step).clamp(
@@ -145,6 +145,8 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
   void _update() {
     if (!_scroll.hasClients || !mounted) return;
     final p = _scroll.position;
+    // A carousel built under a pushed route has not been laid out yet.
+    if (!p.hasContentDimensions) return;
     final back = p.pixels > 4;
     final forward = p.pixels < p.maxScrollExtent - 4;
     if (back != _canBack || forward != _canForward) {
@@ -162,6 +164,7 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
   void _page(int direction) {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
+    if (!p.hasContentDimensions) return;
     final g = _geometry(p.viewportDimension);
     final step = g.itemWidth + widget.spacing;
     // Floor, not round: rounding could snap forward past a clamped partial last page.

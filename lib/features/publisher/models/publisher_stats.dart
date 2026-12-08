@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/core/utils/json_utils.dart';
+
 class StatBucket {
   final String key;
   final int count;
@@ -74,7 +76,7 @@ class PublisherStats {
         if (e is Map)
           StatBucket(
             key: e[keyField]?.toString() ?? '',
-            count: (e['count'] as num?)?.toInt() ?? 0,
+            count: JsonUtils.toDouble(e['count'])?.toInt() ?? 0,
           ),
   ];
 
@@ -85,9 +87,9 @@ class PublisherStats {
           StatTag(
             id: e['id']?.toString() ?? '',
             name: e['name']?.toString() ?? '',
-            count: (e['count'] as num?)?.toInt() ?? 0,
-            share: (e['share'] as num?)?.toDouble() ?? 0,
-            catalogShare: (e['catalog_share'] as num?)?.toDouble() ?? 0,
+            count: JsonUtils.toDouble(e['count'])?.toInt() ?? 0,
+            share: JsonUtils.toDouble(e['share']) ?? 0,
+            catalogShare: JsonUtils.toDouble(e['catalog_share']) ?? 0,
           ),
   ];
 
@@ -96,14 +98,14 @@ class PublisherStats {
     final score = json['score'];
     final shares = json['shares_with'];
     return PublisherStats(
-      seriesCount: (json['series_count'] as num?)?.toInt() ?? 0,
-      taggedCount: (json['tagged_count'] as num?)?.toInt() ?? 0,
-      hasAnime: (json['has_anime'] as num?)?.toInt() ?? 0,
+      seriesCount: JsonUtils.toDouble(json['series_count'])?.toInt() ?? 0,
+      taggedCount: JsonUtils.toDouble(json['tagged_count'])?.toInt() ?? 0,
+      hasAnime: JsonUtils.toDouble(json['has_anime'])?.toInt() ?? 0,
       averageScore: score is Map
-          ? (score['average'] as num?)?.toDouble()
+          ? JsonUtils.toDouble(score['average'])
           : null,
-      firstYear: years is Map ? (years['first'] as num?)?.toInt() : null,
-      lastYear: years is Map ? (years['last'] as num?)?.toInt() : null,
+      firstYear: years is Map ? JsonUtils.toDouble(years['first'])?.toInt() : null,
+      lastYear: years is Map ? JsonUtils.toDouble(years['last'])?.toInt() : null,
       mediaTypes: _buckets(json['media_type'], 'key'),
       statuses: _buckets(json['status'], 'key'),
       contentRatings: _buckets(json['content_rating'], 'key'),
@@ -118,7 +120,7 @@ class PublisherStats {
               SharedPublisher(
                 id: e['id']?.toString() ?? '',
                 name: e['name']?.toString() ?? '',
-                sharedCount: (e['shared_count'] as num?)?.toInt() ?? 0,
+                sharedCount: JsonUtils.toDouble(e['shared_count'])?.toInt() ?? 0,
               ),
       ],
     );

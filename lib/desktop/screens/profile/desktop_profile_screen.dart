@@ -29,7 +29,7 @@ import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dar
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
@@ -58,13 +58,10 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
   late final SnapshotService _snapshots;
 
   bool _wasSyncing = false;
+  bool _signedIn = false;
 
-  double _completionRate = 0;
-  int _totalRereads = 0;
-  double _finishRate = 0;
-  LibraryEntryWithSeries? _highestRated;
-  LibraryEntryWithSeries? _mostReread;
-  List<({String name, int count})> _topPublishers = const [];
+  @override
+  bool get includeStatisticHighlights => true;
 
   @override
   ProfileAuthService get auth => _auth;
@@ -85,10 +82,11 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
     _auth.addListener(_onAuthChanged);
     _library.syncStatus.addListener(_onSyncChanged);
 
+    _signedIn = _auth.isLoggedIn;
     profile = _auth.cachedProfile;
     if (profile != null) {
       loading = false;
-      _loadAll();
+      loadProfileData();
       _auth
           .fetchProfile(forceRefresh: true)
           .then((p) {
@@ -97,8 +95,8 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
           .catchError((Object e) {
             _logger.warning('Background profile refresh failed: $e');
           });
-    } else if (_auth.isLoggedIn) {
-      bootstrap().then((_) => _fetchExtendedStats());
+    } else if (_signedIn) {
+      bootstrap();
     } else {
       loading = false;
     }
@@ -111,77 +109,38 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
     super.dispose();
   }
 
-  void _loadAll() {
-    fetchStatistics();
-    _fetchExtendedStats();
-    _reloadSnapshots();
-  }
-
-  void _reloadSnapshots() {
-    pageChanged = 1;
-    pageAdded = 1;
-    hasMoreChanged = true;
-    hasMoreAdded = true;
-    fetchRecentlyChanged(initial: true);
-    fetchRecentlyAdded(initial: true);
-  }
-
   @override
   Future<void> refresh() async {
     if (!_auth.isLoggedIn) return;
     await bootstrap();
-    await _fetchExtendedStats();
-  }
-
-  Future<void> _fetchExtendedStats() async {
-    final prefs = SettingsManager().contentPreferences;
-    final results = await Future.wait<Object?>([
-      _stats.getCompletionRate(contentPreferences: prefs),
-      _stats.getTotalRereads(contentPreferences: prefs),
-      _stats.getFinishRate(contentPreferences: prefs),
-      _stats.getHighestRatedSeries(contentPreferences: prefs),
-      _stats.getMostRereadSeries(contentPreferences: prefs),
-      _stats.getTopPublishers(contentPreferences: prefs),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _completionRate = results[0] as double;
-      _totalRereads = results[1] as int;
-      _finishRate = results[2] as double;
-      _highestRated = results[3] as LibraryEntryWithSeries?;
-      _mostReread = results[4] as LibraryEntryWithSeries?;
-      _topPublishers = results[5] as List<({String name, int count})>;
-    });
   }
 
   void _onSyncChanged() {
     if (!mounted) return;
     final syncing = _library.syncStatus.value.isSyncing;
-    if (_wasSyncing && !syncing && _auth.isLoggedIn) _loadAll();
+    if (_wasSyncing && !syncing && _auth.isLoggedIn) loadProfileData();
     _wasSyncing = syncing;
   }
 
   void _onAuthChanged() {
     if (!mounted) return;
+    final signedIn = _auth.isLoggedIn;
+    final signedInNow = signedIn && !_signedIn;
+    _signedIn = signedIn;
     setState(() {
-      profile = _auth.cachedProfile;
-      if (!_auth.isLoggedIn) {
-        profile = null;
-        totalSeries = 0;
-        chaptersRead = 0;
-        volumesRead = 0;
-        meanScore = 0;
-        recentlyChanged.clear();
-        recentlyAdded.clear();
-        _highestRated = null;
-        _mostReread = null;
-        _topPublishers = const [];
-        loading = false;
-        error = null;
-      } else if (profile == null) {
-        bootstrap().then((_) => _fetchExtendedStats());
+      if (signedIn) {
+        profile = _auth.cachedProfile ?? profile;
+      } else {
+        clearProfileData();
       }
     });
+    // login() loads by itself; a sign-in from elsewhere is picked up here.
+    if (!signedInNow || loading) return;
+    if (profile == null) {
+      bootstrap();
+    } else {
+      loadProfileData();
+    }
   }
 
   Future<void> _logout() async {
@@ -246,36 +205,30 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
                   child: DerivedLayoutBuilder<bool>(
                     derive: (constraints) =>
                         constraints.maxWidth >= _sidebarMinWidth,
-                    builder: (context, sidebar) {
-                      return sidebar
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // One Row in both layouts, so the main column never remounts.
+                    builder: (context, sidebar) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _mainColumn(l10n, inline: !sidebar)),
+                        if (sidebar)
+                          SizedBox(
+                            width: _sidebarWidth,
+                            child: ListView(
+                              padding: const EdgeInsets.only(
+                                right: DesktopTokens.pagePadding,
+                                bottom: 48,
+                              ),
                               children: [
-                                Expanded(
-                                  child: _mainColumn(l10n, inline: false),
-                                ),
-                                SizedBox(
-                                  width: _sidebarWidth,
-                                  child: ListView(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      0,
-                                      0,
-                                      DesktopTokens.pagePadding,
-                                      48,
-                                    ),
-                                    children: [
-                                      _overview(l10n),
-                                      if (_topPublishers.isNotEmpty) ...[
-                                        const SizedBox(height: 20),
-                                        _publishersCard(l10n),
-                                      ],
-                                    ],
-                                  ),
-                                ),
+                                _overview(l10n),
+                                if (statistics.topPublishers.isNotEmpty) ...[
+                                  const SizedBox(height: 20),
+                                  _publishersCard(l10n),
+                                ],
                               ],
-                            )
-                          : _mainColumn(l10n, inline: true);
-                    },
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

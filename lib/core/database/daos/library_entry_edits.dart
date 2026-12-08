@@ -51,8 +51,8 @@ extension LibraryEntryEdits on LibraryEntriesDao {
     seriesId,
     LibraryEntriesTableCompanion(
       state: withState ? Value(from.state) : const Value.absent(),
-      progressChapter: Value.absentIfNull(from.progressChapter),
-      progressVolume: Value.absentIfNull(from.progressVolume),
+      progressChapter: Value(from.progressChapter),
+      progressVolume: Value(from.progressVolume),
       updatedAtMs: Value(from.updatedAtMs),
     ),
   );

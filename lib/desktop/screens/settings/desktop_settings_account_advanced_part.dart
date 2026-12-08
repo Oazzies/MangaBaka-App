@@ -14,10 +14,8 @@ extension _DesktopSettingsAccountAdvanced on DesktopSettingsScreenState {
               icon: Icons.open_in_new_rounded,
               tooltip: l10n.translate('account_settings'),
               filled: true,
-              onPressed: () => launchUrl(
-                Uri.parse('https://mangabaka.org/my/settings/profile'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: () =>
+                  ExternalLinks.openString('https://mangabaka.org/my/settings/profile'),
             ),
           ),
           const Divider(height: 24),

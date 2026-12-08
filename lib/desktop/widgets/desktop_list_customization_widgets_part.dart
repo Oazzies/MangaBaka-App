@@ -35,6 +35,7 @@ class _ProgressTrackingCards extends StatelessWidget {
                 ),
               ),
               ClipRect(
+                // responsive-ok: one setting row tall at any window width
                 child: AnimatedSize(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeInOut,

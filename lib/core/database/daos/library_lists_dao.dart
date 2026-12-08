@@ -8,8 +8,6 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
   final _logger = LoggingService.logger;
   LibraryListsDao(super.db);
 
-  static const int _chunk = 500;
-
   Future<T> _guard<T>(String message, Future<T> Function() run) async {
     try {
       return await run();
@@ -19,15 +17,6 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
         message: message,
         originalError: e,
         stackTrace: st,
-      );
-    }
-  }
-
-  Iterable<List<T>> _chunks<T>(List<T> items) sync* {
-    for (var i = 0; i < items.length; i += _chunk) {
-      yield items.sublist(
-        i,
-        i + _chunk > items.length ? items.length : i + _chunk,
       );
     }
   }
@@ -59,20 +48,27 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  Future<void> replaceAllLists(List<LibraryListsTableCompanion> lists) =>
-      _guard('Failed to replace lists', () async {
-        await transaction(() async {
-          await pruneListsNotIn({for (final l in lists) l.id.value});
-          await upsertLists(lists);
-        });
-      });
+  /// Lists in [keep] are left exactly as stored, neither pruned nor overwritten.
+  Future<void> replaceAllLists(
+    List<LibraryListsTableCompanion> lists, {
+    Set<int> keep = const {},
+  }) => _guard('Failed to replace lists', () async {
+    final fresh = [
+      for (final l in lists)
+        if (!keep.contains(l.id.value)) l,
+    ];
+    await transaction(() async {
+      await pruneListsNotIn({...keep, for (final l in fresh) l.id.value});
+      await upsertLists(fresh);
+    });
+  });
 
   Future<void> deleteLists(Iterable<int> ids) {
     final all = ids.toSet().toList();
     if (all.isEmpty) return Future.value();
     return _guard('Failed to delete lists', () async {
       await transaction(() async {
-        for (final chunk in _chunks(all)) {
+        for (final chunk in _chunked(all)) {
           await (delete(
             libraryListEntriesTable,
           )..where((t) => t.listId.isIn(chunk))).go();
@@ -88,7 +84,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     final all = ids.toSet().toList();
     if (all.isEmpty) return Future.value();
     return _guard('Failed to update list privacy', () async {
-      for (final chunk in _chunks(all)) {
+      for (final chunk in _chunked(all)) {
         await (update(libraryListsTable)..where((t) => t.id.isIn(chunk))).write(
           LibraryListsTableCompanion(isPrivate: Value(isPrivate)),
         );
@@ -111,7 +107,7 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     if (listsBySeries.isEmpty) return Future.value();
     return _guard('Failed to save list memberships', () async {
       await transaction(() async {
-        for (final chunk in _chunks(listsBySeries.keys.toList())) {
+        for (final chunk in _chunked(listsBySeries.keys.toList())) {
           await (delete(
             libraryListEntriesTable,
           )..where((t) => t.seriesId.isIn(chunk))).go();
@@ -130,11 +126,42 @@ class LibraryListsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  Future<void> setListMembers(
+    int listId,
+    Iterable<String> seriesIds, {
+    required bool member,
+  }) {
+    final all = seriesIds.toSet().toList();
+    if (all.isEmpty) return Future.value();
+    return _guard('Failed to save list memberships', () async {
+      if (member) {
+        await batch((b) {
+          b.insertAll(libraryListEntriesTable, [
+            for (final id in all)
+              LibraryListEntriesTableCompanion.insert(
+                listId: listId,
+                seriesId: id,
+              ),
+          ], mode: InsertMode.insertOrIgnore);
+        });
+        return;
+      }
+      await transaction(() async {
+        for (final chunk in _chunked(all)) {
+          await (delete(libraryListEntriesTable)..where(
+                (t) => t.listId.equals(listId) & t.seriesId.isIn(chunk),
+              ))
+              .go();
+        }
+      });
+    });
+  }
+
   Future<void> removeSeries(Iterable<String> seriesIds) {
     final all = seriesIds.toSet().toList();
     if (all.isEmpty) return Future.value();
     return _guard('Failed to remove list memberships', () async {
-      for (final chunk in _chunks(all)) {
+      for (final chunk in _chunked(all)) {
         await (delete(
           libraryListEntriesTable,
         )..where((t) => t.seriesId.isIn(chunk))).go();
