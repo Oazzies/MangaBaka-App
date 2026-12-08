@@ -166,7 +166,7 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
         onOpenPublisher: PublisherDetailScreen.open,
         buildStatsSection: _statsSection,
         buildSimilarSection: _similarSection,
-        prefetch: getIt<SeriesService>().fetchSeries,
+        prefetch: getIt<SeriesService>().prefetchSeries,
       );
     }
 

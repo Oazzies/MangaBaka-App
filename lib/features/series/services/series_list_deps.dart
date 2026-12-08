@@ -22,6 +22,6 @@ class SeriesListDeps {
   factory SeriesListDeps.fromLocator() => SeriesListDeps(
     auth: getIt<ProfileAuthService>(),
     library: getIt<LibraryService>(),
-    prefetch: getIt<SeriesService>().fetchSeries,
+    prefetch: getIt<SeriesService>().prefetchSeries,
   );
 }

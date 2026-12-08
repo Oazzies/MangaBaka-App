@@ -65,7 +65,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   late final SeriesListDeps listDeps = SeriesListDeps(
     auth: _auth,
     library: _libraryService,
-    prefetch: _seriesService.fetchSeries,
+    prefetch: _seriesService.prefetchSeries,
   );
 
   bool get isLoggedIn => _auth.isLoggedIn;
