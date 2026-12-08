@@ -91,8 +91,20 @@ sealed class DeepLinkTarget {
         return const TabTarget(NavTabs.profile);
       case 'my':
         return _parseMy(second);
+      case 'u':
+        return _parseUser(second, segments.length > 2 ? segments[2] : null);
     }
     return null;
+  }
+
+  /// `/u/<username>[/activity|/stacks]`; the site's other user pages fall back to the profile.
+  static DeepLinkTarget? _parseUser(String? username, String? section) {
+    if (username == null || username.trim().isEmpty) return null;
+    return switch (section?.toLowerCase()) {
+      'activity' => UserActivityTarget(username),
+      'stacks' => UserStacksTarget(username),
+      _ => UserProfileTarget(username),
+    };
   }
 
   static DeepLinkTarget? _parseMy(String? section) {
@@ -199,4 +211,19 @@ class MyStacksTarget extends DeepLinkTarget {
 
 class MyListsTarget extends DeepLinkTarget {
   const MyListsTarget();
+}
+
+class UserProfileTarget extends DeepLinkTarget {
+  final String username;
+  const UserProfileTarget(this.username);
+}
+
+class UserActivityTarget extends DeepLinkTarget {
+  final String username;
+  const UserActivityTarget(this.username);
+}
+
+class UserStacksTarget extends DeepLinkTarget {
+  final String username;
+  const UserStacksTarget(this.username);
 }

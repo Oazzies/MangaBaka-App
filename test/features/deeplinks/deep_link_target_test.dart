@@ -103,6 +103,39 @@ void main() {
     });
   });
 
+  group('users', () {
+    test('a profile on the web and in the app scheme', () {
+      final web = parse('https://mangabaka.org/u/Jippi');
+      expect((web as UserProfileTarget).username, 'Jippi');
+      final app = parse('mangabaka://u/Jippi');
+      expect((app as UserProfileTarget).username, 'Jippi');
+    });
+
+    test('their activity and stacks', () {
+      final activity = parse('https://mangabaka.org/u/Jippi/activity');
+      expect((activity as UserActivityTarget).username, 'Jippi');
+      final stacks = parse('mangabaka://u/Jippi/stacks');
+      expect((stacks as UserStacksTarget).username, 'Jippi');
+    });
+
+    test('other user pages open the profile', () {
+      for (final page in ['library', 'stats', 'library?sort_by=x']) {
+        final t = parse('https://mangabaka.org/u/Jippi/$page');
+        expect((t as UserProfileTarget).username, 'Jippi');
+      }
+    });
+
+    test('no username is no link', () {
+      expect(parse('https://mangabaka.org/u'), isNull);
+      expect(parse('https://mangabaka.org/u/'), isNull);
+    });
+
+    test('an escaped username arrives decoded', () {
+      final t = parse('https://mangabaka.org/u/a%20b') as UserProfileTarget;
+      expect(t.username, 'a b');
+    });
+  });
+
   group('untrusted input', () {
     test('links from other schemes and hosts are not ours', () {
       final oauth = Uri.parse('dev.oazzies.mangabaka-app://oauthredirect?code=x');
