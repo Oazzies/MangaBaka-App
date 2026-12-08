@@ -19,13 +19,17 @@ class TagsPlaceholder extends StatelessWidget {
           Row(
             children: [
               for (final width in row) ...[
-                Container(
-                  width: width,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: context.colors.surfaceRaised.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(
-                      AppConstants.pillRadius,
+                Flexible(
+                  child: Container(
+                    width: width,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: context.colors.surfaceRaised.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.pillRadius,
+                      ),
                     ),
                   ),
                 ),

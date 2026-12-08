@@ -22,12 +22,14 @@ class SearchFilterBottomSheet extends StatefulWidget {
   final SearchFilters initialFilters;
   final ValueChanged<SearchFilters> onApply;
   final bool showLibrarySorts;
+  final bool relevanceOnly;
 
   const SearchFilterBottomSheet({
     super.key,
     required this.initialFilters,
     required this.onApply,
     this.showLibrarySorts = false,
+    this.relevanceOnly = false,
   });
 
   @override
@@ -67,6 +69,10 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
       builder: (context, _) {
         final l10n = LocalizationService();
         final sortOptions = _getSortOptions(l10n);
+        // Relevance is then the only sort, so the stored one is not an active filter.
+        final activeCount = widget.relevanceOnly
+            ? _filters.copyWithSortBy(null).activeFiltersCount
+            : _filters.activeFiltersCount;
         final isDialog = prefersDialogSheet(context);
 
         return Container(
@@ -111,11 +117,9 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                           ),
                         ),
                         // Countable state takes the accent everywhere in the design system.
-                        if (_filters.activeFiltersCount > 0) ...[
+                        if (activeCount > 0) ...[
                           const SizedBox(width: 8),
-                          MbBadge.accent(
-                            label: '${_filters.activeFiltersCount}',
-                          ),
+                          MbBadge.accent(label: '$activeCount'),
                         ],
                       ],
                     ),
@@ -171,6 +175,7 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                                   setState(() => _filters = newFilters),
                               l10n: l10n,
                               sortOptions: sortOptions,
+                              relevanceOnly: widget.relevanceOnly,
                             ),
                             const SizedBox(height: 8),
                             SearchFilterCategoriesSection(

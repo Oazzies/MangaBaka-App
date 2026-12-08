@@ -7,8 +7,10 @@ import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
 import 'package:mangabaka_app/core/widgets/fit_or_else.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_dropdown.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_pressable.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 export 'package:mangabaka_app/desktop/widgets/desktop_dropdown.dart';
+export 'package:mangabaka_app/desktop/widgets/desktop_pressable.dart';
 export 'package:mangabaka_app/desktop/widgets/desktop_surface_buttons.dart';
 
 part 'desktop_surface_controls_part.dart';
@@ -185,7 +187,7 @@ class DesktopSectionTitle extends StatelessWidget {
 }
 
 /// Ink splashes show only after a click commits, so on desktop the hover state is the affordance.
-class DesktopHoverSurface extends StatefulWidget {
+class DesktopHoverSurface extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onSecondaryTap;
@@ -197,6 +199,11 @@ class DesktopHoverSurface extends StatefulWidget {
   final Color? hoverColor;
   final Color? selectedColor;
   final String? tooltip;
+
+  final String? semanticLabel;
+  final String? semanticValue;
+  final bool? toggled;
+  final bool? expanded;
 
   const DesktopHoverSurface({
     super.key,
@@ -210,51 +217,47 @@ class DesktopHoverSurface extends StatefulWidget {
     this.hoverColor,
     this.selectedColor,
     this.tooltip,
+    this.semanticLabel,
+    this.semanticValue,
+    this.toggled,
+    this.expanded,
   });
 
   @override
-  State<DesktopHoverSurface> createState() => _DesktopHoverSurfaceState();
-}
-
-class _DesktopHoverSurfaceState extends State<DesktopHoverSurface> {
-  bool _hovered = false;
-
-  @override
   Widget build(BuildContext context) {
-    final color = widget.selected
-        ? (widget.selectedColor ?? context.colors.surfaceRaised)
-        : _hovered
-        ? (widget.hoverColor ?? context.colors.surfaceRaised)
-        : (widget.idleColor ?? Colors.transparent);
-
-    Widget child = MouseRegion(
-      cursor: widget.onTap != null
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onSecondaryTap: widget.onSecondaryTap,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          curve: AppMotion.emphasized,
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: widget.borderRadius,
-          ),
-          child: widget.child,
+    Widget surface = DesktopPressable(
+      onTap: onTap,
+      onSecondaryTap: onSecondaryTap,
+      borderRadius: borderRadius,
+      semanticLabel: semanticLabel,
+      semanticValue: semanticValue,
+      selected: selected ? true : null,
+      toggled: toggled,
+      expanded: expanded,
+      ringFill: _fill(context, hovered: false),
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.emphasized,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: _fill(context, hovered: hovered),
+          borderRadius: borderRadius,
         ),
+        child: child,
       ),
     );
 
-    if (widget.tooltip != null &&
-        widget.tooltip!.isNotEmpty &&
+    if (tooltip != null &&
+        tooltip!.isNotEmpty &&
         SettingsManager().showTooltips) {
-      child = Tooltip(message: widget.tooltip!, child: child);
+      surface = Tooltip(message: tooltip!, child: surface);
     }
-    return child;
+    return surface;
   }
+
+  Color _fill(BuildContext context, {required bool hovered}) => selected
+      ? (selectedColor ?? context.colors.surfaceRaised)
+      : hovered
+      ? (hoverColor ?? context.colors.surfaceRaised)
+      : (idleColor ?? Colors.transparent);
 }

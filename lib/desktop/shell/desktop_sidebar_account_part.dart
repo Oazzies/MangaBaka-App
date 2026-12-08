@@ -75,6 +75,7 @@ class _AccountChip extends StatelessWidget {
         return DesktopHoverSurface(
           onTap: onTap,
           tooltip: collapsed ? name : null,
+          semanticLabel: name,
           hoverColor: context.colors.surface,
           borderRadius: BorderRadius.circular(12),
           padding: EdgeInsets.symmetric(

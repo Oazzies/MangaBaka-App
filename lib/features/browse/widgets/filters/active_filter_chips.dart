@@ -9,6 +9,7 @@ List<Widget> buildActiveFilterChips({
   required ValueChanged<SearchFilters> onChanged,
   required LocalizationService l10n,
   required MetadataService metadata,
+  bool relevanceOnly = false,
 }) {
   final chips = <Widget>[];
 
@@ -36,9 +37,15 @@ List<Widget> buildActiveFilterChips({
   final sortBy = filters.sortBy;
   if (sortBy != null && sortBy.isNotEmpty) {
     chips.add(
-      chip(
-        filterSortLabel(sortBy, l10n),
-        () => onChanged(filters.copyWithSortBy(null)),
+      FilterChipBadge(
+        // Keyed so typing a query relabels this chip instead of remounting it.
+        key: const ValueKey('sort'),
+        label: relevanceOnly
+            ? l10n.translate('relevance_sort')
+            : filterSortLabel(sortBy, l10n),
+        onDeleted: relevanceOnly
+            ? null
+            : () => onChanged(filters.copyWithSortBy(null)),
       ),
     );
   }

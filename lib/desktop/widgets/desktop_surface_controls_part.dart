@@ -75,6 +75,7 @@ class _Segment extends StatelessWidget {
     return DesktopHoverSurface(
       onTap: onTap,
       tooltip: tooltip,
+      semanticLabel: label ?? tooltip,
       selected: selected,
       selectedColor: context.colors.accent,
       hoverColor: context.colors.border,
@@ -196,7 +197,8 @@ class DesktopSidePanel extends StatelessWidget {
         color: context.colors.background,
         border: Border(right: BorderSide(color: context.colors.border)),
       ),
-      child: child,
+      // Tab finishes the panel before the page beside it, not row by row across both.
+      child: FocusTraversalGroup(child: child),
     );
   }
 }

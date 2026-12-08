@@ -41,6 +41,20 @@ mixin SeriesFetchMixin {
 
   Future<Series> refreshSeries(String id) => _load(id);
 
+  /// Up to 50 ids in one request; the API leaves out missing ones, and filtered ratings are dropped.
+  Future<List<Series>> fetchSeriesBatch(List<String> ids) async {
+    final found = await seriesApi.getJson(
+      ApiClient.uri('${AppConstants.baseApiUrl}/series/batch', {'id': ids}),
+      operation: 'fetch series batch',
+      parse: (json) => parseDataList(json, Series.fromJson),
+    );
+    final prefs = SettingsManager().contentPreferences;
+    return [
+      for (final s in found)
+        if (prefs.isEmpty || prefs.contains(s.contentRating.toLowerCase())) s,
+    ];
+  }
+
   // Failures are expected here (filtered, merged away, offline): only logged, never unhandled.
   void prefetchSeries(String id) {
     if (_freshCached(id) != null) return;

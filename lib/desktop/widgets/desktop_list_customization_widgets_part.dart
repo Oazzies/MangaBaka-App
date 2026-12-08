@@ -182,6 +182,7 @@ class _StepperRow extends StatelessWidget {
     final display = (minLabel != null && value == min)
         ? minLabel!
         : value.toString();
+    final l10n = LocalizationService();
 
     return Row(
       children: [
@@ -202,6 +203,7 @@ class _StepperRow extends StatelessWidget {
         DesktopIconButton(
           icon: Icons.remove_rounded,
           filled: true,
+          semanticLabel: l10n.translate('stepper_decrease'),
           onPressed: value > min ? () => onChanged(value - 1) : null,
         ),
         Container(
@@ -219,6 +221,7 @@ class _StepperRow extends StatelessWidget {
         DesktopIconButton(
           icon: Icons.add_rounded,
           filled: true,
+          semanticLabel: l10n.translate('stepper_increase'),
           onPressed: value < max ? () => onChanged(value + 1) : null,
         ),
       ],

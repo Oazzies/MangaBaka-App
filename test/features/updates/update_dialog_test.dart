@@ -29,6 +29,7 @@ class _FakeUpdateService extends UpdateService {
 
   @override
   Future<File> downloadAsset(
+    AppRelease release,
     ReleaseAsset asset, {
     void Function(double progress)? onProgress,
   }) async {
@@ -143,6 +144,30 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('an unsigned update is refused with its own message', (
+    tester,
+  ) async {
+    await openDialog(
+      tester,
+      _FakeUpdateService(
+        asset: _asset(sha: _hex),
+        downloadError: UpdateIntegrityException.unsigned(),
+      ),
+    );
+
+    await tester.tap(find.text('Update now'));
+    await tester.pumpAndSettle();
+
+    expect(service.installs, 0);
+    expect(
+      find.text(
+        LocalizationService().translate('update_error_signature_missing'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Update failed'), findsOneWidget);
   });
 
   testWidgets('an unexplained failure shows only the generic message', (

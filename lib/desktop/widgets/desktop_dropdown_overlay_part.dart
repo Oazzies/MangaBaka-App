@@ -9,6 +9,9 @@ class _DesktopDropdownOverlay<T> extends StatefulWidget {
   final Color backgroundColor;
   final double minWidth;
   final bool badgeMenu;
+
+  /// Opened from the keyboard: the selected item takes focus at once.
+  final bool focusItem;
   final ValueChanged<T> onSelected;
 
   const _DesktopDropdownOverlay({
@@ -20,6 +23,7 @@ class _DesktopDropdownOverlay<T> extends StatefulWidget {
     required this.backgroundColor,
     required this.minWidth,
     this.badgeMenu = false,
+    this.focusItem = false,
     required this.onSelected,
   });
 
@@ -32,6 +36,16 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
   late final Animation<double> _expandAnimation;
+  final FocusNode _menuFocus = FocusNode(
+    debugLabel: 'DesktopDropdownMenu',
+    skipTraversal: true,
+  );
+  final List<FocusNode> _itemFocus = [];
+
+  int get _initialIndex => math.max(
+    0,
+    widget.items.indexWhere((item) => item.value == widget.selected),
+  );
 
   @override
   void initState() {
@@ -45,13 +59,78 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
       curve: Curves.easeOutCubic,
     );
     _animController.forward();
+    _syncItemFocus();
+    // After the route's own autofocus, which would otherwise win.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.focusItem && _itemFocus.isNotEmpty) {
+        _focusAt(_initialIndex);
+      } else {
+        _menuFocus.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(_DesktopDropdownOverlay<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncItemFocus();
+  }
+
+  void _syncItemFocus() {
+    while (_itemFocus.length > widget.items.length) {
+      final stale = _itemFocus.removeLast();
+      // Its row still holds it until this frame rebuilds.
+      WidgetsBinding.instance.addPostFrameCallback((_) => stale.dispose());
+    }
+    while (_itemFocus.length < widget.items.length) {
+      _itemFocus.add(FocusNode());
+    }
   }
 
   @override
   void dispose() {
     _animController.dispose();
+    _menuFocus.dispose();
+    for (final node in _itemFocus) {
+      node.dispose();
+    }
     super.dispose();
   }
+
+  void _focusAt(int index) {
+    if (_itemFocus.isEmpty) return;
+    final node = _itemFocus[index];
+    node.requestFocus();
+    final itemContext = node.context;
+    if (itemContext != null) {
+      Scrollable.ensureVisible(
+        itemContext,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      Scrollable.ensureVisible(
+        itemContext,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    }
+  }
+
+  void _move(int delta) {
+    final count = _itemFocus.length;
+    if (count == 0) return;
+    final current = _itemFocus.indexWhere((node) => node.hasPrimaryFocus);
+    _focusAt(current < 0 ? _initialIndex : (current + delta) % count);
+  }
+
+  late final Map<ShortcutActivator, VoidCallback> _keys = {
+    const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
+    const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
+    const SingleActivator(LogicalKeyboardKey.tab): () => _move(1),
+    const SingleActivator(LogicalKeyboardKey.tab, shift: true): () => _move(-1),
+    const SingleActivator(LogicalKeyboardKey.home): () => _focusAt(0),
+    const SingleActivator(LogicalKeyboardKey.end): () =>
+        _focusAt(_itemFocus.length - 1),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +175,7 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
       screenWidth - menuWidth - 12,
     );
 
-    return Stack(
+    final menu = Stack(
       children: [
         Positioned(
           left: math.max(12.0, menuLeft),
@@ -134,7 +213,8 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (int i = 0; i < widget.items.length; i++)
-                            _DropdownRow<T>(
+                            DesktopDropdownRow<T>(
+                              focusNode: _itemFocus[i],
                               item: widget.items[i],
                               badge: widget.badgeMenu,
                               isSelected:
@@ -152,6 +232,10 @@ class _DesktopDropdownOverlayState<T> extends State<_DesktopDropdownOverlay<T>>
           ),
         ),
       ],
+    );
+    return CallbackShortcuts(
+      bindings: _keys,
+      child: Focus(focusNode: _menuFocus, child: menu),
     );
   }
 }

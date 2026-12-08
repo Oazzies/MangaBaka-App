@@ -6,7 +6,8 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class FilterChipBadge extends StatelessWidget {
   final String label;
-  final VoidCallback onDeleted;
+  /// Null drops the delete button, for a chip that shows state it cannot clear.
+  final VoidCallback? onDeleted;
   final bool isNegative;
 
   const FilterChipBadge({

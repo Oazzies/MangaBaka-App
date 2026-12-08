@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_badge.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
 import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
@@ -15,6 +16,8 @@ import 'package:mangabaka_app/features/browse/widgets/filters/tri_state_chip.dar
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+
+export 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
 
 part 'desktop_filter_sections_part.dart';
 part 'desktop_filter_taxonomy_part.dart';

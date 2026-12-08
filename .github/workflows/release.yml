@@ -691,6 +691,52 @@ jobs:
           path: release-artifacts
           merge-multiple: true
 
+      - name: Sign Desktop Update Manifest
+        # The Windows and Linux in-app updater refuses any release without this signed manifest.
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Never skipped: without the key a release must fail, not ship unsigned.
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::error::UPDATE_SIGNING_KEY secret is missing; desktop updates cannot be signed."
+            exit 1
+          fi
+
+          KEY_FILE="$RUNNER_TEMP/update-signing-key.pem"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          (umask 077 && printf '%s\n' "$UPDATE_SIGNING_KEY" > "$KEY_FILE")
+
+          # An app that pins another key would refuse every update after this one.
+          SIGNING_PUBLIC_KEY=$(openssl pkey -in "$KEY_FILE" -pubout -outform DER | tail -c 32 | base64)
+          PINNED_PUBLIC_KEY=$(sed -n "s/.*publicKeyBase64 = '\([^']*\)'.*/\1/p" lib/features/updates/services/update_signing_key.dart)
+          if [ "$SIGNING_PUBLIC_KEY" != "$PINNED_PUBLIC_KEY" ]; then
+            echo "::error::UPDATE_SIGNING_KEY does not match UpdateSigningKey.publicKeyBase64 in lib/features/updates/services/update_signing_key.dart."
+            exit 1
+          fi
+
+          cd release-artifacts
+          shopt -s nullglob
+          DESKTOP_FILES=(windows-mangabaka-app-v* linux-mangabaka-app-v*)
+          shopt -u nullglob
+          if [ "${#DESKTOP_FILES[@]}" -eq 0 ]; then
+            echo "::error::No Windows or Linux artifacts found to sign."
+            exit 1
+          fi
+
+          MANIFEST=mangabaka-update-manifest.txt
+          {
+            printf 'tag v%s\n' "$VERSION_CLEAN"
+            sha256sum -- "${DESKTOP_FILES[@]}"
+          } > "$MANIFEST"
+          openssl pkeyutl -sign -rawin -inkey "$KEY_FILE" -in "$MANIFEST" -out "$MANIFEST.sig"
+          openssl pkey -in "$KEY_FILE" -pubout -out "$RUNNER_TEMP/update-signing-public.pem"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/update-signing-public.pem" \
+            -in "$MANIFEST" -sigfile "$MANIFEST.sig"
+          cat "$MANIFEST"
+
       - name: Create Draft Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

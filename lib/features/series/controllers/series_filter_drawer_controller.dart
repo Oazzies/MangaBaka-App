@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 
 /// Owns the drawer animations too: they are driven entirely by whether [filters] is null.
 class SeriesFilterDrawerController extends ChangeNotifier {
-  static final _logger = LoggingService.logger;
-
   static const Duration _drawerDuration = Duration(milliseconds: 300);
 
   static const Duration _antsDuration = Duration(seconds: 4);
 
-  final SeriesSearchService _searchService;
+  final SearchFilterController _vocab;
 
   late final AnimationController drawerAnimation;
 
@@ -24,15 +22,15 @@ class SeriesFilterDrawerController extends ChangeNotifier {
 
   SearchFilters? _filters;
 
-  List<Map<String, dynamic>> _genres = const [];
-  List<Map<String, dynamic>> _tags = const [];
-  bool _isLoadingMetadata = false;
+  bool _metadataRequested = false;
   bool _disposed = false;
 
   SeriesFilterDrawerController({
     required TickerProvider vsync,
     SeriesSearchService? searchService,
-  }) : _searchService = searchService ?? getIt<SeriesSearchService>() {
+  }) : _vocab = SearchFilterController(
+         searchService: searchService ?? getIt<SeriesSearchService>(),
+       ) {
     drawerAnimation = AnimationController(
       vsync: vsync,
       duration: _drawerDuration,
@@ -52,30 +50,18 @@ class SeriesFilterDrawerController extends ChangeNotifier {
 
   bool get isOpen => _filters != null;
 
-  List<Map<String, dynamic>> get genres => _genres;
-  List<Map<String, dynamic>> get tags => _tags;
+  List<Map<String, dynamic>> get genres => _vocab.genres;
+  List<Map<String, dynamic>> get tags => _vocab.tags;
 
-  bool get isLoadingMetadata =>
-      _isLoadingMetadata && _genres.isEmpty && _tags.isEmpty;
+  /// A drawer opened before the load was asked for shows empty pickers, not a spinner.
+  bool get isLoadingMetadata => _metadataRequested && _vocab.isLoadingMetadata;
 
   /// A failure only empties the genre and tag pickers; sort, type, status and year still work.
   Future<void> loadMetadata() async {
-    if (_isLoadingMetadata) return;
-    _isLoadingMetadata = true;
+    _metadataRequested = true;
     _safeNotify();
-    try {
-      final results = await Future.wait([
-        _searchService.getGenres(),
-        _searchService.getTags(),
-      ]);
-      _genres = results[0];
-      _tags = results[1];
-    } catch (e) {
-      _logger.warning('Failed to load filter metadata in details screen: $e');
-    } finally {
-      _isLoadingMetadata = false;
-      _safeNotify();
-    }
+    await _vocab.loadMetadata();
+    _safeNotify();
   }
 
   void replaceFilters(SearchFilters filters) {
@@ -186,7 +172,7 @@ class SeriesFilterDrawerController extends ChangeNotifier {
   /// Falls back to [MetadataService], cache-populated at startup, while [loadMetadata] is still running.
   String? resolveTagId(String name) {
     final lowered = name.toLowerCase();
-    for (final tag in _tags) {
+    for (final tag in _vocab.tags) {
       if (tag['name']?.toString().toLowerCase() == lowered) {
         return tag['id']?.toString();
       }
@@ -203,6 +189,7 @@ class SeriesFilterDrawerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _vocab.dispose();
     drawerAnimation.dispose();
     marchingAnts.dispose();
     super.dispose();

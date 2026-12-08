@@ -41,11 +41,11 @@ class LibraryStatusBanners extends StatelessWidget {
           ),
         if (isIncomplete)
           LibraryStatusBanner(
-            message: l10n.translate('library_limit_warning'),
+            message: l10n.translate('library_sync_incomplete'),
             icon: Icons.warning_amber_rounded,
             color: context.colors.warning,
             action: _action(
-              label: l10n.translate('update'),
+              label: l10n.translate('retry'),
               color: context.colors.warning,
               onPressed: onImportFullLibrary,
             ),

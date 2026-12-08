@@ -135,4 +135,31 @@ void main() {
     expect(gateway.publisherCalls.length, before);
     expect(controller.searchResults, isEmpty);
   });
+
+  test('a typed query offers relevance alone and keeps the stored sort', () {
+    controller.updateFilters(SearchFilters(sortBy: 'score_desc'));
+    expect(controller.sortsByRelevance.value, isFalse);
+
+    controller.searchController.text = 'frieren';
+    expect(controller.sortsByRelevance.value, isTrue);
+    expect(controller.currentFilters.sortBy, 'score_desc');
+
+    controller.searchController.clear();
+    expect(controller.sortsByRelevance.value, isFalse);
+    expect(controller.currentFilters.sortBy, 'score_desc');
+  });
+
+  test('clearing a searched query reloads under the stored sort', () async {
+    controller.updateFilters(SearchFilters(sortBy: 'score_desc'));
+    controller.updateSearchQuery('frieren');
+    await controller.searchSeries();
+    final before = gateway.calls.length;
+
+    controller.updateSearchQuery('');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(gateway.calls, hasLength(before + 1));
+    expect(gateway.calls.last.query, isEmpty);
+    expect(gateway.calls.last.filters.sortBy, 'score_desc');
+  });
 }

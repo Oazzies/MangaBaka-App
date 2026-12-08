@@ -95,7 +95,7 @@ class SeriesSearchService {
     return result;
   }
 
-  /// The backend ignores `sort_by` with a text query; the local sort in `BrowseController` rules there.
+  /// With a text query the API ranks by relevance (its default `sort_by`), so none is sent.
   Map<String, dynamic> _buildParams({
     required String query,
     required String? sortBy,
