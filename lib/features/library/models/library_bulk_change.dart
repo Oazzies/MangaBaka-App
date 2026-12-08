@@ -1,4 +1,3 @@
-/// One change `POST /v2/my/library/bulk` applies to every targeted series.
 sealed class LibraryBulkChange {
   const LibraryBulkChange();
 

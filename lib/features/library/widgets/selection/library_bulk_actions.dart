@@ -10,7 +10,6 @@ import 'package:mangabaka_app/features/lists/widgets/library_list_dialogs.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_action_menu.dart';
 import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
 
-/// The bulk changes on a selection: status, lists, visibility and removal from the library.
 class LibraryBulkActions {
   final LibrarySelectionController selection;
   final LibraryListsController lists;

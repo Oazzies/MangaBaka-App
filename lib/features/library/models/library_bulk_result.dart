@@ -1,7 +1,6 @@
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 
-/// How one bulk change went across all its calls.
 class LibraryBulkResult {
   final int total;
   final int succeeded;
@@ -27,7 +26,6 @@ class LibraryBulkResult {
   bool get allSucceeded => succeeded == total && error == null;
   bool get noneSucceeded => succeeded == 0;
 
-  /// The l10n key for anything short of full success, or null.
   String? get problemKey {
     if (allSucceeded) return null;
     if (conflict && noneSucceeded) return 'bulk_error_library_changed';

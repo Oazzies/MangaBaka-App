@@ -17,7 +17,6 @@ import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
-/// What the desktop library shows right now, as far as selecting all of it is concerned.
 typedef DesktopLibraryShown = ({
   List<LibraryEntry> entries,
   String? state,
@@ -26,7 +25,6 @@ typedef DesktopLibraryShown = ({
   SearchFilters filters,
 });
 
-/// Selection on the desktop library, whole or scoped to a list.
 class DesktopLibrarySelection {
   final LibraryListsController lists;
   late final LibrarySelectionController controller;

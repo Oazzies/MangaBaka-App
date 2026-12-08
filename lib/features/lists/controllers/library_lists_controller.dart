@@ -91,8 +91,7 @@ class LibraryListsController extends ChangeNotifier {
       if (m.value.contains(seriesId)) m.key,
   };
 
-  /// How many of [seriesIds] each list holds, leaving out lists holding none; null until the
-  /// memberships have loaded.
+  /// Lists holding none are left out, as the bulk summary does; null until members load.
   Map<int, int>? listCountsOf(Iterable<String> seriesIds) {
     final members = _members;
     if (members == null) return null;

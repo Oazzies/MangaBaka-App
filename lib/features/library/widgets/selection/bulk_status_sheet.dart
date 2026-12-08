@@ -10,7 +10,6 @@ import 'package:mangabaka_app/features/library/constants/library_screen_constant
 import 'package:mangabaka_app/features/library/models/library_bulk_change.dart';
 import 'package:mangabaka_app/features/lists/widgets/no_tap_flash.dart';
 
-/// The status every selected series moves to, or null when dismissed.
 Future<BulkSetState?> showBulkStatusSheet(BuildContext context) =>
     showAdaptiveSheet<BulkSetState>(
       context: context,

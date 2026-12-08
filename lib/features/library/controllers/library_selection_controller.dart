@@ -6,20 +6,17 @@ import 'package:mangabaka_app/features/library/models/library_bulk_result.dart';
 import 'package:mangabaka_app/features/library/services/library_bulk_api.dart';
 import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 
-/// What the owner shows right now: its series, and the server filter that matches them, if any.
 typedef LibrarySelectionScope = ({LibraryBulkFilter? filter, List<String> ids});
 
 typedef _Matching = ({LibraryBulkFilter filter, int count, Set<String> ids});
 
-/// Selected series and the bulk changes on them, shared by every library surface.
 class LibrarySelectionController extends ChangeNotifier {
   static final _logger = LoggingService.logger;
 
   final LibraryBulkService? bulk;
   final LibrarySelectionScope Function()? scopeOf;
 
-  /// Local per-list counts of a set, null while unknown: a second check that the server
-  /// counted the same series, since equal totals can hide offsetting differences.
+  /// Null while unknown. Equal totals can hide offsetting differences; list counts are a second check.
   final Map<int, int>? Function(List<String> seriesIds)? listCountsOf;
 
   LibrarySelectionController({this.bulk, this.scopeOf, this.listCountsOf});
@@ -49,7 +46,7 @@ class LibrarySelectionController extends ChangeNotifier {
         _selected.containsAll(m.ids);
   }
 
-  /// The server's count for everything shown, offered only when it equals the local count.
+  /// The server's count for everything shown, offered only when it agrees with the local one.
   int? get selectAllCount {
     final offer = _offer;
     final counted = _counted;
@@ -75,7 +72,7 @@ class LibrarySelectionController extends ChangeNotifier {
     _entering(() => _selected.addAll(seriesIds));
   }
 
-  /// Exactly the series shown, by id; works where no server filter matches the view.
+  /// By id, so it works where no server filter matches the view.
   void selectAllShown() => selectAll(scopeOf?.call().ids ?? const []);
 
   void _entering(VoidCallback change) {
@@ -102,13 +99,11 @@ class LibrarySelectionController extends ChangeNotifier {
     _generation++;
   }
 
-  /// Drops series that are gone, such as after a sync removed them from the library.
   void retain(Set<String> present) {
     if (_keepOnly(present)) _notify();
   }
 
-  /// What is shown changed: the selection keeps only series still shown, so a change never
-  /// lands on rows the user cannot see, and any select-all snapshot is dropped.
+  /// Keeps only series still shown, so no change lands on rows the user cannot see.
   void scopeChanged() {
     if (!isSelecting) return;
     final now = scopeOf?.call();
@@ -145,8 +140,7 @@ class LibrarySelectionController extends ChangeNotifier {
     _notify();
   }
 
-  /// Null when nothing was sent. Success clears the selection; a partial failure keeps the
-  /// failed series selected; a 409 keeps it all and recounts.
+  /// Null when nothing was sent. A partial failure keeps the failed series; a 409 recounts.
   Future<LibraryBulkResult?> apply(LibraryBulkChange change) async {
     final bulk = this.bulk;
     if (bulk == null || _busy || _selected.isEmpty) return null;
@@ -179,7 +173,6 @@ class LibrarySelectionController extends ChangeNotifier {
     }
   }
 
-  /// The owner's list memberships changed or loaded; the last count is judged again.
   void listsChanged() {
     if (_summary == null) return;
     final before = _offer;
