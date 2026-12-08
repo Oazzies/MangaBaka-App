@@ -24,10 +24,17 @@ class PublicProfileScreen extends StatefulWidget {
 
   const PublicProfileScreen.mine({super.key}) : username = null;
 
-  static Future<void> open(BuildContext context, String username) =>
-      Navigator.of(context).push(
-        AppTransitions.slideRight(PublicProfileScreen(username: username)),
-      );
+  /// Your own name, in any case, opens [openMine]: yours as visitors see it, plus what they do not.
+  static Future<void> open(BuildContext context, String username) {
+    final name = username.trim();
+    final mine = getIt<ProfileAuthService>().cachedProfile?.preferredUsername;
+    if (mine != null && mine.toLowerCase() == name.toLowerCase()) {
+      return openMine(context);
+    }
+    return Navigator.of(
+      context,
+    ).push(AppTransitions.slideRight(PublicProfileScreen(username: name)));
+  }
 
   static Future<void> openMine(BuildContext context) => Navigator.of(
     context,
