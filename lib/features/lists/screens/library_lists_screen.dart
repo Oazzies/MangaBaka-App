@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
+import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_list_detail_controller.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
@@ -28,12 +29,16 @@ class LibraryListsScreen extends StatefulWidget {
   final ProfileAuthService auth;
   final SeriesSearchService? search;
 
+  /// Without it a list's selection only offers "Remove from list".
+  final LibraryBulkService? bulk;
+
   const LibraryListsScreen({
     super.key,
     required this.service,
     required this.library,
     required this.auth,
     this.search,
+    this.bulk,
   });
 
   static Future<void> open(BuildContext context) => Navigator.of(context).push(
@@ -43,6 +48,10 @@ class LibraryListsScreen extends StatefulWidget {
         library: getIt<LibraryService>(),
         auth: getIt<ProfileAuthService>(),
         search: getIt<SeriesSearchService>(),
+        bulk: LibraryBulkService.forAccount(
+          auth: () => getIt<ProfileAuthService>(),
+          library: getIt<LibraryService>(),
+        ),
       ),
     ),
   );
@@ -115,7 +124,11 @@ class _LibraryListsScreenState extends State<LibraryListsScreen> {
     if (_detail?.listId == list.id) return;
     final previous = _detail;
     setState(() {
-      _detail = LibraryListDetailController(lists: _lists, listId: list.id);
+      _detail = LibraryListDetailController(
+        lists: _lists,
+        listId: list.id,
+        bulk: widget.bulk,
+      );
     });
     previous?.dispose();
   }
@@ -131,6 +144,7 @@ class _LibraryListsScreenState extends State<LibraryListsScreen> {
       flows: _flows,
       listId: list.id,
       deps: _deps,
+      bulk: widget.bulk,
     );
   }
 
