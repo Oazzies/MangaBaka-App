@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
@@ -45,7 +46,7 @@ class PublicProfileBody extends StatelessWidget {
         final error = controller.error;
         final openStacks = onOpenStacks;
         return MbRefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: () => _refresh(context),
           child: WidgetUtils.responsiveConstraint(
             ListView(
               padding: const EdgeInsets.only(top: 16, bottom: 48),
@@ -85,6 +86,16 @@ class PublicProfileBody extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// With the page already showing, a failed refresh keeps it and says so instead.
+  Future<void> _refresh(BuildContext context) async {
+    final loaded = controller.view != null;
+    await controller.load();
+    final error = controller.error;
+    if (loaded && error != null && context.mounted) {
+      AppSnackBar.show(context, ErrorMessages.describe(error), isError: true);
+    }
   }
 }
 
