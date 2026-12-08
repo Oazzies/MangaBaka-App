@@ -217,7 +217,7 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
                 _NewsMasonrySliver(
                   visible: visible,
                   minColumnWidth: _minColumnWidth,
-                  prefetch: getIt<SeriesService>().fetchSeries,
+                  prefetch: getIt<SeriesService>().prefetchSeries,
                 ),
               SliverToBoxAdapter(
                 child: LoadMoreFooter(

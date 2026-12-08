@@ -197,7 +197,7 @@ class _NewsScreenState extends State<NewsScreen> {
               loadingMore: _feed.loadingMore,
               loadMoreFailed: _feed.loadMoreFailed,
               onRetryLoadMore: _feed.retryLoadMore,
-              prefetch: _seriesService.fetchSeries,
+              prefetch: _seriesService.prefetchSeries,
             ),
     );
   }

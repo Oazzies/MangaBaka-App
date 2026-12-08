@@ -50,6 +50,6 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
     series: series,
     loading: loading ?? _feed.loadingRails,
     onViewAll: onViewAll,
-    prefetch: getIt<SeriesService>().fetchSeries,
+    prefetch: getIt<SeriesService>().prefetchSeries,
   );
 }
