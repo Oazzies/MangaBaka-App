@@ -28,7 +28,8 @@ Pushing the tag (or running **Build and Draft Release** by hand) runs `.github/w
 1. Analyze and test, with the same flags as CI.
 2. Android: `flutter build apk --release --split-per-abi`, signed with the release keystore from the repository secrets.
 3. Windows: `flutter build windows --release`, packaged by Inno Setup from `windows_installer.iss`.
-4. A **draft** GitHub release `vX.Y.Z` with the APKs, the installer and generated notes.
+4. The Windows and Linux files are hashed into `mangabaka-update-manifest.txt`, signed with the `UPDATE_SIGNING_KEY` secret into `mangabaka-update-manifest.txt.sig`.
+5. A **draft** GitHub release `vX.Y.Z` with the APKs, the installer, the signed manifest and generated notes.
 
 Edit the notes, then publish the draft:
 
@@ -46,6 +47,8 @@ Run it by hand (**Publish Release to App Stores**) to republish a tag, pick a tr
 - Release APKs are signed with the release keystore. CI decodes it from `ANDROID_KEYSTORE_BASE64`. A local release build needs `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the environment, and fails without them.
 - `MANGABAKA_ALLOW_DEBUG_SIGNING=true` lets a local test build sign with the debug key. Such a build can't install over a real release, and the variable never goes into a workflow.
 - The keystore, its passwords and `android/key.properties` never enter the repository.
+- Desktop updates are signed with an Ed25519 key, the `UPDATE_SIGNING_KEY` secret (PEM). Its raw public key, base64, is pinned in `UpdateSigningKey.publicKeyBase64`. The in-app updater on Windows and Linux refuses a release whose manifest is missing or not signed by that key, and the release workflow fails when the secret is missing or does not match the pinned key.
+- Changing the signing key strands every installed version on the old key: they refuse the next update and must be updated by hand.
 
 ## Release checklist
 
