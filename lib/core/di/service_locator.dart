@@ -4,8 +4,6 @@ import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
-import 'package:mangabaka_app/features/library/services/library_bulk_api.dart';
-import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -55,12 +53,6 @@ void setupServiceLocator() {
   );
   getIt.registerLazySingleton<LibraryListsService>(
     () => LibraryListsService(database: getIt<AppDatabase>()),
-  );
-  getIt.registerLazySingleton<LibraryBulkService>(
-    () => LibraryBulkService(
-      api: LibraryBulkApi(auth: () => getIt<ProfileAuthService>()),
-      library: getIt<LibraryService>(),
-    ),
   );
 
   getIt.registerLazySingleton<NewsService>(() => NewsService());
