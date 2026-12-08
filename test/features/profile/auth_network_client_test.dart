@@ -33,7 +33,7 @@ void main() {
       });
 
       final profile = await http.runWithClient(
-        () => AuthNetworkClient().fetchProfile('access-tok'),
+        () => AuthNetworkClient().fetchProfile((request) => request('access-tok')),
         () => mockClient,
       );
 
@@ -67,7 +67,7 @@ void main() {
       });
 
       final profile = await http.runWithClient(
-        () => AuthNetworkClient().fetchProfile('tok'),
+        () => AuthNetworkClient().fetchProfile((request) => request('tok')),
         () => mockClient,
       );
 
@@ -78,14 +78,50 @@ void main() {
       expect(calls.any((p) => p.endsWith('/my/profile')), isTrue);
     });
 
-    test('throws AuthException when both endpoints fail', () async {
-      final mockClient = MockClient((_) async => http.Response('nope', 500));
+    test('keeps the status codes when both endpoints fail', () async {
+      final mockClient = MockClient(
+        (req) async => http.Response(
+          'nope',
+          req.url.path.endsWith('/userinfo') ? 404 : 503,
+        ),
+      );
       await expectLater(
         http.runWithClient(
-          () => AuthNetworkClient().fetchProfile('tok'),
+          () => AuthNetworkClient().fetchProfile((request) => request('tok')),
           () => mockClient,
         ),
-        throwsA(isA<AuthException>()),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 503)
+              .having((e) => e.message, 'message', contains('userinfo: 404')),
+        ),
+      );
+    });
+
+    test('asks both endpoints at once', () async {
+      var inFlight = 0;
+      var peak = 0;
+      final mockClient = MockClient((req) async {
+        peak = ++inFlight > peak ? inFlight : peak;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        inFlight--;
+        return http.Response(jsonEncode({'sub': 'u', 'id': 'u'}), 200);
+      });
+
+      await http.runWithClient(
+        () => AuthNetworkClient().fetchProfile((request) => request('tok')),
+        () => mockClient,
+      );
+
+      expect(peak, 2);
+    });
+
+    test('passes a session expiry through untouched', () async {
+      await expectLater(
+        AuthNetworkClient().fetchProfile(
+          (_) async => throw SessionExpiredException(),
+        ),
+        throwsA(isA<SessionExpiredException>()),
       );
     });
 
@@ -114,7 +150,7 @@ void main() {
       });
 
       final profile = await http.runWithClient(
-        () => AuthNetworkClient().fetchProfile('tok'),
+        () => AuthNetworkClient().fetchProfile((request) => request('tok')),
         () => mockClient,
       );
 
@@ -130,7 +166,7 @@ void main() {
       });
       await expectLater(
         http.runWithClient(
-          () => AuthNetworkClient().fetchProfile('tok'),
+          () => AuthNetworkClient().fetchProfile((request) => request('tok')),
           () => mockClient,
         ),
         throwsA(isA<AuthException>()),

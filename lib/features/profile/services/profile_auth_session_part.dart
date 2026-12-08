@@ -30,10 +30,12 @@ Future<void> _runRefreshImpl(
         ? 'Access token rejected by the server. Attempting refresh...'
         : 'Access token expiring soon or already expired. Attempting refresh...',
   );
-  final refreshToken = await self._storage.read(AuthStorage.kRefreshToken);
+  final refreshToken =
+      self._unsavedRefreshToken ??
+      await self._storage.read(AuthStorage.kRefreshToken);
   if (refreshToken == null || refreshToken.isEmpty) {
     self._logger.warning('No refresh token available to perform refresh');
-    await self._clearSession();
+    await _clearSessionImpl(self, fromRefresh: true);
     throw SessionExpiredException();
   }
 
@@ -42,9 +44,8 @@ Future<void> _runRefreshImpl(
     response = await (self._refresher ?? self._platformRefresh)(refreshToken);
   } catch (e, st) {
     self._logger.severe('Token refresh failed', e, st);
-    // invalid_grant (HTTP 400/401) means the refresh token is dead; anything else stays retryable.
-    if (_isInvalidGrantError(e)) {
-      await self._clearSession();
+    if (isInvalidGrantError(e)) {
+      await _clearSessionImpl(self, fromRefresh: true);
       throw SessionExpiredException(originalError: e, stackTrace: st);
     }
     throw AuthException(
@@ -61,22 +62,20 @@ Future<void> _runRefreshImpl(
   }
 
   self._logger.info('Token refresh successful');
-  await self._persistTokens(response);
+  await _persistTokensImpl(self, response);
 }
 
-bool _isInvalidGrantError(Object e) {
-  if (e is ApiException) {
-    return e.statusCode == 400 || e.statusCode == 401;
+const _authorizedContext = 'authorized';
+
+Future<http.Response> _sendReported(Future<http.Response> Function() send) async {
+  try {
+    final response = await send();
+    reportAuthResponse(_authorizedContext, response.statusCode);
+    return response;
+  } catch (e) {
+    reportAuthError(_authorizedContext, e);
+    rethrow;
   }
-  if (e is PlatformException) {
-    final blob = '${e.code} ${e.message ?? ''} ${e.details ?? ''}'
-        .toLowerCase();
-    return blob.contains('invalid_grant') ||
-        blob.contains('invalid_token') ||
-        blob.contains(' 400') ||
-        blob.contains(' 401');
-  }
-  return false;
 }
 
 Future<http.Response> _sendAuthorizedImpl(
@@ -84,16 +83,16 @@ Future<http.Response> _sendAuthorizedImpl(
   Future<http.Response> Function(String token) send,
 ) async {
   final token = await self.getValidAccessToken();
-  final response = await send(token);
+  final response = await _sendReported(() => send(token));
   if (response.statusCode != 401) return response;
 
   self._logger.warning('Request rejected with 401; refreshing the session');
   final fresh = await _recoverFromUnauthorizedImpl(self, token);
-  final retried = await send(fresh);
+  final retried = await _sendReported(() => send(fresh));
   if (retried.statusCode != 401) return retried;
 
   self._logger.severe('Request rejected with 401 after a token refresh');
-  await self._clearSession();
+  await _clearSessionImpl(self);
   throw SessionExpiredException();
 }
 
@@ -114,7 +113,23 @@ Future<String> _recoverFromUnauthorizedImpl(
   return token;
 }
 
-Future<void> _clearSessionImpl(ProfileAuthService self) async {
+Future<void> _awaitRefreshQuietly(ProfileAuthService self) async {
+  final inFlight = self._refreshInFlight;
+  if (inFlight == null) return;
+  try {
+    await inFlight;
+  } catch (e) {
+    self._logger.fine('Ignoring in-flight refresh error: $e');
+  }
+}
+
+/// [fromRefresh] skips waiting on the refresh, which is the caller itself.
+Future<void> _clearSessionImpl(
+  ProfileAuthService self, {
+  bool fromRefresh = false,
+}) async {
+  // A refresh finishing after the delete would write its tokens back and resurrect the session.
+  if (!fromRefresh) await _awaitRefreshQuietly(self);
   try {
     await self._storage.deleteAll();
   } catch (e) {
@@ -124,47 +139,9 @@ Future<void> _clearSessionImpl(ProfileAuthService self) async {
   }
   self._cachedProfile = null;
   self._grantedScopes = null;
+  self._unsavedRefreshToken = null;
   self._hasSessionCache = false;
   self._notifyStateChanged();
-}
-
-Future<MbProfile> _fetchProfileImpl(
-  ProfileAuthService self, {
-  bool forceRefresh = false,
-}) async {
-  try {
-    if (!forceRefresh && self._cachedProfile != null) {
-      return self._cachedProfile!;
-    }
-
-    final profile = await self._loadProfile();
-    self._notifyStateChanged();
-    return profile;
-  } on AppException catch (e, st) {
-    self._logger.severe('Failed to fetch profile', e, st);
-    rethrow;
-  } catch (e, st) {
-    self._logger.severe('Failed to fetch profile', e, st);
-    throw AuthException(
-      message: 'Failed to fetch profile',
-      originalError: e,
-      stackTrace: st,
-    );
-  }
-}
-
-Future<MbProfile> _loadProfileImpl(ProfileAuthService self) async {
-  await self._refreshIfNeeded();
-  final accessToken = await self._storage.read(AuthStorage.kAccessToken);
-
-  if (accessToken == null || accessToken.isEmpty) {
-    throw AuthException(message: 'Not logged in', code: 'NOT_LOGGED_IN');
-  }
-
-  final profile = await self._network.fetchProfile(accessToken);
-  self._cachedProfile = profile;
-  await self._storage.cacheProfile(profile);
-  return profile;
 }
 
 Future<String> _getValidAccessTokenImpl(ProfileAuthService self) async {
@@ -188,42 +165,10 @@ Future<String> _getValidAccessTokenImpl(ProfileAuthService self) async {
   }
 }
 
-Future<void> _logoutImpl(ProfileAuthService self) async {
-  try {
-    // An in-flight refresh would write tokens back after the delete and resurrect the session.
-    final inFlight = self._refreshInFlight;
-    if (inFlight != null) {
-      try {
-        await inFlight;
-      } catch (e) {
-        self._logger.fine('Ignoring in-flight refresh error during logout: $e');
-      }
-    }
-    await self._storage.deleteAll();
-    self._cachedProfile = null;
-    self._grantedScopes = null;
-    self._hasSessionCache = false;
-
-    try {
-      await getIt<LibraryService>().clearLibrary();
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(ProfileAuthService._libraryOwnerKey);
-    } catch (e) {
-      self._logger.warning('Failed to clear library on logout: $e');
-    }
-
-    self._notifyStateChanged();
-  } catch (e, st) {
-    self._logger.severe('Failed to logout', e, st);
-    throw AuthException(
-      message: 'Failed to logout',
-      originalError: e,
-      stackTrace: st,
-    );
-  }
-}
-
-Future<void> _persistGrantedScopesImpl(ProfileAuthService self, TokenResponse response) async {
+Future<void> _persistGrantedScopesImpl(
+  ProfileAuthService self,
+  TokenResponse response,
+) async {
   final granted = (response.scopes?.isNotEmpty ?? false)
       ? response.scopes!
       : AppConstants.oauthScopes;
@@ -240,55 +185,35 @@ Future<void> _persistTokensImpl(
   TokenResponse response,
 ) async {
   try {
-    await self._storage.write(AuthStorage.kAccessToken, response.accessToken);
-    if (response.refreshToken?.isNotEmpty ?? false) {
-      await self._storage.write(
-        AuthStorage.kRefreshToken,
-        response.refreshToken,
-      );
+    await self._storage.saveTokens(response);
+    self._unsavedRefreshToken = null;
+  } on AuthException catch (e) {
+    if (e.code == AuthStorage.refreshNotSavedCode) {
+      self._unsavedRefreshToken = response.refreshToken;
     }
-    if (response.idToken?.isNotEmpty ?? false) {
-      await self._storage.write(AuthStorage.kIdToken, response.idToken);
-    }
-    final exp = response.accessTokenExpirationDateTime
-        ?.toUtc()
-        .toIso8601String();
-    if (exp != null) {
-      self._logger.fine('Token expiration set to: $exp');
-      await self._storage.write(AuthStorage.kAccessTokenExp, exp);
-    } else {
-      await self._storage.delete(AuthStorage.kAccessTokenExp);
-    }
-  } catch (e, st) {
-    self._logger.severe('Failed to persist tokens', e, st);
-    throw AuthException(
-      message: 'Failed to persist tokens',
-      originalError: e,
-      stackTrace: st,
-    );
+    rethrow;
   }
 }
 
-Future<TokenResponse?> _platformRefreshImpl(
-  ProfileAuthService self,
-  String refreshToken,
-) {
-  if (Platform.isWindows || Platform.isLinux) {
-    return DesktopAuthHandler.refresh(
-      clientId: self._clientId,
-      redirectUri: self._redirectUri,
-      tokenEndpoint: ProfileAuthService._tokenEndpoint,
-      refreshToken: refreshToken,
-      scopes: self._refreshScopes,
+extension on ProfileAuthService {
+  Future<TokenResponse?> _platformRefresh(String refreshToken) {
+    if (Platform.isWindows || Platform.isLinux) {
+      return DesktopAuthHandler.refresh(
+        clientId: _clientId,
+        redirectUri: _redirectUri,
+        tokenEndpoint: ProfileAuthService._tokenEndpoint,
+        refreshToken: refreshToken,
+        scopes: _refreshScopes,
+      );
+    }
+    return _appAuth.token(
+      TokenRequest(
+        _clientId,
+        _redirectUri,
+        serviceConfiguration: _serviceConfig,
+        refreshToken: refreshToken,
+        scopes: _refreshScopes,
+      ),
     );
   }
-  return self._appAuth.token(
-    TokenRequest(
-      self._clientId,
-      self._redirectUri,
-      serviceConfiguration: self._serviceConfig,
-      refreshToken: refreshToken,
-      scopes: self._refreshScopes,
-    ),
-  );
 }
