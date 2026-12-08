@@ -71,7 +71,7 @@ class ProfileLayoutBlockRow extends StatelessWidget {
               ),
             ],
           ),
-          if (item.isSplit && !item.kept)
+          if (item.columnsEditableIn(_c.catalog))
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
               child: Column(

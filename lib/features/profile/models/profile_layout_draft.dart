@@ -52,6 +52,10 @@ class LayoutItem {
         .firstOrNull;
   }
 
+  /// A split of a version this app can't read keeps its columns exactly as they are.
+  bool columnsEditableIn(List<ProfileBlockType> catalog) =>
+      isSplit && typeIn(catalog) != null;
+
   LayoutItem withConfig(Map<String, dynamic> config) =>
       LayoutItem({...json, 'config': config});
 
@@ -151,7 +155,7 @@ class ProfileLayoutDraft {
 
     for (final (i, item) in _items.indexed) {
       check(item, i, null);
-      if (!item.isSplit) continue;
+      if (!item.columnsEditableIn(catalog)) continue;
       for (final (c, inner) in item.columns.indexed) {
         if (inner != null) check(inner, i, c);
       }

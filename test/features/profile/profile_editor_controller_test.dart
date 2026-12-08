@@ -50,6 +50,43 @@ void main() {
     expect(h.c.catalog.where((t) => t.key == 'library_row').single.version, 2);
   });
 
+  test(
+    'a split with an empty column and kept blocks goes back as read',
+    () async {
+      final layout = [
+        {
+          'id': '44444444-4444-4444-8444-444444444444',
+          'key': 'split',
+          'version': 1,
+          'config': {
+            'columns': [
+              null,
+              {'id': '55555555-5555-4555-8555-555555555555', 'keep': true},
+            ],
+          },
+        },
+        {'id': '22222222-2222-4222-8222-222222222222', 'keep': true},
+        {
+          'id': '66666666-6666-4666-8666-666666666666',
+          'key': 'stats_overview',
+          'version': 1,
+          'config': <String, dynamic>{},
+        },
+      ];
+      h.answer('GET /v2/my/profile/blocks', (_) {
+        final r = blocks();
+        (r['data'] as Map)['layout'] = layout;
+        return json(r);
+      });
+      await h.c.load();
+      h.c.editLayout((d) => d.move(2, 0));
+      await h.c.save();
+      expect(patched(), {
+        'layout': [layout[2], layout[0], layout[1]],
+      });
+    },
+  );
+
   test('nothing changed sends nothing', () async {
     await h.c.save();
     expect(writes(), isEmpty);

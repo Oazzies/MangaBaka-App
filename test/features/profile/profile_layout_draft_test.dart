@@ -82,6 +82,37 @@ void main() {
     },
   );
 
+  test('a split newer than the app keeps its columns untouched', () {
+    const newerSplit = ProfileBlockType(key: 'split', version: 2);
+    final raw = {
+      'id': 's',
+      'key': 'split',
+      'version': 2,
+      'config': {
+        'columns': [
+          {
+            'id': 'a',
+            'key': 'text',
+            'version': 1,
+            'config': <String, dynamic>{},
+          },
+          null,
+          {'id': 'b', 'keep': true},
+        ],
+        'gap': 'wide',
+      },
+    };
+    final catalog = [..._catalog, newerSplit];
+    expect(LayoutItem(raw).columnsEditableIn(catalog), isFalse);
+    expect(
+      ProfileLayoutDraft(_saved()).items[3].columnsEditableIn(catalog),
+      isTrue,
+    );
+    final draft = ProfileLayoutDraft([raw]);
+    expect(draft.problems(catalog), isEmpty);
+    expect(draft.toJson(), [raw]);
+  });
+
   test('a new block has a uuid, the catalog version and its required config', () {
     final draft = ProfileLayoutDraft(const []);
     draft.add(_type('stack'));

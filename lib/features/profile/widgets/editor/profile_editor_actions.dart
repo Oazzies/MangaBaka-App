@@ -137,6 +137,7 @@ class ProfileEditorActions {
 
   Future<void> addBlock(BuildContext context, {int? split, int? column}) async {
     final inColumn = split != null && column != null;
+    if (inColumn && !_columnsEditable(split)) return;
     final type = await showBlockTypeSheet(context, [
       for (final t in controller.catalog)
         if (!inColumn || t.key != 'split') t,
@@ -151,6 +152,7 @@ class ProfileEditorActions {
 
   Future<void> editBlock(BuildContext context, int index, {int? column}) async {
     final top = controller.layout.items[index];
+    if (column != null && !_columnsEditable(index)) return;
     final item = column == null ? top : top.columns[column];
     final ProfileBlockType? type = item?.typeIn(controller.catalog);
     if (item == null || type == null) return;
@@ -163,6 +165,9 @@ class ProfileEditorActions {
     if (config == null) return;
     controller.editLayout((d) => d.setConfig(index, config, column: column));
   }
+
+  bool _columnsEditable(int index) =>
+      controller.layout.items[index].columnsEditableIn(controller.catalog);
 
   void _error(BuildContext context, String key) =>
       AppSnackBar.show(context, _l10n.translate(key), isError: true);
