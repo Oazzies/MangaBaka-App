@@ -25,6 +25,9 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
 
   bool get popAfterDelete => true;
 
+  // Differs from series.id only after a merge redirect: the entry stays under the id it was saved with.
+  String get librarySeriesId => series.id;
+
   void showUpdateRatingDialog(LibraryEntry entry) {
     showAdaptiveSheet(
       context: context,
@@ -38,7 +41,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
           initialRating: entry.rating ?? 0,
           onRatingChanged: (rating) async {
             try {
-              await libraryService.updateLibraryEntryRating(series.id, rating);
+              await libraryService.updateLibraryEntryRating(librarySeriesId, rating);
             } catch (e) {
               if (mounted) {
                 AppSnackBar.show(
@@ -60,7 +63,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
       initialNote: entry.note,
       onSave: (note) async {
         try {
-          await libraryService.updateLibraryEntryNote(series.id, note);
+          await libraryService.updateLibraryEntryNote(librarySeriesId, note);
         } catch (e) {
           if (mounted) {
             AppSnackBar.show(
@@ -92,7 +95,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
           // Awaited, or a failure surfaces only as an unhandled async error and the user hears nothing.
           try {
             await libraryService.updateLibraryEntryProgress(
-              series.id,
+              librarySeriesId,
               progressChapter: isChapter ? value : null,
               progressVolume: isChapter ? null : value,
             );
@@ -100,6 +103,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
               await maybePromptCompleteSeries(
                 context,
                 series: series,
+                libraryId: librarySeriesId,
                 entry: entry,
                 libraryService: libraryService,
                 previousChapter: isChapter ? entry.progressChapter ?? 0 : null,
@@ -190,7 +194,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
     final confirmed = await showDeleteFromLibraryDialog(context);
     if (confirmed != true) return;
     try {
-      await libraryService.deleteEntry(series.id);
+      await libraryService.deleteEntry(librarySeriesId);
       if (mounted && popAfterDelete) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -219,7 +223,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
     setState(() => isAdding = true);
     try {
       await libraryService.createLibraryEntry(
-        series.id,
+        librarySeriesId,
         SettingsManager().addLibraryDefaultTab,
       );
     } catch (e) {

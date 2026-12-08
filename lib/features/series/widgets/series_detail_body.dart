@@ -134,7 +134,7 @@ class SeriesDetailBody extends StatelessWidget {
     required bool isWide,
   }) {
     final title = series.getDisplayTitle(settings.defaultTitleLanguage);
-    final id = series.id;
+    final id = state.librarySeriesId;
 
     final library = state.libraryService;
     Future<void> setState(String value) async {
