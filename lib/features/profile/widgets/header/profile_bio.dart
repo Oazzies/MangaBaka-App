@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -16,7 +17,15 @@ class ProfileBio extends StatefulWidget {
   /// What the collapsed text fades into: the surface the bio sits on.
   final Color? fadeColor;
 
-  const ProfileBio({super.key, required this.bio, this.fadeColor});
+  /// How images in the bio draw; someone else's bio passes one that loads them on tap.
+  final MarkdownImageBuilder imageBuilder;
+
+  const ProfileBio({
+    super.key,
+    required this.bio,
+    this.fadeColor,
+    this.imageBuilder = ProfileBioImage.builder,
+  });
 
   static bool isLong(String bio) =>
       bio.length > 280 || '\n'.allMatches(bio).length > 4;
@@ -38,7 +47,7 @@ class _ProfileBioState extends State<ProfileBio> {
       content: SeriesNoteMarkdown(
         data: widget.bio.trim(),
         selectable: false,
-        imageBuilder: ProfileBioImage.builder,
+        imageBuilder: widget.imageBuilder,
       ),
       fade: IgnorePointer(
         child: SizedBox(

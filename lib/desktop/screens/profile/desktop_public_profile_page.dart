@@ -66,6 +66,11 @@ class DesktopPublicProfilePage extends StatelessWidget {
     final view = controller.view;
     final user = view?.user ?? placeholder;
     final error = controller.error;
+    final options = ProfileBlockOptions(
+      rails: const DesktopProfileBlockRails(),
+      own: own,
+      onOpenActivity: onOpenActivity,
+    );
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -85,6 +90,7 @@ class DesktopPublicProfilePage extends StatelessWidget {
                 user: user,
                 details: view?.details,
                 cardRadius: DesktopTokens.panelRadius,
+                bioImageBuilder: options.imageBuilder,
                 actions: user.username.isEmpty
                     ? null
                     : DesktopPillButton(
@@ -96,14 +102,7 @@ class DesktopPublicProfilePage extends StatelessWidget {
             ),
             const SizedBox(height: DesktopTokens.sectionGap),
             if (view != null)
-              ProfileBlocksView(
-                blocks: view.blocks,
-                options: ProfileBlockOptions(
-                  rails: const DesktopProfileBlockRails(),
-                  own: own,
-                  onOpenActivity: onOpenActivity,
-                ),
-              )
+              ProfileBlocksView(blocks: view.blocks, options: options)
             else if (error != null)
               DesktopEmptyState(
                 icon: Icons.error_outline_rounded,

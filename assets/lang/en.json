@@ -316,6 +316,7 @@
     "your_profile": "Your Profile",
     "profile_view_public": "View public profile",
     "profile_not_found": "There's no user with this name",
+    "profile_load_image": "Load image",
     "profile_library_age_days": "Library Age (Days)",
     "profile_block_stats_overview": "At a Glance",
     "profile_block_activity_heatmap": "Activity Heatmap",
