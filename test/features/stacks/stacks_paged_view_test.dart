@@ -23,6 +23,21 @@ import 'stack_fixtures.dart';
 
 class _HeldStacksService extends FakeStacksService {
   final List<Completer<PagedList<StackSummary>>> pending = [];
+  final List<String> searches = [];
+
+  @override
+  Future<PagedList<StackSummary>> search(
+    String query, {
+    int page = 1,
+    int limit = 24,
+    StackSort sort = StackSort.relevance,
+    StackSpoilerFilter spoilers = StackSpoilerFilter.exclude,
+  }) {
+    searches.add('$query ${sort.apiValue}');
+    final next = Completer<PagedList<StackSummary>>();
+    pending.add(next);
+    return next.future;
+  }
 
   @override
   Future<PagedList<StackSummary>> forSeries(
@@ -103,5 +118,57 @@ void main() {
     expect(find.text('Stack 100'), findsNothing);
     expect(find.text('Stack 200'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a new query keeps the last results until its page lands', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = false;
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var query = 'isekai';
+    late StateSetter setQuery;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setQuery = setState;
+              return StacksPagedView(
+                source: StacksListSource.search(query),
+                service: stacks,
+                status: getIt<StackStatusController>(),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(stacks.searches, ['isekai relevance_desc']);
+    stacks.pending.single.complete(_page([100]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Stack 100'), findsOneWidget);
+
+    setQuery(() {});
+    await tester.pump();
+    expect(stacks.searches, hasLength(1), reason: 'same query, no reload');
+
+    setQuery(() => query = 'romance');
+    await tester.pump();
+    expect(stacks.searches.last, 'romance relevance_desc');
+    expect(find.text('Stack 100'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    stacks.pending.last.complete(_page([]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Stack 100'), findsNothing);
+    expect(
+      find.text(LocalizationService().translate('no_results')),
+      findsOneWidget,
+    );
   });
 }
