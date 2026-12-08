@@ -128,6 +128,7 @@ class _PhonePill<T> extends StatelessWidget {
 Future<void> showMbOptionSheet<T>(
   BuildContext context, {
   required String title,
+  String? subtitle,
   required List<(T, String)> options,
   required T current,
   required ValueChanged<T> onSelected,
@@ -155,6 +156,16 @@ Future<void> showMbOptionSheet<T>(
                 title.toUpperCase(),
                 style: AppTypography.display(color: colors.text, fontSize: 18),
               ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: AppTypography.sans(
+                    color: colors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Flexible(
                 child: ListView(
