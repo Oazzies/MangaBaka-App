@@ -122,6 +122,7 @@ void main() {
   for (final (name, length, key) in [
     ('huge.png', 15 * 1024 * 1024 + 1, 'profile_edit_banner_too_large'),
     ('photo.bmp', 10, 'profile_edit_banner_unsupported'),
+    ('unknown.png', null, 'profile_edit_banner_unreadable'),
   ]) {
     testWidgets('$name is refused before it is read or sent', (tester) async {
       var read = false;
@@ -147,6 +148,29 @@ void main() {
       await disposeApp(tester);
     });
   }
+
+  testWidgets('a file larger than it claimed is refused once read', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      pickFile: () async => (
+        name: 'liar.png',
+        length: 10,
+        read: () async => Uint8List(15 * 1024 * 1024 + 1),
+      ),
+    );
+    await tester.tap(
+      find.text(l10n.translate('profile_edit_banner_upload').toUpperCase()),
+    );
+    await settle(tester);
+    expect(
+      find.text(l10n.translate('profile_edit_banner_too_large')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.translate('profile_edit_banner_undo')), findsNothing);
+    await disposeApp(tester);
+  });
 
   testWidgets('an invalid link is shown and nothing is sent', (tester) async {
     await pump(tester);

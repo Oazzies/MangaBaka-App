@@ -202,6 +202,10 @@ void main() {
         BannerUpload.check('a.png', 15 * 1024 * 1024 + 1),
         BannerUploadProblem.tooLarge,
       );
+      expect(
+        BannerUpload.check('a.png', null),
+        BannerUploadProblem.unknownSize,
+      );
     });
   });
 }
