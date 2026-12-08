@@ -9,7 +9,6 @@ import 'package:mangabaka_app/features/stacks/screens/stacks_hub_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
-import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -22,6 +21,7 @@ import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_registrar.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_target.dart';
 import 'package:mangabaka_app/features/deeplinks/services/share_intent_channel.dart';
+import 'package:mangabaka_app/features/deeplinks/services/shared_series_opener.dart';
 import 'package:mangabaka_app/features/deeplinks/services/shared_text_route.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
@@ -32,8 +32,6 @@ import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
-import 'package:mangabaka_app/features/source_lookup/models/source_link.dart';
-import 'package:mangabaka_app/features/source_lookup/models/source_lookup_exception.dart';
 import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
@@ -50,7 +48,7 @@ class DeepLinkService {
       Platform.isAndroid ? 'open_links_subtext' : 'open_links_subtext_scheme';
 
   final AppLinks _appLinks = AppLinks();
-  final SourceLookupService _sourceLookup;
+  final SharedSeriesOpener _seriesOpener;
   final ShareIntentChannel _share;
   StreamSubscription<Uri>? _sub;
   Timer? _readyTimer;
@@ -58,7 +56,7 @@ class DeepLinkService {
   DeepLinkService({
     required SourceLookupService sourceLookup,
     ShareIntentChannel? shareChannel,
-  }) : _sourceLookup = sourceLookup,
+  }) : _seriesOpener = SharedSeriesOpener(sourceLookup),
        _share = shareChannel ?? ShareIntentChannel();
 
   Future<void> init() async {
@@ -101,12 +99,13 @@ class DeepLinkService {
       _logger.warning('DeepLinkService: shared text unreadable', e, st);
       return;
     }
+    _seriesOpener.supersede();
     _logger.info('DeepLinkService: handling share as ${route.runtimeType}');
     switch (route) {
       case SharedDeepLink(:final target):
         _whenReady((ctx) => _open(ctx, target));
       case SharedSourceLink(:final link):
-        _whenReady((_) => _openSourceLink(link));
+        _whenReady((ctx) => _seriesOpener.open(ctx, link));
       case SharedNothing():
         _whenReady((ctx) => _showError(ctx, 'share_no_link'));
     }
@@ -134,6 +133,7 @@ class DeepLinkService {
     }
     _logger.info('DeepLinkService: handling link: $shown');
 
+    _seriesOpener.supersede();
     final target = DeepLinkTarget.parse(uri);
     if (target == null) {
       _logger.fine('DeepLinkService: no handler for link: $shown');
@@ -250,26 +250,6 @@ class DeepLinkService {
           isError: true,
         );
       }
-    }
-  }
-
-  Future<void> _openSourceLink(SourceLink link) async {
-    _logger.info('DeepLinkService: resolving shared $link');
-    try {
-      final series = await _sourceLookup.resolve(link);
-      final context = AppConstants.navigatorKey.currentContext;
-      if (context == null || !context.mounted) return;
-      _pushSeries(context, series);
-    } catch (e) {
-      _logger.info('DeepLinkService: shared $link did not open: $e');
-      final context = AppConstants.navigatorKey.currentContext;
-      if (context == null || !context.mounted) return;
-      _showError(
-        context,
-        e is SourceLookupException
-            ? e.failure.messageKey
-            : ErrorMessages.keyFor(e),
-      );
     }
   }
 
