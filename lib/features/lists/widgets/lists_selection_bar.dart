@@ -134,7 +134,6 @@ class ListsSelectionBar extends StatelessWidget {
   static const double _iconWidth = 48;
   static const double _countMinWidth = 110;
 
-  /// Icon buttons that fit beside close, select all and a readable count.
   int _iconSlots(double width) {
     final fixed = 12 + _iconWidth * (onSelectAll == null ? 1 : 2);
     return ((width - fixed - _countMinWidth) / _iconWidth).floor();

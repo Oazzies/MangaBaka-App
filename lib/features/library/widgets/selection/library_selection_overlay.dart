@@ -5,7 +5,6 @@ import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
 import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
 
-/// [child] with the selection bar and the "Select all N" pill floating over its bottom edge.
 class LibrarySelectionOverlay extends StatelessWidget {
   /// Height of the bar and the pill above it, which the list under them scrolls past.
   static const double clearance = 128;
