@@ -61,6 +61,7 @@ void main() {
       find.text(LocalizationService().translate('source_link_not_found')),
       findsOneWidget,
     );
+    expect(find.text(LocalizationService().translate('retry')), findsNothing);
     await disposeApp(tester);
   });
 

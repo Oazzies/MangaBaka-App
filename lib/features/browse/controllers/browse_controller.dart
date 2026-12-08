@@ -80,6 +80,10 @@ class BrowseController extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
+  /// False when retrying gives the same answer, as for a link with no series.
+  bool _errorRetryable = true;
+  bool get errorRetryable => _errorRetryable;
+
   String _currentSearchQuery = '';
   String get currentSearchQuery => _currentSearchQuery;
 

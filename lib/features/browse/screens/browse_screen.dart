@@ -261,7 +261,9 @@ class BrowseScreenState extends State<BrowseScreen> {
             isLoadingMore: _controller.isLoadingMore,
             scrollController: _controller.scrollController,
             error: _controller.error,
-            onRetry: _controller.searchSeries,
+            onRetry: _controller.errorRetryable
+                ? _controller.searchSeries
+                : null,
             loadMoreFailed: _controller.loadMoreFailed,
             onRetryLoadMore: _controller.retryLoadMore,
             onNavigateToDetail: _navigateToDetail,

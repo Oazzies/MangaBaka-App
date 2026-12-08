@@ -125,6 +125,7 @@ void main() {
       LocalizationService().translate('source_link_not_found'),
     );
     expect(controller.searchResults, isEmpty);
+    expect(controller.errorRetryable, isFalse);
   });
 
   test('a network failure maps through ErrorMessages', () async {
@@ -134,6 +135,7 @@ void main() {
     await pumpEventQueue();
 
     expect(controller.error, ErrorMessages.describe(error));
+    expect(controller.errorRetryable, isTrue);
   });
 
   test('an answer for an older link never replaces a newer one', () async {

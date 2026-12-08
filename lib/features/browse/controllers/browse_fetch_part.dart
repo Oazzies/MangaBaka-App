@@ -103,6 +103,7 @@ Future<void> _fetchPageImpl(
       // Results from the previous search would read as answers to this one.
       self._results.clear();
       self._error = ErrorMessages.describe(e);
+      self._errorRetryable = true;
     }
     self._notify();
   }
