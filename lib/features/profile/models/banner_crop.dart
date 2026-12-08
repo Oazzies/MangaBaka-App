@@ -67,9 +67,6 @@ abstract final class BannerCrop {
     );
   }
 
-  static ProfileBannerFrame zoomed(ProfileBannerFrame frame, double factor) =>
-      clamp(x: frame.x, y: frame.y, zoom: frame.zoom * factor);
-
   static Rect _pixels(Rect crop, Size image) => Rect.fromLTWH(
     crop.left * image.width,
     crop.top * image.height,

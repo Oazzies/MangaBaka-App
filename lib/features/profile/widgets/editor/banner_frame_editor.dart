@@ -40,7 +40,11 @@ class _BannerFrameEditorState extends State<BannerFrameEditor> {
     },
   );
   Size? _size;
-  ProfileBannerFrame? _gestureStart;
+
+  // Every update is computed from where the gesture began, and only the result is rounded:
+  // adding each small step to an already rounded frame loses slow drags entirely.
+  ({ProfileBannerFrame frame, Offset focal})? _gestureStart;
+  double? _exactZoom;
 
   @override
   void didChangeDependencies() {
@@ -82,14 +86,23 @@ class _BannerFrameEditorState extends State<BannerFrameEditor> {
     super.dispose();
   }
 
-  void _pan(Offset delta, Size box, {double? scale}) {
+  void _update(ScaleUpdateDetails d, Size box) {
     final size = _size;
-    final onChanged = widget.onChanged;
-    if (size == null || onChanged == null) return;
-    var next = BannerCrop.panned(size, widget.frame, delta, box);
     final start = _gestureStart;
-    if (scale != null && start != null && scale != 1) {
-      next = BannerCrop.clamp(x: next.x, y: next.y, zoom: start.zoom * scale);
+    final onChanged = widget.onChanged;
+    if (size == null || start == null || onChanged == null) return;
+    var next = BannerCrop.panned(
+      size,
+      start.frame,
+      d.focalPoint - start.focal,
+      box,
+    );
+    if (d.pointerCount > 1 && d.scale != 1) {
+      next = BannerCrop.clamp(
+        x: next.x,
+        y: next.y,
+        zoom: start.frame.zoom * d.scale,
+      );
     }
     onChanged(next);
   }
@@ -99,9 +112,17 @@ class _BannerFrameEditorState extends State<BannerFrameEditor> {
     if (event is! PointerScrollEvent || onChanged == null || _size == null) {
       return;
     }
-    onChanged(
-      BannerCrop.zoomed(widget.frame, math.exp(-event.scrollDelta.dy / 400)),
+    final frame = widget.frame;
+    final exact = _exactZoom;
+    final from = exact != null && exact.round() == frame.zoom
+        ? exact
+        : frame.zoom.toDouble();
+    final zoom = (from * math.exp(-event.scrollDelta.dy / 400)).clamp(
+      BannerCrop.zoomMin.toDouble(),
+      BannerCrop.zoomMax.toDouble(),
     );
+    _exactZoom = zoom;
+    onChanged(BannerCrop.clamp(x: frame.x, y: frame.y, zoom: zoom));
   }
 
   @override
@@ -122,12 +143,11 @@ class _BannerFrameEditorState extends State<BannerFrameEditor> {
                     onPointerSignal: _scroll,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onScaleStart: (_) => _gestureStart = widget.frame,
-                      onScaleUpdate: (d) => _pan(
-                        d.focalPointDelta,
-                        box,
-                        scale: d.pointerCount > 1 ? d.scale : null,
+                      onScaleStart: (d) => _gestureStart = (
+                        frame: widget.frame,
+                        focal: d.focalPoint,
                       ),
+                      onScaleUpdate: (d) => _update(d, box),
                       onScaleEnd: (_) => _gestureStart = null,
                       child: MouseRegion(
                         cursor: widget.onChanged == null
