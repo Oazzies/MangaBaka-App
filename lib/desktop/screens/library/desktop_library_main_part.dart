@@ -82,7 +82,8 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
                     child: _DesktopLibraryGrid(
                       helper: helper,
                       status: _status,
-                      scrollController: _scrollFor('${listScope}_$_status'),
+                      storageKey: '${listScope}_$_status',
+                      scrollController: _scrollController,
                       onRefresh: _session.refresh,
                       onItemTap: _openDetail,
                       deps: _listDeps,
