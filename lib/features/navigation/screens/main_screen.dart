@@ -10,6 +10,7 @@ import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_nav.dart';
+import 'package:mangabaka_app/core/widgets/selector_builder.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
@@ -122,30 +123,32 @@ class MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([LocalizationService(), SettingsManager()]),
-      builder: (context, _) {
-        final l10n = LocalizationService();
-
-        if (DesktopLayout.isActive(context)) {
-          return DesktopShell(
-            initialIndex: _selectedIndex,
-            onIndexChanged: (index) {
-              _selectedIndex = index;
-              _selectedIndexNotifier.value = index;
-            },
-          );
-        }
-
-        final isTablet = MediaQuery.sizeOf(context).width >= _tabletWidth;
-
-        if (!isTablet) return _phoneLayout(l10n);
-        return _tabletLayout(
-          context,
-          l10n,
-          SettingsManager().landscapeAppBarPosition,
-        );
-      },
+      listenable: LocalizationService(),
+      builder: (context, _) => SelectorBuilder(
+        listenable: SettingsManager(),
+        select: () => SettingsManager().landscapeAppBarPosition,
+        builder: (context, position) => _layout(context, position),
+      ),
     );
+  }
+
+  Widget _layout(BuildContext context, LandscapeAppBarPosition position) {
+    final l10n = LocalizationService();
+
+    if (DesktopLayout.isActive(context)) {
+      return DesktopShell(
+        initialIndex: _selectedIndex,
+        onIndexChanged: (index) {
+          _selectedIndex = index;
+          _selectedIndexNotifier.value = index;
+        },
+      );
+    }
+
+    final isTablet = MediaQuery.sizeOf(context).width >= _tabletWidth;
+
+    if (!isTablet) return _phoneLayout(l10n);
+    return _tabletLayout(context, l10n, position);
   }
 
   Widget _phoneLayout(LocalizationService l10n) {
