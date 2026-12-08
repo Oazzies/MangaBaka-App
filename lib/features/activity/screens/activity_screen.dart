@@ -28,18 +28,14 @@ class ActivityScreen extends StatefulWidget {
 
 class _ActivityScreenState extends State<ActivityScreen> {
   late final ActivityService _service = getIt<ActivityService>();
-  late final ActivityFeedController _controller = ActivityFeedController(
-    query: ActivityQuery.forPreferences(),
-    load: (query, cursor, limit) => switch (widget.username) {
-      final name? => _service.forUser(
-        name,
-        query: query,
-        cursor: cursor,
-        limit: limit,
-      ),
-      null => _service.mine(query: query, cursor: cursor, limit: limit),
-    },
-  );
+  late final ActivityFeedController _controller = switch (widget.username) {
+    null => ActivityFeedController.own(_service),
+    final name => ActivityFeedController(
+      query: ActivityQuery.forPreferences(),
+      load: (query, cursor, limit) =>
+          _service.forUser(name, query: query, cursor: cursor, limit: limit),
+    ),
+  };
 
   @override
   void initState() {

@@ -139,7 +139,6 @@ class ActivityRail extends StatelessWidget {
     if (cards.isNotEmpty) {
       body = ListView.separated(
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
         padding: EdgeInsets.symmetric(horizontal: gutter),
         itemCount: cards.length,
         separatorBuilder: (_, _) => const SizedBox(width: 12),

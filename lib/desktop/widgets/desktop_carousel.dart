@@ -66,6 +66,9 @@ class DesktopCarousel extends StatefulWidget {
   final VoidCallback? onViewAll;
   final bool loading;
 
+  /// Shown in the row, at the row's height, when there are no items and nothing is loading.
+  final Widget? placeholder;
+
   final VoidCallback? onNearEnd;
 
   /// Between the title and the row.
@@ -83,6 +86,7 @@ class DesktopCarousel extends StatefulWidget {
     this.trailing,
     this.onViewAll,
     this.loading = false,
+    this.placeholder,
     this.onNearEnd,
     this.subtitle,
   });
@@ -189,6 +193,7 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
     final l10n = LocalizationService();
     final count = _count;
     final spacing = widget.spacing;
+    final placeholder = widget.placeholder;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,34 +236,46 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
         _CarouselRow(
           geometry: _geometry,
           itemHeight: widget.itemHeight,
-          child: NotificationListener<ScrollMetricsNotification>(
-            onNotification: (_) {
-              WidgetsBinding.instance.addPostFrameCallback((_) => _onMetrics());
-              return false;
-            },
-            child: ListView.builder(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              // Not Clip.none: on the profile page, scrolled-in covers spilled over the sidebar.
-              clipBehavior: Clip.hardEdge,
-              itemCount: count,
-              itemExtentBuilder: (index, dimensions) {
-                if (index >= count) return null;
-                final width = _geometry(
-                  dimensions.viewportMainAxisExtent,
-                ).itemWidth;
-                return index == count - 1 ? width : width + spacing;
-              },
-              itemBuilder: (context, i) => Padding(
-                padding: EdgeInsets.only(
-                  top: DesktopCarousel.liftRoom,
-                  right: i == count - 1 ? 0 : spacing,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              NotificationListener<ScrollMetricsNotification>(
+                onNotification: (_) {
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _onMetrics(),
+                  );
+                  return false;
+                },
+                child: ListView.builder(
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  // Not Clip.none: on the profile page, scrolled-in covers spilled over the sidebar.
+                  clipBehavior: Clip.hardEdge,
+                  itemCount: count,
+                  itemExtentBuilder: (index, dimensions) {
+                    if (index >= count) return null;
+                    final width = _geometry(
+                      dimensions.viewportMainAxisExtent,
+                    ).itemWidth;
+                    return index == count - 1 ? width : width + spacing;
+                  },
+                  itemBuilder: (context, i) => Padding(
+                    padding: EdgeInsets.only(
+                      top: DesktopCarousel.liftRoom,
+                      right: i == count - 1 ? 0 : spacing,
+                    ),
+                    child: widget.loading
+                        ? const _CoverSkeleton()
+                        : widget.itemBuilder(context, i),
+                  ),
                 ),
-                child: widget.loading
-                    ? const _CoverSkeleton()
-                    : widget.itemBuilder(context, i),
               ),
-            ),
+              if (placeholder != null && count == 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: DesktopCarousel.liftRoom),
+                  child: placeholder,
+                ),
+            ],
           ),
         ),
       ],

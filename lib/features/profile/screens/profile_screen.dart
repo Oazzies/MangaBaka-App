@@ -3,7 +3,6 @@ import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart'
 import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
-import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
@@ -21,6 +20,7 @@ import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dar
 import 'package:mangabaka_app/features/profile/widgets/statistics/profile_statistics_section.dart';
 import 'package:mangabaka_app/features/profile/widgets/snapshot/profile_snapshot_section.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
+import 'package:mangabaka_app/features/profile/screens/recent_activity_owner.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -35,7 +35,8 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
+class _ProfileScreenState extends State<ProfileScreen>
+    with ProfileDataMixin, RecentActivityOwner {
   static final _logger = LoggingService.logger;
   late final ProfileAuthService _auth;
   late final LibraryService _libraryService;
@@ -193,7 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
             const SizedBox(height: 16),
             MyStacksEntryCard(service: getIt<StackService>()),
             const SizedBox(height: 24),
-            RecentActivitySection(service: getIt<ActivityService>()),
+            RecentActivitySection(controller: recentActivity),
             const SizedBox(height: 24),
             ProfileSnapshotSection(
               recentlyChanged: recentlyChanged,

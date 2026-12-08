@@ -1,9 +1,13 @@
 abstract final class ActivityFixtures {
-  static Map<String, dynamic> series(int id, {String title = 'Vagabond'}) => {
+  static Map<String, dynamic> series(
+    int id, {
+    String title = 'Vagabond',
+    String contentRating = 'safe',
+  }) => {
     'id': id,
     'state': 'active',
     'type': 'manga',
-    'content_rating': 'safe',
+    'content_rating': contentRating,
     'cover': {'x350': null},
     'titles': [
       {
@@ -18,6 +22,7 @@ abstract final class ActivityFixtures {
   static Map<String, dynamic> seriesCard(
     int id, {
     String title = 'Vagabond',
+    String contentRating = 'safe',
     String started = '2026-11-17T12:19:00.000Z',
     String ended = '2026-11-17T17:27:00.000Z',
     Map<String, dynamic>? state = const {'from': 'reading', 'to': 'completed'},
@@ -30,7 +35,7 @@ abstract final class ActivityFixtures {
   }) => {
     'kind': 'series',
     'id': '3h:s:$id',
-    'series': series(id, title: title),
+    'series': series(id, title: title, contentRating: contentRating),
     'started_at': started,
     'ended_at': ended,
     'update_count': updates,

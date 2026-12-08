@@ -136,6 +136,56 @@ void main() {
     expect(controller.cards, hasLength(13));
   });
 
+  test('a cursor refused again after the restart surfaces the error', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    calls[2].result.complete(page(null));
+    await more;
+    final again = controller.loadMore();
+    calls[3].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await again;
+    expect(calls, hasLength(4));
+    expect(controller.error, isA<ApiException>());
+    expect(controller.loading, isFalse);
+    expect(controller.cards, hasLength(13));
+  });
+
+  test('a page fetched by cursor earns another restart', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    calls[2].result.complete(page(null));
+    await more;
+    final next = controller.loadMore();
+    calls[3].result.complete(
+      ActivityPage(cards: const [], cursor: 'c3', hasMore: true),
+    );
+    await next;
+    final last = controller.loadMore();
+    calls[4].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    expect(calls, hasLength(6));
+    expect(calls[5].cursor, isNull);
+    calls[5].result.complete(page(null));
+    await last;
+    expect(controller.error, isNull);
+  });
+
   test('another failure keeps the cards and reports the error', () async {
     final first = controller.refresh();
     calls[0].result.complete(page(null));
@@ -149,6 +199,32 @@ void main() {
     expect(controller.hasMore, isTrue);
   });
 
+  test('retry repeats a failed refresh, not a page of older cards', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final again = controller.refresh();
+    calls[1].result.completeError(NetworkException(message: 'offline'));
+    await again;
+    expect(controller.error, isA<NetworkException>());
+    unawaited(controller.retry());
+    expect(calls, hasLength(3));
+    expect(calls[2].cursor, isNull);
+    expect(controller.refreshing, isTrue);
+  });
+
+  test('retry repeats a failed page with its cursor', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(NetworkException(message: 'offline'));
+    await more;
+    unawaited(controller.retry());
+    expect(calls, hasLength(3));
+    expect(calls[2].cursor, 'c2');
+  });
+
   test('a card already shown is not added twice', () async {
     final first = controller.refresh();
     calls[0].result.complete(page(null));
@@ -157,6 +233,31 @@ void main() {
     calls[1].result.complete(page(null));
     await more;
     expect(controller.cards, hasLength(13));
+  });
+
+  test('clear forgets the cards and drops a load in flight', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final again = controller.refresh();
+    controller.clear();
+    expect(controller.cards, isEmpty);
+    expect(controller.loading, isFalse);
+    calls[1].result.complete(page(null));
+    await again;
+    expect(controller.cards, isEmpty);
+    await controller.loadMore();
+    expect(calls, hasLength(2));
+  });
+
+  test('a refresh after dispose sends nothing', () async {
+    controller.dispose();
+    await controller.refresh();
+    expect(calls, isEmpty);
+    controller = ActivityFeedController(
+      query: query,
+      load: (_, _, _) async => page(null),
+    );
   });
 
   test('nothing is notified after dispose', () async {
