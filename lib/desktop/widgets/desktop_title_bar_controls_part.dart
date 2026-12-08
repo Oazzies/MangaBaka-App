@@ -172,6 +172,13 @@ class _TitleDragAreaState extends State<TitleDragArea> {
   DateTime? _lastUp;
 
   Future<void> _toggleMaximize() async {
+    try {
+      if (await windowManager.isFullScreen()) return;
+      if (!await windowManager.isMaximizable()) return;
+    } on Exception catch (e) {
+      _logger.fine('Title bar maximize check failed: $e');
+      return;
+    }
     if (await windowManager.isMaximized()) {
       await windowManager.unmaximize();
     } else {
@@ -179,13 +186,41 @@ class _TitleDragAreaState extends State<TitleDragArea> {
     }
   }
 
+  /// Content under the bar still takes its own clicks; pressing a control there must not drag.
+  bool _overControl(Offset position, int viewId) {
+    final ancestors = <RenderObject>{};
+    for (
+      RenderObject? r = context.findRenderObject();
+      r != null;
+      r = r.parent
+    ) {
+      ancestors.add(r);
+    }
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, position, viewId);
+    return result.path.any((entry) {
+      final target = entry.target;
+      if (target is! RenderObject || ancestors.contains(target)) return false;
+      return switch (target) {
+        SemanticsAnnotationsMixin(:final properties) =>
+          properties.onTap != null,
+        RenderSemanticsGestureHandler(:final onTap) => onTap != null,
+        RenderMouseRegion(:final cursor) => cursor == SystemMouseCursors.click,
+        _ => false,
+      };
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (e) {
-        _down = e.position;
         _dragging = false;
+        final starts =
+            e.buttons == kPrimaryButton && !_overControl(e.position, e.viewId);
+        _down = starts ? e.position : null;
+        if (!starts) _lastUp = null;
       },
       onPointerMove: (e) {
         final down = _down;
@@ -196,7 +231,7 @@ class _TitleDragAreaState extends State<TitleDragArea> {
         }
       },
       onPointerUp: (e) {
-        if (!_dragging) {
+        if (_down != null && !_dragging) {
           final now = DateTime.now();
           final last = _lastUp;
           if (last != null && now.difference(last) < _doubleClick) {
