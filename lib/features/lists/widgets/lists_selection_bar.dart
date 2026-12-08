@@ -78,8 +78,13 @@ class ListsSelectionBar extends StatelessWidget {
                         children: [
                           IconButton(
                             tooltip: l10n.translate('close'),
-                            icon: Icon(Icons.close_rounded, color: c.text),
-                            onPressed: onClose,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: busy
+                                  ? c.textMuted.withValues(alpha: 0.5)
+                                  : c.text,
+                            ),
+                            onPressed: busy ? null : onClose,
                           ),
                           Expanded(
                             child: Text(

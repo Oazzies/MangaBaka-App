@@ -242,4 +242,26 @@ void main() {
     );
     expect(button.onPressed, isNull);
   });
+
+  testWidgets('close is off while a change is in flight', (tester) async {
+    await pump(
+      tester,
+      LibrarySelectionOverlay(
+        selection: selection,
+        busy: true,
+        actions: (_) => const [],
+        child: const SizedBox.expand(),
+      ),
+    );
+    selection.toggle('1000');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final close = tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip(t('close')),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(close.onPressed, isNull);
+  });
 }
