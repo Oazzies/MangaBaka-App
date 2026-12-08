@@ -184,6 +184,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('rail tiles clip at the rail edge like the other rails', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      ActivityRail(
+        title: 'Recent',
+        gutter: 0,
+        cards: ActivityCard.listFrom([
+          for (var i = 0; i < 6; i++) ActivityFixtures.seriesCard(9001 + i),
+        ]),
+      ),
+    );
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect(list.clipBehavior, Clip.hardEdge);
+  });
+
   testWidgets('a failed rail offers a retry', (tester) async {
     var retried = false;
     await pump(
