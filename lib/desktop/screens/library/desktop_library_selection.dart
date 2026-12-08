@@ -66,6 +66,9 @@ class DesktopLibrarySelection {
     onPressed: controller.begin,
   );
 
+  double get gridInset =>
+      controller.isSelecting ? LibrarySelectionOverlay.clearance + 8 : 0;
+
   Widget overlay({required Widget child, LibraryList? scoped}) =>
       LibrarySelectionOverlay(
         selection: controller,

@@ -35,6 +35,9 @@ class LibraryGridList extends StatelessWidget {
   /// Replaces the "no results" placeholder when [items] is empty.
   final Widget? empty;
 
+  /// Extra scroll room past the last row, so it can scroll out from under a floating bar.
+  final double bottomInset;
+
   const LibraryGridList({
     super.key,
     required this.items,
@@ -47,6 +50,7 @@ class LibraryGridList extends StatelessWidget {
     this.selecting,
     this.onItemLongPress,
     this.empty,
+    this.bottomInset = 0,
   });
 
   @override
@@ -147,7 +151,7 @@ class LibraryGridList extends StatelessWidget {
               return DynamicRowHeightGrid(
                 controller: scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
                 crossAxisCount: calculatedColumns,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
@@ -161,7 +165,7 @@ class LibraryGridList extends StatelessWidget {
               controller: scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
               gridDelegate: columns > 0
                   ? SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
@@ -204,7 +208,7 @@ class LibraryGridList extends StatelessWidget {
           controller: scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.fromLTRB(12, 0, 12, bottomInset),
           itemCount: items.length,
           itemBuilder: (context, index) =>
               _buildEntryItem(items[index], activeStyle),

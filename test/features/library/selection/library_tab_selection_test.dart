@@ -7,6 +7,8 @@ import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/library/screens/library_screen.dart';
 import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
+import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_selection_overlay.dart';
 
 import '../../../support/fixtures.dart';
 import '../../../support/test_app.dart';
@@ -155,6 +157,33 @@ void main() {
         .length;
     expect(shown, greaterThan(1));
     expect(selectedCount(shown), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('while selecting the last rows scroll clear of the bar', (
+    tester,
+  ) async {
+    await open(tester);
+    double bottomPadding() =>
+        (tester
+                    .widget<ListView>(
+                      find
+                          .descendant(
+                            of: find.byType(LibraryGridList),
+                            matching: find.byType(ListView),
+                          )
+                          .hitTestable()
+                          .first,
+                    )
+                    .padding!
+                as EdgeInsets)
+            .bottom;
+    expect(bottomPadding(), 0);
+    await tester.longPress(
+      find.text(Fixtures.libraryEntry(0).series.title).first,
+    );
+    await settle(tester);
+    expect(bottomPadding(), LibrarySelectionOverlay.clearance);
     await disposeApp(tester);
   });
 }

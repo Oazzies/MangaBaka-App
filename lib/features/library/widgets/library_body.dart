@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_selection_overlay.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
@@ -162,6 +163,9 @@ class LibraryBody extends StatelessWidget {
               deps: deps,
               selectedIds: selection?.selected ?? const {},
               selecting: selection?.isSelecting,
+              bottomInset: selection?.isSelecting ?? false
+                  ? LibrarySelectionOverlay.clearance
+                  : 0,
               onItemLongPress: selection == null
                   ? null
                   : (s) => selection.toggle(s.id),
