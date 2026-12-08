@@ -137,15 +137,30 @@ void main() {
       expect(selection.isSelecting, isFalse);
     });
 
-    test('the matching snapshot survives a later filter change', () async {
+    test(
+      'a scope change drops the snapshot and keeps only what is shown',
+      () async {
+        await enter();
+        selection.selectAllMatching();
+        filter = const LibraryBulkFilter(state: ['paused']);
+        visible = ids(4);
+        selection.scopeChanged();
+        expect(selection.selected, ids(4).toSet());
+        expect(selection.isAllMatching, isFalse);
+        await selection.apply(const BulkSetVisibility(isPrivate: true));
+        expect(api.filterCalls, isEmpty);
+        expect(api.idCalls.single, [1, 2, 3, 4]);
+      },
+    );
+
+    test('a scope that shows none of the selection ends it', () async {
       await enter();
       selection.selectAllMatching();
-      filter = const LibraryBulkFilter(state: ['paused']);
-      visible = ids(4);
+      visible = ids(5, from: 900);
+      filter = const LibraryBulkFilter(state: ['dropped']);
       selection.scopeChanged();
-      await selection.apply(const BulkSetVisibility(isPrivate: true));
-      expect(api.filterCalls.single.$1, reading);
-      expect(api.filterCalls.single.$2, 250);
+      expect(selection.isSelecting, isFalse);
+      expect(selection.selectAllCount, isNull);
     });
 
     test('a manual toggle after select all falls back to ids', () async {

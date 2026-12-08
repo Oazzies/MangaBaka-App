@@ -66,6 +66,20 @@ void main() {
     await settle(tester);
     expect(selectedCount(reading), findsOneWidget);
 
+    await tester.tap(find.text(t('paused').toUpperCase()).first);
+    await settle(tester);
+    expect(selectedCount(reading), findsNothing);
+    await tester.tap(find.text(t('reading').toUpperCase()).first);
+    await settle(tester);
+    expect(selectedCount(reading), findsNothing);
+    await tester.longPress(
+      find.text(Fixtures.libraryEntry(0).series.title).first,
+    );
+    await settle(tester);
+    await tester.tap(selectAll(reading));
+    await settle(tester);
+    expect(selectedCount(reading), findsOneWidget);
+
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(selectedCount(reading), findsNothing);
@@ -77,11 +91,11 @@ void main() {
     'a tab whose legacy states the server reads apart gets no offer',
     (tester) async {
       await open(tester);
-      await tester.longPress(
-        find.text(Fixtures.libraryEntry(0).series.title).first,
-      );
-      await settle(tester);
       await tester.tap(find.text(t('paused').toUpperCase()).first);
+      await settle(tester);
+      await tester.longPress(
+        find.text(Fixtures.libraryEntry(3).series.title).hitTestable().first,
+      );
       await settle(tester);
       expect(shownIn('paused'), greaterThan(0));
       expect(selectAll(shownIn('paused')), findsNothing);

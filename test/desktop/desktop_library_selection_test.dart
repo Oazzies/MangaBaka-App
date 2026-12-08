@@ -56,6 +56,10 @@ void main() {
     await tester.tap(selectAll(reading()));
     await settle(tester);
     expect(selectedCount(reading()), findsOneWidget);
+
+    await tester.tap(find.text(t('paused')).first);
+    await settle(tester);
+    expect(selectedCount(reading()), findsNothing);
     await disposeApp(tester);
   });
 

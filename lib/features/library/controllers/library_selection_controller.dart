@@ -100,13 +100,25 @@ class LibrarySelectionController extends ChangeNotifier {
     if (_selected.length != before) _notify();
   }
 
-  /// The owner's filters, tab or entries changed; recounts if what is shown is different.
+  /// What is shown changed: the selection keeps only series still shown, so a change never
+  /// lands on rows the user cannot see, and any select-all snapshot is dropped.
   void scopeChanged() {
     if (!isSelecting) return;
     final now = scopeOf?.call();
     if (_sameScope(now, _counted)) return;
-    _recount();
+    _matching = null;
+    if (now != null) _keepOnly(now.ids.toSet());
+    if (isSelecting) _recount();
     _notify();
+  }
+
+  /// Whether anything was dropped. A selection emptied this way ends.
+  bool _keepOnly(Set<String> keep) {
+    final before = _selected.length;
+    _selected.removeWhere((id) => !keep.contains(id));
+    if (_selected.length == before) return false;
+    if (_selected.isEmpty) _reset();
+    return true;
   }
 
   void selectAllMatching() {
