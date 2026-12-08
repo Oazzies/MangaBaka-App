@@ -23,18 +23,32 @@ abstract final class AppDataLocation {
   }
 
   static Future<Directory> directoryFor(List<String> files) async {
-    final legacy = await getApplicationDocumentsDirectory();
-    if (!Platform.isWindows && !Platform.isLinux) return legacy;
+    if (!Platform.isWindows && !Platform.isLinux) {
+      return getApplicationDocumentsDirectory();
+    }
+    final support = await _resolve(getApplicationSupportDirectory);
+    // Linux without xdg-user-dirs has no documents folder, and so nothing older to move.
+    final legacy = await _resolve(getApplicationDocumentsDirectory);
+    if (support == null) return legacy ?? getApplicationDocumentsDirectory();
+    if (legacy == null) return support.create(recursive: true);
     try {
-      final support = await getApplicationSupportDirectory();
       return await migrate(from: legacy, to: support, files: files);
     } catch (e, st) {
       LoggingService.logger.warning(
-        'Could not resolve the app data folder',
+        'Could not prepare the app data folder',
         e,
         st,
       );
       return legacy;
+    }
+  }
+
+  static Future<Directory?> _resolve(Future<Directory> Function() find) async {
+    try {
+      return await find();
+    } catch (e) {
+      LoggingService.logger.warning('Could not resolve a data folder: $e');
+      return null;
     }
   }
 

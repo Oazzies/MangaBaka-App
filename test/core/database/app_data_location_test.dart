@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/database/app_data_location.dart';
 import 'package:path/path.dart' as p;
@@ -83,5 +84,40 @@ void main() {
     expect(at(from, files.first).readAsStringSync(), 'db');
     expect(at(from, files[1]).readAsStringSync(), 'wal');
     expect(at(to, files.first).existsSync(), isFalse);
+  });
+
+  group('directoryFor', () {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final desktop = Platform.isLinux || Platform.isWindows;
+
+    void serve(Map<String, String?> paths) {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => paths[call.method],
+          );
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+    }
+
+    test('without a documents folder the support folder is used', () async {
+      serve({'getApplicationSupportDirectory': to.path});
+
+      final dir = await AppDataLocation.directoryFor(files);
+
+      expect(dir.path, to.path);
+      expect(to.existsSync(), isTrue);
+    }, skip: !desktop);
+
+    test('without a support folder the documents folder is used', () async {
+      serve({'getApplicationDocumentsDirectory': from.path});
+
+      final dir = await AppDataLocation.directoryFor(files);
+
+      expect(dir.path, from.path);
+    }, skip: !desktop);
   });
 }
