@@ -10,7 +10,7 @@ Future<void> _updateLibraryEntryRatingImpl(
   try {
     final response = await self._sendAuthorized(
       'Update rating',
-      (headers) => http.put(
+      (client, headers) => client.put(
         url,
         headers: headers,
         body: jsonEncode({'rating': rating}),
@@ -49,7 +49,7 @@ Future<void> _updateLibraryEntryNoteImpl(
   try {
     final response = await self._sendAuthorized(
       'Update note',
-      (headers) => http.put(
+      (client, headers) => client.put(
         url,
         headers: headers,
         body: jsonEncode({'note': normalized}),
@@ -115,7 +115,7 @@ Future<void> _createLibraryEntryImpl(
   try {
     final response = await self._sendAuthorized(
       'Create entry',
-      (headers) => http.post(
+      (client, headers) => client.post(
         url,
         headers: headers,
         body: jsonEncode({'state': state}),
@@ -172,7 +172,7 @@ Future<int> _createLibraryEntriesBatchImpl(
       );
       final response = await self._sendAuthorized(
         'Batch add',
-        (headers) => http.post(
+        (client, headers) => client.post(
           url,
           headers: headers,
           body: jsonEncode([
@@ -225,7 +225,7 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
   try {
     final response = await self._sendAuthorized(
       'Delete entry',
-      (headers) => http.delete(url, headers: headers),
+      (client, headers) => client.delete(url, headers: headers),
       json: false,
     );
 

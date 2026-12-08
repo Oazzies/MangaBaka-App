@@ -29,9 +29,8 @@ DateTime? _parseAsUtcImpl(String dateStr) {
 
 Future<LibraryChangesPage> _fetchChangesImpl(
   LibraryService service,
-  String? cursor, {
-  int retryCount = 0,
-}) async {
+  String? cursor,
+) async {
   final uri = Uri.parse('${AppConstants.baseApiUrlV2}/my/library/changes')
       .replace(
         queryParameters: {
@@ -39,45 +38,28 @@ Future<LibraryChangesPage> _fetchChangesImpl(
           'cursor': ?cursor,
         },
       );
-  service._logger.info('Fetching library changes. URL: $uri');
+  service._logger.info('Fetching library changes');
+
+  final response = await service.authorizedApi.send(
+    'Fetch library changes',
+    (client, headers) => client.get(uri, headers: headers),
+    json: false,
+  );
+  if (response.statusCode == 400) {
+    return const LibraryChangesPage(rejected: true);
+  }
+  if (response.statusCode != 200) {
+    service._logger.severe(
+      'Fetching library changes failed. Status: ${response.statusCode}',
+    );
+    throw ApiException(
+      message: 'Fetch failed',
+      statusCode: response.statusCode,
+      code: response.statusCode == 429 ? 'RATE_LIMITED' : null,
+    );
+  }
 
   try {
-    final response = await service._auth.sendAuthorized(
-      (token) => http
-          .get(
-            uri,
-            headers: {
-              'Authorization': 'Bearer $token',
-              'User-Agent': LibraryConstants.userAgent,
-            },
-          )
-          .timeout(Duration(seconds: AppConstants.networkTimeoutSeconds)),
-    );
-
-    if (response.statusCode == 429) {
-      if (retryCount >= LibraryService._maxRateLimitRetries) {
-        throw ApiException(
-          message: 'Rate limited by server',
-          statusCode: response.statusCode,
-          code: 'RATE_LIMITED',
-        );
-      }
-      final wait =
-          int.tryParse(response.headers['retry-after'] ?? '') ??
-          AppConstants.rateLimitRetryDelaySeconds;
-      await Future.delayed(Duration(seconds: wait.clamp(1, 60)));
-      return _fetchChangesImpl(service, cursor, retryCount: retryCount + 1);
-    }
-    if (response.statusCode == 400) {
-      return const LibraryChangesPage(rejected: true);
-    }
-    if (response.statusCode != 200) {
-      throw ApiException(
-        message: 'Fetch failed',
-        statusCode: response.statusCode,
-      );
-    }
-
     final body = jsonDecode(response.body);
     final data = body is Map ? body['data'] : null;
     final pagination = body is Map ? body['pagination'] : null;
@@ -92,30 +74,8 @@ Future<LibraryChangesPage> _fetchChangesImpl(
       cursor: pagination is Map ? pagination['cursor']?.toString() : null,
       more: pagination is Map && pagination['more'] == true,
     );
-  } on AppException {
-    rethrow;
-  } on TimeoutException catch (e, st) {
-    throw NetworkException(
-      message: 'Request timed out.',
-      code: 'TIMEOUT',
-      originalError: e,
-      stackTrace: st,
-    );
-  } on http.ClientException catch (e, st) {
-    throw NetworkException(
-      message: 'Network error.',
-      code: 'NETWORK_ERROR',
-      originalError: e,
-      stackTrace: st,
-    );
-  } on SocketException catch (e, st) {
-    throw NetworkException(
-      message: 'Network error.',
-      code: 'NETWORK_ERROR',
-      originalError: e,
-      stackTrace: st,
-    );
   } on FormatException catch (e, st) {
+    service._logger.severe('Failed to parse library changes', e, st);
     throw ParseException(
       message: 'Failed to parse library changes',
       originalError: e,

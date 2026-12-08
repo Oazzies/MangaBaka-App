@@ -1,14 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:async';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
@@ -16,26 +14,11 @@ part 'library_crud_batch_part.dart';
 part 'library_crud_progress_part.dart';
 
 mixin LibraryCrudMixin on LibraryServiceBase {
-  Map<String, String> _buildAuthHeaders(String token, {bool json = true}) => {
-    'Authorization': 'Bearer $token',
-    'User-Agent': LibraryConstants.userAgent,
-    if (json) 'Content-Type': 'application/json',
-  };
-
-  /// Never returns a 401: [ProfileAuthService.sendAuthorized] refreshes and retries, or throws.
   Future<http.Response> _sendAuthorized(
     String description,
-    Future<http.Response> Function(Map<String, String> headers) request, {
+    AuthorizedRequest request, {
     bool json = true,
-  }) {
-    return auth.sendAuthorized(
-      (token) => request(_buildAuthHeaders(token, json: json)).timeout(
-        const Duration(seconds: AppConstants.networkTimeoutSeconds),
-        onTimeout: () =>
-            throw TimeoutException('$description request timed out'),
-      ),
-    );
-  }
+  }) => authorizedApi.send(description, request, json: json);
 
   Never _rethrowAsAppException(
     Object e,
@@ -45,22 +28,6 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   ) {
     logger.severe('$operation failed for $seriesId', e, st);
     if (e is AppException) throw e;
-    if (e is http.ClientException || e is SocketException) {
-      throw NetworkException(
-        message: 'Network error.',
-        code: 'NETWORK_ERROR',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
-    if (e is TimeoutException) {
-      throw NetworkException(
-        message: 'Request timed out.',
-        code: 'TIMEOUT',
-        originalError: e,
-        stackTrace: st,
-      );
-    }
     throw AppError(
       message: 'Failed to $operation',
       originalError: e,
@@ -123,7 +90,8 @@ mixin LibraryCrudMixin on LibraryServiceBase {
       };
       final response = await _sendAuthorized(
         'Update state',
-        (headers) => http.put(url, headers: headers, body: jsonEncode(body)),
+        (client, headers) =>
+            client.put(url, headers: headers, body: jsonEncode(body)),
       );
 
       if (response.statusCode != 200) {

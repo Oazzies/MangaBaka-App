@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
@@ -24,6 +25,7 @@ part 'library_service_remote.dart';
 abstract class LibraryServiceBase {
   db.AppDatabase get database;
   ProfileAuthService get auth;
+  AuthorizedApi get authorizedApi;
   dynamic get logger;
 
   ValueNotifier<LibrarySyncStatus> get syncStatus;
@@ -60,6 +62,12 @@ class LibraryService extends LibraryServiceBase
 
   @override
   ProfileAuthService get auth => _auth;
+
+  @override
+  late final AuthorizedApi authorizedApi = AuthorizedApi(
+    auth: () => _auth,
+    maxRateLimitRetries: _maxRateLimitRetries,
+  );
 
   @override
   dynamic get logger => _logger;
@@ -277,10 +285,8 @@ class LibraryService extends LibraryServiceBase
   /// Largest page the feed allows.
   static const int _changesLimit = 1000;
 
-  Future<LibraryChangesPage> _fetchChanges(
-    String? cursor, {
-    int retryCount = 0,
-  }) => _fetchChangesImpl(this, cursor, retryCount: retryCount);
+  Future<LibraryChangesPage> _fetchChanges(String? cursor) =>
+      _fetchChangesImpl(this, cursor);
 
   Future<void> _saveEntries(List<api.LibraryEntry> entries) =>
       _saveEntriesImpl(this, entries);
