@@ -5,6 +5,9 @@ import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
 
 import '../support/test_app.dart';
@@ -46,6 +49,35 @@ void main() {
       ),
       isTrue,
     );
+    await disposeApp(tester);
+  });
+
+  testWidgets('the identity card is the shared header with the account actions', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = true;
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1000, 700);
+    addTearDown(() => tester.view.reset());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(inkPalette, showTooltips: true),
+        home: const Scaffold(body: DesktopProfileScreen()),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byType(ProfileHeader), findsOneWidget);
+    expect(find.byType(ProfileBio), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileHeader),
+        matching: find.byTooltip(LocalizationService().translate('logout')),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
     await disposeApp(tester);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 
 class ProfileUser {
@@ -11,6 +12,13 @@ class ProfileUser {
     username: json['username']?.toString() ?? '',
     displayName: _nonEmpty(json['display_name']),
     avatarUrl: _nonEmpty(json['avatar_url']),
+  );
+
+  /// `GET /v2/my/profile` carries no user, so your own header reads the session's.
+  factory ProfileUser.fromSession(MbProfile profile) => ProfileUser(
+    username: profile.preferredUsername?.trim() ?? '',
+    displayName: _nonEmpty(profile.nickname),
+    avatarUrl: _nonEmpty(profile.avatarUrl),
   );
 
   String get shownName => displayName ?? username;

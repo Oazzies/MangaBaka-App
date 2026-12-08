@@ -59,22 +59,29 @@ Map<String, dynamic> uploadBannerJson() => {
   'series': null,
 };
 
-Map<String, dynamic> profileJson({Object? banner, String? bio}) => {
+Map<String, dynamic> profileJson({
+  Object? banner,
+  String? bio,
+  List<String> links = const ['https://expressional.social/@jippi'],
+}) => {
   'bio':
       bio ??
       'Hello! I’m the founder and lead dev of MangaBaka and I like Maomao \n\n'
           'MB!222 \n\nI wish PUBLISHER!180 shipped my slop faster',
-  'links': ['https://expressional.social/@jippi'],
+  'links': links,
   'banner': banner,
   'banner_frame': {'x': 50, 'y': 73, 'zoom': 80},
 };
 
-Map<String, dynamic> myProfileResponse({Object? banner}) => {
-  'status': 200,
-  'data': profileJson(banner: banner),
-};
+Map<String, dynamic> myProfileResponse({
+  Object? banner,
+  List<String> links = const ['https://expressional.social/@jippi'],
+}) => {'status': 200, 'data': profileJson(banner: banner, links: links)};
 
-Map<String, dynamic> publicProfileResponse({Object? banner}) => {
+Map<String, dynamic> publicProfileResponse({
+  Object? banner,
+  List<String> links = const ['https://expressional.social/@jippi'],
+}) => {
   'status': 200,
   'data': {
     'user': <String, dynamic>{
@@ -83,7 +90,7 @@ Map<String, dynamic> publicProfileResponse({Object? banner}) => {
       'avatar_url':
           'https://uploads.mangabaka.org/avatar/074219aaf1f265df4487d5b6edb84ccf.webp',
     },
-    'profile': profileJson(banner: banner),
+    'profile': profileJson(banner: banner, links: links),
     'layout_mode': 'custom',
     'blocks': [
       {

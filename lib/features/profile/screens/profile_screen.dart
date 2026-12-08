@@ -1,6 +1,10 @@
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
+import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
+import 'package:mangabaka_app/features/profile/models/profile_details.dart';
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   late final LibraryService _libraryService;
   late final StatisticsService _statisticsService;
   late final SnapshotService _snapshotService;
+  late final ProfileHeaderController _header;
 
   bool _wasSyncing = false;
   bool _signedIn = false;
@@ -53,6 +58,9 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   SnapshotService get snapshotService => _snapshotService;
 
   @override
+  ProfileHeaderController get header => _header;
+
+  @override
   void initState() {
     super.initState();
     _auth = getIt<ProfileAuthService>();
@@ -61,6 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _libraryService.syncStatus.addListener(_onSyncStatusChanged);
     _statisticsService = getIt<StatisticsService>();
     _snapshotService = getIt<SnapshotService>();
+    _header = ProfileHeaderController(api: getIt<ProfileApi>());
 
     _signedIn = _auth.isLoggedIn;
     profile = _auth.cachedProfile;
@@ -88,7 +97,9 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _auth
         .fetchProfile(forceRefresh: true)
         .then((p) {
-          if (mounted) setState(() => profile = p);
+          if (!mounted) return;
+          setState(() => profile = p);
+          _header.refreshBadges(p);
         })
         .catchError((Object e) {
           _logger.warning('Silently refreshing profile data failed: $e');
@@ -99,6 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   void dispose() {
     _auth.removeListener(_onAuthStateChanged);
     _libraryService.syncStatus.removeListener(_onSyncStatusChanged);
+    _header.dispose();
     super.dispose();
   }
 
@@ -163,6 +175,15 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 16),
+            ListenableBuilder(
+              listenable: _header,
+              builder: (context, _) => ProfileHeader(
+                user: ProfileUser.fromSession(profile!),
+                details: _header.details,
+                badges: _header.badges,
+              ),
+            ),
+            const SizedBox(height: 24),
             ProfileStatisticsSection(
               totalSeries: totals.totalSeries,
               chaptersRead: totals.chaptersRead,
