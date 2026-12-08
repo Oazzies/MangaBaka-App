@@ -7,6 +7,7 @@ class ListSearchField extends StatefulWidget {
   final String initial;
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
+  final FocusNode? focusNode;
   final bool autofocus;
 
   const ListSearchField({
@@ -14,6 +15,7 @@ class ListSearchField extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     this.onSubmitted,
+    this.focusNode,
     this.initial = '',
     this.autofocus = false,
   });
@@ -50,6 +52,7 @@ class _ListSearchFieldState extends State<ListSearchField> {
       height: 44,
       child: TextField(
         controller: _text,
+        focusNode: widget.focusNode,
         autofocus: widget.autofocus,
         textInputAction: TextInputAction.search,
         onSubmitted: widget.onSubmitted,

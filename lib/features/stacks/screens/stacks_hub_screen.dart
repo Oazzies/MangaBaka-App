@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_rails.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
+import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 class StacksHubScreen extends StatefulWidget {
   const StacksHubScreen({super.key});
@@ -49,6 +50,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   /// The desktop and phone bodies nest these differently; the keys carry them across a switch.
   final GlobalKey _fieldKey = GlobalKey();
   final GlobalKey _pagesKey = GlobalKey();
+  final FocusNode _searchFocus = FocusNode();
 
   @override
   void initState() {
@@ -76,6 +78,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     _revision.removeListener(_onListsChanged);
     _auth.removeListener(_onAuth);
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -115,6 +118,19 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     await StackEditorScreen.open(context);
   }
 
+  /// Resolves Ctrl+F here, before the desktop shell sends it to Browse.
+  Widget _searchable(Widget child) => Actions(
+    actions: <Type, Action<Intent>>{
+      SearchIntent: CallbackAction<SearchIntent>(
+        onInvoke: (_) {
+          _searchFocus.requestFocus();
+          return null;
+        },
+      ),
+    },
+    child: Focus(autofocus: true, child: child),
+  );
+
   @override
   Widget build(BuildContext context) {
     final desktop = DesktopLayout.isActive(context);
@@ -123,6 +139,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
         : AppConstants.horizontalPadding;
     final field = ListSearchField(
       key: _fieldKey,
+      focusNode: _searchFocus,
       hint: _l10n.translate('stacks_search'),
       onChanged: _search.onChanged,
       onSubmitted: _search.submit,
@@ -169,7 +186,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     );
 
     if (desktop) {
-      return Scaffold(
+      return _searchable(Scaffold(
         backgroundColor: context.colors.background,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,10 +241,10 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
             ),
           ],
         ),
-      );
+      ));
     }
 
-    return Scaffold(
+    return _searchable(Scaffold(
       backgroundColor: context.colors.background,
       appBar: mbScreenAppBar(
         title: _l10n.translate('stacks'),
@@ -253,6 +270,6 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
