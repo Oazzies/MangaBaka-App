@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HoverableLinkChip extends StatelessWidget {
   final Uri uri;
@@ -51,8 +51,7 @@ class HoverableLinkChip extends StatelessWidget {
       }
     }
 
-    if (url.isEmpty) return null;
-    final uri = Uri.tryParse(url);
+    final uri = ExternalLinks.parse(url);
     if (uri == null) return null;
     final domain = uri.host.replaceFirst('www.', '');
     final faviconUrl =
@@ -82,7 +81,7 @@ class HoverableLinkChip extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => launchUrl(uri),
+            onTap: () => ExternalLinks.open(uri),
             borderRadius: borderRadius,
             hoverColor: context.colors.accent.withValues(alpha: 0.1),
             splashColor: context.colors.accent.withValues(alpha: 0.1),
