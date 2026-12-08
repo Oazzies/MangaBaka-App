@@ -138,6 +138,13 @@ class AppDatabase extends _$AppDatabase {
             Set<String> existing,
           ) async {
             if (!existing.contains(col.name)) {
+              // SQLite cannot ADD a NOT NULL column without a SQL default; fail loudly instead.
+              if (!col.$nullable && col.defaultValue == null) {
+                throw StateError(
+                  'Migration cannot add ${table.actualTableName}.${col.name}: '
+                  'NOT NULL without a default',
+                );
+              }
               await m.addColumn(table, col);
               LoggingService.logger.info(
                 'Migration: Added column ${col.name} to ${table.actualTableName}.',
