@@ -11,13 +11,16 @@ import 'package:mangabaka_app/features/library/models/library_bulk_filter.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
-/// `/v2/my/library/bulk`. Writes are never retried past a 429: each call is all or nothing.
+/// `/v2/my/library/bulk`. Only a 429 is sent again, as the server refused it unread.
 class LibraryBulkApi {
   static final _logger = LoggingService.logger;
   static const String _base = '${AppConstants.baseApiUrlV2}/my/library/bulk';
   static const int maxIds = 100;
   static const int maxFiltered = 2500;
   static const String libraryChanged = 'library_changed';
+
+  // A filter target can touch 2500 series in one call; the usual timeout would leave its outcome unknown.
+  static const Duration _writeTimeout = Duration(seconds: 120);
 
   final ProfileAuthService Function() _auth;
   final AuthorizedApi _api;
@@ -77,16 +80,25 @@ class LibraryBulkApi {
           headers: h,
           body: jsonEncode({'target': target, 'change': change.toJson()}),
         ),
+        timeout: _writeTimeout,
       );
 
   Future<String> _send(
     String operation,
     AuthorizedRequest request, {
     bool json = true,
+    Duration timeout = const Duration(
+      seconds: AppConstants.networkTimeoutSeconds,
+    ),
   }) async {
     if (!_auth().isLoggedIn) throw SessionExpiredException();
     _logger.info('Library: $operation');
-    final response = await _api.send(operation, request, json: json);
+    final response = await _api.send(
+      operation,
+      request,
+      json: json,
+      timeout: timeout,
+    );
     final status = response.statusCode;
     if (status == 200) return response.body;
     _logger.severe('Library: $operation failed. Status: $status');
