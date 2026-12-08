@@ -23,14 +23,10 @@ lib/features/navigation/widgets/onboarding/camera_permission_page.dart layout-bu
 lib/features/navigation/widgets/onboarding/import_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/login_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/onboarding_bottom_controls.dart animated-size 1
-lib/features/navigation/widgets/onboarding/onboarding_bottom_controls.dart media-query-of 1
 lib/features/navigation/widgets/onboarding/open_links_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/theme_page.dart layout-builder 1
 lib/features/navigation/widgets/onboarding/welcome_page.dart layout-builder 1
 lib/features/news/screens/news_screen.dart media-query-of 2
-lib/features/profile/developer/developer_dialog_previews.dart media-query-of 1
-lib/features/profile/screens/settings_category_screen.dart media-query-of 1
-lib/features/profile/widgets/dialogs/selection_bottom_sheet.dart media-query-of 1
 lib/features/profile/widgets/dialogs/selection_bottom_sheet.dart shrink-wrap 1
 lib/features/publisher/widgets/share_bar_row.dart layout-builder 1
 lib/features/series/mixins/series_detail_actions_mixin.dart media-query-of 1
