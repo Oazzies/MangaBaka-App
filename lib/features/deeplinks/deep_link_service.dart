@@ -77,16 +77,30 @@ class DeepLinkService {
       onError: (e) => _logger.warning('DeepLinkService: link stream error: $e'),
     );
 
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid) await initShares();
+  }
+
+  /// Runs inside bootstrap: a failure here would keep the app on its splash screen.
+  @visibleForTesting
+  Future<void> initShares() async {
+    try {
       _share.listen(handleSharedText);
       final shared = await _share.takeInitialShare();
       if (shared != null) handleSharedText(shared);
+    } catch (e, st) {
+      _logger.warning('DeepLinkService: launch share dropped', e, st);
     }
   }
 
   /// A share is an explicit request to this app, so the open-links toggle does not apply.
   void handleSharedText(String text) {
-    final route = SharedTextRoute.of(text);
+    final SharedTextRoute route;
+    try {
+      route = SharedTextRoute.of(text);
+    } catch (e, st) {
+      _logger.warning('DeepLinkService: shared text unreadable', e, st);
+      return;
+    }
     _logger.info('DeepLinkService: handling share as ${route.runtimeType}');
     switch (route) {
       case SharedDeepLink(:final target):

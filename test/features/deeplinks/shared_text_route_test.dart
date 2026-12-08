@@ -55,6 +55,20 @@ void main() {
     expect((target as SeriesTarget).id, '377');
   });
 
+  test('malformed urls are skipped for the next one', () {
+    expect(
+      linkOf(
+        'https://example.com/%E0%A4%A https://mangabaka.org/manga/%E0%A4%A '
+        'https://anilist.co/manga/%E0%A4%A https://anilist.co/manga/30013',
+      ),
+      const SourceLink(SeriesSource.anilist, '30013'),
+    );
+    expect(
+      SharedTextRoute.of('https://mangabaka.org/manga/%E0%A4%A'),
+      isA<SharedNothing>(),
+    );
+  });
+
   test('nothing recognisable', () {
     for (final text in [
       '',
