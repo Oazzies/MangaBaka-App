@@ -56,7 +56,7 @@ void main() {
     test('popular and highest-rated carry a sort', () {
       expect((parse('https://mangabaka.org/popular') as SearchTarget)
           .filters
-          .sortBy, 'popularity_desc');
+          .sortBy, 'popularity_asc');
       expect((parse('https://mangabaka.org/highest-rated') as SearchTarget)
           .filters
           .sortBy, 'score_desc');

@@ -14,7 +14,7 @@ sealed class DeepLinkTarget {
   };
 
   static const _sortedSearches = {
-    'popular': 'popularity_desc',
+    'popular': 'popularity_asc',
     'highest-rated': 'score_desc',
   };
 

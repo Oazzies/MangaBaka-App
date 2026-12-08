@@ -26,8 +26,8 @@ Map<String, String> searchSortOptions(
     'name_asc': l10n.translate('title_asc'),
     'name_desc': l10n.translate('title_desc'),
     if (!library) ...{
-      'popularity_asc': l10n.translate('popularity_asc'),
-      'popularity_desc': l10n.translate('popularity_desc'),
+      'popularity_asc': l10n.translate('popularity_most_first'),
+      'popularity_desc': l10n.translate('popularity_least_first'),
     },
     if (library) ...{
       'my_score_desc': l10n.translate('my_rating_desc'),
