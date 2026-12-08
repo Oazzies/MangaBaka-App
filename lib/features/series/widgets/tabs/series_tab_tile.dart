@@ -6,7 +6,6 @@ import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
-/// A series row in the related and similar tabs: prefetched on hover, opened on tap.
 class SeriesTabTile extends StatelessWidget {
   final Series series;
   final SeriesListDeps deps;
