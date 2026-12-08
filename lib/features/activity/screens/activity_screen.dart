@@ -6,7 +6,6 @@ import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/activity/desktop_activity_page.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
-import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_feed_view.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
@@ -24,11 +23,8 @@ class ActivityScreen extends StatefulWidget {
 }
 
 class _ActivityScreenState extends State<ActivityScreen> {
-  late final ActivityService _service = getIt<ActivityService>();
-  late final ActivityFeedController _controller = ActivityFeedController(
-    query: ActivityQuery.forPreferences(),
-    load: (query, cursor, limit) =>
-        _service.mine(query: query, cursor: cursor, limit: limit),
+  late final ActivityFeedController _controller = ActivityFeedController.own(
+    getIt<ActivityService>(),
   );
 
   @override

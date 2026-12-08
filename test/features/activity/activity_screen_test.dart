@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
@@ -13,8 +15,32 @@ import 'package:mangabaka_app/features/activity/widgets/activity_card_tile.dart'
 import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
 import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
 
+import '../../support/activity_fixtures.dart';
 import '../../support/fake_backend.dart';
 import '../../support/test_app.dart';
+
+class _RatedBackend extends FakeBackend {
+  @override
+  (int, Object?) respond(Uri uri) {
+    final (status, body) = super.respond(uri);
+    if (!uri.path.endsWith('/activity')) return (status, body);
+    final json = body! as Map<String, dynamic>;
+    return (
+      status,
+      {
+        ...json,
+        'data': [
+          ActivityFixtures.seriesCard(
+            7900,
+            title: 'Rated Series',
+            contentRating: 'erotica',
+          ),
+          ...json['data'] as List,
+        ],
+      },
+    );
+  }
+}
 
 void main() {
   late FakeBackend backend;
@@ -62,6 +88,22 @@ void main() {
     await settle(tester);
     expect(find.text('Added 412 series'), findsOneWidget);
     expect(activityCalls(), hasLength(2));
+    await disposeApp(tester);
+  });
+
+  testWidgets('the own feed asks for every rating and hides the excluded', (
+    tester,
+  ) async {
+    backend = _RatedBackend();
+    HttpOverrides.global = backend;
+    await pump(tester, const ActivityScreen(), const Size(390, 844));
+    expect(
+      activityCalls().first.queryParameters.containsKey('not_content_rating'),
+      isFalse,
+    );
+    expect(find.text('Added 412 series'), findsOneWidget);
+    expect(find.text('Rated Series'), findsNothing);
+    expect(find.text('Activity Series 0'), findsOneWidget);
     await disposeApp(tester);
   });
 
