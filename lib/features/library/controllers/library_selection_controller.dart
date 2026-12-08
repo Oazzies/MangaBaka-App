@@ -95,9 +95,7 @@ class LibrarySelectionController extends ChangeNotifier {
 
   /// Drops series that are gone, such as after a sync removed them from the library.
   void retain(Set<String> present) {
-    final before = _selected.length;
-    _selected.removeWhere((id) => !present.contains(id));
-    if (_selected.length != before) _notify();
+    if (_keepOnly(present)) _notify();
   }
 
   /// What is shown changed: the selection keeps only series still shown, so a change never
