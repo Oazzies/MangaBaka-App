@@ -186,7 +186,7 @@ void main() {
           details: _details(),
           badges: _badges(),
           role: 'moderator',
-          inCard: true,
+          cardRadius: 16,
           actions: FilledButton(onPressed: () {}, child: const Icon(Icons.add)),
         ),
         width: width,

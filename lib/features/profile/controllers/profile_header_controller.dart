@@ -12,7 +12,8 @@ class ProfileHeaderController extends ChangeNotifier {
   ProfileHeaderController({required ProfileApi api}) : _api = api;
 
   final ProfileApi _api;
-  final LatestRequest _request = LatestRequest();
+  final LatestRequest _detailsRequest = LatestRequest();
+  final LatestRequest _badgesRequest = LatestRequest();
   bool _disposed = false;
 
   ProfileDetails? _details;
@@ -22,37 +23,15 @@ class ProfileHeaderController extends ChangeNotifier {
   ProfileDetails? get details => _details;
   List<ProfileBadge> get badges => _badges;
 
-  Future<void> load(MbProfile profile) {
-    final ticket = _request.begin();
-    return Future.wait([
-      _loadDetails(ticket),
-      _loadBadges(ticket, profile.badges),
-    ]);
-  }
+  Future<void> load(MbProfile profile) =>
+      Future.wait([_loadDetails(), refreshBadges(profile)]);
 
-  /// On sign-out, so the next account never sees this one's header.
-  void clear() {
-    _request.invalidate();
-    _details = null;
-    _badges = const [];
-    notifyListeners();
-  }
-
-  Future<void> _loadDetails(int ticket) async {
+  /// The earned badges ride on [MbProfile], so a refreshed profile may carry new ones.
+  Future<void> refreshBadges(MbProfile profile) async {
+    final ticket = _badgesRequest.begin();
     try {
-      final details = await _api.fetchMine();
-      if (!_applies(ticket)) return;
-      _details = details;
-      notifyListeners();
-    } catch (e, st) {
-      LoggingService.logger.warning('Profile header failed to load', e, st);
-    }
-  }
-
-  Future<void> _loadBadges(int ticket, List<EarnedBadge> earned) async {
-    try {
-      final badges = await _api.resolveBadges(earned);
-      if (!_applies(ticket)) return;
+      final badges = await _api.resolveBadges(profile.badges);
+      if (!_applies(_badgesRequest, ticket)) return;
       _badges = badges;
       notifyListeners();
     } catch (e, st) {
@@ -60,7 +39,29 @@ class ProfileHeaderController extends ChangeNotifier {
     }
   }
 
-  bool _applies(int ticket) => !_disposed && _request.isCurrent(ticket);
+  /// On sign-out, so the next account never sees this one's header.
+  void clear() {
+    _detailsRequest.invalidate();
+    _badgesRequest.invalidate();
+    _details = null;
+    _badges = const [];
+    notifyListeners();
+  }
+
+  Future<void> _loadDetails() async {
+    final ticket = _detailsRequest.begin();
+    try {
+      final details = await _api.fetchMine();
+      if (!_applies(_detailsRequest, ticket)) return;
+      _details = details;
+      notifyListeners();
+    } catch (e, st) {
+      LoggingService.logger.warning('Profile header failed to load', e, st);
+    }
+  }
+
+  bool _applies(LatestRequest request, int ticket) =>
+      !_disposed && request.isCurrent(ticket);
 
   @override
   void dispose() {

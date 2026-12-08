@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/link_chip.dart';
@@ -27,8 +28,8 @@ class ProfileHeader extends StatelessWidget {
   /// Beside the name when it fits, below it otherwise.
   final Widget? actions;
 
-  /// Inside a card: banner flush with the card's top, text inset from its edges.
-  final bool inCard;
+  /// Inside a card with these corners: banner flush with its top, text inset from its edges.
+  final double? cardRadius;
 
   const ProfileHeader({
     super.key,
@@ -37,7 +38,7 @@ class ProfileHeader extends StatelessWidget {
     this.badges = const [],
     this.role,
     this.actions,
-    this.inCard = false,
+    this.cardRadius,
   });
 
   @override
@@ -50,10 +51,15 @@ class ProfileHeader extends StatelessWidget {
 
   Widget _build(BuildContext context, bool roomy) {
     final c = context.colors;
+    final card = cardRadius;
+    final inCard = card != null;
     final avatar = roomy ? 104.0 : 76.0;
     final inset = inCard ? (roomy ? 28.0 : 16.0) : 0.0;
     final avatarInset = inCard ? inset : 16.0;
-    final radius = Radius.circular(AppConstants.cardRadius);
+    final radius = Radius.circular(card ?? AppConstants.cardRadius);
+    final name = user.shownName.isNotEmpty
+        ? user.shownName
+        : LocalizationService().translate('your_profile');
     final bio = details?.bio;
     final links = [
       for (final l in details?.links ?? const <String>[])
@@ -77,7 +83,7 @@ class ProfileHeader extends StatelessWidget {
               bottom: -avatar / 2,
               child: ProfileAvatar(
                 url: user.avatarUrl,
-                name: user.shownName,
+                name: name,
                 size: avatar,
                 ringColor: inCard ? c.surface : c.background,
               ),
@@ -93,7 +99,7 @@ class ProfileHeader extends StatelessWidget {
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: avatar / 2 - 4),
-            child: _identity(context, roomy),
+            child: _identity(context, roomy, name),
           ),
         ),
         if (bio != null)
@@ -111,7 +117,7 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _identity(BuildContext context, bool roomy) {
+  Widget _identity(BuildContext context, bool roomy, String name) {
     final c = context.colors;
     final shownRole = role;
     final names = Column(
@@ -122,7 +128,7 @@ class ProfileHeader extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                user.shownName.toUpperCase(),
+                name.toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.display(

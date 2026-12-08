@@ -74,6 +74,18 @@ void main() {
     expect(controller.badges, isEmpty);
   });
 
+  test(
+    'a refreshed profile updates the badges without refetching details',
+    () async {
+      final load = controller.load(_profile(withBadges: false));
+      api.mine.complete(ProfileDetails.empty);
+      await load;
+      await controller.refreshBadges(_profile());
+      expect(controller.badges, hasLength(2));
+      expect(api.mineCalls, 1);
+    },
+  );
+
   test('a failed refresh keeps what was shown', () async {
     final load = controller.load(_profile());
     api.mine.complete(ProfileDetails.fromJson(profileJson()));

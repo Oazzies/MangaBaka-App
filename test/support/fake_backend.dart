@@ -67,9 +67,10 @@ class FakeBackend extends HttpOverrides {
         {'data': page == 1 ? Fixtures.newsList(10) : [], 'total': 10},
       );
     }
-    if (path == '/v2/my/profile') return (200, myProfileResponse());
+    // No banner or links: image loading needs plugins the test host lacks.
+    if (path == '/v2/my/profile') return (200, myProfileResponse(links: []));
     if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
-      return (200, publicProfileResponse());
+      return (200, publicProfileResponse(links: []));
     }
     if (path == '/v2/badges') return (200, badgeCatalogResponse());
     if (path.contains('/stacks')) return _stacks(uri);

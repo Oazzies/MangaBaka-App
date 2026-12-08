@@ -9,8 +9,12 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
+import 'package:mangabaka_app/features/profile/models/profile_details.dart';
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
@@ -27,6 +31,15 @@ class _FakeAuth extends Fake implements ProfileAuthService {
   @override
   Future<MbProfile> fetchProfile({bool forceRefresh = false}) async =>
       _profile();
+}
+
+class _FakeProfileApi extends Fake implements ProfileApi {
+  @override
+  Future<ProfileDetails> fetchMine() async => ProfileDetails.empty;
+
+  @override
+  Future<List<ProfileBadge>> resolveBadges(List<EarnedBadge> earned) async =>
+      const [];
 }
 
 class _FakeStats extends Fake implements StatisticsService {
@@ -105,6 +118,17 @@ class _TestWidgetState extends State<_TestWidget>
 
   @override
   SnapshotService get snapshotService => widget.snapshot;
+
+  @override
+  final ProfileHeaderController header = ProfileHeaderController(
+    api: _FakeProfileApi(),
+  );
+
+  @override
+  void dispose() {
+    header.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Container();
