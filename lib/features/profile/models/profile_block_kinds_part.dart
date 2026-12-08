@@ -56,12 +56,16 @@ class LibraryRowBlock extends _TitledBlock {
   final int limit;
   final List<ProfileLibraryItem> items;
 
+  /// The owner's reading states the row is limited to; empty for every state.
+  final List<String> states;
+
   LibraryRowBlock._(
     super.h, {
     required this.sortBy,
     this.description,
     required this.limit,
     this.items = const [],
+    this.states = const [],
   });
 
   List<ProfileLibraryItem> get shown => items.take(limit).toList();

@@ -147,6 +147,22 @@ void main() {
     expect(invalid!.state, ProfileBlockState.invalid);
   });
 
+  test('a version newer than this app reads is unknown, config kept', () {
+    final newer = ProfileBlock.tryParse({
+      ...F.libraryRow(),
+      'version': ProfileBlock.knownVersions['library_row']! + 1,
+    })!;
+    expect(newer, isA<UnknownProfileBlock>());
+    expect(newer.isSupported, isFalse);
+    expect(newer.key, 'library_row');
+    expect(newer.config['sort_by'], 'my_rating_desc');
+
+    final older = ProfileBlock.tryParse({...F.libraryRow(), 'version': 1})!;
+    expect(older, isA<LibraryRowBlock>());
+    expect(older.isSupported, isTrue);
+    expect(ProfileBlock.tryParse(F.libraryRow()), isA<LibraryRowBlock>());
+  });
+
   test('a block without a key is dropped', () {
     expect(
       ProfileBlock.listFrom([

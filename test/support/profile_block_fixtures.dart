@@ -116,6 +116,7 @@ abstract final class ProfileBlockFixtures {
       'title': 'My favorite isekais',
     },
     int count = 5,
+    bool spoiler = false,
   }) => block(
     'stack',
     id: id,
@@ -126,7 +127,7 @@ abstract final class ProfileBlockFixtures {
         'title': 'Trashikais',
         'canonical_url': 'https://mangabaka.org/stacks/1-trashikais',
         'content_rating': 'suggestive',
-        'is_spoiler': false,
+        'is_spoiler': spoiler,
         'entry_count': 12,
         'description': 'A (almost) perfect collection of isekai series',
       },

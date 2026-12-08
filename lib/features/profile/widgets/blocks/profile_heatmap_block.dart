@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -75,7 +76,7 @@ class ActivityHeatmap extends StatelessWidget {
             aspectRatio: (weeks * (1 + _gap) - _gap) / (7 * (1 + _gap) - _gap),
             child: CustomPaint(
               painter: _HeatmapPainter(
-                counts: {for (final d in days) d.date: d.count},
+                days: days,
                 end: end,
                 weeks: weeks,
                 empty: c.surfaceRaised,
@@ -90,14 +91,14 @@ class ActivityHeatmap extends StatelessWidget {
 }
 
 class _HeatmapPainter extends CustomPainter {
-  final Map<DateTime, int> counts;
+  final List<HeatmapDay> days;
   final DateTime end;
   final int weeks;
   final Color empty;
   final Color fill;
 
   _HeatmapPainter({
-    required this.counts,
+    required this.days,
     required this.end,
     required this.weeks,
     required this.empty,
@@ -105,6 +106,10 @@ class _HeatmapPainter extends CustomPainter {
   });
 
   static const List<double> _levels = [0.3, 0.5, 0.75, 1];
+
+  late final Map<DateTime, int> counts = {
+    for (final d in days) d.date: d.count,
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -147,7 +152,7 @@ class _HeatmapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeatmapPainter old) =>
-      old.counts != counts ||
+      !listEquals(old.days, days) ||
       old.end != end ||
       old.weeks != weeks ||
       old.empty != empty ||

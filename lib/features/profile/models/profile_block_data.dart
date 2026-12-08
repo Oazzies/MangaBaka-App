@@ -60,6 +60,13 @@ class HeatmapDay {
 
   const HeatmapDay(this.date, this.count);
 
+  @override
+  bool operator ==(Object other) =>
+      other is HeatmapDay && other.date == date && other.count == count;
+
+  @override
+  int get hashCode => Object.hash(date, count);
+
   static List<HeatmapDay> listFrom(Object? raw) {
     if (raw is! List) return const [];
     return [

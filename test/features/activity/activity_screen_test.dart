@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -43,6 +44,13 @@ class _RatedBackend extends FakeBackend {
       },
     );
   }
+}
+
+class _NoSuchUser extends FakeBackend {
+  @override
+  (int, Object?) respond(Uri uri) => uri.path.startsWith('/v2/users/')
+      ? (404, {'status': 404, 'message': 'User not found'})
+      : super.respond(uri);
 }
 
 void main() {
@@ -109,6 +117,35 @@ void main() {
       backend.requests.map((u) => u.path),
       contains('/v2/users/Jippi/activity'),
     );
+    expect(find.text('ACTIVITY BY JIPPI'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('someone else\'s feed on desktop names them', (tester) async {
+    DesktopLayout.debugOverride = true;
+    await pump(
+      tester,
+      const Scaffold(body: ActivityScreen(username: 'Jippi')),
+      const Size(1280, 800),
+    );
+    expect(find.byType(DesktopActivityPage), findsOneWidget);
+    expect(find.text('ACTIVITY BY JIPPI'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('the feed of a user who does not exist says so', (tester) async {
+    HttpOverrides.global = _NoSuchUser();
+    await pump(
+      tester,
+      const ActivityScreen(username: 'nobody'),
+      const Size(390, 844),
+    );
+    expect(find.text('Added 412 series'), findsNothing);
+    expect(
+      find.text(LocalizationService().translate('error_not_found')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('User not found'), findsNothing);
     await disposeApp(tester);
   });
 

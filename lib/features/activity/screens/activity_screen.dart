@@ -51,14 +51,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LocalizationService();
+    final title = switch (widget.username) {
+      final name? =>
+        l10n.translate('activity_by_user').replaceAll('{name}', name),
+      null => l10n.translate('activity'),
+    };
     if (DesktopLayout.isActive(context)) {
-      return DesktopActivityPage(controller: _controller);
+      return DesktopActivityPage(controller: _controller, title: title);
     }
     return Scaffold(
       backgroundColor: context.colors.background,
-      appBar: mbScreenAppBar(
-        title: LocalizationService().translate('activity'),
-      ),
+      appBar: mbScreenAppBar(title: title),
       body: SafeArea(
         top: false,
         bottom: false,
