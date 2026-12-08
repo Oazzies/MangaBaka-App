@@ -93,6 +93,22 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('your own page opens your own feed', (tester) async {
+    await pump(tester, const PublicProfileScreen.mine(), const Size(390, 844));
+    final viewAll = find.descendant(
+      of: find.widgetWithText(Row, 'RECENT ACTIVITY'),
+      matching: find.byIcon(Icons.arrow_forward_rounded),
+    );
+    await tester.ensureVisible(viewAll);
+    await settle(tester);
+    await tester.tap(viewAll);
+    await settle(tester);
+    final screen = tester.widget<ActivityScreen>(find.byType(ActivityScreen));
+    expect(screen.username, isNull);
+    expect(backend.requests.map((u) => u.path), contains('/v2/my/activity'));
+    await disposeApp(tester);
+  });
+
   testWidgets('an unknown user is a message without a retry', (tester) async {
     HttpOverrides.global = _NoSuchUser();
     await pump(
