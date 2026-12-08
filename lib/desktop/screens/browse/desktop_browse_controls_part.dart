@@ -7,6 +7,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
   final bool searching;
   final ValueChanged<AutocompleteSeriesResult> onResultSelected;
   final VoidCallback onClearSearch;
+  final VoidCallback onSubmit;
   final SeriesPrefetch prefetch;
 
   const _DesktopBrowseHeader({
@@ -16,6 +17,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
     required this.searching,
     required this.onResultSelected,
     required this.onClearSearch,
+    required this.onSubmit,
     required this.prefetch,
   });
 
@@ -45,7 +47,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
               onResultSelected: onResultSelected,
               onChanged: c.updateSearchQuery,
               prefetch: prefetch,
-              onSubmitted: (_) => c.searchSeries(),
+              onSubmitted: (_) => onSubmit(),
             ),
           );
 

@@ -84,12 +84,33 @@ class FakeBackend extends HttpOverrides {
         },
       );
     }
+    final source = RegExp(r'/source/[a-z-]+/(\d+)$').firstMatch(path);
+    if (source != null) return _sourceLookup(int.parse(source.group(1)!));
     final single = RegExp(r'/series/(\d+)$').firstMatch(path);
     if (single != null) {
       final i = int.parse(single.group(1)!) - 1000;
       return (200, {'data': Fixtures.seriesJson(i < 0 ? 0 : i)});
     }
     return (200, {'data': [], 'total': 0, 'results': []});
+  }
+
+  /// Ids from [missingSourceId] up have no MangaBaka series, as the API answers.
+  static const int missingSourceId = 900000;
+
+  (int, Object?) _sourceLookup(int id) {
+    if (id >= missingSourceId) {
+      return (404, {'status': 404, 'message': 'NOT_FOUND'});
+    }
+    return (
+      200,
+      {
+        'status': 200,
+        'data': {
+          'series': [Fixtures.seriesJson(id % 20)],
+          'source_response': null,
+        },
+      },
+    );
   }
 
   (int, Object?) _stacks(Uri uri) {
