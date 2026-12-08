@@ -13,7 +13,9 @@ class PublisherLogoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = publisher.logo?.forSize(size);
+    final url = publisher.logo?.forWidth(
+      WidgetUtils.decodeWidth(context, size - 8),
+    );
     final radius = BorderRadius.circular(size <= 40 ? 8 : 12);
     return Container(
       width: size,

@@ -130,9 +130,27 @@ void main() {
       expect(p.countryOfOrigin, 'JP');
       expect(p.seriesCount, 12380);
       expect(p.topMediaType, 'manga');
-      expect(p.logo?.forSize(48), 'a');
-      expect(p.logo?.forSize(100), 'b');
-      expect(p.logo?.forSize(300), 'r');
+      expect(p.logo?.forWidth(96), 'a');
+      expect(p.logo?.forWidth(200), 'b');
+      expect(p.logo?.forWidth(600), 'r');
+    });
+
+    test('a logo with a url template asks the CDN for a png at a served width', () {
+      final logo = PublisherLogo.fromJson({
+        'raw': 'https://img.test/l.svg',
+        'url_template': 'https://cdn.mangabaka.org/plain/w{width}/abc.{format}',
+      })!;
+      expect(logo.forWidth(100), 'https://cdn.mangabaka.org/plain/w120/abc.png');
+      expect(logo.forWidth(181), 'https://cdn.mangabaka.org/plain/w240/abc.png');
+      expect(logo.forWidth(4000), 'https://cdn.mangabaka.org/plain/w960/abc.png');
+    });
+
+    test('an svg logo without a template is rasterised by the CDN', () {
+      final logo = PublisherLogo.fromJson({'raw': 'https://img.test/l.svg'})!;
+      final url = logo.forWidth(96)!;
+      expect(url, startsWith('https://cdn.mangabaka.org/plain/w120/'));
+      expect(url, endsWith('.png'));
+      expect(url, isNot(contains('=')));
     });
 
     test('a null or empty logo is no logo', () {

@@ -5,10 +5,11 @@ export 'package:mangabaka_app/features/publisher/models/publisher_stats.dart';
 /// Any variant may be missing; the whole object is null for publishers without artwork.
 class PublisherLogo {
   final String? raw;
+  final String? urlTemplate;
   final String? x150;
   final String? x250;
 
-  const PublisherLogo({this.raw, this.x150, this.x250});
+  const PublisherLogo({this.raw, this.urlTemplate, this.x150, this.x250});
 
   static PublisherLogo? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -19,6 +20,7 @@ class PublisherLogo {
 
     final logo = PublisherLogo(
       raw: read('raw'),
+      urlTemplate: read('url_template'),
       x150: read('x150'),
       x250: read('x250'),
     );
@@ -27,31 +29,46 @@ class PublisherLogo {
 
   String? get best => x250 ?? x150 ?? raw;
 
+  /// The widths the image CDN serves, per `PublisherV2Logo.url_template` in the API spec.
+  static const cdnWidths = [120, 180, 240, 280, 360, 480, 560, 720, 960];
+
+  static int _cdnWidth(int pixels) =>
+      cdnWidths.firstWhere((w) => w >= pixels, orElse: () => cdnWidths.last);
+
   static bool _isSvg(String url) =>
       (Uri.tryParse(url)?.path ?? url).toLowerCase().endsWith('.svg');
 
-  /// SVG logos are served as-is at every size and parsing them janks scrolling, so the image CDN
-  /// renders them to webp at a given size (`plain/<size>/<base64url of the source>.webp`).
-  static String _rasterised(String url, String size) {
-    if (!_isSvg(url)) return url;
-    final encoded = base64Url.encode(utf8.encode(url)).replaceAll('=', '');
-    return 'https://cdn.mangabaka.dev/imgproxy/plain/$size/$encoded.webp';
+  // Same shape as the spec's url_template, for payloads that predate it; png keeps transparency.
+  static String _cdnUrl(String source, int width) {
+    final encoded = base64Url.encode(utf8.encode(source)).replaceAll('=', '');
+    return 'https://cdn.mangabaka.org/plain/w$width/$encoded.png';
   }
 
-  String? forSize(double size) {
-    final String? url;
-    final String proxy;
-    if (size <= 75) {
-      url = x150 ?? x250 ?? raw;
-      proxy = 'x150@2';
-    } else {
-      url = (size <= 125 ? (x250 ?? x150 ?? raw) : (raw ?? x250 ?? x150));
-      proxy = 'x250@2';
+  /// An SVG is served as-is at every size and parsing it janks scrolling, so it always goes
+  /// through the CDN, which rasterises it.
+  String? forWidth(int pixels) {
+    final width = _cdnWidth(pixels);
+    final template = urlTemplate;
+    if (template != null) {
+      return template
+          .replaceAll('{width}', '$width')
+          .replaceAll('{format}', 'png');
     }
-    return url == null ? null : _rasterised(url, proxy);
+    final source = pixels <= 150
+        ? (x150 ?? x250 ?? raw)
+        : pixels <= 250
+        ? (x250 ?? x150 ?? raw)
+        : (raw ?? x250 ?? x150);
+    if (source == null) return null;
+    return _isSvg(source) ? _cdnUrl(source, width) : source;
   }
 
-  Map<String, dynamic> toJson() => {'raw': raw, 'x150': x150, 'x250': x250};
+  Map<String, dynamic> toJson() => {
+    'raw': raw,
+    'url_template': urlTemplate,
+    'x150': x150,
+    'x250': x250,
+  };
 }
 
 class Publisher {
