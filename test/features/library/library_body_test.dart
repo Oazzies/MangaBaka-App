@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
@@ -27,8 +28,12 @@ void main() {
         body: LibraryBody(
           loggedIn: loggedIn,
           entriesStream: entriesStream,
-          query: '',
-          filters: SearchFilters(),
+          filterFor: (entries) => LibraryFilterHelper(
+            allEntries: entries,
+            query: '',
+            filters: SearchFilters(),
+            contentPreferences: const [],
+          ),
           tabController: tabController,
           scrollControllers: {},
           onRefresh: () async {},

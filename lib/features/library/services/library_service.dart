@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
+import 'package:mangabaka_app/features/library/services/mappers/library_entry_memo.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_crud_mixin.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
@@ -114,18 +115,43 @@ class LibraryService extends LibraryServiceBase
         }, test: (error) => true);
   }
 
-  Stream<List<api.LibraryEntry>> watchEntriesFromDb() {
-    return _db.libraryEntriesDao
-        .watchAllEntriesWithSeries()
-        .map(
-          (dbEntries) =>
-              dbEntries.map(DbToApiMapper.libraryEntryFromDb).toList(),
-        )
-        .handleError((error, stackTrace) {
-          _logger.severe('Error watching entries from db: $error\n$stackTrace');
-          return <api.LibraryEntry>[];
-        }, test: (error) => true);
-  }
+  /// Every reader shares one database watch and one mapping; a late subscriber gets the latest
+  /// list at once. The watch stops when the last reader leaves.
+  Stream<List<api.LibraryEntry>> watchEntriesFromDb() => _sharedEntries;
+
+  late final Stream<List<api.LibraryEntry>> _sharedEntries = Stream.multi((
+    listener,
+  ) {
+    final latest = _latestEntries;
+    if (latest != null) listener.add(latest);
+    final sub = _entriesHub.stream.listen(listener.add);
+    listener.onCancel = sub.cancel;
+  });
+
+  List<api.LibraryEntry>? _latestEntries;
+  StreamSubscription<List<db.LibraryEntryWithSeries>>? _entriesWatch;
+  final LibraryEntryMemo _entryMemo = LibraryEntryMemo();
+
+  late final StreamController<List<api.LibraryEntry>> _entriesHub =
+      StreamController.broadcast(
+        onListen: () {
+          _entriesWatch = _db.libraryEntriesDao
+              .watchAllEntriesWithSeries()
+              .listen(
+                (rows) => _entriesHub.add(
+                  _latestEntries = _entryMemo.map(rows),
+                ),
+                onError: (Object error, StackTrace stackTrace) => _logger
+                    .severe('Error watching entries from db', error, stackTrace),
+              );
+        },
+        onCancel: () {
+          _entriesWatch?.cancel();
+          _entriesWatch = null;
+          _latestEntries = null;
+        },
+      );
+
 
   /// Largest page the feed allows.
   static const int _changesLimit = 1000;

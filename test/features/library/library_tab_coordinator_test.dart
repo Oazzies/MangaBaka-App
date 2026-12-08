@@ -89,4 +89,37 @@ void main() {
 
     expect(sorted.map((e) => e.id), ['e4', 'e1', 'e3']);
   });
+
+  group('with settings loaded', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      SettingsManager.resetForTesting();
+      await SettingsManager().init();
+    });
+
+    test('a legacy on_hold entry is counted on the paused tab', () {
+      final entries = [
+        LibraryEntry(
+          id: 'e1',
+          state: 'on_hold',
+          series: Series.fromJson(Fixtures.seriesJson(1)),
+        ),
+      ];
+
+      final counts = coordinator.countsFor(entries);
+
+      expect(counts['paused'], 1);
+      expect(counts.containsKey('on_hold'), isFalse);
+    });
+
+    test('the same inputs reuse one filtered result', () {
+      final entries = [entry(1), entry(2)];
+
+      final first = coordinator.filterFor(entries);
+      expect(identical(coordinator.filterFor(entries), first), isTrue);
+
+      coordinator.setQuery('zzz');
+      expect(identical(coordinator.filterFor(entries), first), isFalse);
+    });
+  });
 }
