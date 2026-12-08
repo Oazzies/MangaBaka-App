@@ -10,7 +10,7 @@ class DesktopProfileEditorPage extends StatelessWidget {
   final String title;
   final bool saving;
   final bool enabled;
-  final VoidCallback onClose;
+  final VoidCallback? onClose;
   final VoidCallback onSave;
   final Widget body;
 

@@ -95,9 +95,10 @@ class ProfileLayoutDraft {
 
   bool get changed => !_jsonEquals(toJson(), _original);
 
-  /// After the layout was saved: what is shown now is what the server holds.
-  void markSaved() =>
-      _original = [for (final b in toJson()) _copy(b) as Map<String, dynamic>];
+  /// [sent] is what the server now holds; edits made since stay unsaved.
+  void markSaved([List<Map<String, dynamic>>? sent]) => _original = [
+    for (final b in sent ?? toJson()) _copy(b) as Map<String, dynamic>,
+  ];
 
   static bool sameJson(Object? a, Object? b) => _jsonEquals(a, b);
 

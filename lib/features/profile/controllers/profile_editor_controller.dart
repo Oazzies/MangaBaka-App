@@ -56,11 +56,15 @@ class ProfileEditorController extends ChangeNotifier {
   bool _automaticLayout = false;
   bool _loading = true;
   bool _saving = false;
+  bool _wrote = false;
   Object? _loadError;
   bool _disposed = false;
 
   bool get loading => _loading;
   bool get saving => _saving;
+
+  /// The profile as saved, once any save step reached the server; null before that.
+  ProfileDetails? get written => _wrote ? _details : null;
   Object? get loadError => _loadError;
   ProfileDetails get details => _details;
   MyProfileBlocks get blocks => _blocks;

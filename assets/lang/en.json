@@ -376,6 +376,7 @@
     "profile_edit_saved": "Profile saved",
     "profile_edit_discard_title": "Discard your changes?",
     "profile_edit_discard_body": "Your profile edits haven't been saved.",
+    "profile_edit_discard_partly_saved_body": "Some of your changes were saved. The rest haven't been.",
     "profile_edit_discard": "Discard",
     "profile_edit_keep_editing": "Keep editing",
     "profile_edit_error_newer_blocks": "Your layout was changed by a newer version of MangaBaka. Reload it and try again.",

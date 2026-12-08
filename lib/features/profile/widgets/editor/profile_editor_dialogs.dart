@@ -35,10 +35,15 @@ Future<bool> _ask(
   return ok == true;
 }
 
-Future<bool> confirmDiscardProfileEdits(BuildContext context) => _ask(
+Future<bool> confirmDiscardProfileEdits(
+  BuildContext context, {
+  required bool partlySaved,
+}) => _ask(
   context,
   title: 'profile_edit_discard_title',
-  body: 'profile_edit_discard_body',
+  body: partlySaved
+      ? 'profile_edit_discard_partly_saved_body'
+      : 'profile_edit_discard_body',
   cancel: 'profile_edit_keep_editing',
   confirm: 'profile_edit_discard',
   danger: true,

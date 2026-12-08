@@ -117,7 +117,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
       return;
     }
     if (!_c.dirty) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(_c.written);
       return;
     }
     try {
@@ -153,11 +153,17 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     }
   }
 
+  /// Whatever already reached the server goes back with the route, so the header shows it.
   Future<void> _close() async {
-    if (_c.dirty && !_c.saving && !await confirmDiscardProfileEdits(context)) {
+    if (_c.saving) return;
+    if (_c.dirty &&
+        !await confirmDiscardProfileEdits(
+          context,
+          partlySaved: _c.written != null,
+        )) {
       return;
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(_c.written);
   }
 
   @override
@@ -166,18 +172,21 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     return ListenableBuilder(
       listenable: _c,
       builder: (context, _) {
-        final body = ProfileEditorBody(
-          actions: _actions,
-          tabs: _tabs,
-          showErrors: _showErrors,
-          gutter: desktop ? DesktopTokens.pagePadding : 16,
-          rails: desktop
-              ? const DesktopProfileBlockRails()
-              : const PhoneProfileBlockRails(),
+        final body = IgnorePointer(
+          ignoring: _c.saving,
+          child: ProfileEditorBody(
+            actions: _actions,
+            tabs: _tabs,
+            showErrors: _showErrors,
+            gutter: desktop ? DesktopTokens.pagePadding : 16,
+            rails: desktop
+                ? const DesktopProfileBlockRails()
+                : const PhoneProfileBlockRails(),
+          ),
         );
         final title = _l10n.translate('profile_edit');
         return PopScope(
-          canPop: !_c.dirty || _c.saving,
+          canPop: !_c.saving && !_c.dirty && _c.written == null,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _close();
           },
@@ -186,7 +195,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
                   title: title,
                   saving: _c.saving,
                   enabled: !_c.loading && _c.loadError == null,
-                  onClose: _close,
+                  onClose: _c.saving ? null : _close,
                   onSave: _save,
                   body: body,
                 )
