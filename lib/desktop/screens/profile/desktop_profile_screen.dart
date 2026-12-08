@@ -214,11 +214,9 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
                           SizedBox(
                             width: _sidebarWidth,
                             child: ListView(
-                              padding: const EdgeInsets.fromLTRB(
-                                0,
-                                0,
-                                DesktopTokens.pagePadding,
-                                48,
+                              padding: const EdgeInsets.only(
+                                right: DesktopTokens.pagePadding,
+                                bottom: 48,
                               ),
                               children: [
                                 _overview(l10n),

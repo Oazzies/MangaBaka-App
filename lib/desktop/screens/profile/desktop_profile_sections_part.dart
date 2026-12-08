@@ -19,11 +19,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
           onLogout: _logout,
         ),
         const SizedBox(height: 16),
-        // Keyed: the inline overview shifts the rows below it, and keys keep their state.
-        MyStacksEntryCard(
-          key: const ValueKey('stacks'),
-          service: getIt<StackService>(),
-        ),
+        MyStacksEntryCard(service: getIt<StackService>()),
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
           _overview(l10n, twoColumns: true),
@@ -39,6 +35,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
           _standouts(l10n),
         ],
         const SizedBox(height: DesktopTokens.sectionGap),
+        // Keyed: the inline overview shifts the rows below it, and keys keep their state.
         _activity(
           const ValueKey('recently_changed'),
           l10n.translate('recently_changed'),
