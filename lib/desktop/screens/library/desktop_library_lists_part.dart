@@ -14,6 +14,7 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   int? listScope;
   late final DesktopLibrarySelection selection = DesktopLibrarySelection(
     lists: lists,
+    library: getIt<LibraryService>(),
     shown: selectionShown,
   );
 

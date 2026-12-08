@@ -152,8 +152,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   }
 
   void _openDetail(api.Series series) {
-    final selection = this.selection.controller;
-    if (selection.isSelecting) return selection.toggle(series.id);
+    if (selection.tapSelects(series.id)) return;
     Navigator.of(context)
         .push(AppTransitions.slideUp(SeriesDetailScreen(series: series)))
         .then((_) {
