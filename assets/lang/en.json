@@ -420,7 +420,7 @@
     "tab_works": "Works",
     "release_date": "Release: {date}",
     "volume_title": "Volume {index}",
-    "library_limit_warning": "Your library exceeds 1,000,000 entries. Only the first 1,000,000 could be imported.",
+    "library_sync_incomplete": "Library sync didn't finish.",
     "sync_failed": "Sync failed: {message}",
     "login_failed": "Login failed. Please try again.",
     "publication_dates": "Publication Dates",
