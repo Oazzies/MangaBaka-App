@@ -61,6 +61,12 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
   void initState() {
     super.initState();
     _themes.addListener(_onThemeChanged);
+    final settings = SettingsManager();
+    // Signed in implies onboarded, so a returning user who cleared settings skips onboarding.
+    if (getIt<ProfileAuthService>().isLoggedIn &&
+        !settings.hasCompletedOnboarding) {
+      settings.setHasCompletedOnboarding(true);
+    }
     _lastPalette = _themes.current;
     _syncWindowBackground(_themes.current);
   }
@@ -104,17 +110,11 @@ class _MangaBakaAppState extends State<MangaBakaApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        SettingsManager(),
-        _themes,
-        getIt<ProfileAuthService>(),
-      ]),
+      listenable: Listenable.merge([SettingsManager(), _themes]),
       builder: (context, _) {
         final settings = SettingsManager();
-        // Signed in implies onboarded, so a returning user who cleared settings skips onboarding.
-        final isPastOnboarding =
-            settings.hasCompletedOnboarding ||
-            getIt<ProfileAuthService>().isLoggedIn;
+        // Not the live sign-in state: signing in mid-onboarding must not skip its remaining steps.
+        final isPastOnboarding = settings.hasCompletedOnboarding;
 
         return ExcludeSemantics(
           // The Windows web-view emits an accessibility warning with no widget-level fix.
