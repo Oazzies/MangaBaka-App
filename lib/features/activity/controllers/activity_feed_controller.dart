@@ -1,0 +1,95 @@
+import 'package:flutter/foundation.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/features/activity/models/activity_card.dart';
+import 'package:mangabaka_app/features/activity/models/activity_query.dart';
+import 'package:mangabaka_app/features/activity/services/activity_service.dart';
+
+typedef ActivityLoader =
+    Future<ActivityPage> Function(
+      ActivityQuery query,
+      String? cursor,
+      int limit,
+    );
+
+/// One [query] for the controller's life: every cursor goes out with the filters it came from.
+class ActivityFeedController extends ChangeNotifier {
+  final ActivityLoader _load;
+  final ActivityQuery query;
+  final int pageSize;
+
+  ActivityFeedController({
+    required ActivityLoader load,
+    required this.query,
+    this.pageSize = ActivityService.pageMax,
+  }) : _load = load;
+
+  final List<ActivityCard> _cards = [];
+  String? _cursor;
+  bool _hasMore = true;
+  bool _loading = false;
+  bool _loadedOnce = false;
+  bool _replacing = false;
+  Object? _error;
+  int _generation = 0;
+  bool _disposed = false;
+
+  List<ActivityCard> get cards => List.unmodifiable(_cards);
+  bool get loading => _loading;
+  bool get hasMore => _hasMore;
+  Object? get error => _error;
+
+  bool get initialLoading => _loading && !_loadedOnce;
+
+  /// A restart from the newest cards while older ones are still on screen.
+  bool get refreshing => _loading && _replacing && _loadedOnce;
+
+  /// Restarts from the newest cards; what is on screen stays until the new page replaces it.
+  Future<void> refresh() => _fetch(replace: true);
+
+  Future<void> loadMore() async {
+    if (_loading || !_hasMore || !_loadedOnce) return;
+    await _fetch(replace: false);
+  }
+
+  Future<void> _fetch({required bool replace}) async {
+    final generation = ++_generation;
+    final cursor = replace ? null : _cursor;
+    _loading = true;
+    _replacing = replace;
+    _error = null;
+    _notify();
+    try {
+      final page = await _load(query, cursor, pageSize);
+      if (_disposed || generation != _generation) return;
+      if (replace) _cards.clear();
+      final seen = {for (final c in _cards) c.id};
+      _cards.addAll(page.cards.where((c) => seen.add(c.id)));
+      _cursor = page.cursor;
+      _hasMore = page.hasMore;
+      _loadedOnce = true;
+      _loading = false;
+      _notify();
+    } catch (e, st) {
+      if (_disposed || generation != _generation) return;
+      _loading = false;
+      if (cursor != null && e is ApiException && e.statusCode == 400) {
+        LoggingService.logger.warning('Activity cursor refused; restarting');
+        return refresh();
+      }
+      LoggingService.logger.warning('Activity failed to load', e, st);
+      _error = e;
+      _notify();
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
