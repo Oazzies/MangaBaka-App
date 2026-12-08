@@ -125,13 +125,10 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
     final error = _controller.error;
     if (error != null) {
       final l10n = LocalizationService();
-      final retry = _controller.cards.isEmpty
-          ? _controller.refresh
-          : _controller.loadMore;
       return _Message(
         text: ErrorMessages.describe(error, l10n),
         action: TextButton(
-          onPressed: retry,
+          onPressed: _controller.retry,
           child: Text(l10n.translate('retry')),
         ),
       );

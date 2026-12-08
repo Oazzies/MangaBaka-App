@@ -34,6 +34,7 @@ class ActivityFeedController extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
   bool _restartSpent = false;
+  bool _failedReplace = false;
 
   List<ActivityCard> get cards => List.unmodifiable(_cards);
   bool get loading => _loading;
@@ -50,6 +51,8 @@ class ActivityFeedController extends ChangeNotifier {
     _restartSpent = false;
     return _fetch(replace: true);
   }
+
+  Future<void> retry() => _failedReplace ? refresh() : loadMore();
 
   Future<void> loadMore() async {
     if (_loading || !_hasMore || !_loadedOnce) return;
@@ -87,6 +90,7 @@ class ActivityFeedController extends ChangeNotifier {
         return _fetch(replace: true);
       }
       LoggingService.logger.warning('Activity failed to load', e, st);
+      _failedReplace = replace;
       _error = e;
       _notify();
     }

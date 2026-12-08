@@ -199,6 +199,32 @@ void main() {
     expect(controller.hasMore, isTrue);
   });
 
+  test('retry repeats a failed refresh, not a page of older cards', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final again = controller.refresh();
+    calls[1].result.completeError(NetworkException(message: 'offline'));
+    await again;
+    expect(controller.error, isA<NetworkException>());
+    unawaited(controller.retry());
+    expect(calls, hasLength(3));
+    expect(calls[2].cursor, isNull);
+    expect(controller.refreshing, isTrue);
+  });
+
+  test('retry repeats a failed page with its cursor', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(NetworkException(message: 'offline'));
+    await more;
+    unawaited(controller.retry());
+    expect(calls, hasLength(3));
+    expect(calls[2].cursor, 'c2');
+  });
+
   test('a card already shown is not added twice', () async {
     final first = controller.refresh();
     calls[0].result.complete(page(null));
