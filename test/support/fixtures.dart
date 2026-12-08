@@ -244,6 +244,9 @@ abstract final class Fixtures {
     series: Series.fromJson(seriesJson(i)),
   );
 
+  /// What `setUpEnvironment` puts in a populated library.
+  static const int populatedLibrarySize = 60;
+
   static List<LibraryEntry> library(int count) => [
     for (var i = 0; i < count; i++) libraryEntry(i),
   ];
