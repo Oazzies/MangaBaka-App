@@ -233,7 +233,7 @@ class BrowseScreenState extends State<BrowseScreen> {
                 filters: _controller.currentFilters,
                 onFiltersChanged: _controller.updateFilters,
                 metadata: getIt<MetadataService>(),
-                showSort: !relevanceOnly,
+                relevanceOnly: relevanceOnly,
                 leading: BrowseResultCount(
                   total: _controller.totalResults,
                   isCapped: _controller.isTotalCapped,

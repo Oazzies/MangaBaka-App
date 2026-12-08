@@ -89,24 +89,38 @@ void main() {
     expect(filters.tag, ['1', '2']);
   });
 
-  testWidgets('the sort chip hides while a query ranks by relevance', (
+  testWidgets('a query relabels the sort chip without remounting it', (
     tester,
   ) async {
-    final filters = SearchFilters(sortBy: 'score_desc', genre: ['action']);
-    Widget row({required bool showSort}) => _host(
+    var filters = SearchFilters(sortBy: 'score_desc', genre: ['action']);
+    Widget row({required bool relevanceOnly}) => _host(
       FilterChipsRow(
         filters: filters,
-        onFiltersChanged: (_) {},
+        onFiltersChanged: (f) => filters = f,
         metadata: _FakeMetadataService(),
-        showSort: showSort,
+        relevanceOnly: relevanceOnly,
       ),
     );
+    final sortChip = find.byKey(const ValueKey('sort'));
+    Finder deleteOn(Finder chip) =>
+        find.descendant(of: chip, matching: find.byIcon(Icons.close_rounded));
 
-    await tester.pumpWidget(row(showSort: true));
-    expect(find.byType(FilterChipBadge), findsNWidgets(2));
+    await tester.pumpWidget(row(relevanceOnly: false));
+    final mounted = tester.element(sortChip);
+    expect(find.text('RATING_DESC'), findsOneWidget);
 
-    await tester.pumpWidget(row(showSort: false));
-    expect(find.byType(FilterChipBadge), findsOneWidget);
-    expect(find.textContaining('ACTION'), findsOneWidget);
+    await tester.pumpWidget(row(relevanceOnly: true));
+    await tester.pumpAndSettle();
+    expect(tester.element(sortChip), same(mounted));
+    expect(find.text('RELEVANCE_SORT'), findsOneWidget);
+    expect(deleteOn(sortChip), findsNothing);
+    await tester.tap(sortChip);
+    expect(filters.sortBy, 'score_desc');
+
+    await tester.pumpWidget(row(relevanceOnly: false));
+    await tester.pumpAndSettle();
+    expect(tester.element(sortChip), same(mounted));
+    expect(find.text('RATING_DESC'), findsOneWidget);
+    expect(deleteOn(sortChip), findsOneWidget);
   });
 }
