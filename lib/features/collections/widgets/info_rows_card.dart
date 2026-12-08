@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/series/widgets/mb_card.dart';
 
-/// Renders nothing when [rows] is empty, so a section with no data leaves no gap.
 class InfoRowsCard extends StatelessWidget {
   final String label;
   final List<Widget> rows;

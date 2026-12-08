@@ -36,14 +36,12 @@ class WorkDetailBody extends StatelessWidget {
     this.coverWidth = 120,
   });
 
-  /// Below this the facts follow the description; from here they sit in a side column.
   static const double _sideColumnMinWidth = 960;
   static const double _sideColumnWidth = 360;
   static const double _singleColumnMaxWidth = 800;
   static const double _maxWidth = 1400;
   static const double _gap = 24;
 
-  /// The work's own label: its number, or its subtitle when it has none.
   static String label(WorkDetail w, LocalizationService l10n) {
     if (w.sequence.isNotEmpty) {
       return l10n.translate('volume_title').replaceAll('{index}', w.sequence);
