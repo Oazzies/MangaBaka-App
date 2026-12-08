@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
+import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -66,6 +67,10 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<StackStatusController>(
     () => StackStatusController(),
     dispose: (c) => c.dispose(),
+  );
+  getIt.registerLazySingleton<ActivityService>(
+    () => ActivityService(),
+    dispose: (s) => s.dispose(),
   );
 
   getIt.registerLazySingleton<UpdateService>(() => UpdateService());
