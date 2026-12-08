@@ -27,6 +27,9 @@ class LibraryGridList extends StatelessWidget {
 
   /// Series ids drawn as selected; the owner decides what a tap does while selecting.
   final Set<String> selectedIds;
+
+  /// Draws the selection marks with nothing selected yet; defaults to having a selection.
+  final bool? selecting;
   final ValueChanged<api.Series>? onItemLongPress;
 
   /// Replaces the "no results" placeholder when [items] is empty.
@@ -41,6 +44,7 @@ class LibraryGridList extends StatelessWidget {
     required this.onItemTap,
     required this.deps,
     this.selectedIds = const {},
+    this.selecting,
     this.onItemLongPress,
     this.empty,
   });
@@ -106,7 +110,7 @@ class LibraryGridList extends StatelessWidget {
             : () => longPress(entry.series),
         // heroTagPrefix must match the 'library' prefix the screen opens the detail page with.
         child: SelectableEntryFrame(
-          selecting: selectedIds.isNotEmpty,
+          selecting: selecting ?? selectedIds.isNotEmpty,
           selected: selectedIds.contains(entry.series.id),
           child: item,
         ),
