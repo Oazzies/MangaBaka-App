@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/widgets/collections_browse_rows.dart';
@@ -43,6 +45,21 @@ void main() {
       );
       expect(screen.editionId, 'e1');
       await disposeApp(tester);
+    });
+
+    testWidgets('$name row: desktop draws the desktop button', (tester) async {
+      DesktopLayout.debugOverride = true;
+      addTearDown(() => DesktopLayout.debugOverride = null);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: build(() {}))));
+
+      expect(
+        find.ancestor(
+          of: find.byIcon(EditionDetailsButton.icon),
+          matching: find.byType(DesktopIconButton),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(IconButton), findsNothing);
     });
   }
 
