@@ -70,6 +70,7 @@ class DesktopLibrarySelection {
       LibrarySelectionOverlay(
         selection: controller,
         bottom: 8,
+        onSelectAll: controller.selectAllShown,
         busy: scoped != null && lists.isBusy(scoped.id),
         actions: (context) => [
           if (scoped != null)

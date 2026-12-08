@@ -130,4 +130,31 @@ void main() {
     );
     await disposeApp(tester);
   });
+
+  testWidgets('a searched tab can still select everything it shows', (
+    tester,
+  ) async {
+    await open(tester);
+    final state = tester.state<LibraryScreenState>(find.byType(LibraryScreen));
+    final title = Fixtures.libraryEntry(0).series.title;
+    state.updateQuery(title);
+    await settle(tester);
+    await tester.longPress(find.text(title).hitTestable().first);
+    await settle(tester);
+    await tester.tap(find.byTooltip(t('select_all')));
+    await settle(tester);
+    final shown = Fixtures.library(Fixtures.populatedLibrarySize)
+        .where(
+          (e) =>
+              e.series.title == title &&
+              StateNormalizer.normalize(e.state) == 'reading' &&
+              SettingsManager().contentPreferences.contains(
+                e.series.contentRating,
+              ),
+        )
+        .length;
+    expect(shown, greaterThan(1));
+    expect(selectedCount(shown), findsOneWidget);
+    await disposeApp(tester);
+  });
 }
