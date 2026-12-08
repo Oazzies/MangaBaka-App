@@ -46,6 +46,19 @@ void main() {
       expect((await h.entryFor('42'))!.progressChapter, 5);
     });
 
+    test('rolls an entry with no progress back to none', () async {
+      await h.seedEntry('42');
+
+      await expectLater(
+        h.withServer(
+          (_) async => http.Response('bad', 422),
+          () => h.service.updateLibraryEntryProgress('42', progressChapter: 1),
+        ),
+        throwsA(isA<ApiException>()),
+      );
+      expect((await h.entryFor('42'))!.progressChapter, isNull);
+    });
+
     test(
       'does not roll back over a newer update that landed meanwhile',
       () async {
