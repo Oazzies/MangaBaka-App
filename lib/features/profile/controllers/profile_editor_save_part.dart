@@ -29,7 +29,7 @@ Map<String, dynamic> _patchBody(ProfileEditorController c) {
 Future<ProfileDetails> _save(ProfileEditorController c) async {
   if (c._saving) return c._details;
   c._saving = true;
-  c.notifyListeners();
+  c._changed();
   try {
     var wroteBanner = false;
     switch (c._banner) {
@@ -76,7 +76,7 @@ Future<ProfileDetails> _save(ProfileEditorController c) async {
     return c._details;
   } finally {
     c._saving = false;
-    if (!c._disposed) c.notifyListeners();
+    if (!c._disposed) c._changed();
   }
 }
 
