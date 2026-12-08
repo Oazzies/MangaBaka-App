@@ -188,4 +188,17 @@ void main() {
     expect(problems.single.column, 1);
     expect(problems.single.field, 'body');
   });
+
+  test('a stored block is only checked once it is edited', () {
+    final stored = {
+      'id': '77777777-7777-4777-8777-777777777777',
+      'key': 'text',
+      'version': 1,
+      'config': {'body': ''},
+    };
+    final draft = ProfileLayoutDraft([stored]);
+    expect(draft.problems(_catalog), isEmpty);
+    draft.setConfig(0, {'body': '', 'title': 'Now edited'});
+    expect(draft.problems(_catalog).single.field, 'body');
+  });
 }

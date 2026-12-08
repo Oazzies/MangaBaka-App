@@ -252,6 +252,29 @@ void main() {
       expect(h.c.hasProblems, isTrue);
     });
 
+    test(
+      'a stored block the app finds invalid does not stop a bio save',
+      () async {
+        h.answer('GET /v2/my/profile/blocks', (_) {
+          final r = blocks();
+          (r['data'] as Map)['layout'] = [
+            {
+              'id': '77777777-7777-4777-8777-777777777777',
+              'key': 'text',
+              'version': 1,
+              'config': {'body': ''},
+            },
+          ];
+          return json(r);
+        });
+        await h.c.load();
+        h.c.bio.text = 'Bio only';
+        expect(h.c.hasProblems, isFalse);
+        await h.c.save();
+        expect(patched(), {'bio': 'Bio only'});
+      },
+    );
+
     test('back to the automatic layout sends null', () async {
       h.c.useAutomaticLayout();
       await h.c.save();
