@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_vie
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_heatmap_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_unready_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 
 import '../../support/profile_block_fixtures.dart';
@@ -93,6 +94,15 @@ void main() {
       F.split([null, F.text(title: 'Only')]),
     ]);
     expect(find.text('ONLY'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('images in a stranger\'s text open only from the web', (
+    tester,
+  ) async {
+    await pump(tester, [F.text(body: '![a local file](file:///etc/hosts)')]);
+    expect(find.byType(ProfileBioImage), findsOneWidget);
+    expect(find.text('a local file'), findsOneWidget);
     await disposeApp(tester);
   });
 
