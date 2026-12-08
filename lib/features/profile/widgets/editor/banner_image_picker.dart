@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/features/profile/models/banner_candidates.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_cover.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
@@ -47,26 +48,15 @@ class _BannerImagePickerState extends State<_BannerImagePicker> {
 
   void _open(Series s) => setState(() {
     _series = s;
-    _images = widget.series.fetchSeriesCovers(s.id).then(_usable);
+    _images = widget.series
+        .fetchSeriesCovers(s.id)
+        .then(
+          (images) => bannerCandidates(
+            images,
+            allowedRatings: SettingsManager().contentPreferences,
+          ),
+        );
   });
-
-  /// Only images with an id can be sent, and only ratings the user lets through are offered.
-  static List<SeriesCover> _usable(List<SeriesCover> images) {
-    final allowed = SettingsManager().contentPreferences.where(
-      (r) => r.isNotEmpty,
-    );
-    final out = [
-      for (final i in images)
-        if (i.id != null &&
-            i.url != null &&
-            (allowed.isEmpty || allowed.contains(i.contentRating)))
-          i,
-    ];
-    out.sort(
-      (a, b) => (a.type == 'banner' ? 0 : 1) - (b.type == 'banner' ? 0 : 1),
-    );
-    return out;
-  }
 
   @override
   Widget build(BuildContext context) {
