@@ -256,6 +256,8 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   }
 
   void _onTabChanged(String tab) {
+    // The tab bar reports one tap twice: from onTap and from its controller.
+    if (tab == _selectedTab) return;
     _logger.info('Series detail tab switched to: $tab');
     setState(() => _selectedTab = tab);
     fetchTabData(tab);

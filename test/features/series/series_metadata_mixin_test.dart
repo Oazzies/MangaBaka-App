@@ -109,4 +109,29 @@ void main() {
     expect(pages, ['1', '2', '3']);
     expect(covers.map((c) => c.index), ['1', '2', '3']);
   });
+
+  test('a failed later page keeps the covers already fetched', () async {
+    final host = _Host(ApiClient(
+      maxRateLimitRetries: 0,
+      client: MockClient((request) async {
+        final page = int.parse(request.url.queryParameters['page']!);
+        if (page == 3) return http.Response('', 500);
+        return http.Response(
+          jsonEncode({
+            'status': 200,
+            'data': [
+              {'type': 'volume', 'index': '$page'},
+            ],
+            'pagination': {'page': page, 'next': 'more'},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    ));
+
+    final covers = await host.fetchSeriesCovers('1');
+
+    expect(covers.map((c) => c.index), ['1', '2']);
+  });
 }

@@ -146,4 +146,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(mockSeriesService.fetchCoversCalled, isTrue);
   });
+
+  testWidgets('a failed tab offers its own retry and leaves the page banner off', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    mockSeriesService.coversError = Exception('covers down');
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+    final coverTab = find.text(
+      LocalizationService().translate('tab_covers').toUpperCase(),
+    );
+    await tester.ensureVisible(coverTab);
+    await tester.pumpAndSettle();
+    await tester.tap(coverTab);
+    await tester.pumpAndSettle();
+
+    expect(find.text('error_generic'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    expect(mockSeriesService.coverCalls, 1);
+
+    mockSeriesService.coversError = null;
+    await tester.tap(find.text('RETRY'));
+    await tester.pumpAndSettle();
+
+    expect(mockSeriesService.coverCalls, 2);
+    expect(find.text('error_generic'), findsNothing);
+  });
 }

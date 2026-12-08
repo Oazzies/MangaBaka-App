@@ -179,6 +179,8 @@ class SeriesDetailBody extends StatelessWidget {
         collections: state.collections,
         works: state.works,
         enrichedLinks: state.enrichedLinks,
+        tabErrors: state.tabErrors,
+        onRetryTab: state.fetchTabData,
         deps: state.listDeps,
         metadata: state.metadata,
         stackService: state.stackService,

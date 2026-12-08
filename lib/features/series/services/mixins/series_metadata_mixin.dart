@@ -86,12 +86,19 @@ mixin SeriesMetadataMixin {
   ) async {
     final items = <T>[];
     for (var page = 1; page <= maxPages; page++) {
-      final (pageItems, hasNext) = await _fetchPage(
-        id,
-        path,
-        fromJson,
-        params: {'limit': 50, 'page': page},
-      );
+      final List<T> pageItems;
+      final bool hasNext;
+      try {
+        (pageItems, hasNext) = await _fetchPage(
+          id,
+          path,
+          fromJson,
+          params: {'limit': 50, 'page': page},
+        );
+      } catch (_) {
+        if (page == 1) rethrow;
+        break;
+      }
       items.addAll(pageItems);
       if (!hasNext) break;
     }

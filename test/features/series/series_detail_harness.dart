@@ -36,6 +36,8 @@ class MockSeriesService extends Fake implements SeriesService {
   Object? error;
   bool fetchSeriesCalled = false;
   bool fetchCoversCalled = false;
+  Object? coversError;
+  int coverCalls = 0;
   bool delayFetch = false;
 
   int refreshCalls = 0;
@@ -71,6 +73,8 @@ class MockSeriesService extends Fake implements SeriesService {
   @override
   Future<List<SeriesCover>> fetchSeriesCovers(String id) async {
     fetchCoversCalled = true;
+    coverCalls++;
+    if (coversError != null) throw coversError!;
     return [];
   }
 

@@ -28,6 +28,9 @@ mixin SeriesDetailDataMixin<T extends StatefulWidget> on State<T> {
   bool fetchError = false;
   Object? lastError;
 
+  /// A failed tab keeps its own error, so the page banner stays about the series itself.
+  final Map<String, Object> tabErrors = {};
+
   final Set<String> _tabsLoading = {};
   final LatestRequest _fullRequest = LatestRequest();
 
@@ -48,6 +51,7 @@ mixin SeriesDetailDataMixin<T extends StatefulWidget> on State<T> {
   Future<void> fetchTabData(String tab) async {
     if (!mounted || _hasTabData(tab) || !_tabsLoading.add(tab)) return;
     final id = series.id;
+    if (tabErrors.containsKey(tab)) setState(() => tabErrors.remove(tab));
 
     try {
       switch (tab) {
@@ -73,12 +77,7 @@ mixin SeriesDetailDataMixin<T extends StatefulWidget> on State<T> {
       }
     } catch (e) {
       seriesService.logger.warning('Error fetching tab "$tab" data: $e');
-      if (mounted) {
-        setState(() {
-          fetchError = true;
-          lastError = e;
-        });
-      }
+      if (mounted) setState(() => tabErrors[tab] = e);
     } finally {
       _tabsLoading.remove(tab);
     }

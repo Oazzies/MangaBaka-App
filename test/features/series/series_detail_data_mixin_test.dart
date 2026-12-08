@@ -96,7 +96,9 @@ void main() {
       expect(state.covers!.length, 1);
     });
 
-    testWidgets('sets fetchError on covers fetch failure', (tester) async {
+    testWidgets('a failed tab records its own error, not the page error', (
+      tester,
+    ) async {
       final svc = _FakeSeriesService(throwOnCovers: true);
       await tester.pumpWidget(
         MaterialApp(home: _TestWidget(svc: svc, tab: 'Covers')),
@@ -106,7 +108,8 @@ void main() {
       await state.fetchTabData('Covers');
       await tester.pump();
 
-      expect(state.fetchError, isTrue);
+      expect(state.fetchError, isFalse);
+      expect(state.tabErrors['Covers'], isNotNull);
     });
 
     testWidgets('a failed tab stays unloaded so a retry fetches it again', (
@@ -120,11 +123,12 @@ void main() {
 
       await state.fetchTabData('Covers');
       expect(state.covers, isNull);
-      expect(state.lastError, isNotNull);
+      expect(state.tabErrors, contains('Covers'));
 
       svc.throwOnCovers = false;
       await state.fetchTabData('Covers');
       expect(state.covers, isEmpty);
+      expect(state.tabErrors, isEmpty);
       expect(svc.coverCalls, 2);
     });
 
