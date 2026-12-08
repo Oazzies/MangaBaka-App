@@ -119,6 +119,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
         : AppConstants.horizontalPadding;
     final field = ListSearchField(
       hint: _l10n.translate('stacks_search'),
+      initial: _search.value,
       onChanged: _search.onChanged,
       onSubmitted: _search.submit,
     );
