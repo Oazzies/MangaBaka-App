@@ -24,9 +24,7 @@ class ProfileUser {
   String get shownName => displayName ?? username;
 }
 
-/// The `profile` object shared by `GET /v2/my/profile` and a user's public profile.
 class ProfileDetails {
-  /// Markdown source.
   final String? bio;
   final List<String> links;
   final ProfileBanner? banner;
@@ -66,7 +64,6 @@ enum ProfileLayoutMode {
       value == 'custom' ? custom : dynamic;
 }
 
-/// `GET /v2/users/{username}/profile`. [blocks] stay raw for the block renderer.
 class PublicProfile {
   final ProfileUser user;
   final ProfileDetails details;

@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/server_api_exception.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
@@ -16,10 +17,29 @@ import '../../support/fake_services.dart';
 import '../../support/profile_block_fixtures.dart';
 import '../../support/profile_fixtures.dart';
 
+class _SwitchableAuth extends FakeAuth {
+  bool on = true;
+
+  _SwitchableAuth() : super(signedIn: true);
+
+  @override
+  bool get isLoggedIn => on;
+
+  @override
+  MbProfile? get cachedProfile => on ? super.cachedProfile : null;
+
+  void signOut() {
+    on = false;
+    notifyListeners();
+  }
+}
+
 void main() {
   late List<http.Request> requests;
   late http.Response Function(http.Request) handler;
   late ProfileApi api;
+  late _SwitchableAuth auth;
+  late MockClient client;
 
   http.Response json(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
@@ -35,14 +55,21 @@ void main() {
     await SettingsManager().init();
     requests = [];
     handler = (_) => json(myProfileResponse());
-    api = ProfileApi(
-      auth: FakeAuth(signedIn: true),
-      client: MockClient((r) async {
-        requests.add(r);
-        return handler(r);
-      }),
-    );
+    auth = _SwitchableAuth();
+    client = MockClient((r) async {
+      requests.add(r);
+      return handler(r);
+    });
+    api = ProfileApi(auth: auth, client: client);
   });
+
+  Future<ProfileApi> nextRun() async {
+    final next = ProfileApi(auth: auth, client: client);
+    await next.restore();
+    return next;
+  }
+
+  Future<void> settled() => Future<void>.delayed(Duration.zero);
 
   tearDown(resetServiceLocator);
 
@@ -159,5 +186,49 @@ void main() {
       handler = (_) => json(badgeCatalogResponse());
       expect(await api.resolveBadges(earned), hasLength(2));
     });
+  });
+
+  group('kept between screens and runs', () {
+    const owner = 'u1';
+
+    test('the last own profile is kept for its owner only', () async {
+      expect(api.cachedMine(owner), isNull);
+      final details = await api.fetchMine();
+      expect(api.cachedMine(owner), same(details));
+      expect(api.cachedMine('someone else'), isNull);
+    });
+
+    test('the next run restores it before any request', () async {
+      await api.fetchMine();
+      await settled();
+      final next = await nextRun();
+      expect(next.cachedMine(owner)!.bio, startsWith('Hello!'));
+      expect(next.cachedMine(owner)!.links, isNotEmpty);
+      expect(requests, hasLength(1));
+    });
+
+    test('signing out forgets it, on disk too', () async {
+      await api.fetchMine();
+      await settled();
+      auth.signOut();
+      await settled();
+      expect(api.cachedMine(owner), isNull);
+      auth.on = true;
+      expect((await nextRun()).cachedMine(owner), isNull);
+    });
+
+    test(
+      'earned badges resolve without waiting once a catalog is known',
+      () async {
+        final earned = EarnedBadge.listFromJson(earnedBadgesJson());
+        expect(api.cachedBadges(const []), isEmpty);
+        expect(api.cachedBadges(earned), isNull);
+        handler = (_) => json(badgeCatalogResponse());
+        await api.badgeCatalog();
+        await settled();
+        expect(api.cachedBadges(earned), hasLength(2));
+        expect((await nextRun()).cachedBadges(earned), hasLength(2));
+      },
+    );
   });
 }
