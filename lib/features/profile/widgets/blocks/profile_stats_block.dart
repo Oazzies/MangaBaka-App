@@ -8,7 +8,7 @@ import 'package:mangabaka_app/features/profile/widgets/statistics/statistic_card
 /// `stats_overview`: the same tiles as your own profile's overview, for anyone's public entries.
 class ProfileStatsBlock extends StatelessWidget {
   /// Four tiles a row from here; two below.
-  static const double _fourFrom = 560;
+  static const double _fourFrom = 760;
   static const double _spacing = 12;
 
   final ProfileStats stats;
@@ -70,10 +70,8 @@ class ProfileStatsBlock extends StatelessWidget {
       ),
       StatisticCard(
         icon: Icons.calendar_today_rounded,
-        label: l10n.translate('profile_library_age'),
-        value: l10n
-            .translate('profile_days')
-            .replaceAll('{n}', '${stats.libraryAgeDays}'),
+        label: l10n.translate('profile_library_age_days'),
+        value: '${stats.libraryAgeDays}',
       ),
     ];
     return Column(
