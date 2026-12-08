@@ -1,15 +1,36 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/exceptions/error_messages.dart';
+import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
-import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
-import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
-import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
-import 'package:mangabaka_app/core/exceptions/error_messages.dart';
+import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
+import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
+
+class SnapshotFeed {
+  final String sortBy;
+
+  SnapshotFeed(this.sortBy);
+
+  final List<LibraryEntry> entries = [];
+  bool loading = false;
+  bool hasMore = true;
+  int page = 1;
+  final LatestRequest _request = LatestRequest();
+
+  void reset() {
+    _request.invalidate();
+    entries.clear();
+    loading = false;
+    hasMore = true;
+    page = 1;
+  }
+}
 
 mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
   ProfileAuthService get auth;
@@ -17,90 +38,88 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
   StatisticsService get statisticsService;
   SnapshotService get snapshotService;
 
+  bool get includeStatisticHighlights => false;
+
   bool loading = true;
   String? error;
   MbProfile? profile;
 
-  int totalSeries = 0;
-  int chaptersRead = 0;
-  int volumesRead = 0;
-  double meanScore = 0.0;
+  LibraryStatistics statistics = StatisticsService.empty;
+  LibraryTotals get totals => statistics.totals;
+  final LatestRequest _statisticsRequest = LatestRequest();
 
-  final List<LibraryEntry> recentlyChanged = [];
-  final List<LibraryEntry> recentlyAdded = [];
+  final SnapshotFeed changedFeed = SnapshotFeed('updated_at_desc');
+  final SnapshotFeed addedFeed = SnapshotFeed('created_at_desc');
 
-  bool isLoadingChanged = false;
-  bool isLoadingAdded = false;
-  bool hasMoreChanged = true;
-  bool hasMoreAdded = true;
-  int pageChanged = 1;
-  int pageAdded = 1;
+  List<LibraryEntry> get recentlyChanged => changedFeed.entries;
+  List<LibraryEntry> get recentlyAdded => addedFeed.entries;
+  bool get isLoadingChanged => changedFeed.loading;
+  bool get isLoadingAdded => addedFeed.loading;
+  bool get hasMoreChanged => changedFeed.hasMore;
+  bool get hasMoreAdded => addedFeed.hasMore;
 
   Future<void> fetchStatistics() async {
-    final contentPrefs = SettingsManager().contentPreferences;
-    final results = await Future.wait([
-      statisticsService.getTotalSeries(contentPreferences: contentPrefs), // [0]
-      statisticsService.getChaptersRead(
-        contentPreferences: contentPrefs,
-      ), // [1]
-      statisticsService.getVolumesRead(contentPreferences: contentPrefs), // [2]
-      statisticsService.getMeanScore(contentPreferences: contentPrefs), // [3]
-    ]);
-    if (!mounted) return;
-    setState(() {
-      totalSeries = results[0] as int;
-      chaptersRead = results[1] as int;
-      volumesRead = results[2] as int;
-      meanScore = results[3] as double;
-    });
-  }
-
-  Future<void> fetchRecentlyChanged({bool initial = false}) async {
-    if (isLoadingChanged || !hasMoreChanged) return;
-    setState(() => isLoadingChanged = true);
-
+    final ticket = _statisticsRequest.begin();
     try {
-      final entries = await snapshotService.fetchSnapshot(
-        sortBy: 'updated_at_desc',
-        page: pageChanged,
+      final next = await statisticsService.getStatistics(
+        contentPreferences: SettingsManager().contentPreferences,
+        highlights: includeStatisticHighlights,
       );
-      if (!mounted) return;
-      setState(() {
-        if (initial) recentlyChanged.clear();
-        recentlyChanged.addAll(entries);
-        pageChanged++;
-        hasMoreChanged = entries.isNotEmpty;
-        isLoadingChanged = false;
-      });
+      if (!mounted || !_statisticsRequest.isCurrent(ticket)) return;
+      setState(() => statistics = next);
     } catch (e, st) {
-      LoggingService.logger.warning('Recently changed failed', e, st);
-      if (!mounted) return;
-      setState(() => isLoadingChanged = false);
+      LoggingService.logger.warning('Profile statistics failed to load', e, st);
     }
   }
 
-  Future<void> fetchRecentlyAdded({bool initial = false}) async {
-    if (isLoadingAdded || !hasMoreAdded) return;
-    setState(() => isLoadingAdded = true);
+  Future<void> fetchRecentlyChanged({bool initial = false}) =>
+      _fetchFeed(changedFeed, initial: initial);
+
+  Future<void> fetchRecentlyAdded({bool initial = false}) =>
+      _fetchFeed(addedFeed, initial: initial);
+
+  /// An initial load restarts at page one and wins over any page still in flight.
+  Future<void> _fetchFeed(SnapshotFeed feed, {required bool initial}) async {
+    if (!initial && (feed.loading || !feed.hasMore)) return;
+    final ticket = feed._request.begin();
+    final page = initial ? 1 : feed.page;
+    setState(() => feed.loading = true);
 
     try {
       final entries = await snapshotService.fetchSnapshot(
-        sortBy: 'created_at_desc',
-        page: pageAdded,
+        sortBy: feed.sortBy,
+        page: page,
       );
-      if (!mounted) return;
+      if (!mounted || !feed._request.isCurrent(ticket)) return;
       setState(() {
-        if (initial) recentlyAdded.clear();
-        recentlyAdded.addAll(entries);
-        pageAdded++;
-        hasMoreAdded = entries.isNotEmpty;
-        isLoadingAdded = false;
+        if (initial) feed.entries.clear();
+        feed.entries.addAll(entries);
+        feed.page = page + 1;
+        feed.hasMore = entries.isNotEmpty;
+        feed.loading = false;
       });
     } catch (e, st) {
-      LoggingService.logger.warning('Recently added failed', e, st);
-      if (!mounted) return;
-      setState(() => isLoadingAdded = false);
+      LoggingService.logger.warning('Snapshot ${feed.sortBy} failed', e, st);
+      if (!mounted || !feed._request.isCurrent(ticket)) return;
+      setState(() => feed.loading = false);
     }
+  }
+
+  void loadProfileData() {
+    fetchStatistics();
+    fetchRecentlyChanged(initial: true);
+    fetchRecentlyAdded(initial: true);
+  }
+
+  /// Call inside setState on sign-out, so the next account starts clean.
+  void clearProfileData() {
+    _statisticsRequest.invalidate();
+    statistics = StatisticsService.empty;
+    changedFeed.reset();
+    addedFeed.reset();
+    profile = null;
+    error = null;
+    loading = false;
   }
 
   Future<void> bootstrap() async {
