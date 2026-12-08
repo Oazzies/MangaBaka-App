@@ -83,4 +83,30 @@ void main() {
 
     await expectLater(host.fetchSeriesCovers('1'), throwsA(anything));
   });
+
+  test('covers past the first 50 are fetched page by page', () async {
+    final pages = <String>[];
+    final host = _Host(ApiClient(
+      client: MockClient((request) async {
+        final page = int.parse(request.url.queryParameters['page']!);
+        pages.add('$page');
+        return http.Response(
+          jsonEncode({
+            'status': 200,
+            'data': [
+              {'type': 'volume', 'index': '$page'},
+            ],
+            'pagination': {'page': page, 'next': page < 3 ? 'more' : null},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    ));
+
+    final covers = await host.fetchSeriesCovers('1');
+
+    expect(pages, ['1', '2', '3']);
+    expect(covers.map((c) => c.index), ['1', '2', '3']);
+  });
 }
