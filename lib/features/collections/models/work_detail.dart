@@ -88,7 +88,10 @@ class WorkDetail {
   }
 
   factory WorkDetail.fromJson(Map<String, dynamic> json) {
-    final image = _maps(json['images']).firstOrNull;
+    final images = _maps(json['images']);
+    final image =
+        images.where((i) => i['type'] == 'volume').firstOrNull ??
+        images.firstOrNull;
     final imageMap = image?['image'];
     final cover = imageMap is Map
         ? JsonUtils.getCover({'cover': imageMap})
