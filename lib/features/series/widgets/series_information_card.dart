@@ -59,6 +59,17 @@ class SeriesInformationCard extends StatelessWidget {
         filters?.publishedYearLower == yearVal &&
         filters?.publishedYearUpper == yearVal;
 
+    final VoidCallback? onYearTap = yearVal == null
+        ? null
+        : () => isSelecting
+              ? detailState?.handleYearToggle(yearVal)
+              : detailState?.executeSearchWithFilters(
+                  SearchFilters(
+                    publishedYearLower: yearVal,
+                    publishedYearUpper: yearVal,
+                  ),
+                );
+
     final rows = <Widget>[
       if (series.type.isNotEmpty)
         SeriesInfoRow(
@@ -97,40 +108,14 @@ class SeriesInformationCard extends StatelessWidget {
           label: l10n.translate('published'),
           value: dateRange,
           isSelected: isYearSelected,
-          onTap: yearVal == null
-              ? null
-              : () {
-                  if (isSelecting) {
-                    detailState?.handleYearToggle(yearVal);
-                  } else {
-                    detailState?.executeSearchWithFilters(
-                      SearchFilters(
-                        publishedYearLower: yearVal,
-                        publishedYearUpper: yearVal,
-                      ),
-                    );
-                  }
-                },
+          onTap: onYearTap,
         ),
       if (series.year.isNotEmpty && series.year != 'null' && dateRange == null)
         SeriesInfoRow(
           label: l10n.translate('year'),
           value: series.year,
           isSelected: isYearSelected,
-          onTap: yearVal == null
-              ? null
-              : () {
-                  if (isSelecting) {
-                    detailState?.handleYearToggle(yearVal);
-                  } else {
-                    detailState?.executeSearchWithFilters(
-                      SearchFilters(
-                        publishedYearLower: yearVal,
-                        publishedYearUpper: yearVal,
-                      ),
-                    );
-                  }
-                },
+          onTap: onYearTap,
         ),
       if (_validNum(series.totalChapters) != null)
         SeriesInfoRow(

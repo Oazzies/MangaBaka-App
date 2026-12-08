@@ -5,6 +5,8 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/widgets/chip.dart';
 import 'package:mangabaka_app/features/series/widgets/series_filter_drawer.dart';
+import 'package:mangabaka_app/features/series/widgets/series_filter_scope.dart';
+import 'package:mangabaka_app/features/series/widgets/series_information_card.dart';
 import 'package:mangabaka_app/features/series/widgets/state_selection_section.dart';
 
 import 'series_detail_harness.dart';
@@ -114,5 +116,42 @@ void main() {
 
     expect(find.byType(SeriesFilterDrawer), findsOneWidget);
     expect(chipColor(), isNot(unselected));
+  });
+
+  testWidgets('tapping the year while picking filters adds that year', (
+    tester,
+  ) async {
+    final dated = Series.fromJson({
+      'id': '123',
+      'title': 'Dated',
+      'description': 'A story.',
+      'genres': ['action'],
+      'year': '2001',
+    });
+    fakes.series.seriesResponse = dated;
+    tester.view.physicalSize = const Size(500, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SeriesDetailScreen(series: dated)));
+    await tester.pumpAndSettle();
+
+    tester
+        .state<SeriesDetailScreenState>(find.byType(SeriesDetailScreen))
+        .handleGenreLongPress('action');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final year = find.descendant(
+      of: find.byType(SeriesInformationCard),
+      matching: find.text('2001'),
+    );
+    await tester.ensureVisible(year);
+    await tester.tap(year, warnIfMissed: false);
+    await tester.pump();
+
+    final filters = SeriesFilterScope.readFilters(
+      tester.element(find.byType(SeriesInformationCard)),
+    );
+    expect(filters?.publishedYearLower, 2001);
+    expect(filters?.publishedYearUpper, 2001);
   });
 }
