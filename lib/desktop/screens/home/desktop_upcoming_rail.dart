@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -10,6 +11,7 @@ import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/features/series/services/series_cover_queue.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
@@ -24,6 +26,9 @@ class DesktopUpcomingRail extends StatelessWidget {
   /// The docked rail clears the window controls floating over it; the overlay sits below the header.
   final double topPadding;
   final SeriesService seriesService;
+
+  /// Fills in covers for works with neither their own nor a library one.
+  final SeriesCoverQueue covers;
   final UpcomingData data;
   final bool loading;
   final bool loadingMore;
@@ -36,6 +41,7 @@ class DesktopUpcomingRail extends StatelessWidget {
   const DesktopUpcomingRail({
     super.key,
     required this.seriesService,
+    required this.covers,
     required this.data,
     required this.loading,
     required this.loadingMore,
@@ -98,6 +104,8 @@ class _DesktopUpcomingRailBody extends StatelessWidget {
     final showFooter = _data.hasMore && !view.onlyLibrary;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      // Cards build only once on screen, so only those ask the cover queue.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(0),
       itemCount: rows.length + (showFooter ? 1 : 0),
       itemBuilder: (context, i) {
         if (i == rows.length) return _footer(l10n);
@@ -119,6 +127,7 @@ class _DesktopUpcomingRailBody extends StatelessWidget {
           child: _UpcomingWorkCard(
             work: work,
             seriesService: rail.seriesService,
+            covers: rail.covers,
             inLibrary: _data.isInLibrary(work),
             coverUrl: _data.coverFor(work),
           ),

@@ -13,6 +13,7 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
 
   Widget _upcomingRail({double topPadding = 56}) => DesktopUpcomingRail(
     seriesService: getIt<SeriesService>(),
+    covers: _upcomingCovers,
     data: _feed.upcoming,
     loading: _feed.loadingRails,
     loadingMore: _feed.loadingMoreUpcoming,

@@ -5,11 +5,13 @@ class _UpcomingWorkCard extends StatelessWidget {
   final bool inLibrary;
   final String? coverUrl;
   final SeriesService seriesService;
+  final SeriesCoverQueue covers;
 
   const _UpcomingWorkCard({
     required this.work,
     required this.inLibrary,
     required this.seriesService,
+    required this.covers,
     this.coverUrl,
   });
 
@@ -60,7 +62,11 @@ class _UpcomingWorkCard extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 68,
-                child: _UpcomingWorkCover(url: coverUrl),
+                child: _UpcomingWorkCover(
+                  url: coverUrl,
+                  seriesId: work.seriesId?.toString(),
+                  covers: covers,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -159,29 +165,92 @@ class _UpcomingWorkCard extends StatelessWidget {
   }
 }
 
-/// No per-card series fetch: a work without its own cover or a library one shows the placeholder.
-class _UpcomingWorkCover extends StatelessWidget {
+class _UpcomingWorkCover extends StatefulWidget {
   final String? url;
+  final String? seriesId;
+  final SeriesCoverQueue covers;
 
-  const _UpcomingWorkCover({required this.url});
+  const _UpcomingWorkCover({
+    required this.url,
+    required this.seriesId,
+    required this.covers,
+  });
+
+  @override
+  State<_UpcomingWorkCover> createState() => _UpcomingWorkCoverState();
+}
+
+class _UpcomingWorkCoverState extends State<_UpcomingWorkCover> {
+  /// The id this card asked the queue for, so it withdraws exactly that one.
+  String? _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _UpcomingWorkCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.covers != widget.covers ||
+        oldWidget.seriesId != widget.seriesId ||
+        oldWidget.url != widget.url) {
+      _withdraw(oldWidget.covers);
+      _sync();
+    }
+  }
+
+  @override
+  void dispose() {
+    _withdraw(widget.covers);
+    super.dispose();
+  }
+
+  void _sync() {
+    final own = widget.url;
+    final id = widget.seriesId;
+    if ((own != null && own.isNotEmpty) || id == null) return;
+    widget.covers.show(id);
+    _shown = id;
+  }
+
+  void _withdraw(SeriesCoverQueue covers) {
+    final id = _shown;
+    if (id == null) return;
+    covers.hide(id);
+    _shown = null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final url = this.url;
-    if (url != null && url.isNotEmpty) {
-      return WidgetUtils.networkImage(
-        url: url,
-        fit: BoxFit.cover,
-        memCacheWidth: WidgetUtils.decodeWidth(context, 48),
-      );
-    }
-    return ColoredBox(
-      color: context.colors.surfaceRaised,
-      child: Icon(
-        Icons.book_outlined,
-        size: 20,
-        color: context.colors.textMuted,
-      ),
+    final own = widget.url;
+    if (own != null && own.isNotEmpty) return _image(context, own);
+    final id = widget.seriesId;
+    if (id == null) return _placeholder(context);
+    return ListenableBuilder(
+      listenable: widget.covers,
+      builder: (context, _) {
+        final fetched = widget.covers.coverFor(id);
+        return fetched == null
+            ? _placeholder(context)
+            : _image(context, fetched);
+      },
     );
   }
+
+  Widget _image(BuildContext context, String url) => WidgetUtils.networkImage(
+    url: url,
+    fit: BoxFit.cover,
+    memCacheWidth: WidgetUtils.decodeWidth(context, 48),
+  );
+
+  Widget _placeholder(BuildContext context) => ColoredBox(
+    color: context.colors.surfaceRaised,
+    child: Icon(
+      Icons.book_outlined,
+      size: 20,
+      color: context.colors.textMuted,
+    ),
+  );
 }
