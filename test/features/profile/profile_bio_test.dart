@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -49,5 +51,36 @@ void main() {
     await tester.tap(find.text(less()));
     await tester.pump();
     expect(height(tester), collapsed);
+  });
+
+  testWidgets('a bio image is decoded at the column width', (tester) async {
+    await pumpProfileHeader(
+      tester,
+      const ProfileBio(bio: 'Hi ![my shelf](https://example.com/shelf.png)'),
+      width: 390,
+    );
+    final image = tester.widget<CachedNetworkImage>(
+      find.byType(CachedNetworkImage),
+    );
+    expect(image.imageUrl, 'https://example.com/shelf.png');
+    final dpr = tester.view.devicePixelRatio;
+    expect(image.memCacheWidth, isNotNull);
+    expect(image.memCacheWidth!, lessThanOrEqualTo((480 * dpr).ceil() + 64));
+  });
+
+  testWidgets('a bio image from anywhere but the web shows its alt text', (
+    tester,
+  ) async {
+    await pumpProfileHeader(
+      tester,
+      const ProfileBio(
+        bio:
+            '![local](file:///etc/hosts) ![bundled](assets/images/logo.png) '
+            '![inline](data:image/png;base64,AAAA)',
+      ),
+    );
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CachedNetworkImage), findsNothing);
+    expect(find.text('local'), findsOneWidget);
   });
 }

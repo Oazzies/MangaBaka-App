@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
 part 'profile_bio_layout_part.dart';
@@ -34,7 +35,11 @@ class _ProfileBioState extends State<ProfileBio> {
     return _BioCollapseLayout(
       collapsedHeight: ProfileBio.collapsedHeight,
       expanded: _expanded,
-      content: SeriesNoteMarkdown(data: widget.bio.trim(), selectable: false),
+      content: SeriesNoteMarkdown(
+        data: widget.bio.trim(),
+        selectable: false,
+        imageBuilder: ProfileBioImage.builder,
+      ),
       fade: IgnorePointer(
         child: SizedBox(
           height: 32,
