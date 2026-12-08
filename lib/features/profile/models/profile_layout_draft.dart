@@ -141,11 +141,20 @@ class ProfileLayoutDraft {
 
   List<Map<String, dynamic>> toJson() => [for (final i in _items) i.json];
 
+  /// Only new and edited blocks: one the server already holds is not this app's to reject.
   List<LayoutProblem> problems(List<ProfileBlockType> catalog) {
+    final stored = <String, Object?>{
+      for (final b in _original.map(LayoutItem.new)) ...{
+        b.id: b.json,
+        if (b.isSplit)
+          for (final inner in b.columns.nonNulls) inner.id: inner.json,
+      },
+    };
     final out = <LayoutProblem>[];
     void check(LayoutItem item, int index, int? column) {
       final type = item.typeIn(catalog);
       if (type == null || item.isSplit) return;
+      if (_jsonEquals(stored[item.id], item.json)) return;
       final schema = BlockConfigSchema.fromJson(type.configSchema);
       for (final MapEntry(:key, :value)
           in schema.problems(item.config).entries) {
