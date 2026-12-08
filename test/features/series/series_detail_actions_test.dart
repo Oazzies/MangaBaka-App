@@ -132,7 +132,9 @@ void main() {
     tester.view.physicalSize = const Size(500, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: SeriesDetailScreen(series: dated)));
+    await tester.pumpWidget(
+      MaterialApp(home: SeriesDetailScreen(series: dated)),
+    );
     await tester.pumpAndSettle();
 
     tester

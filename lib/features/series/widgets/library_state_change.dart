@@ -32,7 +32,9 @@ Future<bool> changeLibraryState(
         totalChapters > 0 &&
         currentChapter < totalChapters;
     final volumesCanUpdate =
-        totalVolumes != null && totalVolumes > 0 && currentVolume < totalVolumes;
+        totalVolumes != null &&
+        totalVolumes > 0 &&
+        currentVolume < totalVolumes;
 
     if (chaptersCanUpdate || volumesCanUpdate) {
       final choice = await showCompleteProgressDialog(

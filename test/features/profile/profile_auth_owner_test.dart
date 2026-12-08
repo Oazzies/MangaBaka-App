@@ -185,7 +185,9 @@ void main() {
   });
 
   group('logout', () {
-    setUp(() => dotenv.loadFromString(envString: 'MANGABAKA_APP_CLIENT_ID=client'));
+    setUp(
+      () => dotenv.loadFromString(envString: 'MANGABAKA_APP_CLIENT_ID=client'),
+    );
 
     test('revokes the refresh token and clears the session', () async {
       SharedPreferences.setMockInitialValues({_ownerKey: 'user-1'});
