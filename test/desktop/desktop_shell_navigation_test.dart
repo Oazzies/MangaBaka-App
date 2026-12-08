@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/desktop/screens/news/desktop_news_screen.dart';
+import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 
 import '../support/fake_backend.dart';
@@ -50,6 +51,29 @@ void main() {
     await settle(tester);
     await pressRefresh(tester);
     expect(backend.requests.length, greaterThan(before));
+    await disposeApp(tester);
+  });
+
+  testWidgets('Forward rebuilds a page with its route options', (tester) async {
+    final content = await openNews(tester);
+    content.push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        maintainState: false,
+        builder: (_) => const Scaffold(body: Text('detail')),
+      ),
+    );
+    await settle(tester);
+
+    DesktopShell.current!.goBack();
+    await settle(tester);
+    expect(find.text('detail'), findsNothing);
+    DesktopShell.current!.goForward();
+    await settle(tester);
+
+    final route = ModalRoute.of(tester.element(find.text('detail')))!;
+    expect((route as PageRoute).fullscreenDialog, isTrue);
+    expect(route.maintainState, isFalse);
     await disposeApp(tester);
   });
 }
