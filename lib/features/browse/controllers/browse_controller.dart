@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -31,7 +32,16 @@ class BrowseController extends ChangeNotifier {
     : _gateway = gateway ?? BrowseSearchGateway(),
       _barcode = barcodeSearch ?? BarcodeSearch() {
     scrollController.addListener(_onScroll);
+    searchController.addListener(_syncSortsByRelevance);
   }
+
+  final ValueNotifier<bool> _sortsByRelevance = ValueNotifier(false);
+
+  /// The API ranks a text search by relevance alone, so the sort controls offer only that.
+  ValueListenable<bool> get sortsByRelevance => _sortsByRelevance;
+
+  void _syncSortsByRelevance() =>
+      _sortsByRelevance.value = searchController.text.trim().isNotEmpty;
 
   BrowseType _currentType = BrowseType.series;
   BrowseType get currentType => _currentType;
@@ -105,7 +115,9 @@ class BrowseController extends ChangeNotifier {
     _requestGeneration++;
     scrollController.removeListener(_onScroll);
     scrollController.dispose();
+    searchController.removeListener(_syncSortsByRelevance);
     searchController.dispose();
+    _sortsByRelevance.dispose();
     super.dispose();
   }
 
@@ -173,10 +185,14 @@ class BrowseController extends ChangeNotifier {
 
   void updateSearchQuery(String text) {
     _currentSearchQuery = text;
-    if (text.isEmpty && _currentFilters.toMap().isEmpty) {
+    if (text.isNotEmpty) return;
+    if (_currentFilters.toMap().isEmpty) {
       _currentType == BrowseType.publishers
           ? searchSeries()
           : resetSearchState();
+    } else if (_activeQuery.trim().isNotEmpty) {
+      // The relevance-ranked results would otherwise stay under the restored sort.
+      searchSeries();
     }
   }
 
