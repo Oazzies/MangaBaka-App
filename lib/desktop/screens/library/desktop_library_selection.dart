@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
@@ -15,7 +14,6 @@ import 'package:mangabaka_app/features/library/widgets/selection/library_selecti
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/lists_selection_bar.dart';
-import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
 typedef DesktopLibraryShown = ({
   List<LibraryEntry> entries,
@@ -31,12 +29,13 @@ class DesktopLibrarySelection {
 
   DesktopLibrarySelection({
     required this.lists,
+    required LibraryService library,
     required DesktopLibraryShown? Function() shown,
   }) {
     controller = LibrarySelectionController(
       bulk: LibraryBulkService.forAccount(
-        auth: () => getIt<ProfileAuthService>(),
-        library: getIt<LibraryService>(),
+        auth: () => library.auth,
+        library: library,
       ),
       scopeOf: () => _scope(shown()),
       listCountsOf: lists.listCountsOf,
@@ -56,6 +55,13 @@ class DesktopLibrarySelection {
           ),
     ids: [for (final e in shown?.entries ?? const []) e.series.id],
   );
+
+  /// While selecting a tap toggles the series instead of opening it.
+  bool tapSelects(String seriesId) {
+    if (!controller.isSelecting) return false;
+    controller.toggle(seriesId);
+    return true;
+  }
 
   Widget selectButton(LocalizationService l10n) => DesktopIconButton(
     key: const ValueKey('desktop_library_select'),
