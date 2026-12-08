@@ -61,7 +61,9 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
     _load();
   }
 
-  void _load() => _edition = _service.fetchEdition(widget.editionId);
+  void _load() {
+    _edition = _service.fetchEdition(widget.editionId);
+  }
 
   void _retry() => setState(_load);
 
@@ -79,7 +81,10 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
       future: _edition,
       builder: (context, snapshot) {
         final initial = widget.initial;
-        final fetched = snapshot.data;
+        // A retry keeps the old error in the snapshot until it settles.
+        final settled = snapshot.connectionState == ConnectionState.done;
+        final fetched = settled ? snapshot.data : null;
+        final error = settled ? snapshot.error : null;
         final edition = fetched == null
             ? initial
             : (initial == null ? fetched : fetched.mergedOver(initial));
@@ -92,12 +97,12 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
             onOpenCollection: _openCollection,
             horizontalPadding: desktop ? DesktopTokens.pagePadding : 16,
           );
-        } else if (snapshot.hasError) {
+        } else if (error != null) {
           body = desktop
               ? DesktopEmptyState(
                   icon: Icons.auto_stories_rounded,
-                  message: ErrorMessages.describe(snapshot.error!, l10n),
-                  action: publisherErrorIsRetryable(snapshot.error!)
+                  message: ErrorMessages.describe(error, l10n),
+                  action: publisherErrorIsRetryable(error)
                       ? DesktopPillButton(
                           label: l10n.translate('retry'),
                           icon: Icons.refresh_rounded,
@@ -105,11 +110,7 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
                         )
                       : null,
                 )
-              : PublisherLoadError(
-                  error: snapshot.error!,
-                  onRetry: _retry,
-                  l10n: l10n,
-                );
+              : PublisherLoadError(error: error, onRetry: _retry, l10n: l10n);
         } else {
           body = const Center(child: MbSpinner());
         }

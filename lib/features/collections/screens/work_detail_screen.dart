@@ -81,7 +81,9 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     _load();
   }
 
-  void _load() => _work = _service.fetchWork(widget.workId);
+  void _load() {
+    _work = _service.fetchWork(widget.workId);
+  }
 
   void _retry() => setState(_load);
 
@@ -144,7 +146,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     return FutureBuilder<WorkDetail>(
       future: _work,
       builder: (context, snapshot) {
-        final work = snapshot.data;
+        // A retry keeps the old error in the snapshot until it settles.
+        final settled = snapshot.connectionState == ConnectionState.done;
+        final work = settled ? snapshot.data : null;
+        final error = settled ? snapshot.error : null;
         final title =
             work?.collectionTitle ??
             widget.initial?.seriesTitle ??
@@ -160,8 +165,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                 horizontalPadding: desktop ? DesktopTokens.pagePadding : 16,
                 coverWidth: desktop ? 200 : 120,
               )
-            : snapshot.hasError
-            ? _error(snapshot.error!, desktop)
+            : error != null
+            ? _error(error, desktop)
             : const Center(child: MbSpinner());
 
         if (!desktop) {
