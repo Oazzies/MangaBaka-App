@@ -1,7 +1,7 @@
 # Shrink only: fix the violations, then lower or delete the entry.
 # UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
 lib/core/database/database.dart library 843
-lib/desktop/screens/home/desktop_trending_board.dart library 702
+lib/desktop/screens/home/desktop_trending_board.dart library 700
 lib/desktop/screens/library/desktop_import_export_view.dart library 960
 lib/desktop/screens/library/desktop_library_screen.dart library 660
 lib/desktop/screens/profile/desktop_profile_screen.dart library 777
