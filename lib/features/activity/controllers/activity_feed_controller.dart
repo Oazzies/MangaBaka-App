@@ -29,6 +29,7 @@ class ActivityFeedController extends ChangeNotifier {
   bool _hasMore = true;
   bool _loading = false;
   bool _loadedOnce = false;
+  bool _replacing = false;
   Object? _error;
   int _generation = 0;
   bool _disposed = false;
@@ -39,6 +40,9 @@ class ActivityFeedController extends ChangeNotifier {
   Object? get error => _error;
 
   bool get initialLoading => _loading && !_loadedOnce;
+
+  /// A restart from the newest cards while older ones are still on screen.
+  bool get refreshing => _loading && _replacing && _loadedOnce;
 
   /// Restarts from the newest cards; what is on screen stays until the new page replaces it.
   Future<void> refresh() => _fetch(replace: true);
@@ -52,6 +56,7 @@ class ActivityFeedController extends ChangeNotifier {
     final generation = ++_generation;
     final cursor = replace ? null : _cursor;
     _loading = true;
+    _replacing = replace;
     _error = null;
     _notify();
     try {

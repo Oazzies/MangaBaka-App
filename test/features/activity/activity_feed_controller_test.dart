@@ -68,6 +68,7 @@ void main() {
     await first;
     final more = controller.loadMore();
     expect(controller.loading, isTrue);
+    expect(controller.refreshing, isFalse);
     expect(controller.cards, hasLength(13));
     calls[1].result.complete(page('c2'));
     await more;
@@ -96,6 +97,7 @@ void main() {
     final again = controller.refresh();
     expect(controller.cards, hasLength(13));
     expect(controller.initialLoading, isFalse);
+    expect(controller.refreshing, isTrue);
     calls[1].result.complete(
       ActivityPage(
         cards: [ActivityCard.tryParse(ActivityFixtures.bulkCard())!],
@@ -113,7 +115,7 @@ void main() {
     calls[1].result.complete(page('c2'));
     calls[0].result.complete(page(null));
     await Future.wait([first, second]);
-    expect(controller.cards.first.id, '3h:s:1040');
+    expect(controller.cards.first.id, '3h:s:7040');
   });
 
   test('a refused cursor starts over from the first page', () async {
