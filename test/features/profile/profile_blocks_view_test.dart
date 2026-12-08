@@ -14,6 +14,7 @@ import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_til
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_unready_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
+import 'package:mangabaka_app/features/stacks/widgets/stack_detail_components.dart';
 
 import '../../support/profile_block_fixtures.dart';
 import '../../support/test_app.dart';
@@ -164,6 +165,24 @@ void main() {
       find.text(LocalizationService().translate('profile_block_unsupported')),
       findsOneWidget,
     );
+    await disposeApp(tester);
+  });
+
+  testWidgets('a spoiler stack hides until revealed, except on your page', (
+    tester,
+  ) async {
+    await pump(tester, [F.stack(spoiler: true)]);
+    expect(find.text('MY FAVORITE ISEKAIS'), findsOneWidget);
+    expect(find.byType(StackSpoilerGate), findsOneWidget);
+    expect(find.byType(ProfileSeriesTile), findsNothing);
+    expect(find.textContaining('perfect collection'), findsNothing);
+    await tester.tap(find.byType(TextButton));
+    await settle(tester);
+    expect(find.byType(StackSpoilerGate), findsNothing);
+    expect(find.byType(ProfileSeriesTile), findsWidgets);
+
+    await pump(tester, [F.stack(id: 'mine', spoiler: true)], own: true);
+    expect(find.byType(StackSpoilerGate), findsNothing);
     await disposeApp(tester);
   });
 
