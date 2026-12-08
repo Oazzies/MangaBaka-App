@@ -9,7 +9,11 @@ import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 /// The signed-in user's header. A failed refresh keeps what is shown: the header is decoration,
 /// never a reason to show an error over the profile.
 class ProfileHeaderController extends ChangeNotifier {
-  ProfileHeaderController({required ProfileApi api}) : _api = api;
+  /// [profile] seeds what the last visit showed, so the first frame already has its final height.
+  ProfileHeaderController({required ProfileApi api, MbProfile? profile})
+    : _api = api {
+    if (profile != null) _seed(profile);
+  }
 
   final ProfileApi _api;
   final LatestRequest _detailsRequest = LatestRequest();
@@ -22,8 +26,17 @@ class ProfileHeaderController extends ChangeNotifier {
   ProfileDetails? get details => _details;
   List<ProfileBadge> get badges => _badges;
 
-  Future<void> load(MbProfile profile) =>
-      Future.wait([_loadDetails(), refreshBadges(profile)]);
+  Future<void> load(MbProfile profile) {
+    if (_details == null) _seed(profile);
+    return Future.wait([_loadDetails(), refreshBadges(profile)]);
+  }
+
+  void _seed(MbProfile profile) {
+    _details = _api.cachedMine(profile.id);
+    if (_badges.isEmpty) {
+      _badges = _api.cachedBadges(profile.badges) ?? const [];
+    }
+  }
 
   /// The earned badges ride on [MbProfile], so a refreshed profile may carry new ones.
   Future<void> refreshBadges(MbProfile profile) async {

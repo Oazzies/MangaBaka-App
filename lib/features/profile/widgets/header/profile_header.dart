@@ -96,12 +96,16 @@ class ProfileHeader extends StatelessWidget {
             child: _identity(context, roomy, name),
           ),
         ),
-        if (bio != null)
+        if (bio == null)
+          const SizedBox.shrink()
+        else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, roomy ? 18 : 14, inset, 0),
             child: ProfileBio(bio: bio),
           ),
-        if (links.isNotEmpty)
+        if (links.isEmpty)
+          const SizedBox.shrink()
+        else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
             child: Wrap(spacing: 10, runSpacing: 10, children: links),

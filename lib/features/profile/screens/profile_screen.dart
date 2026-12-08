@@ -69,7 +69,10 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _libraryService.syncStatus.addListener(_onSyncStatusChanged);
     _statisticsService = getIt<StatisticsService>();
     _snapshotService = getIt<SnapshotService>();
-    _header = ProfileHeaderController(api: getIt<ProfileApi>());
+    _header = ProfileHeaderController(
+      api: getIt<ProfileApi>(),
+      profile: _auth.cachedProfile,
+    );
 
     _signedIn = _auth.isLoggedIn;
     profile = _auth.cachedProfile;
