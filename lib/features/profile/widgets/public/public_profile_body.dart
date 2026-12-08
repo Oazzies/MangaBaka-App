@@ -58,6 +58,7 @@ class PublicProfileBody extends StatelessWidget {
                   child: ProfileHeader(
                     user: user,
                     details: view?.details,
+                    bioImageBuilder: options.imageBuilder,
                     actions: openStacks == null || user.username.isEmpty
                         ? null
                         : MbPill(

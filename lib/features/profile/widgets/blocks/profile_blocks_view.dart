@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_block_rails.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_content_blocks.dart';
@@ -7,6 +8,8 @@ import 'package:mangabaka_app/features/profile/widgets/blocks/profile_split_bloc
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_stack_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_stats_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_unready_block.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/tap_to_load_image.dart';
 
 /// How blocks render on this page. [own]: your own page, where blocks visitors do not see yet
 /// show why; [onOpenActivity] opens the page owner's full activity.
@@ -20,6 +23,10 @@ class ProfileBlockOptions {
     this.own = false,
     this.onOpenActivity,
   });
+
+  /// Images in markdown the page owner wrote: loaded on tap unless the page is yours.
+  MarkdownImageBuilder get imageBuilder =>
+      own ? ProfileBioImage.builder : TapToLoadImage.builder;
 }
 
 /// A profile's blocks in page order. A key this app does not know, or a block with nothing in it,
