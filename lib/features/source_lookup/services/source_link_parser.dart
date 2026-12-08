@@ -25,7 +25,16 @@ abstract final class SourceLinkParser {
       ?Uri.tryParse(match.group(0)!.replaceFirst(_trailingPunctuation, '')),
   ];
 
+  /// Null for a malformed percent-escape too: `pathSegments` throws on one.
   static SourceLink? fromUri(Uri uri) {
+    try {
+      return _fromUri(uri);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static SourceLink? _fromUri(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
     if (scheme != 'https' && scheme != 'http') return null;
     if (uri.userInfo.isNotEmpty) return null;

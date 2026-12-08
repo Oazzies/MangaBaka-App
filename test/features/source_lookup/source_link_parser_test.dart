@@ -247,4 +247,25 @@ void main() {
       },
     );
   });
+
+  group('malformed percent-escapes', () {
+    for (final input in [
+      'https://anilist.co/manga/%E0%A4%A',
+      'https://anilist.co/manga/30013/%E0%A4%A',
+      'https://myanimelist.net/manga.php?id=%E0%A4%A',
+      'https://www.mangaupdates.com/series.html?id=%zz',
+      'https://kitsu.app/manga/%',
+      'https://www.anime-planet.com/manga/%E0',
+    ]) {
+      test('parse rejects $input without throwing', () {
+        expect(() => SourceLinkParser.parse(input), returnsNormally);
+        expect(SourceLinkParser.parse(input), isNull);
+      });
+    }
+
+    test('fromUri rejects instead of throwing', () {
+      final uri = Uri.parse('https://anilist.co/manga/%E0%A4%A');
+      expect(SourceLinkParser.fromUri(uri), isNull);
+    });
+  });
 }
