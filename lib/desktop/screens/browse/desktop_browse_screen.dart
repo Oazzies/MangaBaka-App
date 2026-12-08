@@ -213,6 +213,8 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
               browseType: c.currentType,
               isLoading: c.isLoading,
               isLoadingMore: c.isLoadingMore,
+              loadMoreFailed: c.loadMoreFailed,
+              onRetryLoadMore: c.retryLoadMore,
               scrollController: c.scrollController,
               error: c.error,
               onRetry: c.searchSeries,
