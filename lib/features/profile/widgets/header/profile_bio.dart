@@ -4,7 +4,6 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
-/// Markdown, collapsed to a few lines when long.
 class ProfileBio extends StatefulWidget {
   static const double collapsedHeight = 92;
 

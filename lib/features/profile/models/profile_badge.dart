@@ -64,7 +64,6 @@ class BadgeArt {
     );
   }
 
-  /// The art drawn for a theme of [brightness]: dark art sits on dark themes.
   String forBrightness(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 }
@@ -103,7 +102,6 @@ class BadgeTier {
   }
 }
 
-/// One entry of the public `GET /v2/badges` catalog.
 class BadgeDefinition {
   final String badge;
   final String label;
@@ -134,7 +132,6 @@ class BadgeDefinition {
   BadgeTier? tier(String id) => tiers.where((t) => t.id == id).firstOrNull;
 }
 
-/// An earned badge matched to its catalog artwork and copy.
 class ProfileBadge {
   final BadgeDefinition definition;
   final BadgeTier tier;
@@ -151,7 +148,6 @@ class ProfileBadge {
   String imageFor(Brightness brightness) =>
       (lapsed ? tier.lapsedImage : tier.image).forBrightness(brightness);
 
-  /// The badge's name, plus the tier's when the tier names a level of it.
   String get label {
     final name = definition.label.isNotEmpty ? definition.label : tier.label;
     final level = tier.label;
@@ -164,7 +160,6 @@ class ProfileBadge {
   String get description =>
       tier.description.isNotEmpty ? tier.description : definition.description;
 
-  /// Earned badges the catalog cannot draw are dropped.
   static List<ProfileBadge> resolve(
     List<EarnedBadge> earned,
     List<BadgeDefinition> catalog,

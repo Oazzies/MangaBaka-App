@@ -19,7 +19,6 @@ class ProfileHeaderController extends ChangeNotifier {
   ProfileDetails? _details;
   List<ProfileBadge> _badges = const [];
 
-  /// Null until the first load lands.
   ProfileDetails? get details => _details;
   List<ProfileBadge> get badges => _badges;
 
