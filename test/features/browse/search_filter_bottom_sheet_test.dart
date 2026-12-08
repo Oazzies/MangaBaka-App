@@ -61,4 +61,58 @@ void main() {
     await tester.tap(resetButton);
     await tester.pump();
   });
+
+  testWidgets('a text query offers relevance alone and keeps the stored sort', (
+    WidgetTester tester,
+  ) async {
+    SearchFilters? applied;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchFilterBottomSheet(
+            initialFilters: SearchFilters(sortBy: 'score_desc'),
+            relevanceOnly: true,
+            onApply: (f) => applied = f,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('relevance_sort'), findsOneWidget);
+    expect(find.text('rating_desc'), findsNothing);
+
+    await tester.tap(find.text('relevance_sort'));
+    await tester.pumpAndSettle();
+    expect(find.text('title_asc'), findsNothing);
+    expect(find.text('rating_desc'), findsNothing);
+
+    await tester.tap(find.text('relevance_sort').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('APPLY'));
+    await tester.pumpAndSettle();
+
+    expect(applied?.sortBy, 'score_desc');
+  });
+
+  testWidgets('without a query every sort is offered', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchFilterBottomSheet(
+            initialFilters: SearchFilters(sortBy: 'score_desc'),
+            onApply: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('rating_desc'));
+    await tester.pumpAndSettle();
+    expect(find.text('title_asc'), findsOneWidget);
+    expect(find.text('relevance_sort'), findsNothing);
+  });
 }

@@ -9,6 +9,7 @@ List<Widget> buildActiveFilterChips({
   required ValueChanged<SearchFilters> onChanged,
   required LocalizationService l10n,
   required MetadataService metadata,
+  bool includeSort = true,
 }) {
   final chips = <Widget>[];
 
@@ -34,7 +35,7 @@ List<Widget> buildActiveFilterChips({
   String yesNo(bool value) => l10n.translate(value ? 'yes' : 'no');
 
   final sortBy = filters.sortBy;
-  if (sortBy != null && sortBy.isNotEmpty) {
+  if (includeSort && sortBy != null && sortBy.isNotEmpty) {
     chips.add(
       chip(
         filterSortLabel(sortBy, l10n),

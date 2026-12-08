@@ -227,15 +227,19 @@ class BrowseScreenState extends State<BrowseScreen> {
               // Filters only apply to series.
               enabled: _controller.currentFilters.isEmpty,
             ),
-            FilterChipsRow(
-              filters: _controller.currentFilters,
-              onFiltersChanged: _controller.updateFilters,
-              metadata: getIt<MetadataService>(),
-              leading: BrowseResultCount(
-                total: _controller.totalResults,
-                isCapped: _controller.isTotalCapped,
-                typeLabel: LocalizationService().translate(
-                  _controller.currentType.name,
+            ValueListenableBuilder<bool>(
+              valueListenable: _controller.sortsByRelevance,
+              builder: (context, relevanceOnly, _) => FilterChipsRow(
+                filters: _controller.currentFilters,
+                onFiltersChanged: _controller.updateFilters,
+                metadata: getIt<MetadataService>(),
+                showSort: !relevanceOnly,
+                leading: BrowseResultCount(
+                  total: _controller.totalResults,
+                  isCapped: _controller.isTotalCapped,
+                  typeLabel: LocalizationService().translate(
+                    _controller.currentType.name,
+                  ),
                 ),
               ),
             ),

@@ -13,6 +13,7 @@ class SearchFilterSheetLauncher {
     required SearchFilters initialFilters,
     required ValueChanged<SearchFilters> onApply,
     bool showLibrarySorts = false,
+    bool relevanceOnly = false,
   }) {
     showAdaptiveSheet<void>(
       context: context,
@@ -27,6 +28,7 @@ class SearchFilterSheetLauncher {
       builder: (_) => SearchFilterBottomSheet(
         initialFilters: initialFilters,
         showLibrarySorts: showLibrarySorts,
+        relevanceOnly: relevanceOnly,
         onApply: onApply,
       ),
     );

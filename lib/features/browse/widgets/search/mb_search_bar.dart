@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
@@ -26,6 +27,9 @@ class MBSearchBar extends StatefulWidget {
 
   final bool suggestionsAllowed;
 
+  /// True while the filter sheet may offer relevance as the only sort.
+  final ValueListenable<bool>? sortsByRelevance;
+
   const MBSearchBar({
     super.key,
     required this.onChanged,
@@ -41,6 +45,7 @@ class MBSearchBar extends StatefulWidget {
     this.showFilterButton = true,
     this.onFilterTapOverride,
     this.suggestionsAllowed = true,
+    this.sortsByRelevance,
   });
 
   @override
@@ -99,6 +104,7 @@ class _MBSearchBarState extends State<MBSearchBar> {
       onFilterApplied: widget.onFilterApplied,
       showFilterButton: widget.showFilterButton,
       onFilterTapOverride: widget.onFilterTapOverride,
+      sortsByRelevance: widget.sortsByRelevance,
       requestSuggestions: _requestSuggestions,
       suggestionsEnabled: () =>
           widget.suggestionsAllowed && SettingsManager().autoSuggestBrowse,

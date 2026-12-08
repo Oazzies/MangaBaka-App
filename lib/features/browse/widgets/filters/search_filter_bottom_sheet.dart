@@ -22,12 +22,14 @@ class SearchFilterBottomSheet extends StatefulWidget {
   final SearchFilters initialFilters;
   final ValueChanged<SearchFilters> onApply;
   final bool showLibrarySorts;
+  final bool relevanceOnly;
 
   const SearchFilterBottomSheet({
     super.key,
     required this.initialFilters,
     required this.onApply,
     this.showLibrarySorts = false,
+    this.relevanceOnly = false,
   });
 
   @override
@@ -171,6 +173,7 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                                   setState(() => _filters = newFilters),
                               l10n: l10n,
                               sortOptions: sortOptions,
+                              relevanceOnly: widget.relevanceOnly,
                             ),
                             const SizedBox(height: 8),
                             SearchFilterCategoriesSection(

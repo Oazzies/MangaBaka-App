@@ -88,4 +88,25 @@ void main() {
     expect(filters.tagMode, 'and');
     expect(filters.tag, ['1', '2']);
   });
+
+  testWidgets('the sort chip hides while a query ranks by relevance', (
+    tester,
+  ) async {
+    final filters = SearchFilters(sortBy: 'score_desc', genre: ['action']);
+    Widget row({required bool showSort}) => _host(
+      FilterChipsRow(
+        filters: filters,
+        onFiltersChanged: (_) {},
+        metadata: _FakeMetadataService(),
+        showSort: showSort,
+      ),
+    );
+
+    await tester.pumpWidget(row(showSort: true));
+    expect(find.byType(FilterChipBadge), findsNWidgets(2));
+
+    await tester.pumpWidget(row(showSort: false));
+    expect(find.byType(FilterChipBadge), findsOneWidget);
+    expect(find.textContaining('ACTION'), findsOneWidget);
+  });
 }
