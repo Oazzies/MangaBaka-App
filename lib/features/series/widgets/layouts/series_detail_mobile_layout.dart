@@ -24,8 +24,7 @@ class SeriesDetailMobileLayout extends StatelessWidget {
   final String selectedTab;
   final MetadataService metadata;
   final ValueChanged<String> onTabChanged;
-  final Function(String) onStateChanged;
-  final Function(int) onRatingChanged;
+  final Future<bool> Function(String) onStateChanged;
   final VoidCallback onUpdateChapter;
   final VoidCallback onUpdateVolume;
   final VoidCallback onUpdateRating;
@@ -47,7 +46,6 @@ class SeriesDetailMobileLayout extends StatelessWidget {
     required this.metadata,
     required this.onTabChanged,
     required this.onStateChanged,
-    required this.onRatingChanged,
     required this.onUpdateChapter,
     required this.onUpdateVolume,
     required this.onUpdateRating,

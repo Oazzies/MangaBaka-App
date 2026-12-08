@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_sheet.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
-import 'package:mangabaka_app/features/series/widgets/complete_progress_dialog.dart';
+import 'package:mangabaka_app/features/series/widgets/library_state_change.dart';
 import 'package:mangabaka_app/features/series/widgets/layouts/series_detail_mobile_layout.dart';
 import 'package:mangabaka_app/features/series/widgets/layouts/series_detail_wide_layout.dart';
 import 'package:mangabaka_app/features/series/widgets/series_detail_app_bar.dart';
@@ -137,52 +136,14 @@ class SeriesDetailBody extends StatelessWidget {
     final id = state.librarySeriesId;
 
     final library = state.libraryService;
-    Future<void> setState(String value) async {
-      final totalChapters = int.tryParse(series.totalChapters);
-      final totalVolumes = int.tryParse(series.finalVolume);
-
-      if (value == 'completed' &&
-          settings.autoCompleteChapterProgress ==
-              AutoCompleteProgressMode.prompt) {
-        final currentChapter = entry?.progressChapter ?? 0;
-        final currentVolume = entry?.progressVolume ?? 0;
-        final chaptersCanUpdate =
-            totalChapters != null &&
-            totalChapters > 0 &&
-            currentChapter < totalChapters;
-        final volumesCanUpdate =
-            totalVolumes != null &&
-            totalVolumes > 0 &&
-            currentVolume < totalVolumes;
-
-        if (chaptersCanUpdate || volumesCanUpdate) {
-          final choice = await showCompleteProgressDialog(
-            context,
-            currentChapter: currentChapter,
-            totalChapters: totalChapters,
-            currentVolume: currentVolume,
-            totalVolumes: totalVolumes,
-          );
-          await library.updateLibraryEntryState(
-            id,
-            value,
-            totalChapters: totalChapters,
-            totalVolumes: totalVolumes,
-            completeChapters: choice?.updateChapters ?? false,
-            completeVolumes: choice?.updateVolumes ?? false,
-          );
-          return;
-        }
-      }
-
-      await library.updateLibraryEntryState(
-        id,
-        value,
-        totalChapters: totalChapters,
-        totalVolumes: totalVolumes,
-      );
-    }
-    void setRating(int rating) => library.updateLibraryEntryRating(id, rating);
+    Future<bool> changeState(String value) => changeLibraryState(
+      context,
+      library: library,
+      libraryId: id,
+      series: series,
+      entry: entry,
+      state: value,
+    );
 
     void updateChapter() => entry == null
         ? null
@@ -238,8 +199,7 @@ class SeriesDetailBody extends StatelessWidget {
         onAuthorTap: onAuthorTap,
         onPublisherTap: onPublisherTap,
         onTabChanged: onTabChanged,
-        onStateChanged: setState,
-        onRatingChanged: setRating,
+        onStateChanged: changeState,
         isLoggedIn: state.isLoggedIn,
         metadata: state.metadata,
         isAdding: state.isAdding,
@@ -270,8 +230,7 @@ class SeriesDetailBody extends StatelessWidget {
       selectedTab: state.selectedTab,
       metadata: state.metadata,
       onTabChanged: onTabChanged,
-      onStateChanged: setState,
-      onRatingChanged: setRating,
+      onStateChanged: changeState,
       onUpdateChapter: updateChapter,
       onUpdateVolume: updateVolume,
       onUpdateRating: updateRating,

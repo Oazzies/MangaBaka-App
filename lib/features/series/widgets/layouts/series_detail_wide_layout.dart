@@ -23,8 +23,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
   final bool isDataLoaded;
   final String selectedTab;
   final ValueChanged<String> onTabChanged;
-  final Function(String) onStateChanged;
-  final Function(int) onRatingChanged;
+  final Future<bool> Function(String) onStateChanged;
   final bool isLoggedIn;
   final MetadataService metadata;
   final bool isAdding;
@@ -57,7 +56,6 @@ class SeriesDetailWideLayout extends StatelessWidget {
     required this.selectedTab,
     required this.onTabChanged,
     required this.onStateChanged,
-    required this.onRatingChanged,
     required this.isLoggedIn,
     required this.metadata,
     required this.isAdding,
