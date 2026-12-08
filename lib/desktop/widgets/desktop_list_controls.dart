@@ -82,11 +82,15 @@ class DesktopSortMenu extends StatelessWidget {
   final ValueChanged<SearchFilters> onChanged;
   final bool library;
 
+  /// Offers relevance alone and leaves [filters] untouched, so the stored sort returns afterwards.
+  final bool relevanceOnly;
+
   const DesktopSortMenu({
     super.key,
     required this.filters,
     required this.onChanged,
     this.library = false,
+    this.relevanceOnly = false,
   });
 
   /// Sentinel for "no explicit sort" — PopupMenuButton cannot select null.
@@ -95,6 +99,17 @@ class DesktopSortMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
+    if (relevanceOnly) {
+      final relevance = l10n.translate('relevance_sort');
+      return DesktopMenuButton<String>(
+        label: l10n.translate('sort_by'),
+        valueLabel: relevance,
+        icon: Icons.sort_rounded,
+        selected: _defaultKey,
+        items: [(_defaultKey, relevance)],
+        onSelected: (_) {},
+      );
+    }
     final options = searchSortOptions(l10n, library: library);
     final current = filters.sortBy ?? _defaultKey;
 

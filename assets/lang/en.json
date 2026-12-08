@@ -147,6 +147,7 @@
     "apply": "Apply",
     "default": "Default",
     "sort_by": "Sort By",
+    "relevance_sort": "Relevance",
     "title_asc": "Title (A-Z)",
     "title_desc": "Title (Z-A)",
     "popularity_asc": "Popularity (Low to High)",

@@ -174,9 +174,13 @@ class _DesktopBrowseControlsBar extends StatelessWidget {
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    DesktopSortMenu(
-                      filters: c.currentFilters,
-                      onChanged: c.updateFilters,
+                    ValueListenableBuilder<bool>(
+                      valueListenable: c.sortsByRelevance,
+                      builder: (context, relevanceOnly, _) => DesktopSortMenu(
+                        filters: c.currentFilters,
+                        onChanged: c.updateFilters,
+                        relevanceOnly: relevanceOnly,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     const DesktopListStyleToggle(scope: DesktopListScope.browse),
