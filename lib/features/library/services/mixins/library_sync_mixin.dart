@@ -121,13 +121,13 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       return;
     }
 
+    await _settleOwner();
     setIsSyncCancelled(false);
     final generation = ++_syncGeneration;
     syncStatus.value = LibrarySyncStatus(isSyncing: true);
 
     try {
       await auth.getValidAccessToken();
-      await auth.ensureLibraryOwner();
       final prefs = await SharedPreferences.getInstance();
       // Re-fetching old-generation series rows needs a scan from the start of the feed.
       final refreshSeries =
