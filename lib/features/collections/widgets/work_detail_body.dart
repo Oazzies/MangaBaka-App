@@ -58,8 +58,7 @@ class WorkDetailBody extends StatelessWidget {
       builder: (context, side) {
         final main = [
           _header(context),
-          if (work.description.isNotEmpty)
-            DescriptionSection(description: work.description),
+          if (work.description.isNotEmpty) _description(),
           if (!side) ..._facts(),
           if (work.collections.isNotEmpty) _collections(context),
         ];
@@ -111,6 +110,16 @@ class WorkDetailBody extends StatelessWidget {
       },
     );
   }
+
+  Widget _description() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SeriesSectionHeader(
+        title: LocalizationService().translate('description'),
+      ),
+      DescriptionSection(description: work.description),
+    ],
+  );
 
   List<Widget> _facts() => [
     WorkDetailFacts(

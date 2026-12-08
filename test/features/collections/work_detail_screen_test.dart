@@ -35,6 +35,7 @@ void main() {
     expect(find.text('LOS DIARIOS DE LA BOTICARIA'), findsOneWidget);
     expect(find.text('Volume 1'), findsOneWidget);
     expect(find.text('The Rumour in the Rear Palace'), findsOneWidget);
+    expect(find.text('DESCRIPTION'), findsOneWidget);
     await scrollTo(tester, find.text('978-6-075-78567-7'));
     expect(find.text('Feb 7, 2024'), findsOneWidget);
     expect(find.text('176'), findsOneWidget);
