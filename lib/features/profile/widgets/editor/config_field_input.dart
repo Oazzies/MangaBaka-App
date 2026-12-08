@@ -179,7 +179,7 @@ class _ConfigFieldInputState extends State<ConfigFieldInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (labelled) EditorFieldLabel(label),
+        if (labelled) EditorFieldLabel(label) else const SizedBox(height: 18),
         input,
         if (inlineError)
           Padding(
