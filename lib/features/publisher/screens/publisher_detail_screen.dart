@@ -91,11 +91,19 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
     _detail = _service.getPublisher(widget.publisherId);
     _loadStats();
     _similar = _service.getSimilar(widget.publisherId)..ignore();
+    _factsReady = _settled([_stats, _similar]);
+    _loadShelves();
+  }
+
+  // After the record: five shelves at once on open run into the rate limit, and a 404 needs none.
+  void _loadShelves() {
+    final detail = _detail;
     _shelves = {
       for (final shelf in PublisherShelf.values)
-        shelf: _service.getShelf(widget.publisherId, shelf)..ignore(),
+        shelf: detail
+            .then((_) => _service.getShelf(widget.publisherId, shelf))
+            ..ignore(),
     };
-    _factsReady = _settled([_stats, _similar]);
     _shelvesReady = _settled(_shelves.values);
   }
 
@@ -110,6 +118,7 @@ class _PublisherDetailScreenState extends State<PublisherDetailScreen> {
 
   void _retryDetail() => setState(() {
     _detail = _service.getPublisher(widget.publisherId);
+    _loadShelves();
   });
 
   void _retryStats() => setState(() {

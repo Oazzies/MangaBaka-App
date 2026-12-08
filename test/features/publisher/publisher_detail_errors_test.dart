@@ -81,6 +81,7 @@ void main() {
 
     expect(find.text("That couldn't be found."), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
+    expect(fake.shelfCalls, 0);
   });
 
   testWidgets('retrying stats reloads stats alone', (tester) async {
