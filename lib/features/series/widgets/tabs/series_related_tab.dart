@@ -16,7 +16,6 @@ class SeriesRelatedTab extends StatelessWidget {
   final double horizontalPadding;
 
   final String? currentSeriesId;
-  final String? heroTagPrefix;
 
   const SeriesRelatedTab({
     super.key,
@@ -25,7 +24,6 @@ class SeriesRelatedTab extends StatelessWidget {
     required this.deps,
     this.horizontalPadding = 16.0,
     this.currentSeriesId,
-    this.heroTagPrefix,
   });
 
   static const List<String> _relationOrder = [
@@ -152,9 +150,6 @@ class SeriesRelatedTab extends StatelessWidget {
     required String relationType,
     required List<Series> series,
   }) {
-    final sectionPrefix =
-        '${heroTagPrefix ?? 'related'}_${relationType.isEmpty ? 'other' : relationType}';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -168,28 +163,26 @@ class SeriesRelatedTab extends StatelessWidget {
                 style,
                 series,
                 constraints.maxWidth,
-                sectionPrefix,
               );
             }
-            return _buildList(context, series, sectionPrefix);
+            return _buildList(context, series);
           },
         ),
       ],
     );
   }
 
-  Widget _buildItem(BuildContext context, Series s, String sectionPrefix) {
-    return SeriesTabTile(series: s, deps: deps, heroTagPrefix: sectionPrefix);
+  Widget _buildItem(BuildContext context, Series s) {
+    return SeriesTabTile(series: s, deps: deps);
   }
 
   Widget _buildList(
     BuildContext context,
     List<Series> series,
-    String sectionPrefix,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final s in series) _buildItem(context, s, sectionPrefix)],
+      children: [for (final s in series) _buildItem(context, s)],
     );
   }
 
@@ -199,7 +192,6 @@ class SeriesRelatedTab extends StatelessWidget {
     AppListStyle style,
     List<Series> series,
     double maxWidth,
-    String sectionPrefix,
   ) {
     final columnCount = settings.resolvedBrowseGridColumnCount;
     const spacing = 10.0;
@@ -217,7 +209,7 @@ class SeriesRelatedTab extends StatelessWidget {
             (s) => SizedBox(
               width: itemWidth,
               height: itemHeight,
-              child: _buildItem(context, s, sectionPrefix),
+              child: _buildItem(context, s),
             ),
           )
           .toList(),

@@ -20,7 +20,6 @@ class BrowseResultsList extends StatelessWidget {
   final VoidCallback? onRetryLoadMore;
   final bool shouldShowRanking;
   final Function(Series) onSeriesTap;
-  final String? heroTagPrefix;
   final SeriesListDeps deps;
 
   const BrowseResultsList({
@@ -32,7 +31,6 @@ class BrowseResultsList extends StatelessWidget {
     required this.shouldShowRanking,
     required this.onSeriesTap,
     required this.deps,
-    this.heroTagPrefix,
     super.key,
   });
 
@@ -93,7 +91,6 @@ class BrowseResultsList extends StatelessWidget {
                                 series: series,
                                 deps: deps,
                                 ranking: index + 1,
-                                heroTagPrefix: heroTagPrefix,
                                 listStyle: activeStyle,
                               )
                             : EntryListItem(
@@ -102,7 +99,6 @@ class BrowseResultsList extends StatelessWidget {
                                 ),
                                 series: series,
                                 deps: deps,
-                                heroTagPrefix: heroTagPrefix,
                                 listStyle: activeStyle,
                               ),
                       ),
@@ -143,14 +139,12 @@ class BrowseResultsList extends StatelessWidget {
                               series: series,
                               deps: deps,
                               ranking: index + 1,
-                              heroTagPrefix: heroTagPrefix,
                               listStyle: activeStyle,
                             )
                           : EntryListItem(
                               key: ValueKey('${activeStyle.name}_${series.id}'),
                               series: series,
                               deps: deps,
-                              heroTagPrefix: heroTagPrefix,
                               listStyle: activeStyle,
                             ),
                     ),
@@ -193,14 +187,12 @@ class BrowseResultsList extends StatelessWidget {
                         series: series,
                         deps: deps,
                         ranking: index + 1,
-                        heroTagPrefix: heroTagPrefix,
                         listStyle: activeStyle,
                       )
                     : EntryListItem(
                         key: ValueKey('${activeStyle.name}_${series.id}'),
                         series: series,
                         deps: deps,
-                        heroTagPrefix: heroTagPrefix,
                         listStyle: activeStyle,
                       ),
               );
