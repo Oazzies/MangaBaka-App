@@ -30,6 +30,9 @@ class FakeAuth extends ChangeNotifier with Fake implements ProfileAuthService {
   bool get hasStackScopes => signedIn;
 
   @override
+  bool hasScopes(Iterable<String> required) => signedIn;
+
+  @override
   MbProfile? get cachedProfile => signedIn ? _profile : null;
 
   @override
