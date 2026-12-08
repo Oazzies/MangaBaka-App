@@ -33,7 +33,11 @@ class LibraryBulkResult {
     if (conflict && noneSucceeded) return 'bulk_error_library_changed';
     if (!noneSucceeded) return 'bulk_partial';
     final e = error;
-    if (e is ApiException && e.statusCode == 400) return 'bulk_error_rejected';
+    if (e is ApiException && e.statusCode == 400) {
+      return e.code == 'rate_limited'
+          ? 'error_rate_limited'
+          : 'bulk_error_rejected';
+    }
     return e == null ? 'error_generic' : ErrorMessages.keyFor(e);
   }
 }

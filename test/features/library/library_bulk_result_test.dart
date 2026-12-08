@@ -45,4 +45,15 @@ void main() {
       'error_session_expired',
     );
   });
+
+  test('a refusal reads the server code before falling back', () {
+    LibraryBulkResult refused(String? code) => LibraryBulkResult(
+      total: 1,
+      succeeded: 0,
+      error: ApiException(message: 'x', statusCode: 400, code: code),
+    );
+    expect(refused('rate_limited').problemKey, 'error_rate_limited');
+    expect(refused(null).problemKey, 'bulk_error_rejected');
+    expect(refused('REQUEST_FAILED').problemKey, 'bulk_error_rejected');
+  });
 }

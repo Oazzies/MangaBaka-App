@@ -30,7 +30,7 @@ class LibraryBulkActions {
         onPressed: on(changeStatus),
       ),
       SelectionAction(
-        icon: Icons.playlist_add_rounded,
+        icon: Icons.format_list_bulleted_rounded,
         label: _l10n.translate('lists'),
         onPressed: on(editLists),
       ),
@@ -89,9 +89,9 @@ class LibraryBulkActions {
     final count = '${selection.count}';
     final ok = await confirmListAction(
       context,
-      title: _l10n.translate('bulk_remove_title').replaceAll('{count}', count),
-      body: _l10n.translate('bulk_remove_body'),
-      confirmLabel: _l10n.translate('bulk_remove_confirm'),
+      title: _l10n.translate('bulk_delete_title').replaceAll('{count}', count),
+      body: _l10n.translate('bulk_delete_body'),
+      confirmLabel: _l10n.translate('bulk_delete_confirm'),
     );
     if (ok && context.mounted) await _run(context, const BulkDelete());
   }
@@ -117,6 +117,6 @@ class LibraryBulkActions {
     BulkUpdateLists() => _l10n.translate('bulk_lists_done'),
     BulkSetVisibility(isPrivate: true) => _l10n.translate('bulk_made_private'),
     BulkSetVisibility() => _l10n.translate('bulk_made_public'),
-    BulkDelete() => _l10n.translate('bulk_removed'),
+    BulkDelete() => _l10n.translate('bulk_deleted'),
   };
 }
