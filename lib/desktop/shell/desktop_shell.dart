@@ -169,6 +169,9 @@ class DesktopShellState extends State<DesktopShell> {
           ),
           RefreshIntent: CallbackAction<RefreshIntent>(
             onInvoke: (_) {
+              if (_contentNavigatorKey.currentState?.canPop() ?? false) {
+                return null;
+              }
               final state = _pageKeys[_index.value].currentState;
               if (state is DesktopRefreshable) {
                 (state as DesktopRefreshable).refresh();
