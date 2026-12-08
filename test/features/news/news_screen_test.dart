@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,15 +32,15 @@ class MockNewsService extends Fake implements NewsService {
   }
 }
 
-class _FailingNewsService extends Fake implements NewsService {
+class _FailingNewsService extends MockNewsService {
   final error = ApiException(message: 'Internal Server Error', statusCode: 500);
+  bool fail = true;
 
   @override
-  Future<List<News>> getCachedNews() async => [];
-
-  @override
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async =>
-      throw error;
+  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async {
+    if (fail) throw error;
+    return super.fetchNews(page: page, limit: limit);
+  }
 }
 
 void main() {
@@ -76,5 +77,23 @@ void main() {
 
     expect(find.text(ErrorMessages.describe(service.error)), findsOneWidget);
     expect(find.textContaining('Internal Server Error'), findsNothing);
+  });
+
+  testWidgets('a failed load can be retried from the empty state', (
+    WidgetTester tester,
+  ) async {
+    final service = _FailingNewsService();
+    getIt.unregister<NewsService>();
+    getIt.registerSingleton<NewsService>(service);
+    await tester.pumpWidget(const MaterialApp(home: NewsScreen()));
+    await tester.pump();
+    await tester.pump();
+
+    service.fail = false;
+    await tester.tap(find.byType(MbSecondaryButton));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Mock News Title'), findsOneWidget);
   });
 }

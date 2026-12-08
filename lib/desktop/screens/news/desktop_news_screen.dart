@@ -3,9 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
-import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
@@ -14,14 +12,16 @@ import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
+import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
+import 'package:mangabaka_app/features/news/widgets/news_columns_sliver.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 
 part 'desktop_news_aside_part.dart';
 part 'desktop_news_cards_part.dart';
@@ -38,21 +38,13 @@ class DesktopNewsScreen extends StatefulWidget {
 
 class DesktopNewsScreenState extends State<DesktopNewsScreen>
     implements DesktopRefreshable {
-  static final _logger = LoggingService.logger;
-
   static const double _asideWidth = 320;
   static const double _asideMinWidth = 1100;
 
   static const double _minColumnWidth = 380;
 
-  late final NewsService _service;
+  late final NewsFeedController _newsFeed;
   final ScrollController _scroll = ScrollController();
-  final List<News> _news = [];
-
-  bool _loading = false;
-  bool _hasMore = true;
-  int _page = 1;
-  String? _errorKey;
 
   /// Null shows every source.
   String? _source;
@@ -60,64 +52,48 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
   @override
   void initState() {
     super.initState();
-    _service = getIt<NewsService>();
+    _newsFeed = NewsFeedController(service: getIt<NewsService>())
+      ..addListener(_onFeedChanged);
     _scroll.addListener(_onScroll);
-    _loadCachedThenFetch();
+    _newsFeed.start();
   }
 
   @override
   void dispose() {
+    _newsFeed
+      ..removeListener(_onFeedChanged)
+      ..dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _loadCachedThenFetch() async {
-    final cached = await _service.getCachedNews();
-    if (mounted && cached.isNotEmpty) {
-      setState(() => _news.addAll(cached));
-    }
-    await _fetch(initial: true);
+  List<News> get _news => _newsFeed.items;
+
+  void _onFeedChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _checkFillAfterFrame();
+  }
+
+  /// A page, or a source filter, that does not fill the window leaves nothing to scroll.
+  void _checkFillAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
   }
 
   @override
-  Future<void> refresh() => _fetch(initial: true);
+  Future<void> refresh() => _newsFeed.refresh();
 
-  Future<void> _fetch({bool initial = false}) async {
-    if (_loading) return;
-    setState(() {
-      _loading = true;
-      _errorKey = null;
-    });
-    try {
-      final page = initial ? 1 : _page;
-      final items = await _service.fetchNews(
-        page: page,
-        limit: AppConstants.defaultPageLimit,
-      );
-      if (!mounted) return;
-      setState(() {
-        if (initial) _news.clear();
-        _news.addAll(items);
-        _page = page + 1;
-        _hasMore = items.length == AppConstants.defaultPageLimit;
-        _loading = false;
-      });
-      // A first page that does not fill the window leaves nothing to scroll.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
-    } catch (e, st) {
-      _logger.severe('Desktop news fetch failed', e, st);
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _errorKey = ErrorMessages.keyFor(e);
-      });
-    }
+  void _setSource(String? source) {
+    setState(() => _source = source);
+    _checkFillAfterFrame();
   }
 
   void _onScroll() {
-    if (!_scroll.hasClients || !_hasMore || _loading) return;
+    if (!_scroll.hasClients) return;
     final p = _scroll.position;
-    if (p.pixels >= p.maxScrollExtent - 600) _fetch();
+    if (p.pixels >= p.maxScrollExtent - 600) _newsFeed.loadMore();
   }
 
   List<News> get _visible => _source == null
@@ -213,18 +189,22 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
                           (null, l10n.translate('all_sources'), null),
                           for (final s in sources) (s, s, null),
                         ],
-                        onChanged: (s) => setState(() => _source = s),
+                        onChanged: _setSource,
                       ),
                     ),
                   ),
                 ),
-              if (visible.isEmpty && !_loading)
+              if (visible.isEmpty &&
+                  !_newsFeed.refreshing &&
+                  !_newsFeed.loadingMore)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: DesktopEmptyState(
                     icon: Icons.newspaper_rounded,
-                    message: l10n.translate(_errorKey ?? 'no_results'),
-                    action: _errorKey == null
+                    message: l10n.translate(
+                      _newsFeed.errorKey ?? 'no_results',
+                    ),
+                    action: _newsFeed.errorKey == null
                         ? null
                         : DesktopPillButton(
                             label: l10n.translate('retry'),
@@ -239,13 +219,15 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
                   minColumnWidth: _minColumnWidth,
                   prefetch: getIt<SeriesService>().fetchSeries,
                 ),
-              if (_loading)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Center(child: MbSpinner()),
-                  ),
+              SliverToBoxAdapter(
+                child: LoadMoreFooter(
+                  loading:
+                      _newsFeed.loadingMore ||
+                      (_newsFeed.refreshing && visible.isEmpty),
+                  failed: _newsFeed.loadMoreFailed,
+                  onRetry: _newsFeed.retryLoadMore,
                 ),
+              ),
               const SliverToBoxAdapter(child: SizedBox(height: 40)),
             ],
           ),

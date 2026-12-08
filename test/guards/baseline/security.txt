@@ -4,6 +4,11 @@ lib/desktop/screens/news/desktop_news_cards_part.dart launch-url 1
 lib/features/news/widgets/news_list_item.dart launch-url 1
 lib/features/updates/widgets/update_dialog.dart launch-url 1
 lib/features/updates/widgets/update_release_notes.dart launch-url 1
+lib/core/utils/link_chip.dart launch-url 1
+lib/core/utils/markdown_utils.dart launch-url 1
+lib/desktop/screens/profile/desktop_profile_cards_part.dart launch-url 1
+lib/desktop/screens/settings/desktop_settings_account_advanced_part.dart launch-url 1
+lib/desktop/screens/settings/desktop_settings_screen.dart launch-url 2
 lib/features/profile/screens/settings/settings_account_advanced.dart launch-url 1
 lib/features/profile/screens/settings/settings_root_groups.dart launch-url 1
 lib/features/profile/services/auth/desktop_auth_handler.dart launch-url 2
