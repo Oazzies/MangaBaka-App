@@ -20,7 +20,7 @@ import 'package:mangabaka_app/features/stacks/widgets/stack_series_picker.dart';
 /// A file the user picked: its name and size before anything is read.
 typedef PickedBannerFile = ({
   String name,
-  int length,
+  int? length,
   Future<Uint8List> Function() read,
 });
 
@@ -33,11 +33,7 @@ Future<PickedBannerFile?> pickBannerFile() async {
     dialogTitle: LocalizationService().translate('profile_edit_banner_upload'),
   );
   if (file == null) return null;
-  return (
-    name: file.name,
-    length: await file.length() ?? 0,
-    read: file.readAsBytes,
-  );
+  return (name: file.name, length: await file.length(), read: file.readAsBytes);
 }
 
 /// What the editor's sections ask for that needs a dialog, a picker or a route.
@@ -64,17 +60,13 @@ class ProfileEditorActions {
   Future<void> upload(BuildContext context) async {
     final file = await pickFile();
     if (file == null || !context.mounted) return;
-    final problem = BannerUpload.check(file.name, file.length);
-    if (problem != null) {
-      _error(context, switch (problem) {
-        BannerUploadProblem.tooLarge => 'profile_edit_banner_too_large',
-        BannerUploadProblem.unsupportedType =>
-          'profile_edit_banner_unsupported',
-      });
-      return;
-    }
+    if (_refused(context, BannerUpload.check(file.name, file.length))) return;
     try {
       final bytes = await file.read();
+      if (!context.mounted) return;
+      if (_refused(context, BannerUpload.check(file.name, bytes.length))) {
+        return;
+      }
       controller.stageUpload(BannerUpload(name: file.name, bytes: bytes));
     } catch (e, st) {
       LoggingService.logger.warning('Reading the banner file failed', e, st);
@@ -168,6 +160,16 @@ class ProfileEditorActions {
 
   bool _columnsEditable(int index) =>
       controller.layout.items[index].columnsEditableIn(controller.catalog);
+
+  bool _refused(BuildContext context, BannerUploadProblem? problem) {
+    if (problem == null) return false;
+    _error(context, switch (problem) {
+      BannerUploadProblem.tooLarge => 'profile_edit_banner_too_large',
+      BannerUploadProblem.unsupportedType => 'profile_edit_banner_unsupported',
+      BannerUploadProblem.unknownSize => 'profile_edit_banner_unreadable',
+    });
+    return true;
+  }
 
   void _error(BuildContext context, String key) =>
       AppSnackBar.show(context, _l10n.translate(key), isError: true);

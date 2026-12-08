@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-enum BannerUploadProblem { tooLarge, unsupportedType }
+enum BannerUploadProblem { unsupportedType, tooLarge, unknownSize }
 
 /// An image picked to become the banner, held until the editor saves.
 class BannerUpload {
@@ -31,8 +31,10 @@ class BannerUpload {
   }
 
   /// Checked from the name and size alone, before the file is read or sent.
-  static BannerUploadProblem? check(String name, int length) {
+  /// [length] is null when the platform could not tell the size: too risky to send.
+  static BannerUploadProblem? check(String name, int? length) {
     if (contentTypeOf(name) == null) return BannerUploadProblem.unsupportedType;
+    if (length == null) return BannerUploadProblem.unknownSize;
     if (length > maxBytes) return BannerUploadProblem.tooLarge;
     return null;
   }
