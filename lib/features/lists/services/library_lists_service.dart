@@ -42,9 +42,28 @@ class LibraryListsService {
   Stream<Set<int>> watchListIdsForSeries(String seriesId) =>
       _dao.watchListIdsForSeries(seriesId);
 
+  int _writeSeq = 0;
+  final Map<int, int> _writtenAt = {};
+
+  void _wrote(Iterable<int> ids) {
+    final seq = ++_writeSeq;
+    for (final id in ids) {
+      _writtenAt[id] = seq;
+    }
+  }
+
+  /// A list written while the fetch was out is newer locally than in the answer, so it is kept.
   Future<void> refresh() async {
+    final started = _writeSeq;
     final lists = await _api.fetchAll();
-    await _dao.replaceAllLists([for (final l in lists) _companion(l)]);
+    final touched = {
+      for (final e in _writtenAt.entries)
+        if (e.value > started) e.key,
+    };
+    _writtenAt.removeWhere((_, seq) => seq <= started);
+    await _dao.replaceAllLists([
+      for (final l in lists) _companion(l),
+    ], keep: touched);
   }
 
   Future<LibraryList> create(String name, {bool isPrivate = false}) async {
@@ -52,6 +71,7 @@ class LibraryListsService {
       LibraryListRules.normalize(name),
       isPrivate: isPrivate,
     );
+    _wrote([list.id]);
     await _dao.upsertLists([_companion(list)]);
     return list;
   }
@@ -70,12 +90,14 @@ class LibraryListsService {
 
   Future<LibraryList> _update(int id, {String? name, bool? isPrivate}) async {
     final list = await _api.update(id, name: name, isPrivate: isPrivate);
+    _wrote([id]);
     await _dao.upsertLists([_companion(list)]);
     return list;
   }
 
   Future<void> delete(int id) async {
     await _api.delete(id);
+    _wrote([id]);
     await _dao.deleteLists([id]);
   }
 
@@ -86,6 +108,7 @@ class LibraryListsService {
   }) async {
     for (final chunk in _chunks(ids)) {
       await _api.bulkSetPrivacy(chunk, isPrivate: isPrivate);
+      _wrote(chunk);
       await _dao.setPrivacy(chunk, isPrivate: isPrivate);
     }
   }
@@ -93,6 +116,7 @@ class LibraryListsService {
   Future<void> deleteMany(Iterable<int> ids) async {
     for (final chunk in _chunks(ids)) {
       await _api.bulkDelete(chunk);
+      _wrote(chunk);
       await _dao.deleteLists(chunk);
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -226,6 +227,32 @@ void main() {
       throwsA(isA<ApiException>()),
     );
     expect((await members()).keys, {'1', '2'});
+  });
+
+  test('a list created while a refresh is out survives it', () async {
+    final fetched = Completer<void>();
+    final racing = LibraryListsService(
+      database: db,
+      client: MockClient((r) async {
+        if (r.method == 'GET') {
+          await fetched.future;
+          return json({
+            'status': 200,
+            'data': [listJson(1, 'Old')],
+          });
+        }
+        return json({'status': 200, 'data': listJson(9, 'New')});
+      }),
+      auth: () => auth,
+    );
+
+    final refresh = racing.refresh();
+    await pumpEventQueue();
+    await racing.create('New');
+    fetched.complete();
+    await refresh;
+
+    expect((await stored()).map((l) => l.id).toSet(), {1, 9});
   });
 
   test('a refused write leaves the local copy alone', () async {
