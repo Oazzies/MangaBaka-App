@@ -6,12 +6,14 @@ class ListSearchField extends StatefulWidget {
   final String hint;
   final String initial;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
   final bool autofocus;
 
   const ListSearchField({
     super.key,
     required this.hint,
     required this.onChanged,
+    this.onSubmitted,
     this.initial = '',
     this.autofocus = false,
   });
@@ -50,6 +52,7 @@ class _ListSearchFieldState extends State<ListSearchField> {
         controller: _text,
         autofocus: widget.autofocus,
         textInputAction: TextInputAction.search,
+        onSubmitted: widget.onSubmitted,
         onChanged: (v) {
           widget.onChanged(v);
           setState(() {});
