@@ -1,19 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
-import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_rail.dart';
 
 /// Builds the controller the profile's recent-activity rail reads; the owner disposes it.
 ActivityFeedController recentActivityController(ActivityService service) =>
-    ActivityFeedController(
-      query: ActivityQuery.forPreferences(),
-      pageSize: RecentActivitySection.count,
-      load: (query, cursor, limit) =>
-          service.mine(query: query, cursor: cursor, limit: limit),
-    );
+    ActivityFeedController.own(service, pageSize: RecentActivitySection.count);
 
 /// The newest cards of the user's own activity, opening the full feed.
 class RecentActivitySection extends StatefulWidget {

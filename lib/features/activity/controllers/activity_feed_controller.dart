@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/content_rating_filter.dart';
 import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
@@ -17,12 +18,31 @@ class ActivityFeedController extends ChangeNotifier {
   final ActivityLoader _load;
   final ActivityQuery query;
   final int pageSize;
+  final bool Function(ActivityCard card)? keep;
 
   ActivityFeedController({
     required ActivityLoader load,
     required this.query,
     this.pageSize = ActivityService.pageMax,
+    this.keep,
   }) : _load = load;
+
+  // A server rating filter hides removals and delays adds on the owner feed, so drop them here.
+  factory ActivityFeedController.own(
+    ActivityService service, {
+    int pageSize = ActivityService.pageMax,
+  }) {
+    final hidden = ContentRatingFilter.excludedByPreference().toSet();
+    return ActivityFeedController(
+      query: const ActivityQuery(),
+      pageSize: pageSize,
+      keep: (card) =>
+          card is! ActivitySeriesCard ||
+          !hidden.contains(card.series.contentRating.toLowerCase()),
+      load: (query, cursor, limit) =>
+          service.mine(query: query, cursor: cursor, limit: limit),
+    );
+  }
 
   final List<ActivityCard> _cards = [];
   String? _cursor;
@@ -71,7 +91,10 @@ class ActivityFeedController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       if (replace) _cards.clear();
       final seen = {for (final c in _cards) c.id};
-      _cards.addAll(page.cards.where((c) => seen.add(c.id)));
+      final keep = this.keep;
+      _cards.addAll(
+        page.cards.where((c) => (keep == null || keep(c)) && seen.add(c.id)),
+      );
       if (cursor != null) _restartSpent = false;
       _cursor = page.cursor;
       _hasMore = page.hasMore;
