@@ -54,6 +54,11 @@ class MainScreenState extends State<MainScreen> {
   /// Cached once so [IndexedStack] never recreates its children.
   late final List<Widget> _pages;
 
+  /// The flat and rail layouts place the pages at different depths; keys carry their state across.
+  final _homeKey = GlobalKey();
+  final _newsKey = GlobalKey();
+  final _profileKey = GlobalKey();
+
   /// Nested so the navbar stays visible while a pushed route is open.
   final GlobalKey<NavigatorState> _contentNavigatorKey =
       GlobalKey<NavigatorState>();
@@ -67,11 +72,11 @@ class MainScreenState extends State<MainScreen> {
     _selectedIndex = SettingsManager().defaultStartPage.index;
     _selectedIndexNotifier = ValueNotifier<int>(_selectedIndex);
     _pages = [
-      const HomeScreen(),
+      HomeScreen(key: _homeKey),
       LibraryScreen(key: LibraryScreen.libraryScreenKey),
       _browsePage(),
-      const NewsScreen(),
-      const ProfileScreen(),
+      NewsScreen(key: _newsKey),
+      ProfileScreen(key: _profileKey),
     ];
     _logger.info('MainScreen initialized with tab index: $_selectedIndex');
     if (_selectedIndex == NavTabs.browse) _autoFocusBrowseSearch();
