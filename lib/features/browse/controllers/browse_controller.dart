@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_results.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
@@ -26,7 +27,9 @@ class BrowseController extends ChangeNotifier {
   final BrowseResults _results = BrowseResults();
 
   final ScrollController scrollController = ScrollController();
-  final TextEditingController searchController = TextEditingController();
+  /// A ghost controller, or the search field would fall back to one of its own and never see this one.
+  final GhostTextEditingController searchController =
+      GhostTextEditingController();
 
   BrowseController({BrowseSearchGateway? gateway, BarcodeSearch? barcodeSearch})
     : _gateway = gateway ?? BrowseSearchGateway(),
