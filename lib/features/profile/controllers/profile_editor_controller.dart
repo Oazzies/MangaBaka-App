@@ -183,6 +183,11 @@ class ProfileEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void keepCustomLayout() {
+    _automaticLayout = false;
+    notifyListeners();
+  }
+
   int get bioLength => bio.text.trim().length;
 
   (int, LinkProblem)? get linkProblem =>
