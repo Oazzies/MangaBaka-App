@@ -199,6 +199,14 @@ class BlockConfigSchema {
 
   const BlockConfigSchema(this.fields);
 
+  static final Expando<BlockConfigSchema> _parsed = Expando();
+
+  /// Parsed once per catalog schema: rows and checks ask on every rebuild.
+  static BlockConfigSchema of(Map<String, dynamic> schema) =>
+      _parsed[schema] ??= BlockConfigSchema.fromJson(schema);
+
+  bool get editable => fields.any((f) => f.editable);
+
   factory BlockConfigSchema.fromJson(Map<String, dynamic> schema) {
     final props = schema['properties'];
     final required = ConfigField._strings(schema['required']).toSet();
