@@ -1,12 +1,7 @@
 # Shrink only: fix the violations, then lower or delete the entry.
 # UPDATE_GUARD_BASELINES=1 flutter test test/guards lowers them for you.
 lib/desktop/screens/news/desktop_news_cards_part.dart launch-url 1
-lib/desktop/screens/profile/desktop_profile_cards_part.dart launch-url 1
-lib/desktop/screens/settings/desktop_settings_account_advanced_part.dart launch-url 1
-lib/desktop/screens/settings/desktop_settings_screen.dart launch-url 2
 lib/features/news/widgets/news_list_item.dart launch-url 1
-lib/features/profile/screens/settings/settings_account_advanced.dart launch-url 1
-lib/features/profile/screens/settings/settings_root_groups.dart launch-url 1
 lib/features/publisher/widgets/publisher_metadata_panels.dart launch-url 1
 lib/features/series/widgets/external_ratings_section.dart launch-url 1
 lib/features/series/widgets/series_note_markdown.dart launch-url 1
