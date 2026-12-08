@@ -54,6 +54,7 @@ bool _goBackImpl(DesktopShellState self) {
 }
 
 bool _goForwardImpl(DesktopShellState self) {
+  DesktopMenuRoute.closeAll(self.context);
   final navigator = self._contentNavigatorKey.currentState;
   if (navigator != null && self._routeForward.isNotEmpty) {
     self._replaying = true;

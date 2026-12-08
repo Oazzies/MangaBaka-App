@@ -15,6 +15,7 @@ import 'package:mangabaka_app/desktop/screens/news/desktop_news_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_sidebar.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_menu_route.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/sync_progress_overlay.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
@@ -99,6 +100,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   /// [record] is false for Back/Forward, so they don't rewrite the history they walk.
   void _switchTo(int index, {required bool record}) {
+    DesktopMenuRoute.closeAll(context);
     _suppressHistory = true;
     _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     _suppressHistory = false;
