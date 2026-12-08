@@ -93,6 +93,25 @@ void main() {
     expect(c.dirty, isFalse);
   });
 
+  test('a block type newer than the app cannot be added', () async {
+    routes['GET /v2/my/profile/blocks'] = (_) {
+      final r = blocks();
+      (r['data'] as Map)['catalog'] = [
+        ...ProfileCatalogFixtures.catalog(),
+        {
+          'key': 'library_row',
+          'version': 3,
+          'config_schema': <String, dynamic>{},
+        },
+        {'key': 'poll', 'version': 1, 'config_schema': <String, dynamic>{}},
+      ];
+      return json(r);
+    };
+    await c.load();
+    expect(c.catalog, hasLength(7));
+    expect(c.catalog.where((t) => t.key == 'library_row').single.version, 2);
+  });
+
   test('nothing changed sends nothing', () async {
     await c.save();
     expect(writes(), isEmpty);

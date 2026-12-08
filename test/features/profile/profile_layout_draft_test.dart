@@ -63,6 +63,25 @@ void main() {
     expect(item.typeIn(_catalog), isNull);
   });
 
+  test(
+    'a version newer than the app knows is read-only and goes back untouched',
+    () {
+      const newer = ProfileBlockType(key: 'library_row', version: 3);
+      final raw = {
+        'id': 'x',
+        'key': 'library_row',
+        'version': 3,
+        'config': {'shape': 'unseen'},
+      };
+      expect(LayoutItem.supports(newer), isFalse);
+      expect(LayoutItem.supports(_type('library_row')), isTrue);
+      expect(LayoutItem(raw).typeIn([..._catalog, newer]), isNull);
+      final draft = ProfileLayoutDraft([raw]);
+      expect(draft.problems([..._catalog, newer]), isEmpty);
+      expect(draft.toJson(), [raw]);
+    },
+  );
+
   test('a new block has a uuid, the catalog version and its required config', () {
     final draft = ProfileLayoutDraft(const []);
     draft.add(_type('stack'));

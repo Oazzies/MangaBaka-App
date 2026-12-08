@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:mangabaka_app/features/profile/models/block_config_schema.dart';
 import 'package:mangabaka_app/features/profile/models/my_profile_blocks.dart';
+import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/models/profile_edit_rules.dart';
 
 /// One entry of the layout as `PATCH /v2/my/profile` takes it, kept as raw JSON so whatever this
@@ -39,11 +40,15 @@ class LayoutItem {
     ];
   }
 
+  /// The renderer reads a newer config with old rules nowhere, so the editor writes one nowhere.
+  static bool supports(ProfileBlockType type) =>
+      type.version <= (ProfileBlock.knownVersions[type.key] ?? 0);
+
   /// The catalog entry this item can be edited with: same key and same config version.
   ProfileBlockType? typeIn(List<ProfileBlockType> catalog) {
     if (kept) return null;
     return catalog
-        .where((t) => t.key == key && t.version == version)
+        .where((t) => t.key == key && t.version == version && supports(t))
         .firstOrNull;
   }
 
@@ -91,9 +96,8 @@ class ProfileLayoutDraft {
   bool get changed => !_jsonEquals(toJson(), _original);
 
   /// After the layout was saved: what is shown now is what the server holds.
-  void markSaved() => _original = [
-    for (final b in toJson()) _copy(b) as Map<String, dynamic>,
-  ];
+  void markSaved() =>
+      _original = [for (final b in toJson()) _copy(b) as Map<String, dynamic>];
 
   static bool sameJson(Object? a, Object? b) => _jsonEquals(a, b);
 

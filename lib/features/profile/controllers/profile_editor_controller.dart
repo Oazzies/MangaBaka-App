@@ -65,7 +65,10 @@ class ProfileEditorController extends ChangeNotifier {
   ProfileDetails get details => _details;
   MyProfileBlocks get blocks => _blocks;
   ProfileLayoutDraft get layout => _layout;
-  List<ProfileBlockType> get catalog => _blocks.catalog;
+
+  /// Only the block types this app can render; others can't be added.
+  List<ProfileBlockType> get catalog =>
+      _blocks.catalog.where(LayoutItem.supports).toList();
   BannerChange get bannerChange => _banner;
   ProfileBannerFrame get frame => _frame;
   ({int? id, String? title}) get bannerSeries => _bannerSeries;
