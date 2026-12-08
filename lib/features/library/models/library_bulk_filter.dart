@@ -53,5 +53,8 @@ class LibraryBulkFilter {
 class LibraryBulkSummary {
   final int matched;
 
-  const LibraryBulkSummary({required this.matched});
+  /// Series of the matched set on each list; lists holding none are left out.
+  final Map<int, int> lists;
+
+  const LibraryBulkSummary({required this.matched, required this.lists});
 }

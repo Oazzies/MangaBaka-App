@@ -35,17 +35,21 @@ class LibraryTabSelection {
         library: library,
       ),
       scopeOf: _scope,
+      listCountsOf: (ids) => _lists?.listCountsOf(ids),
     )..addListener(_openLists);
     tabs.onScopeChanged = _onScope;
   }
 
   void _openLists() {
     if (_lists != null || !controller.isSelecting) return;
-    _lists = LibraryListsController(
-      service: _listsService,
-      library: _library,
-      watchEntries: false,
-    )..setEntries(tabs.entries);
+    _lists =
+        LibraryListsController(
+            service: _listsService,
+            library: _library,
+            watchEntries: false,
+          )
+          ..setEntries(tabs.entries)
+          ..addListener(controller.listsChanged);
   }
 
   LibrarySelectionScope _scope() {

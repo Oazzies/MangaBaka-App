@@ -41,7 +41,9 @@ class DesktopLibrarySelection {
         library: getIt<LibraryService>(),
       ),
       scopeOf: () => _scope(shown()),
+      listCountsOf: lists.listCountsOf,
     );
+    lists.addListener(controller.listsChanged);
   }
 
   static LibrarySelectionScope _scope(DesktopLibraryShown? shown) => (
@@ -108,5 +110,8 @@ class DesktopLibrarySelection {
     );
   }
 
-  void dispose() => controller.dispose();
+  void dispose() {
+    lists.removeListener(controller.listsChanged);
+    controller.dispose();
+  }
 }

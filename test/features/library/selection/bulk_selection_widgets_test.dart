@@ -54,6 +54,7 @@ void main() {
     lists = LibraryListsController(service: listsService, library: library);
     selection = LibrarySelectionController(
       bulk: LibraryBulkService(api: api, library: library),
+      listCountsOf: (_) => const {},
       scopeOf: () => (
         filter: const LibraryBulkFilter(state: ['reading']),
         ids: [for (final e in Fixtures.library(6)) e.series.id],

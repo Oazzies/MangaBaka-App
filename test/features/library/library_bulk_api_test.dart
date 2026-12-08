@@ -117,12 +117,19 @@ void main() {
   test('summary sends repeated params and reads matched', () async {
     handler = (_) => json({
       'status': 200,
-      'data': {'matched': 12, 'lists': []},
+      'data': {
+        'matched': 12,
+        'lists': [
+          {'id': 7, 'series_count': 3},
+          {'id': 9, 'series_count': 12},
+        ],
+      },
     });
     final summary = await api.summary(
       const LibraryBulkFilter(type: ['manga', 'manhwa'], state: ['paused']),
     );
     expect(summary.matched, 12);
+    expect(summary.lists, {7: 3, 9: 12});
     final url = requests.single.url;
     expect(requests.single.method, 'GET');
     expect(url.path, '/v2/my/library/bulk/summary');
@@ -130,12 +137,23 @@ void main() {
     expect(url.queryParametersAll['state'], ['paused']);
   });
 
-  test('a summary without a count is a parse failure', () async {
-    handler = (_) => json({'status': 200, 'data': []});
-    expect(
-      () => api.summary(const LibraryBulkFilter()),
-      throwsA(isA<ParseException>()),
-    );
+  test('a summary without a count or lists is a parse failure', () async {
+    for (final data in [
+      <Object>[],
+      {'matched': 3},
+      {
+        'matched': 3,
+        'lists': [
+          {'id': 7},
+        ],
+      },
+    ]) {
+      handler = (_) => json({'status': 200, 'data': data});
+      await expectLater(
+        api.summary(const LibraryBulkFilter()),
+        throwsA(isA<ParseException>()),
+      );
+    }
   });
 
   test('a 409 carries the library_changed code', () async {

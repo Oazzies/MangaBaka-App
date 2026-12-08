@@ -18,7 +18,11 @@ class LibrarySelectionController extends ChangeNotifier {
   final LibraryBulkService? bulk;
   final LibrarySelectionScope Function()? scopeOf;
 
-  LibrarySelectionController({this.bulk, this.scopeOf});
+  /// Local per-list counts of a set, null while unknown: a second check that the server
+  /// counted the same series, since equal totals can hide offsetting differences.
+  final Map<int, int>? Function(List<String> seriesIds)? listCountsOf;
+
+  LibrarySelectionController({this.bulk, this.scopeOf, this.listCountsOf});
 
   final Set<String> _selected = {};
   bool _active = false;
@@ -26,6 +30,7 @@ class LibrarySelectionController extends ChangeNotifier {
   bool _disposed = false;
 
   LibrarySelectionScope? _counted;
+  LibraryBulkSummary? _summary;
   int? _offer;
   int _generation = 0;
   _Matching? _matching;
@@ -89,6 +94,7 @@ class LibrarySelectionController extends ChangeNotifier {
     _active = false;
     _matching = null;
     _offer = null;
+    _summary = null;
     _counted = null;
     _generation++;
   }
@@ -170,9 +176,29 @@ class LibrarySelectionController extends ChangeNotifier {
     }
   }
 
+  /// The owner's list memberships changed or loaded; the last count is judged again.
+  void listsChanged() {
+    if (_summary == null) return;
+    final before = _offer;
+    _judge();
+    if (_offer != before) _notify();
+  }
+
+  void _judge() {
+    final summary = _summary;
+    final counted = _counted;
+    final same =
+        summary != null &&
+        counted != null &&
+        summary.matched == counted.ids.length &&
+        mapEquals(summary.lists, listCountsOf?.call(counted.ids));
+    _offer = same ? summary.matched : null;
+  }
+
   void _recount() {
     final generation = ++_generation;
     _offer = null;
+    _summary = null;
     final scope = _counted = scopeOf?.call();
     final filter = scope?.filter;
     final bulk = this.bulk;
@@ -184,7 +210,8 @@ class LibrarySelectionController extends ChangeNotifier {
         .then(
           (summary) {
             if (_disposed || generation != _generation) return;
-            _offer = summary.matched == shown ? summary.matched : null;
+            _summary = summary;
+            _judge();
             _notify();
           },
           onError: (Object e, StackTrace st) {

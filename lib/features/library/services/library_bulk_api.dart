@@ -42,11 +42,21 @@ class LibraryBulkApi {
       body,
       operation: 'count bulk target',
       parse: (json) {
-        final matched = dataObject(json)?['matched'];
-        if (matched is! num) {
-          throw const FormatException('summary had no matched count');
+        final data = dataObject(json);
+        final matched = data?['matched'];
+        final lists = data?['lists'];
+        if (matched is! num || lists is! List) {
+          throw const FormatException('summary had no matched count or lists');
         }
-        return LibraryBulkSummary(matched: matched.toInt());
+        final counts = <int, int>{};
+        for (final l in lists) {
+          if (l case {'id': final num id, 'series_count': final num n}) {
+            counts[id.toInt()] = n.toInt();
+          } else {
+            throw const FormatException('summary list without a count');
+          }
+        }
+        return LibraryBulkSummary(matched: matched.toInt(), lists: counts);
       },
     );
   }

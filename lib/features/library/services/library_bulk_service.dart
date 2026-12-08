@@ -30,8 +30,23 @@ class LibraryBulkService {
          library: library,
        );
 
-  Future<LibraryBulkSummary> summary(LibraryBulkFilter filter) =>
-      _api.summary(filter);
+  /// Null unless the mirror just caught up, so the server's count compares with the local one.
+  Future<LibraryBulkSummary?> summary(LibraryBulkFilter filter) async {
+    try {
+      await _library.syncLibrary();
+    } catch (e, st) {
+      _logger.warning(
+        'Library: catch-up sync before a bulk count failed',
+        e,
+        st,
+      );
+      return null;
+    }
+    final status = _library.syncStatus.value;
+    if (status.isSyncing || status.error != null) return null;
+    if (await _library.isLibraryIncomplete()) return null;
+    return _api.summary(filter);
+  }
 
   /// Chunks of [LibraryBulkApi.maxIds], one after another; a failed chunk does not stop the rest.
   Future<LibraryBulkResult> applyToIds(

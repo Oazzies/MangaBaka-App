@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'fake_bulk_summary.dart';
 import 'fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
@@ -67,7 +68,7 @@ class FakeBackend extends HttpOverrides {
       );
     }
     if (path.contains('/stacks')) return _stacks(uri);
-    if (path.endsWith('/my/library/bulk/summary')) return _bulkSummary(uri);
+    if (path.endsWith('/my/library/bulk/summary')) return fakeBulkSummary(uri);
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (
@@ -91,27 +92,6 @@ class FakeBackend extends HttpOverrides {
       return (200, {'data': Fixtures.seriesJson(i < 0 ? 0 : i)});
     }
     return (200, {'data': [], 'total': 0, 'results': []});
-  }
-
-  /// Counts the populated fixture library the way the server would: raw states, no folding.
-  (int, Object?) _bulkSummary(Uri uri) {
-    final q = uri.queryParametersAll;
-    bool within(String key, String value) =>
-        !q.containsKey(key) || q[key]!.contains(value);
-    final matched = Fixtures.library(Fixtures.populatedLibrarySize).where(
-      (e) =>
-          within('state', e.state) &&
-          within('content_rating', e.series.contentRating) &&
-          within('type', e.series.type) &&
-          within('status', e.series.status),
-    );
-    return (
-      200,
-      {
-        'status': 200,
-        'data': {'matched': matched.length, 'lists': []},
-      },
-    );
   }
 
   (int, Object?) _stacks(Uri uri) {

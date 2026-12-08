@@ -12,6 +12,7 @@ class FakeBulkApi extends Fake implements LibraryBulkApi {
   final List<LibraryBulkFilter> summaries = [];
   final Map<int, Object> failCall = {};
   int matched = 0;
+  Map<int, int> lists = const {};
   Object? summaryError;
   int _calls = 0;
 
@@ -24,7 +25,7 @@ class FakeBulkApi extends Fake implements LibraryBulkApi {
   Future<LibraryBulkSummary> summary(LibraryBulkFilter filter) async {
     summaries.add(filter);
     if (summaryError != null) throw summaryError!;
-    return LibraryBulkSummary(matched: matched);
+    return LibraryBulkSummary(matched: matched, lists: lists);
   }
 
   @override
