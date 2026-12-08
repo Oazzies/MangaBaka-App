@@ -68,6 +68,9 @@ class DesktopCarousel extends StatefulWidget {
 
   final VoidCallback? onNearEnd;
 
+  /// Between the title and the row.
+  final Widget? subtitle;
+
   const DesktopCarousel({
     super.key,
     required this.title,
@@ -81,6 +84,7 @@ class DesktopCarousel extends StatefulWidget {
     this.onViewAll,
     this.loading = false,
     this.onNearEnd,
+    this.subtitle,
   });
 
   /// Room inside the clipped row so a hovered cover's lift and shadow are not clipped off.
@@ -223,6 +227,7 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
             ],
           ),
         ),
+        ?widget.subtitle,
         _CarouselRow(
           geometry: _geometry,
           itemHeight: widget.itemHeight,

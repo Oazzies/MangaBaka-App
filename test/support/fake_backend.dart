@@ -76,7 +76,9 @@ class FakeBackend extends HttpOverrides {
     }
     if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
       final response = publicProfileResponse(links: []);
-      (response['data'] as Map)['blocks'] = ProfileBlockFixtures.all();
+      final data = response['data'] as Map;
+      data['blocks'] = ProfileBlockFixtures.all();
+      (data['user'] as Map)['avatar_url'] = null;
       return (200, response);
     }
     if (path == '/v2/badges') return (200, badgeCatalogResponse());
