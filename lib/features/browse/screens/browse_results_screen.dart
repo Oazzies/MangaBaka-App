@@ -48,16 +48,6 @@ class BrowseResultsScreen extends StatefulWidget {
     super.key,
   });
 
-  String get heroTagPrefix {
-    if (staff != null) {
-      return 'staff_${staff!.replaceAll(' ', '_')}';
-    }
-    if (publisher != null) {
-      return 'publisher_${publisher!.replaceAll(' ', '_')}';
-    }
-    return 'browse_${sortType.replaceAll(' ', '_')}';
-  }
-
   @override
   State<BrowseResultsScreen> createState() => _BrowseResultsScreenState();
 }
@@ -140,7 +130,7 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
     Navigator.push(
       context,
       AppTransitions.slideUp(
-        SeriesDetailScreen(series: series, heroTagPrefix: widget.heroTagPrefix),
+        SeriesDetailScreen(series: series),
       ),
     );
   }
@@ -197,7 +187,6 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
                         scrollController: _scrollController,
                         onRetry: _controller.reload,
                         onSeriesTap: _navigateToDetail,
-                        heroTagPrefix: widget.heroTagPrefix,
                         deps: _listDeps,
                       ),
                     ),
