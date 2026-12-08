@@ -17,46 +17,57 @@ import 'package:mangabaka_app/features/publisher/widgets/publisher_logo.dart';
 
 /// A discovery extra: it disappears on failure or an empty result rather than showing an error.
 class HomePublishersRail extends StatefulWidget {
-  final PublisherSearchService service;
+  final PublisherSearchService? service;
+
+  /// Given by a feed that already loaded them; the rail then makes no request.
+  final List<Publisher>? publishers;
 
   final double horizontalPadding;
 
   const HomePublishersRail({
     super.key,
-    required this.service,
+    this.service,
+    this.publishers,
     this.horizontalPadding = AppConstants.horizontalPadding,
-  });
+  }) : assert(service != null || publishers != null);
+
+  static const int count = 16;
+
+  /// Never throws: the rail is a discovery extra and disappears on failure.
+  static Future<List<Publisher>?> load(PublisherSearchService service) async {
+    try {
+      return await service.searchPublishers(
+        limit: count,
+        sortBy: PublisherSearchService.sortSeriesCountDesc,
+      );
+    } catch (e) {
+      LoggingService.logger.warning('Popular publishers rail failed: $e');
+      return null;
+    }
+  }
 
   @override
   State<HomePublishersRail> createState() => _HomePublishersRailState();
 }
 
 class _HomePublishersRailState extends State<HomePublishersRail> {
-  static const int _count = 16;
-
-  List<Publisher>? _publishers;
+  List<Publisher>? _loaded;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    final service = widget.service;
+    if (widget.publishers == null && service != null) _load(service);
   }
 
-  Future<void> _load() async {
-    try {
-      final found = await widget.service.searchPublishers(
-        limit: _count,
-        sortBy: PublisherSearchService.sortSeriesCountDesc,
-      );
-      if (mounted) setState(() => _publishers = found);
-    } catch (e) {
-      LoggingService.logger.warning('Popular publishers rail failed: $e');
-    }
+  Future<void> _load(PublisherSearchService service) async {
+    final found = await HomePublishersRail.load(service);
+    if (mounted && found != null) setState(() => _loaded = found);
   }
 
   @override
   Widget build(BuildContext context) {
-    final publishers = _publishers;
+    final publishers = widget.publishers ?? _loaded;
     if (publishers == null || publishers.isEmpty) {
       return const SizedBox.shrink();
     }

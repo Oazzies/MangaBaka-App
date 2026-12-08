@@ -1,19 +1,24 @@
 part of 'desktop_home_screen.dart';
 
 extension _DesktopHomeRails on DesktopHomeScreenState {
-  Widget _withUpcomingOverlay(Widget feed, {required bool showRail}) => showRail
-      ? feed
-      : DesktopUpcomingOverlay(
-          feed: feed,
-          railWidth: DesktopHomeScreenState._railWidth,
-          open: _upcomingOpen,
-          built: _upcomingBuilt,
-          rail: _upcomingRail(topPadding: 16),
-        );
+  /// Always wrapped, docked or not, so the feed never changes tree position.
+  Widget _withUpcomingOverlay(Widget feed, {required bool showRail}) =>
+      DesktopUpcomingOverlay(
+        feed: feed,
+        railWidth: DesktopHomeScreenState._railWidth,
+        open: !showRail && _upcomingOpen,
+        built: !showRail && _upcomingBuilt,
+        rail: _upcomingRail(topPadding: 16),
+      );
 
   Widget _upcomingRail({double topPadding = 56}) => DesktopUpcomingRail(
     seriesService: getIt<SeriesService>(),
-    library: getIt<LibraryService>(),
+    data: _feed.upcoming,
+    loading: _feed.loadingRails,
+    loadingMore: _feed.loadingMoreUpcoming,
+    loadMoreFailed: _feed.upcomingLoadMoreFailed,
+    onLoadMore: _feed.loadMoreUpcoming,
+    view: _upcomingView,
     topPadding: topPadding,
   );
 
@@ -27,10 +32,8 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
     child: child,
   );
 
-  Widget _publishersRail() => HomePublishersRail(
-    service: getIt<PublisherSearchService>(),
-    horizontalPadding: 0,
-  );
+  Widget _publishersRail() =>
+      HomePublishersRail(publishers: _feed.publishers, horizontalPadding: 0);
 
   Widget _stacksRail() => HomeStacksRail(
     service: getIt<StackService>(),
@@ -45,7 +48,7 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
   }) => DesktopHomeRail(
     title: title,
     series: series,
-    loading: loading ?? _loadingRails,
+    loading: loading ?? _feed.loadingRails,
     onViewAll: onViewAll,
     prefetch: getIt<SeriesService>().fetchSeries,
   );

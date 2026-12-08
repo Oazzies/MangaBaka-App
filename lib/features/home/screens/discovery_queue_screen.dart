@@ -132,16 +132,17 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
       return const Center(child: MbSpinner());
     }
 
-    if (!_controller.isReady) {
-      return DiscoveryQueueNotReadyState(l10n: l10n);
-    }
-
+    // Signed out also reads as not ready; its message says why.
     if (_controller.errorMessage != null && _controller.queue.isEmpty) {
       return DiscoveryQueueErrorState(
         l10n: l10n,
         messageKey: _controller.errorMessage!,
         onRestart: _controller.restart,
       );
+    }
+
+    if (!_controller.isReady) {
+      return DiscoveryQueueNotReadyState(l10n: l10n);
     }
 
     if (_controller.queue.isEmpty) {
