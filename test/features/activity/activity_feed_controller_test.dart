@@ -136,6 +136,56 @@ void main() {
     expect(controller.cards, hasLength(13));
   });
 
+  test('a cursor refused again after the restart surfaces the error', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    calls[2].result.complete(page(null));
+    await more;
+    final again = controller.loadMore();
+    calls[3].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await again;
+    expect(calls, hasLength(4));
+    expect(controller.error, isA<ApiException>());
+    expect(controller.loading, isFalse);
+    expect(controller.cards, hasLength(13));
+  });
+
+  test('a page fetched by cursor earns another restart', () async {
+    final first = controller.refresh();
+    calls[0].result.complete(page(null));
+    await first;
+    final more = controller.loadMore();
+    calls[1].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    calls[2].result.complete(page(null));
+    await more;
+    final next = controller.loadMore();
+    calls[3].result.complete(
+      ActivityPage(cards: const [], cursor: 'c3', hasMore: true),
+    );
+    await next;
+    final last = controller.loadMore();
+    calls[4].result.completeError(
+      ApiException(message: 'bad cursor', statusCode: 400),
+    );
+    await pumpEventQueue();
+    expect(calls, hasLength(6));
+    expect(calls[5].cursor, isNull);
+    calls[5].result.complete(page(null));
+    await last;
+    expect(controller.error, isNull);
+  });
+
   test('another failure keeps the cards and reports the error', () async {
     final first = controller.refresh();
     calls[0].result.complete(page(null));

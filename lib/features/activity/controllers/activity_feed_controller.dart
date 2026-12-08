@@ -33,6 +33,7 @@ class ActivityFeedController extends ChangeNotifier {
   Object? _error;
   int _generation = 0;
   bool _disposed = false;
+  bool _restartSpent = false;
 
   List<ActivityCard> get cards => List.unmodifiable(_cards);
   bool get loading => _loading;
@@ -45,7 +46,10 @@ class ActivityFeedController extends ChangeNotifier {
   bool get refreshing => _loading && _replacing && _loadedOnce;
 
   /// Restarts from the newest cards; what is on screen stays until the new page replaces it.
-  Future<void> refresh() => _fetch(replace: true);
+  Future<void> refresh() {
+    _restartSpent = false;
+    return _fetch(replace: true);
+  }
 
   Future<void> loadMore() async {
     if (_loading || !_hasMore || !_loadedOnce) return;
@@ -65,6 +69,7 @@ class ActivityFeedController extends ChangeNotifier {
       if (replace) _cards.clear();
       final seen = {for (final c in _cards) c.id};
       _cards.addAll(page.cards.where((c) => seen.add(c.id)));
+      if (cursor != null) _restartSpent = false;
       _cursor = page.cursor;
       _hasMore = page.hasMore;
       _loadedOnce = true;
@@ -73,9 +78,13 @@ class ActivityFeedController extends ChangeNotifier {
     } catch (e, st) {
       if (_disposed || generation != _generation) return;
       _loading = false;
-      if (cursor != null && e is ApiException && e.statusCode == 400) {
+      if (cursor != null &&
+          !_restartSpent &&
+          e is ApiException &&
+          e.statusCode == 400) {
         LoggingService.logger.warning('Activity cursor refused; restarting');
-        return refresh();
+        _restartSpent = true;
+        return _fetch(replace: true);
       }
       LoggingService.logger.warning('Activity failed to load', e, st);
       _error = e;
