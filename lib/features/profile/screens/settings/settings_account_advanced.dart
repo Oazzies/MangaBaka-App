@@ -79,8 +79,10 @@ class SettingsAccountAdvanced {
 
     if (!context.mounted) return;
     if (InlineSettingsHost.maybeOf(context) != null) return;
+    // Inside the settings dialog one pop closes all of settings; a second would pop the page below.
+    final inDialog = ModalRoute.of(context) is PopupRoute;
     Navigator.pop(context);
-    Navigator.pop(context);
+    if (!inDialog) Navigator.pop(context);
   }
 
   static void advanced(BuildContext context, LocalizationService l10n) {
