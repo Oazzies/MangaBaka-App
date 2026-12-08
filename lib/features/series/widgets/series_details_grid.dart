@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_link.dart';
+import 'package:mangabaka_app/features/series/widgets/series_link_list.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/widgets/series_grouped_tags.dart';
@@ -114,7 +115,10 @@ class SeriesDetailsGrid extends StatelessWidget {
       SeriesGroupedTags(series: series, l10n: l10n, metadata: metadata),
       if (enrichedLinks != null || series.links.isNotEmpty) ...[
         const SizedBox(height: 8),
-        WidgetUtils.linkList(enrichedLinks ?? series.links),
+        if (enrichedLinks case final links?)
+          SeriesLinkList(links: links)
+        else
+          WidgetUtils.linkList(series.links),
       ],
     ];
 
