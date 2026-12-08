@@ -48,14 +48,23 @@
                 <data android:scheme="mangabaka"/>
             </intent-filter>
 
-            <!-- Share a tracker or MangaBaka link from another app -->
-            <intent-filter android:label="Open in MangaBaka">
+
+        </activity>
+        <!-- Share a tracker or MangaBaka link from another app. A trampoline, so the share
+             reaches the running MainActivity instead of starting a second engine. -->
+        <activity
+            android:name=".ShareReceiverActivity"
+            android:exported="true"
+            android:label="MangaBaka"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
-
-
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

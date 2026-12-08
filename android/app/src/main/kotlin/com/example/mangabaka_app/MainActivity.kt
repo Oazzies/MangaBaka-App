@@ -6,7 +6,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** Forwards ACTION_SEND text to Dart: app_links reads only VIEW intents. */
+/** Forwards text from ShareReceiverActivity to Dart: app_links reads only VIEW intents. */
 class MainActivity : FlutterActivity() {
     private var shareChannel: MethodChannel? = null
     private var pendingShare: String? = null
@@ -53,14 +53,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun sharedText(intent: Intent?): String? {
-        if (intent == null || intent.action != Intent.ACTION_SEND) return null
+        if (intent == null || intent.action != ACTION_SHARED_TEXT) return null
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
-        if (intent.type?.startsWith("text/") != true) return null
         return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_SHARE_LENGTH)
     }
 
     companion object {
+        const val ACTION_SHARED_TEXT = "dev.oazzies.mangabaka_app.SHARED_TEXT"
+        const val MAX_SHARE_LENGTH = 8192
         private const val SHARE_CHANNEL = "dev.oazzies.mangabaka/share"
-        private const val MAX_SHARE_LENGTH = 8192
     }
 }
