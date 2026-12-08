@@ -45,7 +45,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
   bool _loading = false;
   bool _replacing = false;
   Object? _error;
-  StackSort _sort = StackSort.mostVoted;
+  late StackSort _sort = widget.source.defaultSort;
   StackSpoilerFilter _spoilers = StackSpoilerFilter.exclude;
 
   /// Bumped on every reset so a page from a superseded query is dropped.
@@ -70,7 +70,11 @@ class StacksPagedViewState extends State<StacksPagedView> {
           ? _revision.addListener(reload)
           : _revision.removeListener(reload);
     }
-    if (oldWidget.source != widget.source) reload();
+    if (oldWidget.source == widget.source) return;
+    if (!widget.source.sorts.contains(_sort)) {
+      _sort = widget.source.defaultSort;
+    }
+    reload();
   }
 
   @override
@@ -151,6 +155,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
       onRefresh: _refresh,
       child: CustomScrollView(
         controller: _scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           ...widget.leading,
           if (!desktop && subtitle != null)
@@ -239,7 +244,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
               ),
               const SizedBox(height: 12),
               Text(
-                _l10n.translate('stacks_empty'),
+                _l10n.translate(widget.source.emptyKey),
                 textAlign: TextAlign.center,
                 style: AppTypography.sans(
                   color: context.colors.textMuted,
