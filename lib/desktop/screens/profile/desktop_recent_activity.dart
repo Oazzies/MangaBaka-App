@@ -37,7 +37,8 @@ class DesktopRecentActivity extends StatelessWidget {
             itemWidth: _itemWidth,
             stretch: true,
             itemHeight: (w) => ActivityRailTile.heightFor(context, w),
-            onViewAll: () => ActivityScreen.open(context),
+            onViewAll: () =>
+                ActivityScreen.open(context).then((_) => controller.refresh()),
             itemBuilder: (context, i) => ActivityRailTile(card: cards[i]),
             placeholder: Center(
               child: Column(

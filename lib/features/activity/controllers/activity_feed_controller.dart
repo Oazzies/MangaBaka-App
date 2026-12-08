@@ -94,6 +94,7 @@ class ActivityFeedController extends ChangeNotifier {
   }
 
   Future<void> _fetch({required bool replace}) async {
+    if (_disposed) return;
     final generation = ++_generation;
     final cursor = replace ? null : _cursor;
     _loading = true;

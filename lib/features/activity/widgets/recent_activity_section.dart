@@ -58,7 +58,9 @@ class _RecentActivitySectionState extends State<RecentActivitySection> {
         loading: _controller.loading,
         error: _controller.error,
         onRetry: _controller.refresh,
-        onViewAll: () => ActivityScreen.open(context),
+        onViewAll: () => ActivityScreen.open(context).then((_) {
+          if (mounted) _controller.refresh();
+        }),
         gutter: widget.gutter,
       ),
     );
