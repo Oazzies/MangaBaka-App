@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/services/library_series_refresh.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_changes.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_sync_runs.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 
@@ -82,22 +83,24 @@ mixin LibrarySyncMixin on LibraryServiceBase {
   }
 
   Future<void> importFullLibrary() async {
-    if (syncStatus.value.isSyncing) return;
-    await _runSync(deep: true);
+    if (_runs.active != null || syncStatus.value.isSyncing) return;
+    await _runs.track(() => _runSync(deep: true));
   }
 
-  Future<void>? _activeSync;
+  late final LibrarySyncRuns _runs = LibrarySyncRuns(logger);
 
   /// The change feed has no state filter, so [state] is ignored.
   @override
   Future<void> syncLibrary({String? state, bool deep = false}) async {
-    final running = _activeSync;
+    final running = _runs.active;
     if (running != null) {
       if (!deep) {
-        logger.info(
-          'Sync already in progress, skipping incremental sync request.',
+        logger.info('Sync already in progress; another pass follows it.');
+        final generation = _syncGeneration;
+        return _runs.followUp(
+          stillWanted: () => !_isStale(generation),
+          pass: syncLibrary,
         );
-        return;
       }
       logger.info('Sync already in progress, deep refresh waits for it.');
       try {
@@ -105,16 +108,9 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       } catch (e) {
         logger.fine('Preceding sync failed before deep refresh: $e');
       }
-      if (_activeSync != null) return;
+      if (_runs.active != null) return;
     }
-
-    final run = _runSync(deep: deep);
-    _activeSync = run;
-    try {
-      await run;
-    } finally {
-      if (identical(_activeSync, run)) _activeSync = null;
-    }
+    await _runs.track(() => _runSync(deep: deep));
   }
 
   Future<void> _runSync({required bool deep}) async {
