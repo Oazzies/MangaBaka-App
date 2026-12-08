@@ -1,19 +1,15 @@
-import 'dart:convert';
-
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/exceptions/server_api_exception.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 
-/// [serverMessage] is the API's `message`, which the API documents as safe to show.
-class StackApiException extends ApiException {
-  final String? serverMessage;
-
+class StackApiException extends ServerApiException {
   StackApiException({
     required super.message,
     required super.statusCode,
     super.responseBody,
     super.code,
-    this.serverMessage,
+    super.serverMessage,
     super.originalError,
     super.stackTrace,
   });
@@ -23,23 +19,13 @@ class StackApiException extends ApiException {
     String body, {
     required String operation,
   }) {
-    String? code;
-    String? message;
-    try {
-      final json = jsonDecode(body);
-      if (json is Map) {
-        code = json['code']?.toString();
-        message = json['message']?.toString();
-      }
-    } on FormatException {
-      // An HTML error page from a proxy: keep the status, drop the body.
-    }
+    final (code, message) = ServerApiException.errorEnvelope(body);
     return StackApiException(
       message: 'Failed to $operation',
       statusCode: statusCode,
       responseBody: body,
-      code: (code == null || code.isEmpty) ? null : code,
-      serverMessage: (message == null || message.isEmpty) ? null : message,
+      code: code,
+      serverMessage: message,
     );
   }
 
@@ -52,10 +38,6 @@ class StackApiException extends ApiException {
         );
 
   bool get isStaleToken => code == StackErrorCode.staleToken;
-  bool get isNotFound => statusCode == 404;
-
-  /// A 403 with no rule named: the session lacks the stack scopes.
-  bool get isMissingScope => statusCode == 403 && code == null;
 }
 
 String stackErrorMessage(Object error, LocalizationService l10n) {

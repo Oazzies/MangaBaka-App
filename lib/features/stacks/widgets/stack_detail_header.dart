@@ -12,6 +12,7 @@ import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/utils/stack_format.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_action_bar.dart';
+import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_card.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_cover_fan.dart';
@@ -231,10 +232,10 @@ class StackLibraryProgress extends StatelessWidget {
     final l10n = LocalizationService();
     final c = context.colors;
     final access = stackAccess(auth);
-    if (access != StackAccess.ready) {
+    if (access != ScopeAccess.ready) {
       return Text(
         l10n.translate(
-          access == StackAccess.signedOut
+          access == ScopeAccess.signedOut
               ? 'stacks_library_sign_in'
               : 'stacks_library_reconnect',
         ),
