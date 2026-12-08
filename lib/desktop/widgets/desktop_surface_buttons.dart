@@ -83,11 +83,16 @@ class DesktopPillButton extends StatelessWidget {
         : primary
         ? context.colors.onAccent
         : context.colors.text;
-    final fg = enabled ? base : base.withValues(alpha: _disabledAlpha);
+    final dimFill = primary && !danger && !enabled;
+    final fg = enabled || dimFill
+        ? base
+        : base.withValues(alpha: _disabledAlpha);
     final idle = danger
         ? dangerColor(context.colors)
         : primary
-        ? context.colors.accent
+        ? context.colors.accent.withValues(
+            alpha: dimFill ? _disabledAlpha : 1,
+          )
         : context.colors.surfaceRaised;
     return DesktopHoverSurface(
       onTap: onPressed,

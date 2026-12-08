@@ -47,6 +47,16 @@ void main() {
     expect(_surfaceColor(tester, pill), idle);
   });
 
+  testWidgets('a disabled primary pill dims its fill, not its label', (
+    tester,
+  ) async {
+    await pump(tester, const DesktopPillButton(label: 'Import', primary: true));
+    final pill = find.byType(DesktopPillButton);
+
+    expect(_surfaceColor(tester, pill)!.a, closeTo(0.35, 0.01));
+    expect(tester.widget<Text>(find.text('IMPORT')).style!.color!.a, 1);
+  });
+
   testWidgets('an enabled pill still lights up on hover', (tester) async {
     await pump(tester, DesktopPillButton(label: 'Sync', onPressed: () {}));
     final pill = find.byType(DesktopPillButton);
