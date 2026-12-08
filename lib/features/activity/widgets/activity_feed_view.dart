@@ -4,11 +4,12 @@ import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_card_list.dart';
 
-/// The whole feed, paged by scrolling. Renders what [controller] holds and never fetches itself.
+/// Pages [controller] as it scrolls and refreshes it on a pull; the owner starts the first load.
 class ActivityFeedView extends StatefulWidget {
   final ActivityFeedController controller;
   final double padding;
@@ -27,6 +28,7 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
   static const double _loadAhead = 700;
 
   final ScrollController _scroll = ScrollController();
+  bool _pulling = false;
 
   ActivityFeedController get _controller => widget.controller;
 
@@ -64,12 +66,22 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
     if (p.maxScrollExtent - p.pixels < _loadAhead) _controller.loadMore();
   }
 
+  Future<void> _pull() async {
+    setState(() => _pulling = true);
+    try {
+      await _controller.refresh();
+    } finally {
+      if (mounted) setState(() => _pulling = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pad = widget.padding;
-    return RefreshIndicator(
+    return MbRefreshIndicator(
       color: context.colors.accent,
-      onRefresh: _controller.refresh,
+      backgroundColor: context.colors.surface,
+      onRefresh: _pull,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => CustomScrollView(
@@ -82,7 +94,7 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
                 child: SizedBox(
                   height: 8,
                   child: Center(
-                    child: _controller.refreshing
+                    child: _controller.refreshing && !_pulling
                         ? LinearProgressIndicator(
                             minHeight: 2,
                             color: context.colors.accent,

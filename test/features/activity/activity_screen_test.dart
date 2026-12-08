@@ -84,9 +84,12 @@ void main() {
     await settle(tester);
     expect(find.text('Activity Series 51'), findsOneWidget);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 12000));
+    await tester.dragUntilVisible(
+      find.text('Added 412 series'),
+      find.byType(CustomScrollView),
+      const Offset(0, 300),
+    );
     await settle(tester);
-    expect(find.text('Added 412 series'), findsOneWidget);
     expect(activityCalls(), hasLength(2));
     await disposeApp(tester);
   });
