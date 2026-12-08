@@ -34,7 +34,9 @@ class FocusRing extends StatelessWidget {
       fill ?? colors.background,
       colors.background,
     );
-    return ColorMath.ensureContrast(colors.accent, under, 3);
+    if (ColorMath.contrast(colors.accent, under) >= 3) return colors.accent;
+    // On an accent fill a darkened accent barely shows; the fill's own text colour does.
+    return ColorMath.onColor(under);
   }
 
   @override
