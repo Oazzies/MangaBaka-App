@@ -122,23 +122,22 @@ class ProfileHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Flexible(
-              child: Text(
-                name.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.display(
-                  color: c.text,
-                  fontSize: roomy ? 30 : 22,
-                ),
+            Text(
+              name.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.display(
+                color: c.text,
+                fontSize: roomy ? 30 : 22,
               ),
             ),
-            for (final badge in badges) ...[
-              const SizedBox(width: 6),
+            for (final badge in badges)
               ProfileBadgeIcon(badge: badge, size: roomy ? 24 : 20),
-            ],
           ],
         ),
         const SizedBox(height: 4),
