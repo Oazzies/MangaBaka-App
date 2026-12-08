@@ -253,21 +253,25 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
 
 Future<void> _clearLibraryImpl(LibraryCrudMixin self) async {
   self.logger.info('User requested full library clear');
+  self.setIsSyncCancelled(true);
+  self.resetInitialSyncTask();
+  // The invalidated sync loop leaves isSyncing set, which would refuse the next sync.
+  self.syncStatus.value = self.syncStatus.value.copyWith(
+    isSyncing: false,
+    clearError: true,
+  );
   try {
-    self.setIsSyncCancelled(true);
-    self.resetInitialSyncTask();
-    // The invalidated sync loop leaves isSyncing set, which would refuse the next sync.
-    self.syncStatus.value = self.syncStatus.value.copyWith(
-      isSyncing: false,
-      clearError: true,
-    );
-    await self.database.libraryEntriesDao.deleteAllEntries();
-    await self.database.libraryListsDao.clearAll();
+    await self.database.transaction(() async {
+      await self.database.libraryEntriesDao.deleteAllEntries();
+      await self.database.libraryListsDao.clearAll();
+    });
     self.logger.info('Local library database cleared');
-
-    await clearLibrarySyncPrefs();
-    self.logger.info('Library sync preferences reset');
   } catch (e, st) {
     self.logger.severe('Failed to clear library', e, st);
+    rethrow;
+  } finally {
+    // Without a cursor the next sync scans from the start and prunes whatever a failed clear left.
+    await clearLibrarySyncPrefs();
+    self.logger.info('Library sync preferences reset');
   }
 }

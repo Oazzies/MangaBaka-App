@@ -126,6 +126,23 @@ void main() {
       expect(prefs.get(key), isNull);
     });
 
+    test('a failed clear rethrows, keeps the rows and forgets the cursor', () async {
+      SharedPreferences.setMockInitialValues({
+        AppConstants.libraryCursorKey: 'cursor-of-the-last-account',
+        AppConstants.lastSyncKey: '2026-01-01T00:00:00Z',
+      });
+      await service.saveEntries([_entry('s1')]);
+      await db.customStatement('DROP TABLE library_list_entries_table');
+
+      await expectLater(service.clearLibrary(), throwsA(anything));
+
+      final rows = await db.libraryEntriesDao.watchAllEntriesWithSeries().first;
+      expect(rows, hasLength(1), reason: 'one transaction, rolled back whole');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(AppConstants.libraryCursorKey), isNull);
+      expect(prefs.getString(AppConstants.lastSyncKey), isNull);
+    });
+
     test('sets isSyncCancelled to true', () async {
       service.setIsSyncCancelled(false);
 
