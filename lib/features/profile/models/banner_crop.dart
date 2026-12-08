@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 
-/// Crops as the server's `cropped_url` does: a 4:1 box, zoom 100 covers it, x/y like CSS object-position.
+/// As the server's `cropped_url`: a 4:1 box, zoom 100 covers it, x/y like CSS object-position.
 abstract final class BannerCrop {
   static const double aspect = 4;
   static const int zoomMin = 10;

@@ -35,7 +35,7 @@ class RemoveBanner extends BannerChange {
   const RemoveBanner();
 }
 
-/// Nothing is sent until [save]: the banner upload or removal first, then one PATCH of what changed.
+/// Nothing is sent until [save]: the banner upload or removal, then one PATCH of what changed.
 class ProfileEditorController extends ChangeNotifier {
   ProfileEditorController({required ProfileApi api}) : _api = api {
     bio.addListener(notifyListeners);
