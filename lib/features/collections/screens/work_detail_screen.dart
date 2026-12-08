@@ -28,12 +28,18 @@ class WorkDetailScreen extends StatefulWidget {
 
   /// The list row this was opened from, for the title while the work loads.
   final SeriesWork? initial;
+
+  /// The series or collection page underneath; opening it again just steps back.
+  final String? originSeriesId;
+  final String? originCollectionId;
   final CollectionService? service;
 
   const WorkDetailScreen({
     super.key,
     required this.workId,
     this.initial,
+    this.originSeriesId,
+    this.originCollectionId,
     this.service,
   });
 
@@ -41,9 +47,18 @@ class WorkDetailScreen extends StatefulWidget {
     BuildContext context, {
     required String id,
     SeriesWork? initial,
+    String? originSeriesId,
+    String? originCollectionId,
   }) {
     return Navigator.of(context).push(
-      AppTransitions.slideRight(WorkDetailScreen(workId: id, initial: initial)),
+      AppTransitions.slideRight(
+        WorkDetailScreen(
+          workId: id,
+          initial: initial,
+          originSeriesId: originSeriesId,
+          originCollectionId: originCollectionId,
+        ),
+      ),
     );
   }
 
@@ -71,6 +86,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   void _retry() => setState(_load);
 
   Future<void> _openSeries(WorkDetail work) async {
+    if (work.seriesId == widget.originSeriesId) {
+      Navigator.of(context).maybePop();
+      return;
+    }
     if (_openingSeries) return;
     setState(() => _openingSeries = true);
     try {
@@ -94,6 +113,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   }
 
   void _openCollection(SeriesCollection collection) {
+    if (collection.id == widget.originCollectionId) {
+      Navigator.of(context).maybePop();
+      return;
+    }
     Navigator.of(context).push(
       AppTransitions.slideRight(CollectionDetailScreen(collection: collection)),
     );

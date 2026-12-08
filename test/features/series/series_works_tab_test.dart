@@ -34,7 +34,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(child: SeriesWorksTab(works: works)),
+            body: SingleChildScrollView(
+              child: SeriesWorksTab(works: works, seriesId: '1002'),
+            ),
           ),
         ),
       );
@@ -46,6 +48,7 @@ void main() {
         find.byType(WorkDetailScreen),
       );
       expect(screen.workId, WorkFixtures.fullId);
+      expect(screen.originSeriesId, '1002');
       await disposeApp(tester);
     });
   }
