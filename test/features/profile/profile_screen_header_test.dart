@@ -14,17 +14,16 @@ void main() {
   setUpAll(loadAppFonts);
   tearDown(tearDownEnvironment);
 
-  Future<void> pump(WidgetTester tester, Size size) async {
+  Future<void> pump(WidgetTester tester, Size size, {Key? key}) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = size;
     addTearDown(() => tester.view.reset());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.build(inkPalette, showTooltips: false),
-        home: const ProfileScreen(),
+        home: ProfileScreen(key: key),
       ),
     );
-    await settle(tester);
   }
 
   group('signed in', () {
@@ -35,6 +34,7 @@ void main() {
         tester,
       ) async {
         await pump(tester, size);
+        await settle(tester);
 
         expect(find.byType(ProfileHeader), findsOneWidget);
         expect(find.byType(ProfileBio), findsOneWidget);
@@ -48,6 +48,18 @@ void main() {
         await disposeApp(tester);
       });
     }
+
+    testWidgets('a second visit opens at its final height', (tester) async {
+      await pump(tester, const Size(390, 844));
+      await settle(tester);
+
+      await pump(tester, const Size(390, 844), key: UniqueKey());
+      expect(find.byType(ProfileBio), findsOneWidget);
+      final first = tester.getTopLeft(find.byType(ProfileStatisticsSection));
+      await settle(tester);
+      expect(tester.getTopLeft(find.byType(ProfileStatisticsSection)), first);
+      await disposeApp(tester);
+    });
   });
 
   group('signed out', () {
@@ -55,6 +67,7 @@ void main() {
 
     testWidgets('shows no header', (tester) async {
       await pump(tester, const Size(390, 844));
+      await settle(tester);
       expect(find.byType(ProfileHeader), findsNothing);
       await disposeApp(tester);
     });

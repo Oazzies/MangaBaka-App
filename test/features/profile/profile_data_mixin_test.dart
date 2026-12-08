@@ -40,6 +40,12 @@ class _FakeProfileApi extends Fake implements ProfileApi {
   @override
   Future<List<ProfileBadge>> resolveBadges(List<EarnedBadge> earned) async =>
       const [];
+
+  @override
+  ProfileDetails? cachedMine(String owner) => null;
+
+  @override
+  List<ProfileBadge>? cachedBadges(List<EarnedBadge> earned) => null;
 }
 
 class _FakeStats extends Fake implements StatisticsService {

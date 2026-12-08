@@ -17,6 +17,8 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:window_manager/window_manager.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 
 /// Order matters: error handlers go in before anything that can throw.
 class AppBootstrap {
@@ -56,6 +58,7 @@ class AppBootstrap {
 
     // Auth first: the metadata fetch and initial library sync read the session it restores.
     await getIt<ProfileAuthService>().init();
+    await getIt<ProfileApi>().restore();
     await getIt<MetadataService>().init();
 
     // Each guarded so bad preferences or a bad language pack fall back instead of a blank window.
