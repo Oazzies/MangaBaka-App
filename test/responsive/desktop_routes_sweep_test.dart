@@ -13,6 +13,8 @@ import 'package:mangabaka_app/desktop/screens/home/desktop_home_screen.dart';
 import 'package:mangabaka_app/desktop/screens/lists/desktop_lists_page.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
@@ -24,6 +26,7 @@ import '../support/fixtures.dart';
 import '../support/layout_sweep.dart';
 import '../support/test_app.dart';
 import '../support/viewports.dart';
+import '../support/work_fixtures.dart';
 
 void main() {
   setUpAll(loadAppFonts);
@@ -47,6 +50,11 @@ void main() {
     'stack editor (new)': () => const StackEditorScreen(),
     'stack editor (edit)': () => const StackEditorScreen(stackId: 503),
     'lists manager': () => const _ListsPageHost(),
+    'work detail': () => const WorkDetailScreen(workId: WorkFixtures.fullId),
+    'work detail (sparse)': () =>
+        const WorkDetailScreen(workId: WorkFixtures.sparseId),
+    'edition detail': () =>
+        const EditionDetailScreen(editionId: WorkFixtures.editionId),
   };
 
   for (final env in const [Environment(), Environment(language: 'de')]) {
