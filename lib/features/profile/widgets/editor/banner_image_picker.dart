@@ -18,71 +18,18 @@ Future<SeriesCover?> showBannerImagePicker(
   required SeriesSearchService search,
   required SeriesService series,
 }) {
-  final title = LocalizationService().translate('profile_edit_pick_image');
+  final l10n = LocalizationService();
+  final title = l10n.translate('profile_edit_pick_image');
   return showAdaptiveForm<SeriesCover>(
     context: context,
     title: title,
     scrollable: false,
-    builder: (context) => BannerPickerFrame(
+    builder: (context) => AdaptiveFormFrame(
       title: title,
+      closeLabel: l10n.translate('cancel'),
       child: _BannerImagePicker(search: search, series: series),
     ),
   );
-}
-
-/// A page on phones, a titled dialog body elsewhere, like the stack series picker.
-class BannerPickerFrame extends StatelessWidget {
-  static const double _dialogHeight = 640;
-
-  final String title;
-  final Widget child;
-
-  const BannerPickerFrame({
-    super.key,
-    required this.title,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (AdaptiveFormPage.isPage(context)) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: child,
-      );
-    }
-    return SizedBox(
-      height: _dialogHeight,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.sans(
-                      color: context.colors.text,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(LocalizationService().translate('cancel')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Expanded(child: child),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _BannerImagePicker extends StatefulWidget {
