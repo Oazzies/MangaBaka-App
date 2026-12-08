@@ -238,6 +238,13 @@ void main() {
       );
     });
 
+    test('finds mangabaka:// links too', () {
+      expect(
+        SourceLinkParser.urlsIn('see mangabaka://manga/377.').single.toString(),
+        'mangabaka://manga/377',
+      );
+    });
+
     test('is empty without a url', () {
       expect(SourceLinkParser.urlsIn('just some words'), isEmpty);
       expect(SourceLinkParser.urlsIn(''), isEmpty);

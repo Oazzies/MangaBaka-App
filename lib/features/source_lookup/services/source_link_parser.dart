@@ -2,7 +2,10 @@ import 'package:mangabaka_app/features/source_lookup/models/source_link.dart';
 
 abstract final class SourceLinkParser {
   static final _whitespace = RegExp(r'\s');
-  static final _urlInText = RegExp(r'https?://\S+', caseSensitive: false);
+  static final _urlInText = RegExp(
+    r'(?:https?|mangabaka)://\S+',
+    caseSensitive: false,
+  );
   static final _trailingPunctuation = RegExp('[.,;:!?)\\]>}"\'…]+\$');
   static final _numeric = RegExp(r'^\d+$');
   static final _base36 = RegExp(r'^[0-9a-z]{1,12}$');
