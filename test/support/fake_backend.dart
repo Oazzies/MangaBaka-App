@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures.dart';
+import 'work_fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
 class FakeBackend extends HttpOverrides {
@@ -67,6 +68,7 @@ class FakeBackend extends HttpOverrides {
       );
     }
     if (path.contains('/stacks')) return _stacks(uri);
+    if (WorkFixtures.respond(path) case final work?) return work;
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (
