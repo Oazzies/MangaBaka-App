@@ -7,7 +7,7 @@ import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
 import 'package:mangabaka_app/features/profile/models/profile_banner.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 
-import 'profile_fixtures.dart';
+import '../../support/profile_fixtures.dart';
 
 void main() {
   group('PublicProfile', () {

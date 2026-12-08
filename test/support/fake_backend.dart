@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures.dart';
+import 'profile_fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
 class FakeBackend extends HttpOverrides {
@@ -66,6 +67,11 @@ class FakeBackend extends HttpOverrides {
         {'data': page == 1 ? Fixtures.newsList(10) : [], 'total': 10},
       );
     }
+    if (path == '/v2/my/profile') return (200, myProfileResponse());
+    if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
+      return (200, publicProfileResponse());
+    }
+    if (path == '/v2/badges') return (200, badgeCatalogResponse());
     if (path.contains('/stacks')) return _stacks(uri);
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
