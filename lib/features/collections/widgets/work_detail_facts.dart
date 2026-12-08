@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/date_utils.dart';
+import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/models/work_detail.dart';
@@ -34,6 +36,29 @@ class WorkDetailFacts extends StatelessWidget {
     );
   }
 
+  static Widget _identifier(
+    BuildContext context,
+    LocalizationService l10n,
+    WorkIdentifier id,
+  ) => Row(
+    children: [
+      Expanded(
+        child: SeriesInfoRow(label: id.name, value: id.value),
+      ),
+      WidgetUtils.tooltip(
+        message: l10n
+            .translate('copy_identifier')
+            .replaceAll('{name}', id.name.toUpperCase()),
+        child: IconButton(
+          icon: const Icon(Icons.copy_rounded, size: 20),
+          padding: const EdgeInsets.all(8),
+          color: context.colors.textMuted,
+          onPressed: () => _copy(context, id.value),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
@@ -56,12 +81,7 @@ class WorkDetailFacts extends StatelessWidget {
         if (w.pages case final pages? when pages > 0)
           row('work_pages', '$pages'),
         if (w.prices.isNotEmpty) row('work_price', w.prices.join('  ·  ')),
-        for (final id in w.identifiers)
-          SeriesInfoRow(
-            label: id.name,
-            value: id.value,
-            onTap: () => _copy(context, id.value),
-          ),
+        for (final id in w.identifiers) _identifier(context, l10n, id),
         if (trim != null)
           row(
             'work_trim',

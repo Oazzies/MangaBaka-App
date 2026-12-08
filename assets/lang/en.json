@@ -389,6 +389,7 @@
     "copy_description": "Copy Description",
     "description_copied": "Description copied to clipboard",
     "copy_id": "Copy ID",
+    "copy_identifier": "Copy {name}",
     "id_copied": "ID copied to clipboard: {id}",
     "copy_title": "Copy Title",
     "update_progress": "Update Progress",
