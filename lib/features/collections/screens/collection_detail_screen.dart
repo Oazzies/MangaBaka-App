@@ -186,6 +186,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => WorkTapTarget(
                       work: _works[i],
+                      originCollectionId: widget.collection.id,
                       child: _WorkTile(work: _works[i]),
                     ),
                     childCount: _works.length,

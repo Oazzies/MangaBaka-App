@@ -13,10 +13,12 @@ class SeriesWorksTab extends StatelessWidget {
   final List<SeriesWork>? works;
   final double horizontalPadding;
   final String? fallbackCoverUrl;
+  final String? seriesId;
 
   const SeriesWorksTab({
     super.key,
     this.works,
+    this.seriesId,
     this.horizontalPadding = 16.0,
     this.fallbackCoverUrl,
   });
@@ -96,10 +98,8 @@ class SeriesWorksTab extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: works!.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) => WorkTapTarget(
-        work: works![index],
-        child: _buildListItem(context, works![index]),
-      ),
+      itemBuilder: (context, index) =>
+          _tap(works![index], _buildListItem(context, works![index])),
     );
   }
 
@@ -115,15 +115,13 @@ class SeriesWorksTab extends StatelessWidget {
       spacing: spacing,
       runSpacing: 16,
       children: works!
-          .map(
-            (w) => WorkTapTarget(
-              work: w,
-              child: _buildGridItem(context, w, itemWidth),
-            ),
-          )
+          .map((w) => _tap(w, _buildGridItem(context, w, itemWidth)))
           .toList(),
     );
   }
+
+  Widget _tap(SeriesWork w, Widget child) =>
+      WorkTapTarget(work: w, originSeriesId: seriesId, child: child);
 
   Widget _buildListItem(BuildContext context, SeriesWork w) {
     final l10n = LocalizationService();

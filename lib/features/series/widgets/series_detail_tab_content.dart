@@ -121,6 +121,7 @@ class SeriesDetailTabContent extends StatelessWidget {
       case 'Works':
         return SeriesWorksTab(
           works: works,
+          seriesId: series.id,
           horizontalPadding: hPadding,
           fallbackCoverUrl: series.coverUrl,
         );
