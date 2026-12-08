@@ -156,6 +156,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'the query survives the window crossing the desktop width',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const MaterialApp(home: DesktopLayoutScope(child: StacksHubScreen())),
+      );
+      await tester.pump();
+      expect(find.byType(AppBar), findsNothing, reason: 'desktop layout');
+      await tester.enterText(field(), 'isekai');
+      await settle(tester);
+
+      tester.view.physicalSize = const Size(900, 800);
+      await tester.pump();
+      expect(find.byType(AppBar), findsOneWidget, reason: 'phone layout');
+      expect(find.widgetWithText(TextField, 'isekai'), findsOneWidget);
+      await settle(tester);
+      expect(find.text('Stack 300'), findsWidgets);
+    },
+    skip: !DesktopLayout.isDesktopPlatform,
+  );
+
   testWidgets('landscape phone with the keyboard open lays out', (
     tester,
   ) async {
