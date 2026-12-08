@@ -14,14 +14,34 @@ class ActivePageStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _ActivePageStackLayout(
-      index: index,
-      children: [
-        for (var i = 0; i < children.length; i++)
-          _PageSlot(active: i == index, child: children[i]),
-      ],
+    return FocusTraversalGroup(
+      policy: _ActivePageTraversalPolicy(),
+      child: _ActivePageStackLayout(
+        index: index,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            _PageSlot(active: i == index, child: children[i]),
+        ],
+      ),
     );
   }
+}
+
+/// Traversal sorts every group node by its rect, even one under [ExcludeFocus] on a hidden page
+/// that was never laid out, which asserts.
+class _ActivePageTraversalPolicy extends ReadingOrderTraversalPolicy {
+  @override
+  Iterable<FocusNode> sortDescendants(
+    Iterable<FocusNode> descendants,
+    FocusNode currentNode,
+  ) => super.sortDescendants(
+    descendants.where(
+      (node) =>
+          node == currentNode ||
+          node.ancestors.every((a) => a.descendantsAreFocusable),
+    ),
+    currentNode,
+  );
 }
 
 class _PageSlot extends StatefulWidget {
