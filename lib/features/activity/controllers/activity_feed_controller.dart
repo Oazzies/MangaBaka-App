@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/utils/content_rating_filter.dart';
 import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
@@ -17,12 +18,31 @@ class ActivityFeedController extends ChangeNotifier {
   final ActivityLoader _load;
   final ActivityQuery query;
   final int pageSize;
+  final bool Function(ActivityCard card)? keep;
 
   ActivityFeedController({
     required ActivityLoader load,
     required this.query,
     this.pageSize = ActivityService.pageMax,
+    this.keep,
   }) : _load = load;
+
+  // A server rating filter hides removals and delays adds on the owner feed, so drop them here.
+  factory ActivityFeedController.own(
+    ActivityService service, {
+    int pageSize = ActivityService.pageMax,
+  }) {
+    final hidden = ContentRatingFilter.excludedByPreference().toSet();
+    return ActivityFeedController(
+      query: const ActivityQuery(),
+      pageSize: pageSize,
+      keep: (card) =>
+          card is! ActivitySeriesCard ||
+          !hidden.contains(card.series.contentRating.toLowerCase()),
+      load: (query, cursor, limit) =>
+          service.mine(query: query, cursor: cursor, limit: limit),
+    );
+  }
 
   final List<ActivityCard> _cards = [];
   String? _cursor;
@@ -33,6 +53,8 @@ class ActivityFeedController extends ChangeNotifier {
   Object? _error;
   int _generation = 0;
   bool _disposed = false;
+  bool _restartSpent = false;
+  bool _failedReplace = false;
 
   List<ActivityCard> get cards => List.unmodifiable(_cards);
   bool get loading => _loading;
@@ -45,7 +67,26 @@ class ActivityFeedController extends ChangeNotifier {
   bool get refreshing => _loading && _replacing && _loadedOnce;
 
   /// Restarts from the newest cards; what is on screen stays until the new page replaces it.
-  Future<void> refresh() => _fetch(replace: true);
+  Future<void> refresh() {
+    _restartSpent = false;
+    return _fetch(replace: true);
+  }
+
+  Future<void> retry() => _failedReplace ? refresh() : loadMore();
+
+  /// Forgets every card, for the next account; a load in flight is dropped.
+  void clear() {
+    _generation++;
+    _cards.clear();
+    _cursor = null;
+    _hasMore = true;
+    _loading = false;
+    _loadedOnce = false;
+    _error = null;
+    _restartSpent = false;
+    _failedReplace = false;
+    _notify();
+  }
 
   Future<void> loadMore() async {
     if (_loading || !_hasMore || !_loadedOnce) return;
@@ -53,6 +94,7 @@ class ActivityFeedController extends ChangeNotifier {
   }
 
   Future<void> _fetch({required bool replace}) async {
+    if (_disposed) return;
     final generation = ++_generation;
     final cursor = replace ? null : _cursor;
     _loading = true;
@@ -64,7 +106,11 @@ class ActivityFeedController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       if (replace) _cards.clear();
       final seen = {for (final c in _cards) c.id};
-      _cards.addAll(page.cards.where((c) => seen.add(c.id)));
+      final keep = this.keep;
+      _cards.addAll(
+        page.cards.where((c) => (keep == null || keep(c)) && seen.add(c.id)),
+      );
+      if (cursor != null) _restartSpent = false;
       _cursor = page.cursor;
       _hasMore = page.hasMore;
       _loadedOnce = true;
@@ -73,11 +119,16 @@ class ActivityFeedController extends ChangeNotifier {
     } catch (e, st) {
       if (_disposed || generation != _generation) return;
       _loading = false;
-      if (cursor != null && e is ApiException && e.statusCode == 400) {
+      if (cursor != null &&
+          !_restartSpent &&
+          e is ApiException &&
+          e.statusCode == 400) {
         LoggingService.logger.warning('Activity cursor refused; restarting');
-        return refresh();
+        _restartSpent = true;
+        return _fetch(replace: true);
       }
       LoggingService.logger.warning('Activity failed to load', e, st);
+      _failedReplace = replace;
       _error = e;
       _notify();
     }

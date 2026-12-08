@@ -102,6 +102,31 @@ void main() {
     expect(ActivityText.when(context, at, now: now), 'Nov 17');
   });
 
+  testWidgets('activity dates use the app date format and 24-hour setting', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(alwaysUse24HourFormat: true),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(),
+        ),
+      ),
+    );
+    final context = tester.element(find.byType(SizedBox));
+    final now = DateTime(2026, 12, 8, 12);
+    final at = DateTime(2026, 11, 17, 12, 19);
+    expect(
+      ActivityText.range(context, at, DateTime(2026, 11, 17, 17, 27), now: now),
+      'Nov 17, 12:19 – 17:27',
+    );
+    expect(
+      ActivityText.when(context, DateTime(2026, 12, 8, 9, 5), now: now),
+      '09:05',
+    );
+  });
+
   Future<void> pump(
     WidgetTester tester,
     Widget child, {
@@ -182,6 +207,23 @@ void main() {
     expect(loading, empty);
     expect(filled, empty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rail tiles clip at the rail edge like the other rails', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      ActivityRail(
+        title: 'Recent',
+        gutter: 0,
+        cards: ActivityCard.listFrom([
+          for (var i = 0; i < 6; i++) ActivityFixtures.seriesCard(9001 + i),
+        ]),
+      ),
+    );
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect(list.clipBehavior, Clip.hardEdge);
   });
 
   testWidgets('a failed rail offers a retry', (tester) async {
