@@ -20,6 +20,8 @@ import 'package:mangabaka_app/features/updates/services/update_service.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
+// import-direction-ok: the service locator is the composition root, bound for lib/app
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -62,6 +64,10 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<CollectionService>(() => CollectionService());
   getIt.registerLazySingleton<MixService>(() => MixService());
   getIt.registerLazySingleton<BookLookupService>(() => BookLookupService());
+  getIt.registerLazySingleton<SourceLookupService>(
+    () => SourceLookupService(),
+    dispose: (service) => service.dispose(),
+  );
   getIt.registerLazySingleton<StackService>(() => StackService());
   getIt.registerLazySingleton<StackStatusController>(
     () => StackStatusController(),
