@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/screens/collection_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
@@ -86,6 +88,29 @@ void main() {
     expect(find.text('OMNIBUS EDITION'), findsOneWidget);
     expect(find.byType(MbCard), findsNothing);
     expect(find.text('COLLECTIONS'), findsNothing);
+    await disposeApp(tester);
+  });
+
+  testWidgets('desktop body lines up under the header, no subtitle', (
+    tester,
+  ) async {
+    DesktopLayout.debugOverride = true;
+    addTearDown(() => DesktopLayout.debugOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EditionDetailScreen(editionId: WorkFixtures.editionId),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('Edition'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Standard')).dx,
+      tester.getTopLeft(find.byType(DesktopIconButton)).dx,
+    );
     await disposeApp(tester);
   });
 }

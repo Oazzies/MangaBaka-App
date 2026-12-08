@@ -96,6 +96,7 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
             partOf: widget.partOf,
             onOpenCollection: _openCollection,
             horizontalPadding: desktop ? DesktopTokens.pagePadding : 16,
+            alignment: desktop ? Alignment.topLeft : Alignment.topCenter,
           );
         } else if (error != null) {
           body = desktop
@@ -133,9 +134,6 @@ class _EditionDetailScreenState extends State<EditionDetailScreen> {
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
                 title: title,
-                subtitle: edition == null
-                    ? null
-                    : l10n.translate('work_edition'),
               ),
               Expanded(child: body),
             ],
