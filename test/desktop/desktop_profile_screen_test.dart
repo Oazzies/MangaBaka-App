@@ -40,23 +40,32 @@ void main() {
     await settle(tester);
   }
 
+  Finder mainColumn() => find.byType(Scrollable).first;
+
+  // The header with its banner and bio pushes the rail below the fold.
+  Future<void> scrollToRail(WidgetTester tester, double step) async {
+    await tester.scrollUntilVisible(
+      find.byType(DesktopRecentActivity),
+      step,
+      scrollable: mainColumn(),
+    );
+    expect(find.byType(ActivityRailTile), findsWidgets);
+  }
+
   testWidgets('recent activity is not fetched again when scrolled back', (
     tester,
   ) async {
     await pumpProfile(tester, const Size(1040, 700));
-    expect(find.byType(ActivityRailTile), findsWidgets);
+    await scrollToRail(tester, 300);
     expect(activityCalls(), 1);
 
-    final column = find.byType(Scrollable).first;
-    await tester.drag(column, const Offset(0, -3000));
+    await tester.drag(mainColumn(), const Offset(0, -3000));
     await settle(tester);
     expect(
       find.byType(DesktopRecentActivity, skipOffstage: false),
       findsNothing,
     );
-    await tester.drag(column, const Offset(0, 3000));
-    await tester.pump();
-    expect(find.byType(ActivityRailTile), findsWidgets);
+    await scrollToRail(tester, -300);
     await settle(tester);
     expect(activityCalls(), 1);
     await disposeApp(tester);
@@ -71,7 +80,7 @@ void main() {
     sync.value = sync.value.copyWith(isSyncing: false);
     await settle(tester);
     expect(activityCalls(), 2);
-    expect(find.byType(ActivityRailTile), findsWidgets);
+    await scrollToRail(tester, 300);
     await disposeApp(tester);
   });
 
