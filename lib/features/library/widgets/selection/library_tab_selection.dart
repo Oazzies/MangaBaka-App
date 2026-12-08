@@ -100,6 +100,7 @@ class LibraryTabSelection {
 
   Widget overlay(Widget child) => LibrarySelectionOverlay(
     selection: controller,
+    onSelectAll: controller.selectAllShown,
     actions: (context) => switch (_lists) {
       null => const [],
       final lists => LibraryBulkActions(

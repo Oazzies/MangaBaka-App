@@ -213,6 +213,21 @@ void main() {
       expect(api.idCalls.map((c) => c.length), [100, 100, 49]);
     });
 
+    test(
+      'select all shown takes the shown ids and writes them by id',
+      () async {
+        filter = null;
+        visible = ids(130);
+        await enter();
+        selection.selectAllShown();
+        expect(selection.selected, ids(130).toSet());
+        expect(selection.isAllMatching, isFalse);
+        await selection.apply(const BulkSetState('paused'));
+        expect(api.filterCalls, isEmpty);
+        expect(api.idCalls.map((c) => c.length), [100, 30]);
+      },
+    );
+
     test('removal never uses the filter target', () async {
       await enter();
       selection.selectAllMatching();

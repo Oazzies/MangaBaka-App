@@ -28,15 +28,18 @@ void main() {
     t('bulk_select_all_count').replaceAll('{count}', '$n').toUpperCase(),
   );
 
-  int reading() => Fixtures.library(Fixtures.populatedLibrarySize)
+  int shownIn(String state) => Fixtures.library(Fixtures.populatedLibrarySize)
       .where(
         (e) =>
-            StateNormalizer.normalize(e.state) == 'reading' &&
+            StateNormalizer.normalize(e.state) == state &&
             SettingsManager().contentPreferences.contains(
               e.series.contentRating,
             ),
       )
       .length;
+
+  int reading() => shownIn('reading');
+  int paused() => shownIn('paused');
 
   Future<void> open(WidgetTester tester) async {
     applyViewport(tester, WindowSizes.desktop().first);
@@ -60,6 +63,12 @@ void main() {
     await tester.tap(find.text(t('paused')).first);
     await settle(tester);
     expect(selectedCount(reading()), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('desktop_library_select')));
+    await settle(tester);
+    await tester.tap(find.byTooltip(t('select_all')));
+    await settle(tester);
+    expect(selectedCount(paused()), findsOneWidget);
     await disposeApp(tester);
   });
 

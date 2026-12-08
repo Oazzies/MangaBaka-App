@@ -75,6 +75,9 @@ class LibrarySelectionController extends ChangeNotifier {
     _entering(() => _selected.addAll(seriesIds));
   }
 
+  /// Exactly the series shown, by id; works where no server filter matches the view.
+  void selectAllShown() => selectAll(scopeOf?.call().ids ?? const []);
+
   void _entering(VoidCallback change) {
     final was = isSelecting;
     change();
