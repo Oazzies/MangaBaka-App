@@ -223,7 +223,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
       AppTransitions.slideRight(
         BrowseResultsScreen(
           sortType: authorName,
-          sortBy: 'popularity_desc',
+          sortBy: 'popularity_asc',
           staff: authorName,
         ),
       ),
@@ -237,7 +237,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
       AppTransitions.slideRight(
         BrowseResultsScreen(
           sortType: publisherName,
-          sortBy: 'popularity_desc',
+          sortBy: 'popularity_asc',
           publisher: publisherName,
         ),
       ),
