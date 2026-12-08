@@ -56,6 +56,31 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('your own byline opens your own profile page', (tester) async {
+    final json = Fixtures.stackJson(1);
+    json['owner'] = {
+      'username': 'Reader_With_A_Long_Username_Too',
+      'name': 'k',
+    };
+    await pump(
+      tester,
+      Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 200,
+            child: StackCard(stack: StackSummary.fromJson(json)),
+          ),
+        ),
+      ),
+    );
+    await tapByline(tester);
+    final profile = tester.widget<PublicProfileScreen>(
+      find.byType(PublicProfileScreen),
+    );
+    expect(profile.username, isNull);
+    await disposeApp(tester);
+  });
+
   testWidgets('a card of a deleted account opens the stack', (tester) async {
     await pump(
       tester,

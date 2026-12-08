@@ -6,7 +6,6 @@ import 'package:mangabaka_app/features/activity/widgets/activity_card_list.dart'
 import 'package:mangabaka_app/features/profile/models/profile_block.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_blocks_view.dart';
 import 'package:mangabaka_app/features/profile/widgets/blocks/profile_series_tile.dart';
-import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
 class ProfileActivityBlock extends StatelessWidget {
@@ -88,6 +87,7 @@ class ProfileLibraryRowBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     final description = block.description;
+    final captioned = block.states.length != 1;
     return options.rails.seriesRow(
       context,
       title: titleFor(block, l10n),
@@ -107,7 +107,9 @@ class ProfileLibraryRowBlock extends StatelessWidget {
         for (final item in block.shown)
           ProfileSeriesItem(
             series: item.series,
-            caption: item.state == null ? null : l10n.translate(item.state!),
+            caption: captioned && item.state != null
+                ? l10n.translate(item.state!)
+                : null,
           ),
       ],
     );
@@ -138,7 +140,7 @@ class ProfileTextBlock extends StatelessWidget {
             child: SeriesNoteMarkdown(
               data: block.body,
               selectable: false,
-              imageBuilder: ProfileBioImage.builder,
+              imageBuilder: options.imageBuilder,
             ),
           ),
       ],

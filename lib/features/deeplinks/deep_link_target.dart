@@ -98,8 +98,9 @@ sealed class DeepLinkTarget {
   }
 
   /// `/u/<username>[/activity|/stacks]`; the site's other user pages fall back to the profile.
-  static DeepLinkTarget? _parseUser(String? username, String? section) {
-    if (username == null || username.trim().isEmpty) return null;
+  static DeepLinkTarget? _parseUser(String? raw, String? section) {
+    final username = raw?.trim() ?? '';
+    if (username.isEmpty) return null;
     return switch (section?.toLowerCase()) {
       'activity' => UserActivityTarget(username),
       'stacks' => UserStacksTarget(username),

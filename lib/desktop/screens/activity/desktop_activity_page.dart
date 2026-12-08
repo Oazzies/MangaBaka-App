@@ -9,7 +9,10 @@ import 'package:mangabaka_app/features/activity/widgets/activity_feed_view.dart'
 class DesktopActivityPage extends StatelessWidget {
   final ActivityFeedController controller;
 
-  const DesktopActivityPage({super.key, required this.controller});
+  /// Defaults to plain "Activity", for your own feed.
+  final String? title;
+
+  const DesktopActivityPage({super.key, required this.controller, this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,7 @@ class DesktopActivityPage extends StatelessWidget {
                     onPressed: navigator.maybePop,
                   )
                 : null,
-            title: LocalizationService().translate('activity'),
+            title: title ?? LocalizationService().translate('activity'),
           ),
           Expanded(
             child: Align(

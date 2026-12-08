@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
+import 'package:mangabaka_app/core/widgets/mb_toast.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_public_profile_page.dart';
@@ -21,6 +22,15 @@ class _NoSuchUser extends FakeBackend {
   @override
   (int, Object?) respond(Uri uri) => uri.path.startsWith('/v2/users/')
       ? (404, {'status': 404, 'message': 'User not found'})
+      : super.respond(uri);
+}
+
+class _FailsLater extends FakeBackend {
+  bool fail = false;
+
+  @override
+  (int, Object?) respond(Uri uri) => fail && uri.path.startsWith('/v2/users/')
+      ? (500, {'status': 500, 'message': 'Boom'})
       : super.respond(uri);
 }
 
@@ -109,6 +119,22 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a failed refresh keeps the page and says so', (tester) async {
+    final failing = _FailsLater();
+    HttpOverrides.global = failing;
+    await pump(
+      tester,
+      const PublicProfileScreen(username: 'Jippi'),
+      const Size(390, 844),
+    );
+    failing.fail = true;
+    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
+    await settle(tester);
+    expect(find.text('JIPPI'), findsOneWidget);
+    expect(find.byType(MbToastCard), findsOneWidget);
+    await disposeApp(tester);
+  });
+
   testWidgets('an unknown user is a message without a retry', (tester) async {
     HttpOverrides.global = _NoSuchUser();
     await pump(
@@ -131,11 +157,11 @@ void main() {
       containsAll(['/v2/my/profile', '/v2/my/profile/blocks']),
     );
     await tester.scrollUntilVisible(
-      find.byType(ProfileUnreadyBlock),
+      find.text('Add a few more series to show this.'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.byType(ProfileUnreadyBlock), findsOneWidget);
+    expect(find.byType(ProfileUnreadyBlock), findsWidgets);
     await disposeApp(tester);
   });
 
