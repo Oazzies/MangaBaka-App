@@ -171,6 +171,15 @@ void main() {
       'https://www.anime-planet.com/anime/one-piece',
       'https://www.anime-planet.com/manga/',
       'https://www.anime-planet.com/users/someone',
+      'https://www.anime-planet.com/manga/all',
+      'https://www.anime-planet.com/manga/all?sort=title',
+      'https://www.anime-planet.com/manga/top-manga',
+      'https://www.anime-planet.com/manga/top-manga/week',
+      'https://www.anime-planet.com/manga/tags/action',
+      'https://www.anime-planet.com/manga/recommendations',
+      'https://www.anime-planet.com/manga/read-online',
+      'https://www.anime-planet.com/manga/characters',
+      'https://www.anime-planet.com/manga/magazines/weekly-shonen-jump',
     ]) {
       test('rejects $input', () => expectNone(input));
     }
