@@ -4,18 +4,17 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item_layouts.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/theme/theme_context.dart';
+
 import 'package:mangabaka_app/features/series/utils/series_labels.dart';
 
 class MinimalListItem extends StatelessWidget {
   final Series series;
-  final String? heroTagPrefix;
   final String displayTitle;
 
   const MinimalListItem({
     super.key,
     required this.series,
-    this.heroTagPrefix,
     required this.displayTitle,
   });
 
@@ -29,7 +28,6 @@ class MinimalListItem extends StatelessWidget {
           children: [
             EntryListLayoutHelper.buildCoverImage(
               series: series,
-              heroTagPrefix: heroTagPrefix,
               width: 48,
             ),
             Expanded(
@@ -56,14 +54,12 @@ class MinimalListItem extends StatelessWidget {
 
 class CompactListItem extends StatelessWidget {
   final Series series;
-  final String? heroTagPrefix;
   final String displayTitle;
   final LocalizationService l10n;
 
   const CompactListItem({
     super.key,
     required this.series,
-    this.heroTagPrefix,
     required this.displayTitle,
     required this.l10n,
   });
@@ -78,7 +74,6 @@ class CompactListItem extends StatelessWidget {
           children: [
             EntryListLayoutHelper.buildCoverImage(
               series: series,
-              heroTagPrefix: heroTagPrefix,
               width: 60,
             ),
             Expanded(
@@ -126,14 +121,12 @@ class CompactListItem extends StatelessWidget {
 
 class ComfortableListItem extends StatelessWidget {
   final Series series;
-  final String? heroTagPrefix;
   final String displayTitle;
   final LocalizationService l10n;
 
   const ComfortableListItem({
     super.key,
     required this.series,
-    this.heroTagPrefix,
     required this.displayTitle,
     required this.l10n,
   });
@@ -150,7 +143,6 @@ class ComfortableListItem extends StatelessWidget {
           children: [
             EntryListLayoutHelper.buildCoverImage(
               series: series,
-              heroTagPrefix: heroTagPrefix,
               width: 72,
             ),
             Expanded(

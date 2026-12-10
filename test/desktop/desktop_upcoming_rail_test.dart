@@ -63,7 +63,7 @@ void main() {
     final covers = SeriesCoverQueue(
       fetch: (ids) async {
         requests.add(ids);
-        return const <Series>[];
+        return <String, Series?>{for (final id in ids) id: null};
       },
       gap: Duration.zero,
     );
@@ -105,7 +105,7 @@ void main() {
     final covers = SeriesCoverQueue(
       fetch: (ids) async {
         requests.add(ids);
-        return const <Series>[];
+        return <String, Series?>{for (final id in ids) id: null};
       },
       gap: Duration.zero,
     );
