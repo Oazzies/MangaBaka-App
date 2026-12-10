@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,6 +133,28 @@ void main() {
         ),
         throwsA(isA<ApiException>()),
       );
+    });
+
+    test('waits out a 429 for its Retry-After, then retries', () async {
+      final auth = _FakeAuth();
+      final waits = <Duration>[];
+      var calls = 0;
+      final api = AuthorizedApi(
+        auth: () => auth,
+        delay: (d) async => waits.add(d),
+      );
+
+      final result = await http.runWithClient(
+        () => SnapshotService(auth: auth, api: api).fetchSnapshot(sortBy: 'x'),
+        () => MockClient(
+          (_) async => calls++ == 0
+              ? http.Response('', 429, headers: {'retry-after': '2'})
+              : http.Response(jsonEncode({'data': [_entryJson('1')]}), 200),
+        ),
+      );
+
+      expect(result.map((e) => e.id), ['1']);
+      expect(waits, [const Duration(seconds: 2)]);
     });
 
     test('wraps unknown errors in NetworkException', () async {
