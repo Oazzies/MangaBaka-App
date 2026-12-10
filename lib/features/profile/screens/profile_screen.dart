@@ -4,6 +4,7 @@ import 'package:mangabaka_app/features/profile/controllers/profile_header_contro
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
@@ -23,6 +24,7 @@ import 'package:mangabaka_app/features/profile/screens/recent_activity_owner.dar
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 
@@ -175,6 +177,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                 user: ProfileUser.fromSession(profile!),
                 details: _header.details,
                 badges: _header.badges,
+                actions: MbPill(
+                  label: l10n.translate('profile_view_public'),
+                  icon: Icons.public_rounded,
+                  onTap: () => PublicProfileScreen.openMine(context),
+                ),
               ),
             ),
             const SizedBox(height: 24),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
@@ -12,6 +13,7 @@ import 'package:mangabaka_app/features/profile/widgets/header/profile_avatar.dar
 import 'package:mangabaka_app/features/profile/widgets/header/profile_badge_icon.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_banner_slot.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_bio_image.dart';
 
 class ProfileHeader extends StatelessWidget {
   static const double _roomyFrom = 600;
@@ -26,6 +28,9 @@ class ProfileHeader extends StatelessWidget {
   /// Inside a card with these corners: banner flush with its top, text inset from its edges.
   final double? cardRadius;
 
+  /// See [ProfileBio.imageBuilder].
+  final MarkdownImageBuilder bioImageBuilder;
+
   const ProfileHeader({
     super.key,
     required this.user,
@@ -34,6 +39,7 @@ class ProfileHeader extends StatelessWidget {
     this.role,
     this.actions,
     this.cardRadius,
+    this.bioImageBuilder = ProfileBioImage.builder,
   });
 
   @override
@@ -105,7 +111,11 @@ class ProfileHeader extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.fromLTRB(inset, roomy ? 18 : 14, inset, 0),
-            child: ProfileBio(bio: bio, fadeColor: inCard ? c.surface : null),
+            child: ProfileBio(
+              bio: bio,
+              fadeColor: inCard ? c.surface : null,
+              imageBuilder: bioImageBuilder,
+            ),
           ),
         if (links.isEmpty)
           const SizedBox.shrink()

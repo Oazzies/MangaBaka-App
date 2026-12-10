@@ -13,7 +13,6 @@ class _IdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = LocalizationService();
     return DesktopCard(
       showBorder: false,
       padding: EdgeInsets.zero,
@@ -25,27 +24,7 @@ class _IdentityCard extends StatelessWidget {
           badges: header.badges,
           role: profile.role,
           cardRadius: DesktopTokens.panelRadius,
-          actions: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              DesktopPillButton(
-                label: l10n.translate('account_settings'),
-                icon: Icons.open_in_new_rounded,
-                onPressed: () => ExternalLinks.openString(
-                  'https://mangabaka.org/my/settings/profile',
-                ),
-              ),
-              DesktopIconButton(
-                icon: Icons.logout_rounded,
-                filled: true,
-                color: context.colors.error,
-                tooltip: l10n.translate('logout'),
-                onPressed: onLogout,
-              ),
-            ],
-          ),
+          actions: DesktopProfileActions(onLogout: onLogout),
         ),
       ),
     );

@@ -13,6 +13,7 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
+import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_actions.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_recent_activity.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_sign_in_prompt.dart';
@@ -33,7 +34,6 @@ import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dar
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
-import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
