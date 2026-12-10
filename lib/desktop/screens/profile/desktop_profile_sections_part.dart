@@ -11,13 +11,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         48,
       ),
       children: [
-        _IdentityCard(
-          name: _displayName(l10n),
-          username: profile!.preferredUsername,
-          role: profile!.role,
-          avatarUrl: profile!.avatarUrl,
-          onLogout: _logout,
-        ),
+        _IdentityCard(profile: profile!, header: _header, onLogout: _logout),
         const SizedBox(height: 16),
         MyStacksEntryCard(service: getIt<StackService>()),
         DesktopRecentActivity(controller: recentActivity),
@@ -54,13 +48,6 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         ),
       ],
     );
-  }
-
-  String _displayName(LocalizationService l10n) {
-    final p = profile!;
-    if (p.nickname?.isNotEmpty == true) return p.nickname!;
-    if (p.preferredUsername?.isNotEmpty == true) return p.preferredUsername!;
-    return l10n.translate('your_profile');
   }
 
   Widget _overview(LocalizationService l10n, {bool twoColumns = false}) {

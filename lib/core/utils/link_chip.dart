@@ -27,7 +27,7 @@ class HoverableLinkChip extends StatelessWidget {
 
     if (link is String) {
       final parsed = Uri.tryParse(link);
-      if (parsed != null && parsed.hasAbsolutePath && parsed.host.isNotEmpty) {
+      if (parsed != null && parsed.host.isNotEmpty) {
         url = link;
         final domain = parsed.host.replaceFirst('www.', '');
         displayName = domain.split('.').first;
