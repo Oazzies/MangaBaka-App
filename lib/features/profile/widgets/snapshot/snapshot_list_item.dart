@@ -8,14 +8,11 @@ import 'package:mangabaka_app/core/widgets/design/mb_cover.dart';
 class SnapshotListItem extends StatelessWidget {
   final Series series;
 
-  final String heroScope;
-
   static const double coverWidth = 120;
 
   const SnapshotListItem({
     super.key,
     required this.series,
-    this.heroScope = 'snapshot',
   });
 
   @override
@@ -33,7 +30,6 @@ class SnapshotListItem extends StatelessWidget {
               MaterialPageRoute(
                 builder: (context) => SeriesDetailScreen(
                   series: series,
-                  heroTagPrefix: heroScope,
                 ),
               ),
             );
@@ -48,7 +44,6 @@ class SnapshotListItem extends StatelessWidget {
                   width: coverWidth,
                   blurred: WidgetUtils.isRatingBlurred(series.contentRating),
                   memCacheWidth: 240,
-                  heroTag: '${heroScope}_${series.id}',
                 ),
                 const SizedBox(height: 4),
                 SizedBox(

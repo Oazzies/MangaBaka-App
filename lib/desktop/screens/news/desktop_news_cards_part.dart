@@ -159,7 +159,6 @@ class _NewsCard extends StatelessWidget {
                             prefetch: prefetch,
                             width: _coverWidth,
                             showTitle: false,
-                            heroTag: 'news_${news.id}',
                           ),
                         if (extra > 0)
                           Container(
