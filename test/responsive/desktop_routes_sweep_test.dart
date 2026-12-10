@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
@@ -52,6 +53,7 @@ void main() {
     'activity of a user': () => const ActivityScreen(username: 'Jippi'),
     'public profile': () => const PublicProfileScreen(username: 'Jippi'),
     'your public profile': () => const PublicProfileScreen.mine(),
+    'profile editor': () => const ProfileEditorScreen(),
     'lists manager': () => const _ListsPageHost(),
   };
 

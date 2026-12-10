@@ -4,6 +4,7 @@ import 'package:mangabaka_app/features/profile/controllers/profile_header_contro
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
@@ -153,6 +154,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  Future<void> _editProfile() async {
+    final saved = await ProfileEditorScreen.openGated(context, _auth);
+    if (saved != null) _header.show(saved);
+  }
+
   Widget _buildBody(LocalizationService l10n) {
     if (loading) return const Center(child: MbSpinner());
     if (error != null) return Center(child: Text(error!));
@@ -177,10 +183,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                 user: ProfileUser.fromSession(profile!),
                 details: _header.details,
                 badges: _header.badges,
-                actions: MbPill(
-                  label: l10n.translate('profile_view_public'),
-                  icon: Icons.public_rounded,
-                  onTap: () => PublicProfileScreen.openMine(context),
+                actions: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    MbPill(
+                      label: l10n.translate('profile_edit'),
+                      icon: Icons.edit_rounded,
+                      onTap: _editProfile,
+                    ),
+                    MbPill(
+                      label: l10n.translate('profile_view_public'),
+                      icon: Icons.public_rounded,
+                      onTap: () => PublicProfileScreen.openMine(context),
+                    ),
+                  ],
                 ),
               ),
             ),

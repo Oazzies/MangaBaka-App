@@ -1,18 +1,14 @@
 part of 'desktop_profile_screen.dart';
 
 class _IdentityCard extends StatelessWidget {
-  final MbProfile profile;
-  final ProfileHeaderController header;
-  final VoidCallback onLogout;
+  final DesktopProfileScreenState screen;
 
-  const _IdentityCard({
-    required this.profile,
-    required this.header,
-    required this.onLogout,
-  });
+  const _IdentityCard(this.screen);
 
   @override
   Widget build(BuildContext context) {
+    final profile = screen.profile!;
+    final header = screen._header;
     return DesktopCard(
       showBorder: false,
       padding: EdgeInsets.zero,
@@ -24,7 +20,11 @@ class _IdentityCard extends StatelessWidget {
           badges: header.badges,
           role: profile.role,
           cardRadius: DesktopTokens.panelRadius,
-          actions: DesktopProfileActions(onLogout: onLogout),
+          actions: DesktopProfileActions(
+            auth: screen._auth,
+            header: header,
+            onLogout: screen._logout,
+          ),
         ),
       ),
     );

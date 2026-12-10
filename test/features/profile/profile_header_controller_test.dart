@@ -156,4 +156,14 @@ void main() {
     expect(controller.details, same(api.saved));
     expect(controller.badges, hasLength(2));
   });
+
+  test('saved edits show at once and win over a load in flight', () async {
+    final load = controller.load(_profile());
+    const saved = ProfileDetails(bio: 'Just saved');
+    controller.show(saved);
+    expect(controller.details, same(saved));
+    api.mine.complete(ProfileDetails.fromJson(profileJson()));
+    await load;
+    expect(controller.details, same(saved));
+  });
 }
