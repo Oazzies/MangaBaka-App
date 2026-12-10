@@ -91,6 +91,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _heroes.dispose();
     _index.dispose();
     DesktopShell.sidebarInset.value = 0;
     super.dispose();
@@ -243,23 +244,29 @@ class DesktopShellState extends State<DesktopShell> {
   /// Built once: the navigator and its pages never rebuild for changes to the shell around them.
   late final Widget _content = _buildContent();
 
+  // Only MaterialApp's own navigator gets a HeroController; without one no Hero flies.
+  final HeroController _heroes = MaterialApp.createMaterialHeroController();
+
   Widget _buildContent() {
     return Stack(
       children: [
-        Navigator(
-          key: _contentNavigatorKey,
-          observers: [_historyObserver],
-          onGenerateInitialRoutes: (_, _) => [
-            PageRouteBuilder<void>(
-              opaque: true,
-              pageBuilder: (_, _, _) => ValueListenableBuilder<int>(
-                valueListenable: _index,
-                builder: (_, index, _) =>
-                    ActivePageStack(index: index, children: _pages),
+        HeroControllerScope(
+          controller: _heroes,
+          child: Navigator(
+            key: _contentNavigatorKey,
+            observers: [_historyObserver],
+            onGenerateInitialRoutes: (_, _) => [
+              PageRouteBuilder<void>(
+                opaque: true,
+                pageBuilder: (_, _, _) => ValueListenableBuilder<int>(
+                  valueListenable: _index,
+                  builder: (_, index, _) =>
+                      ActivePageStack(index: index, children: _pages),
+                ),
+                transitionsBuilder: (_, _, _, child) => child,
               ),
-              transitionsBuilder: (_, _, _, child) => child,
-            ),
-          ],
+            ],
+          ),
         ),
         SyncProgressOverlay(libraryService: getIt<LibraryService>()),
       ],

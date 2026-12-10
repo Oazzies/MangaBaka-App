@@ -102,7 +102,7 @@ class _DetailPaneState extends State<_DetailPane> {
   void _openSeries(BuildContext context, api.Series series) =>
       Navigator.of(context).push(
         AppTransitions.slideUp(
-          SeriesDetailScreen(series: series, heroTagPrefix: 'library'),
+          SeriesDetailScreen(series: series),
         ),
       );
 

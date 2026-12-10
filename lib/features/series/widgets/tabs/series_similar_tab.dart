@@ -82,8 +82,6 @@ class SeriesSimilarTab extends StatelessWidget {
                     title: l10n.translate('tab_similar'),
                     series: similarList,
                     style: style,
-                    // The same series can be in both lists, and a Hero tag must be unique within a route.
-                    heroTagPrefix: 'similar',
                     toggle: IconButton(
                       icon: Icon(style.next.icon, color: context.colors.text),
                       onPressed: () => ListStyleSwitch.run(
@@ -98,7 +96,6 @@ class SeriesSimilarTab extends StatelessWidget {
                     title: l10n.translate('readers_also_like'),
                     series: readersList,
                     style: style,
-                    heroTagPrefix: 'readers',
                     toggle: similarList.isEmpty
                         ? IconButton(
                             icon: Icon(
@@ -125,7 +122,6 @@ class SeriesSimilarTab extends StatelessWidget {
     required String title,
     required List<Series> series,
     required AppListStyle style,
-    required String heroTagPrefix,
     Widget? toggle,
   }) {
     return Column(
@@ -167,11 +163,10 @@ class SeriesSimilarTab extends StatelessWidget {
           SeriesSimilarGrid(
             series: series,
             style: style,
-            heroTagPrefix: heroTagPrefix,
             deps: deps,
           )
         else
-          _buildList(context, series, style, heroTagPrefix),
+          _buildList(context, series, style),
       ],
     );
   }
@@ -180,7 +175,6 @@ class SeriesSimilarTab extends StatelessWidget {
     BuildContext context,
     List<Series> series,
     AppListStyle style,
-    String heroTagPrefix,
   ) {
     // Not a nested ListView: in the AnimatedSwitcher it can paint before layout ("RenderBox was not laid out").
     return Column(
@@ -190,7 +184,6 @@ class SeriesSimilarTab extends StatelessWidget {
           SeriesTabTile(
             series: s,
             deps: deps,
-            heroTagPrefix: heroTagPrefix,
             listStyle: style,
           ),
       ],
