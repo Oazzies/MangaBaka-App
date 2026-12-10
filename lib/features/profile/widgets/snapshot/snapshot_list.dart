@@ -76,7 +76,6 @@ class _SnapshotListState extends State<SnapshotList> {
               final entry = widget.entries[index];
               return SnapshotListItem(
                 series: entry.series,
-                heroScope: 'snapshot_${widget.title}',
               );
             },
           ),

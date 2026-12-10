@@ -173,7 +173,7 @@ class LibraryScreenState extends State<LibraryScreen>
     Navigator.of(context)
         .push(
           AppTransitions.slideUp(
-            SeriesDetailScreen(series: series, heroTagPrefix: 'library'),
+            SeriesDetailScreen(series: series),
           ),
         )
         .then((_) {
