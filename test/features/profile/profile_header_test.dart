@@ -140,6 +140,14 @@ void main() {
     expect(find.byType(HoverableLinkChip), findsOneWidget);
   });
 
+  testWidgets('a link to a bare domain shows as a chip too', (tester) async {
+    final details = ProfileDetails.fromJson(
+      profileJson(links: const ['https://example.com']),
+    );
+    await pump(tester, ProfileHeader(user: _user, details: details));
+    expect(find.byType(HoverableLinkChip), findsOneWidget);
+  });
+
   testWidgets('a long name with badges and actions fits a phone and a card', (
     tester,
   ) async {

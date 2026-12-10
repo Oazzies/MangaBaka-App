@@ -27,7 +27,6 @@ abstract class ProfileBlockRails {
     BuildContext context, {
     required String title,
     required List<ProfileSeriesItem> items,
-    required String heroScope,
     Widget? description,
     VoidCallback? onViewAll,
   });
@@ -36,7 +35,6 @@ abstract class ProfileBlockRails {
   Widget seriesGrid(
     BuildContext context, {
     required List<ProfileSeriesItem> items,
-    required String heroScope,
   });
 
   Widget activityRail(
@@ -84,7 +82,6 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
     BuildContext context, {
     required String title,
     required List<ProfileSeriesItem> items,
-    required String heroScope,
     Widget? description,
     VoidCallback? onViewAll,
   }) {
@@ -104,11 +101,7 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
             separatorBuilder: (_, _) => const SizedBox(width: _spacing),
             itemBuilder: (context, i) => MbEntrance(
               index: i,
-              child: ProfileSeriesTile(
-                item: items[i],
-                width: _tileWidth,
-                heroTag: '${heroScope}_$i',
-              ),
+              child: ProfileSeriesTile(item: items[i], width: _tileWidth),
             ),
           ),
         ),
@@ -120,7 +113,6 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
   Widget seriesGrid(
     BuildContext context, {
     required List<ProfileSeriesItem> items,
-    required String heroScope,
   }) {
     return Padding(
       padding: _inset,
@@ -135,12 +127,8 @@ class PhoneProfileBlockRails extends ProfileBlockRails {
             spacing: _spacing,
             runSpacing: 16,
             children: [
-              for (final (i, item) in items.indexed)
-                ProfileSeriesTile(
-                  item: item,
-                  width: tile,
-                  heroTag: '${heroScope}_$i',
-                ),
+              for (final item in items)
+                ProfileSeriesTile(item: item, width: tile),
             ],
           );
         },

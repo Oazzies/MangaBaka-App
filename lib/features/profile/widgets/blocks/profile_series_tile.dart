@@ -25,13 +25,11 @@ class ProfileSeriesTile extends StatelessWidget {
 
   final ProfileSeriesItem item;
   final double width;
-  final String heroTag;
 
   const ProfileSeriesTile({
     super.key,
     required this.item,
     required this.width,
-    required this.heroTag,
   });
 
   static double heightFor(BuildContext context, double width) {
@@ -55,7 +53,7 @@ class ProfileSeriesTile extends StatelessWidget {
         pressedScale: 0.95,
         onTap: () => Navigator.of(context).push(
           AppTransitions.slideUp(
-            SeriesDetailScreen(series: series, heroTagPrefix: heroTag),
+            SeriesDetailScreen(series: series),
           ),
         ),
         child: Column(

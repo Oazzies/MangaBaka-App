@@ -33,7 +33,6 @@ class _ProfileStackBlockState extends State<ProfileStackBlock> {
     final stack = block.stack!;
     final rails = options.rails;
     final title = block.heading ?? '';
-    final scope = 'profile_${block.id}';
     void open() => StackDetailScreen.open(context, id: stack.id);
     if (stack.isSpoiler && !options.own && !_revealed) {
       return Column(
@@ -70,7 +69,6 @@ class _ProfileStackBlockState extends State<ProfileStackBlock> {
         context,
         title: title,
         items: items,
-        heroScope: scope,
         description: about,
         onViewAll: open,
       );
@@ -84,7 +82,7 @@ class _ProfileStackBlockState extends State<ProfileStackBlock> {
             padding: EdgeInsets.fromLTRB(rails.gutter, 0, rails.gutter, 12),
             child: about,
           ),
-        rails.seriesGrid(context, items: items, heroScope: scope),
+        rails.seriesGrid(context, items: items),
       ],
     );
   }

@@ -12,8 +12,6 @@ class MbCover extends StatelessWidget {
   final int? memCacheWidth;
   final bool blurred;
 
-  final String? heroTag;
-
   const MbCover({
     super.key,
     required this.url,
@@ -23,13 +21,12 @@ class MbCover extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.memCacheWidth,
     this.blurred = false,
-    this.heroTag,
   });
 
   @override
   Widget build(BuildContext context) {
     final h = height ?? width * 1.5;
-    final cover = ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Container(
         width: width,
@@ -45,9 +42,5 @@ class MbCover extends StatelessWidget {
         ),
       ),
     );
-    // Cover flight into series detail, disabled for now.
-    // final tag = heroTag;
-    // return tag == null ? cover : Hero(tag: tag, child: cover);
-    return cover;
   }
 }

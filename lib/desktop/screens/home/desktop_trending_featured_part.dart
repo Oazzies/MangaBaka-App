@@ -21,7 +21,7 @@ class _FeaturedCard extends StatelessWidget {
     ].join('  ·  ');
 
     return DesktopHoverSurface(
-      onTap: () => openSeriesDetail(context, series, heroTag: 'trending_1'),
+      onTap: () => openSeriesDetail(context, series),
       idleColor: context.colors.surface,
       hoverColor: context.colors.surfaceRaised,
       borderRadius: BorderRadius.circular(DesktopTokens.panelRadius),
