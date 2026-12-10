@@ -60,7 +60,6 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
     BuildContext context, {
     required String title,
     required List<ProfileSeriesItem> items,
-    required String heroScope,
     Widget? description,
     VoidCallback? onViewAll,
   }) {
@@ -81,7 +80,6 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
       itemBuilder: (context, i) => DesktopCoverCard(
         series: items[i].series,
         prefetch: getIt<SeriesService>().prefetchSeries,
-        heroTag: '${heroScope}_$i',
         caption: _caption(items[i]),
         showRating: false,
       ),
@@ -92,7 +90,6 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
   Widget seriesGrid(
     BuildContext context, {
     required List<ProfileSeriesItem> items,
-    required String heroScope,
   }) {
     return DerivedLayoutBuilder<int>(
       derive: (constraints) =>
@@ -113,7 +110,6 @@ class DesktopProfileBlockRails extends ProfileBlockRails {
                         ? DesktopCoverCard(
                             series: items[row * columns + col].series,
                             prefetch: getIt<SeriesService>().prefetchSeries,
-                            heroTag: '${heroScope}_${row * columns + col}',
                             caption: _caption(items[row * columns + col]),
                             showRating: false,
                           )

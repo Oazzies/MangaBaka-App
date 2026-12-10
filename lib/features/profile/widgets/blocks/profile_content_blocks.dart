@@ -91,7 +91,6 @@ class ProfileLibraryRowBlock extends StatelessWidget {
     return options.rails.seriesRow(
       context,
       title: titleFor(block, l10n),
-      heroScope: 'profile_${block.id}',
       description: description == null
           ? null
           : Text(
