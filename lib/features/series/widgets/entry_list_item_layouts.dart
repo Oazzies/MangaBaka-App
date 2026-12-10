@@ -12,14 +12,13 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 class EntryListLayoutHelper {
   static Widget buildCoverImage({
     required Series series,
-    required String? heroTagPrefix,
     required double width,
     double? height,
     BorderRadiusGeometry borderRadius = const BorderRadius.all(
       Radius.circular(12),
     ),
   }) {
-    final cover = ListenableBuilder(
+    return ListenableBuilder(
       listenable: SettingsManager(),
       builder: (context, _) {
         final isBlurred = SettingsManager().blurredContentRatings.contains(
@@ -38,13 +37,6 @@ class EntryListLayoutHelper {
         );
       },
     );
-
-    // Cover flight into series detail, disabled for now.
-    // final heroTag = heroTagPrefix != null
-    //     ? '${heroTagPrefix}_${series.id}'
-    //     : 'series_cover_${series.id}';
-    // return Hero(tag: heroTag, child: cover);
-    return cover;
   }
 
   static Widget buildPlaceholder(double width, double? height) {
@@ -96,7 +88,6 @@ ShapeBorder _gridCardShape(BuildContext context, bool hovered) {
 
 class CoverOnlyGridItem extends StatelessWidget {
   final Series series;
-  final String? heroTagPrefix;
   final LibraryEntry? entry;
   final int? progressOverride;
   final bool hovered;
@@ -106,7 +97,6 @@ class CoverOnlyGridItem extends StatelessWidget {
     super.key,
     required this.series,
     required this.library,
-    this.heroTagPrefix,
     this.entry,
     this.progressOverride,
     this.hovered = false,
@@ -130,7 +120,6 @@ class CoverOnlyGridItem extends StatelessWidget {
             children: [
               EntryListLayoutHelper.buildCoverImage(
                 series: series,
-                heroTagPrefix: heroTagPrefix,
                 width: double.infinity,
                 borderRadius: BorderRadius.zero,
               ),
@@ -154,7 +143,6 @@ class CoverOnlyGridItem extends StatelessWidget {
 
 class CompactGridItem extends StatelessWidget {
   final Series series;
-  final String? heroTagPrefix;
   final String displayTitle;
   final LibraryEntry? entry;
   final int? progressOverride;
@@ -165,7 +153,6 @@ class CompactGridItem extends StatelessWidget {
     super.key,
     required this.series,
     required this.library,
-    this.heroTagPrefix,
     required this.displayTitle,
     this.entry,
     this.progressOverride,
@@ -197,7 +184,6 @@ class CompactGridItem extends StatelessWidget {
                   children: [
                     EntryListLayoutHelper.buildCoverImage(
                       series: series,
-                      heroTagPrefix: heroTagPrefix,
                       width: double.infinity,
                       borderRadius: BorderRadius.zero,
                     ),

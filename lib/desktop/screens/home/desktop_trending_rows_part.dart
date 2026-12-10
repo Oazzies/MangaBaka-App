@@ -57,7 +57,7 @@ class _RankedRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: DesktopHoverSurface(
         onTap: () =>
-            openSeriesDetail(context, series, heroTag: 'trending_$rank'),
+            openSeriesDetail(context, series),
         idleColor: context.colors.surface,
         hoverColor: context.colors.surfaceRaised,
         borderRadius: BorderRadius.circular(12),

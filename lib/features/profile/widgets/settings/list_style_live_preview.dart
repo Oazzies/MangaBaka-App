@@ -124,8 +124,6 @@ class ListStyleLivePreview extends StatelessWidget {
     deps: deps,
     isLibrary: true,
     listStyle: style,
-    // Unique per cell: duplicate Hero tags would collide with each other and real list items.
-    heroTagPrefix: 'preview_${style.name}_$index',
     previewEntry: _mockEntry,
   );
 }

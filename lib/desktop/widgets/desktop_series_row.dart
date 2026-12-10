@@ -17,7 +17,6 @@ class DesktopSeriesRow extends StatefulWidget {
   final Series series;
   final AppListStyle style;
   final String displayTitle;
-  final String? heroTagPrefix;
 
   final Widget? progress;
 
@@ -28,7 +27,6 @@ class DesktopSeriesRow extends StatefulWidget {
     required this.series,
     required this.style,
     required this.displayTitle,
-    this.heroTagPrefix,
     this.progress,
     this.trailing,
   });
@@ -86,7 +84,6 @@ class _DesktopSeriesRowState extends State<DesktopSeriesRow> {
                   children: [
                     EntryListLayoutHelper.buildCoverImage(
                       series: _series,
-                      heroTagPrefix: widget.heroTagPrefix,
                       width: coverWidth,
                       height: height - 12,
                       borderRadius: BorderRadius.circular(6),

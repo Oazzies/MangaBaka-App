@@ -101,7 +101,6 @@ class LibraryGridList extends StatelessWidget {
       isLibrary: true,
       // Spares each row its own database watch, which made scrolling stutter.
       previewEntry: entry,
-      heroTagPrefix: 'library',
       listStyle: activeStyle,
     );
     final row = MouseRegion(
@@ -112,7 +111,6 @@ class LibraryGridList extends StatelessWidget {
         onSecondaryTap: longPress == null
             ? null
             : () => longPress(entry.series),
-        // heroTagPrefix must match the 'library' prefix the screen opens the detail page with.
         child: SelectableEntryFrame(
           selecting: selecting ?? selectedIds.isNotEmpty,
           selected: selectedIds.contains(entry.series.id),

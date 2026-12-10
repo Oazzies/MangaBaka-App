@@ -12,14 +12,10 @@ class ReferencedListItem extends StatelessWidget {
   final Series series;
   final bool compact;
 
-  /// Keeps Hero tags unique between the news items on screen.
-  final String heroScope;
-
   const ReferencedListItem({
     super.key,
     required this.series,
     this.compact = false,
-    this.heroScope = 'news_ref',
   });
 
   @override
@@ -36,7 +32,7 @@ class ReferencedListItem extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (context) =>
-                  SeriesDetailScreen(series: series, heroTagPrefix: heroScope),
+                  SeriesDetailScreen(series: series),
             ),
           );
         },
@@ -46,9 +42,6 @@ class ReferencedListItem extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 2 / 3,
-                // Cover flight into series detail, disabled for now.
-                // child: Hero(
-                //   tag: '${heroScope}_${series.id}',
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(
                     AppConstants.denseRadius,
@@ -61,7 +54,6 @@ class ReferencedListItem extends StatelessWidget {
                     memCacheWidth: 240,
                   ),
                 ),
-                // ),
               ),
               const SizedBox(height: 6),
               Text(
