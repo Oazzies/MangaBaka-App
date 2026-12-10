@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/rate_limit_policy.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
 typedef AuthorizedRequest =
@@ -43,7 +44,8 @@ class AuthorizedApi {
     ),
   }) async {
     // Without an injected client one per request, so a test's http.runWithClient zone applies.
-    final client = _client ?? http.Client();
+    final inner = _client ?? http.Client();
+    final client = RateLimitedClient(inner);
     try {
       return await RateLimitPolicy.retrying(
         () => _once(operation, client, request, json, timeout),
@@ -71,7 +73,7 @@ class AuthorizedApi {
     } on HandshakeException catch (e, st) {
       throw _network(operation, e, st);
     } finally {
-      if (_client == null) client.close();
+      if (_client == null) inner.close();
     }
   }
 
