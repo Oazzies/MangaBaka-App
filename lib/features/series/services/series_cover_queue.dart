@@ -4,17 +4,21 @@ import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
-typedef SeriesBatchFetch = Future<List<Series>> Function(List<String> ids);
+/// Ids missing from the answer could not be looked up this time; null means no cover.
+typedef SeriesBatchFetch =
+    Future<Map<String, Series?>> Function(List<String> ids);
 typedef CoverTimerFactory =
     Timer Function(Duration delay, void Function() callback);
 
-/// Covers for on-screen series: one batch per visible set, [gap] apart, each id asked once.
+/// Covers for on-screen series: one batch per visible set, [gap] apart, each id answered once.
+/// A failed lookup is asked again while still on screen, waiting twice as long each time.
 class SeriesCoverQueue extends ChangeNotifier {
   SeriesCoverQueue({
     required SeriesBatchFetch fetch,
     this.settle = const Duration(milliseconds: 300),
     this.gap = const Duration(seconds: 3),
     this.batchSize = 50,
+    this.maxBackoff = const Duration(minutes: 1),
     DateTime Function()? now,
     CoverTimerFactory? timer,
   }) : _fetch = fetch,
@@ -27,6 +31,7 @@ class SeriesCoverQueue extends ChangeNotifier {
   final Duration settle;
   final Duration gap;
   final int batchSize;
+  final Duration maxBackoff;
 
   final SeriesBatchFetch _fetch;
   final DateTime Function() _now;
@@ -37,6 +42,7 @@ class SeriesCoverQueue extends ChangeNotifier {
   final Set<String> _inFlight = {};
   Timer? _pending;
   DateTime? _lastSent;
+  int _failures = 0;
   bool _disposed = false;
 
   /// Null until resolved, and after a lookup that found no cover.
@@ -68,10 +74,16 @@ class SeriesCoverQueue extends ChangeNotifier {
     var wait = settle;
     final last = _lastSent;
     if (last != null) {
-      final untilGap = gap - _now().difference(last);
+      final untilGap = _backoff - _now().difference(last);
       if (untilGap > wait) wait = untilGap;
     }
     _pending = _timer(wait, _send);
+  }
+
+  Duration get _backoff {
+    if (_failures == 0) return gap;
+    final grown = gap * (1 << _failures.clamp(1, 16));
+    return grown < maxBackoff ? grown : maxBackoff;
   }
 
   Future<void> _send() async {
@@ -82,20 +94,21 @@ class SeriesCoverQueue extends ChangeNotifier {
     _inFlight.addAll(batch);
     _lastSent = _now();
 
-    final covers = <String, String>{};
+    var answered = const <String, Series?>{};
     try {
-      for (final s in await _fetch(batch)) {
-        if (s.coverUrl.isNotEmpty) covers[s.id] = s.coverUrl;
-      }
+      answered = await _fetch(batch);
     } catch (e) {
       _logger.fine('Cover lookup for ${batch.length} series failed: $e');
     }
     if (_disposed) return;
+    _inFlight.clear();
     for (final id in batch) {
-      _resolved[id] = covers[id];
+      if (!answered.containsKey(id)) continue;
+      final url = answered[id]?.coverUrl ?? '';
+      _resolved[id] = url.isEmpty ? null : url;
       _visible.remove(id);
     }
-    _inFlight.clear();
+    _failures = batch.every(answered.containsKey) ? 0 : _failures + 1;
     notifyListeners();
     _schedule();
   }

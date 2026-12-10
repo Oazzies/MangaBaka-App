@@ -27,12 +27,16 @@ class _Harness {
   DateTime now = DateTime(2026, 12, 8, 12);
   final timers = <_FakeTimer>[];
   final requests = <List<String>>[];
-  final Set<String> failing = {};
+  final Set<String> offline = {};
+  final Set<String> unanswered = {};
   late final SeriesCoverQueue queue = SeriesCoverQueue(
     fetch: (ids) async {
       requests.add(ids);
-      if (ids.any(failing.contains)) throw Exception('offline');
-      return [for (final id in ids) _series(id)];
+      if (ids.any(offline.contains)) throw Exception('offline');
+      return {
+        for (final id in ids)
+          if (!unanswered.contains(id)) id: _series(id),
+      };
     },
     now: () => now,
     timer: (delay, callback) {
@@ -103,15 +107,72 @@ void main() {
     expect(h.pending.delay, h.queue.gap - const Duration(seconds: 1));
   });
 
-  test('a failed lookup keeps the placeholder and is not retried', () async {
-    h.failing.add('1');
-    h.queue.show('1');
+  test('a failed batch is asked again, waiting longer each time', () async {
+    h.offline.add('1');
+    h.queue
+      ..show('1')
+      ..show('2');
     await h.fire();
 
+    expect(h.queue.coverFor('2'), isNull);
+    expect(h.pending.delay, h.queue.gap * 2);
+    await h.fire();
+    expect(h.pending.delay, h.queue.gap * 4);
+
+    h.offline.clear();
+    await h.fire();
+
+    expect(h.requests, hasLength(3));
+    expect(h.requests.last, ['1', '2']);
+    expect(h.queue.coverFor('1'), 'https://cdn.example/1.jpg');
+    expect(h.queue.coverFor('2'), 'https://cdn.example/2.jpg');
+    expect(h.timers.where((t) => !t.cancelled), isEmpty);
+  });
+
+  test('the wait between failures stops growing at the cap', () async {
+    h.offline.add('1');
     h.queue.show('1');
+    for (var i = 0; i < 8; i++) {
+      await h.fire();
+    }
+
+    expect(h.pending.delay, h.queue.maxBackoff);
+  });
+
+  test('only the ids left unanswered are asked again', () async {
+    h.unanswered.add('2');
+    h.queue
+      ..show('1')
+      ..show('2');
+    await h.fire();
+
+    expect(h.queue.coverFor('1'), 'https://cdn.example/1.jpg');
+    h.unanswered.clear();
+    await h.fire();
+
+    expect(h.requests.last, ['2']);
+    expect(h.queue.coverFor('2'), 'https://cdn.example/2.jpg');
+  });
+
+  test('a series answered without a cover is not asked again', () async {
+    final queue = SeriesCoverQueue(
+      fetch: (ids) async {
+        h.requests.add(ids);
+        return {for (final id in ids) id: null};
+      },
+      timer: (delay, callback) {
+        final t = _FakeTimer(delay, callback);
+        h.timers.add(t);
+        return t;
+      },
+    );
+    addTearDown(queue.dispose);
+    queue.show('1');
+    await h.fire();
+    queue.show('1');
 
     expect(h.requests, hasLength(1));
-    expect(h.queue.coverFor('1'), isNull);
+    expect(queue.coverFor('1'), isNull);
     expect(h.timers.where((t) => !t.cancelled), isEmpty);
   });
 
@@ -126,7 +187,7 @@ void main() {
   });
 
   test('a batch answered after disposal is ignored', () async {
-    final gate = Completer<List<Series>>();
+    final gate = Completer<Map<String, Series?>>();
     var fetched = false;
     var notified = false;
     final queue = SeriesCoverQueue(
@@ -141,7 +202,7 @@ void main() {
     expect(fetched, isTrue);
 
     queue.dispose();
-    gate.complete([_series('1')]);
+    gate.complete({'1': _series('1')});
     await pumpEventQueue();
 
     expect(notified, isFalse);

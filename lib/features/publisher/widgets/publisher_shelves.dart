@@ -91,7 +91,6 @@ class PublisherDesktopShelf extends StatelessWidget {
             itemBuilder: (context, i) => DesktopCoverCard(
               series: series[i],
               prefetch: prefetch,
-              heroTag: 'publisher_${publisher.id}_${shelf.name}_$i',
               showRating: false,
             ),
           ),
@@ -138,7 +137,6 @@ class PublisherMobileShelvesBlock extends StatelessWidget {
                   if (snap.hasError) return const SizedBox.shrink();
                   return HomeRail(
                     title: title,
-                    heroScopeId: 'publisher_${publisher.id}_${shelf.name}',
                     series: snap.data ?? const [],
                     loading: !snap.hasData,
                     onViewAll: sort == null
