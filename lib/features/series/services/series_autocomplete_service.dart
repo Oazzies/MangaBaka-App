@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/services/autocomplete_cache.dart';
@@ -94,7 +95,7 @@ class SeriesAutocompleteService {
   }) async {
     _cancelActiveRequest();
 
-    final client = _newClient();
+    final client = RateLimitedClient(_newClient());
     _activeClient = client;
 
     try {
