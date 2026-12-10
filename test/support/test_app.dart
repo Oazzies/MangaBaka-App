@@ -101,7 +101,9 @@ Future<FakeBackend> setUpEnvironment(Environment env) async {
   final backend = FakeBackend(populated: env.populated);
   HttpOverrides.global = backend;
 
-  final library = env.populated ? Fixtures.library(60) : <LibraryEntry>[];
+  final library = env.populated
+      ? Fixtures.library(Fixtures.populatedLibrarySize)
+      : <LibraryEntry>[];
 
   await resetServiceLocator();
   registerFakeServices(signedIn: env.signedIn, library: library);

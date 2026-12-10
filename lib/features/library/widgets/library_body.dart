@@ -2,6 +2,8 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_selection_overlay.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
@@ -28,6 +30,7 @@ class LibraryBody extends StatelessWidget {
   final VoidCallback onLogin;
   final Function(api.Series) onItemTap;
   final SeriesListDeps deps;
+  final LibrarySelectionController? selection;
 
   const LibraryBody({
     super.key,
@@ -41,6 +44,7 @@ class LibraryBody extends StatelessWidget {
     required this.onLogin,
     required this.onItemTap,
     required this.deps,
+    this.selection,
   });
 
   Widget _buildErrorState(
@@ -149,13 +153,27 @@ class LibraryBody extends StatelessWidget {
               tab.key,
               frozen: frozenOrders[tab.key],
             );
-            return LibraryGridList(
+            final selection = this.selection;
+            Widget grid() => LibraryGridList(
               items: items,
               tabKey: tab.key,
               scrollController: scrollControllers[tab.key]!,
               onRefresh: onRefresh,
               onItemTap: onItemTap,
               deps: deps,
+              selectedIds: selection?.selected ?? const {},
+              selecting: selection?.isSelecting,
+              bottomInset: selection?.isSelecting ?? false
+                  ? LibrarySelectionOverlay.clearance
+                  : 0,
+              onItemLongPress: selection == null
+                  ? null
+                  : (s) => selection.toggle(s.id),
+            );
+            if (selection == null) return grid();
+            return ListenableBuilder(
+              listenable: selection,
+              builder: (context, _) => grid(),
             );
           }).toList(),
         );
