@@ -26,7 +26,6 @@ class SeriesDetailAppBar extends StatefulWidget {
   final ValueChanged<Rect?> onShare;
   final VoidCallback onDelete;
   final ValueChanged<String> onCopy;
-  final String? heroTagPrefix;
 
   const SeriesDetailAppBar({
     super.key,
@@ -41,7 +40,6 @@ class SeriesDetailAppBar extends StatefulWidget {
     required this.onShare,
     required this.onDelete,
     required this.onCopy,
-    this.heroTagPrefix,
   });
 
   @override
@@ -137,7 +135,6 @@ class _SeriesDetailAppBarState extends State<SeriesDetailAppBar> {
       coverWidth: metrics.coverWidth,
       transitionComplete: _transitionComplete,
       onCopy: widget.onCopy,
-      heroTagPrefix: widget.heroTagPrefix,
     );
     final last = _lastBackground;
     if (last != null && last.sameInputs(next)) return last;
