@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 
 enum BackendHealthStatus {
   healthy,
@@ -21,7 +22,7 @@ class BackendHealthService {
     http.Client? client,
     Duration? probeInterval,
     int? failureThreshold,
-  }) : _client = client ?? http.Client(),
+  }) : _client = RateLimitedClient(client ?? http.Client()),
        _probeInterval = probeInterval ?? const Duration(seconds: 15),
        _failureThreshold = failureThreshold ?? 3;
 
