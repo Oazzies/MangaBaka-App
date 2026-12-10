@@ -166,7 +166,6 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
                         right: 28,
                         bottom: 28,
                         child: FloatingActionButton.small(
-                          heroTag: 'desktop_browse_top',
                           tooltip: l10n.translate('back_to_top'),
                           backgroundColor: context.colors.accent,
                           onPressed: _controller.scrollToTop,

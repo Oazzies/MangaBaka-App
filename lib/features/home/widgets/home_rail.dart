@@ -21,13 +21,6 @@ class HomeRail extends StatelessWidget {
 
   final bool showHeader;
 
-  /// For rails outside Home, whose titles would otherwise collide with same-named Home rails.
-  final String? heroScopeId;
-
-  /// Unique per rail, so a series in two rails never shares a Hero tag.
-  String get heroScope =>
-      heroScopeId ?? 'home_${title.isEmpty ? 'trending' : title}';
-
   static const int _skeletonCount = 5;
 
   static const double defaultCoverWidth = 118;
@@ -42,7 +35,6 @@ class HomeRail extends StatelessWidget {
     this.coverWidth = defaultCoverWidth,
     this.onViewAll,
     this.showHeader = true,
-    this.heroScopeId,
   });
 
   @override
@@ -72,7 +64,6 @@ class HomeRail extends StatelessWidget {
                 child: _RailCard(
                   series: series[i],
                   width: coverWidth,
-                  heroScope: heroScope,
                 ),
               );
             },
@@ -87,12 +78,10 @@ class HomeRail extends StatelessWidget {
 class _RailCard extends StatelessWidget {
   final Series series;
   final double width;
-  final String heroScope;
 
   const _RailCard({
     required this.series,
     required this.width,
-    required this.heroScope,
   });
 
   @override
@@ -103,7 +92,7 @@ class _RailCard extends StatelessWidget {
         pressedScale: 0.95,
         onTap: () => Navigator.of(context).push(
           AppTransitions.slideUp(
-            SeriesDetailScreen(series: series, heroTagPrefix: heroScope),
+            SeriesDetailScreen(series: series),
           ),
         ),
         child: Column(
@@ -113,7 +102,6 @@ class _RailCard extends StatelessWidget {
               url: series.coverUrl,
               width: width,
               memCacheWidth: 300,
-              heroTag: '${heroScope}_${series.id}',
               blurred: WidgetUtils.isRatingBlurred(series.contentRating),
             ),
             const SizedBox(height: 8),

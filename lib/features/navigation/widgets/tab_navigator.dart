@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 /// The tab pages under one navigator, so screens opened from a tab outlive a layout change.
-class TabNavigator extends StatelessWidget {
+class TabNavigator extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final ValueListenable<int> selectedIndex;
   final List<Widget> pages;
@@ -22,24 +22,41 @@ class TabNavigator extends StatelessWidget {
   });
 
   @override
+  State<TabNavigator> createState() => _TabNavigatorState();
+}
+
+class _TabNavigatorState extends State<TabNavigator> {
+  // Only MaterialApp's own navigator gets a HeroController; without one no Hero flies.
+  final HeroController _heroes = MaterialApp.createMaterialHeroController();
+
+  @override
+  void dispose() {
+    _heroes.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return _BottomBarScope(
-      bar: bottomBar,
+      bar: widget.bottomBar,
       child: NavigatorPopHandler<Object?>(
-        onPopWithResult: (_) => navigatorKey.currentState?.maybePop(),
-        child: Navigator(
-          key: navigatorKey,
-          onGenerateInitialRoutes: (_, _) => [
-            PageRouteBuilder<void>(
-              opaque: true,
-              pageBuilder: (_, _, _) => _TabRoot(
-                selectedIndex: selectedIndex,
-                pages: pages,
-                overlay: overlay,
+        onPopWithResult: (_) => widget.navigatorKey.currentState?.maybePop(),
+        child: HeroControllerScope(
+          controller: _heroes,
+          child: Navigator(
+            key: widget.navigatorKey,
+            onGenerateInitialRoutes: (_, _) => [
+              PageRouteBuilder<void>(
+                opaque: true,
+                pageBuilder: (_, _, _) => _TabRoot(
+                  selectedIndex: widget.selectedIndex,
+                  pages: widget.pages,
+                  overlay: widget.overlay,
+                ),
+                transitionsBuilder: (_, _, _, child) => child,
               ),
-              transitionsBuilder: (_, _, _, child) => child,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
