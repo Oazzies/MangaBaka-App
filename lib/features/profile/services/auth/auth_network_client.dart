@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_health.dart';
 
@@ -48,9 +49,10 @@ class AuthNetworkClient {
     String label,
     MbProfile Function(Map<String, dynamic>) parse,
   ) async {
+    final client = RateLimitedClient(http.Client());
     try {
       final res = await send(
-        (token) => http
+        (token) => client
             .get(
               Uri.parse(endpoint),
               headers: {
@@ -69,6 +71,8 @@ class AuthNetworkClient {
     } catch (e) {
       _logger.warning('Failed to fetch from /$label: $e');
       return _ProfileAttempt(error: e);
+    } finally {
+      client.close();
     }
   }
 
