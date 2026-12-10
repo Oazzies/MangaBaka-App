@@ -26,11 +26,7 @@ class ProfileSeriesTile extends StatelessWidget {
   final ProfileSeriesItem item;
   final double width;
 
-  const ProfileSeriesTile({
-    super.key,
-    required this.item,
-    required this.width,
-  });
+  const ProfileSeriesTile({super.key, required this.item, required this.width});
 
   static double heightFor(BuildContext context, double width) {
     final s = MediaQuery.textScalerOf(context);
@@ -51,11 +47,9 @@ class ProfileSeriesTile extends StatelessWidget {
       width: width,
       child: MbTappable(
         pressedScale: 0.95,
-        onTap: () => Navigator.of(context).push(
-          AppTransitions.slideUp(
-            SeriesDetailScreen(series: series),
-          ),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
