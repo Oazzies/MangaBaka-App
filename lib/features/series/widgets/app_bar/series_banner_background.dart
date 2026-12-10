@@ -15,7 +15,6 @@ class SeriesBannerBackground extends StatelessWidget {
   final double horizontalPadding;
   final double coverHeight;
   final double coverWidth;
-  final String? heroTagPrefix;
   final ValueChanged<String> onCopy;
 
   /// Holds back the [ImageFiltered] blur, the most expensive thing on this page, until the slide is over.
@@ -35,7 +34,6 @@ class SeriesBannerBackground extends StatelessWidget {
     required this.coverWidth,
     required this.transitionComplete,
     required this.onCopy,
-    this.heroTagPrefix,
   });
 
   /// Lets the app bar hand back the same instance while scrolling, so this subtree is not rebuilt.
@@ -48,8 +46,7 @@ class SeriesBannerBackground extends StatelessWidget {
       coverHeight == other.coverHeight &&
       coverWidth == other.coverWidth &&
       transitionComplete == other.transitionComplete &&
-      onCopy == other.onCopy &&
-      heroTagPrefix == other.heroTagPrefix;
+      onCopy == other.onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +97,6 @@ class SeriesBannerBackground extends StatelessWidget {
                   series: series,
                   height: coverHeight,
                   width: coverWidth,
-                  heroTagPrefix: heroTagPrefix,
                 ),
                 SizedBox(width: isWide ? 22 : 16),
                 Expanded(
