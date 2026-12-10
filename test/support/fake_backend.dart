@@ -2,11 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'activity_fixtures.dart';
+import 'fake_feature_routes.dart';
 import 'fixtures.dart';
-import 'profile_block_fixtures.dart';
-import 'profile_catalog_fixtures.dart';
-import 'profile_fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
 class FakeBackend extends HttpOverrides {
@@ -74,25 +71,8 @@ class FakeBackend extends HttpOverrides {
         {'data': page == 1 ? Fixtures.newsList(10) : [], 'total': 10},
       );
     }
-    // No banner or links: image loading needs plugins the test host lacks.
-    if (path == '/v2/my/profile') return (200, myProfileResponse(links: []));
-    if (path == '/v2/my/profile/blocks') {
-      final response = ProfileBlockFixtures.myBlocksResponse();
-      (response['data'] as Map)['catalog'] = ProfileCatalogFixtures.catalog();
-      return (200, response);
-    }
-    if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
-      final response = publicProfileResponse(links: []);
-      final data = response['data'] as Map;
-      data['blocks'] = ProfileBlockFixtures.all();
-      (data['user'] as Map)['avatar_url'] = null;
-      return (200, response);
-    }
-    if (path == '/v2/badges') return (200, badgeCatalogResponse());
     if (path.contains('/stacks')) return _stacks(uri);
-    if (path.endsWith('/activity')) {
-      return (200, ActivityFixtures.page(uri.queryParameters['cursor']));
-    }
+    if (fakeFeatureRoute(uri) case final feature?) return feature;
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (

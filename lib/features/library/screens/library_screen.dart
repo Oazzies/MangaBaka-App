@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/library/widgets/library_app_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banners.dart';
 import 'package:mangabaka_app/features/library/widgets/library_tab_bar.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_tab_selection.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
@@ -52,6 +53,7 @@ class LibraryScreenState extends State<LibraryScreen>
   late final LibraryTabCoordinator _tabs;
   late final TabController _tabController;
   late final Map<String, ScrollController> _scrollControllers;
+  late final LibraryTabSelection _selection;
 
   final FocusNode _searchFocusNode = FocusNode();
 
@@ -107,6 +109,11 @@ class LibraryScreenState extends State<LibraryScreen>
         tab.key: ScrollController(),
     };
 
+    _selection = LibraryTabSelection(
+      tabs: _tabs,
+      library: _libraryService,
+      listsService: getIt(),
+    );
     _session = LibrarySession(onEntries: _onEntriesUpdate);
     _session.addListener(_onSessionChanged);
   }
@@ -115,6 +122,7 @@ class LibraryScreenState extends State<LibraryScreen>
   void dispose() {
     _session.removeListener(_onSessionChanged);
     _session.dispose();
+    _selection.dispose();
     _tabController.removeListener(_handleTabSelection);
     _tabs.dispose();
     _tabController.dispose();
@@ -180,12 +188,9 @@ class LibraryScreenState extends State<LibraryScreen>
       builder: (context, _) {
         final isGrid = SettingsManager().resolvedLibraryListStyle.isGrid;
 
-        return PopScope(
+        return _selection.popScope(
           canPop: !_isSearching,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _exitSearch();
-          },
+          onPop: _exitSearch,
           child: Scaffold(
             backgroundColor: context.colors.background,
             appBar: _buildAppBar(context),
@@ -239,17 +244,20 @@ class LibraryScreenState extends State<LibraryScreen>
             ),
           ),
         Expanded(
-          child: LibraryBody(
-            loggedIn: _session.isLoggedIn,
-            entriesStream: _session.entriesStream,
-            filterFor: _tabs.filterFor,
-            frozenOrders: _tabs.frozenOrders,
-            tabController: _tabController,
-            scrollControllers: _scrollControllers,
-            onRefresh: _session.refresh,
-            onLogin: _login,
-            onItemTap: _navigateToSeriesDetail,
-            deps: _listDeps,
+          child: _selection.overlay(
+            LibraryBody(
+              loggedIn: _session.isLoggedIn,
+              entriesStream: _session.entriesStream,
+              filterFor: _tabs.filterFor,
+              frozenOrders: _tabs.frozenOrders,
+              tabController: _tabController,
+              scrollControllers: _scrollControllers,
+              onRefresh: _session.refresh,
+              onLogin: _login,
+              onItemTap: _selection.tapOr(_navigateToSeriesDetail),
+              deps: _listDeps,
+              selection: _selection.controller,
+            ),
           ),
         ),
       ],

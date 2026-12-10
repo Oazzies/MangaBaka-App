@@ -198,6 +198,11 @@ class FakeEntriesLibrary extends Fake implements LibraryService {
   @override
   Future<void> syncLibrary({String? state, bool deep = false}) async => syncs++;
 
+  bool incomplete = false;
+
+  @override
+  Future<bool> isLibraryIncomplete() async => incomplete;
+
   final List<String> created = [];
 
   /// Thrown by the next create, then cleared.

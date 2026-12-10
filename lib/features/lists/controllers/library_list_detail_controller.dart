@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/features/library/controllers/library_selection_controller.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 
@@ -12,20 +14,25 @@ class LibraryListDetailController extends ChangeNotifier {
 
   final LibraryListsController lists;
   final int listId;
+  final LibrarySelectionController selection;
 
-  LibraryListDetailController({required this.lists, required this.listId}) {
+  LibraryListDetailController({
+    required this.lists,
+    required this.listId,
+    LibraryBulkService? bulk,
+  }) : selection = LibrarySelectionController(bulk: bulk) {
     lists.addListener(_onLists);
+    selection.addListener(_notify);
   }
 
   String _query = '';
   String _sortBy = defaultSort;
-  final Set<String> _selected = {};
   bool _disposed = false;
 
   String get query => _query;
   String get sortBy => _sortBy;
-  Set<String> get selected => Set.unmodifiable(_selected);
-  bool get isSelecting => _selected.isNotEmpty;
+  Set<String> get selected => selection.selected;
+  bool get isSelecting => selection.isSelecting;
 
   LibraryList? get list => lists.byId(listId);
   bool get isBusy => lists.isBusy(listId);
@@ -51,25 +58,15 @@ class LibraryListDetailController extends ChangeNotifier {
     _notify();
   }
 
-  void toggle(String seriesId) {
-    if (!_selected.remove(seriesId)) _selected.add(seriesId);
-    _notify();
-  }
+  void toggle(String seriesId) => selection.toggle(seriesId);
 
-  void selectAll() {
-    _selected.addAll(items.map((e) => e.series.id));
-    _notify();
-  }
+  void selectAll() => selection.selectAll(items.map((e) => e.series.id));
 
-  void clearSelection() {
-    if (_selected.isEmpty) return;
-    _selected.clear();
-    _notify();
-  }
+  void clearSelection() => selection.clear();
 
   /// Returns null on success, otherwise an l10n key.
   Future<String?> removeSelected() async {
-    final ids = _selected.toList();
+    final ids = selected.toList();
     if (ids.isEmpty) return null;
     final (failed, error) = await lists.setMembershipMany(
       listId,
@@ -81,8 +78,7 @@ class LibraryListDetailController extends ChangeNotifier {
   }
 
   void _onLists() {
-    final members = {for (final e in lists.entriesOn(listId)) e.series.id};
-    _selected.removeWhere((id) => !members.contains(id));
+    selection.retain({for (final e in lists.entriesOn(listId)) e.series.id});
     _notify();
   }
 
@@ -94,6 +90,9 @@ class LibraryListDetailController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     lists.removeListener(_onLists);
+    selection
+      ..removeListener(_notify)
+      ..dispose();
     super.dispose();
   }
 }
