@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'activity_fixtures.dart';
 import 'fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
@@ -67,6 +68,9 @@ class FakeBackend extends HttpOverrides {
       );
     }
     if (path.contains('/stacks')) return _stacks(uri);
+    if (path.endsWith('/activity')) {
+      return (200, ActivityFixtures.page(uri.queryParameters['cursor']));
+    }
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (
