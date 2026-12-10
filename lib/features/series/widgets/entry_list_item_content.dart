@@ -79,7 +79,6 @@ class EntryListItemContent extends StatelessWidget {
   final LocalizationService l10n;
   final String displayTitle;
   final LibraryEntry? entry;
-  final String? heroTagPrefix;
   final int? optimisticProgress;
   final bool hovered;
   final LibraryService library;
@@ -92,7 +91,6 @@ class EntryListItemContent extends StatelessWidget {
     required this.l10n,
     required this.displayTitle,
     required this.entry,
-    this.heroTagPrefix,
     this.optimisticProgress,
     this.hovered = false,
   });
@@ -104,7 +102,6 @@ class EntryListItemContent extends StatelessWidget {
         return CoverOnlyGridItem(
           series: series,
           library: library,
-          heroTagPrefix: heroTagPrefix,
           entry: entry,
           progressOverride: optimisticProgress,
           hovered: hovered,
@@ -113,7 +110,6 @@ class EntryListItemContent extends StatelessWidget {
         return CompactGridItem(
           series: series,
           library: library,
-          heroTagPrefix: heroTagPrefix,
           displayTitle: displayTitle,
           hovered: hovered,
           entry: entry,
@@ -122,20 +118,17 @@ class EntryListItemContent extends StatelessWidget {
       case AppListStyle.minimalList:
         return MinimalListItem(
           series: series,
-          heroTagPrefix: heroTagPrefix,
           displayTitle: displayTitle,
         );
       case AppListStyle.compact:
         return CompactListItem(
           series: series,
-          heroTagPrefix: heroTagPrefix,
           displayTitle: displayTitle,
           l10n: l10n,
         );
       case AppListStyle.comfortable:
         return ComfortableListItem(
           series: series,
-          heroTagPrefix: heroTagPrefix,
           displayTitle: displayTitle,
           l10n: l10n,
         );
