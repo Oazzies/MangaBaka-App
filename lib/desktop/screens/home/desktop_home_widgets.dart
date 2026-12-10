@@ -101,7 +101,6 @@ class DesktopHomeRail extends StatelessWidget {
         itemBuilder: (context, i) => DesktopCoverCard(
           series: series[i],
           prefetch: prefetch,
-          heroTag: 'home_${title}_$i',
           showRating: false,
         ),
       ),

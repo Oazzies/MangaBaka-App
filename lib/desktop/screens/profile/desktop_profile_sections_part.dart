@@ -260,7 +260,6 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       itemBuilder: (context, i) => DesktopCoverCard(
         series: entries[i].series,
         prefetch: getIt<SeriesService>().prefetchSeries,
-        heroTag: 'profile_${title}_$i',
         caption: LocalizationService().translate(entries[i].state),
       ),
     );

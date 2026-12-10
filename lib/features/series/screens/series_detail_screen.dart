@@ -27,7 +27,6 @@ export 'package:mangabaka_app/core/widgets/dotted_border_painter.dart';
 
 class SeriesDetailScreen extends StatefulWidget {
   final Series series;
-  final String? heroTagPrefix;
 
   /// Inside the Discovery Queue, not its own route: no back button, no FAB, no pop on delete.
   final bool embedded;
@@ -37,7 +36,6 @@ class SeriesDetailScreen extends StatefulWidget {
   const SeriesDetailScreen({
     super.key,
     required this.series,
-    this.heroTagPrefix,
     this.embedded = false,
     this.rightRail,
   });

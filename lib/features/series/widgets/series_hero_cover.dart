@@ -10,14 +10,12 @@ class SeriesHeroCover extends StatefulWidget {
   final Series series;
   final double height;
   final double width;
-  final String? heroTagPrefix;
 
   const SeriesHeroCover({
     super.key,
     required this.series,
     required this.height,
     required this.width,
-    this.heroTagPrefix,
   });
 
   @override
@@ -27,12 +25,12 @@ class SeriesHeroCover extends StatefulWidget {
 class _SeriesHeroCoverState extends State<SeriesHeroCover> {
   bool _hovered = false;
 
+  String get _tag => 'series_cover_${widget.series.id}';
+
   @override
   Widget build(BuildContext context) {
     return Hero(
-      tag: widget.heroTagPrefix != null
-          ? '${widget.heroTagPrefix}_${widget.series.id}'
-          : 'series_cover_${widget.series.id}',
+      tag: _tag,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
@@ -53,9 +51,7 @@ class _SeriesHeroCoverState extends State<SeriesHeroCover> {
                 MaterialPageRoute(
                   builder: (context) => FullScreenImageScreen(
                     imageUrls: [imageUrl],
-                    heroTag: widget.heroTagPrefix != null
-                        ? '${widget.heroTagPrefix}_${widget.series.id}'
-                        : 'series_cover_${widget.series.id}',
+                    heroTag: _tag,
                   ),
                 ),
               );
