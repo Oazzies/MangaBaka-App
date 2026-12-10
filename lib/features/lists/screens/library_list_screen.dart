@@ -60,7 +60,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
 
   void _openSeries(api.Series series) => Navigator.of(context).push(
     AppTransitions.slideUp(
-      SeriesDetailScreen(series: series, heroTagPrefix: 'library'),
+      SeriesDetailScreen(series: series),
     ),
   );
 

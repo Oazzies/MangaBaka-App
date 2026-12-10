@@ -96,10 +96,9 @@ List<Widget> buildStackDetailEntrySlivers(
         final entries = _sortEntries(detail.entries, sort);
         final landscape =
             MediaQuery.orientationOf(context) == Orientation.landscape;
-        final prefix = 'stack_${detail.id}';
         void open(Series s) => Navigator.of(context).push(
           AppTransitions.slideUp(
-            SeriesDetailScreen(series: s, heroTagPrefix: prefix),
+            SeriesDetailScreen(series: s),
           ),
         );
 
@@ -144,7 +143,6 @@ List<Widget> buildStackDetailEntrySlivers(
                               series: series,
                               deps: deps,
                               ranking: e.rank,
-                              heroTagPrefix: prefix,
                               listStyle: style,
                             ),
                           ),
@@ -194,7 +192,6 @@ List<Widget> buildStackDetailEntrySlivers(
                         series: series,
                         deps: deps,
                         ranking: e.rank,
-                        heroTagPrefix: prefix,
                         listStyle: style,
                       ),
                     ),

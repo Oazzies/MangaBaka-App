@@ -12,11 +12,11 @@ import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
-void openSeriesDetail(BuildContext context, Series series, {String? heroTag}) {
+void openSeriesDetail(BuildContext context, Series series) {
   SeriesHoverPreviewController.instance.hide();
   Navigator.of(context).push(
     AppTransitions.slideUp(
-      SeriesDetailScreen(series: series, heroTagPrefix: heroTag),
+      SeriesDetailScreen(series: series),
     ),
   );
 }
@@ -27,7 +27,6 @@ class DesktopCoverCard extends StatefulWidget {
   final double? width;
 
   final String? caption;
-  final String heroTag;
   final VoidCallback? onTap;
   final SeriesPrefetch prefetch;
 
@@ -41,7 +40,6 @@ class DesktopCoverCard extends StatefulWidget {
     required this.prefetch,
     this.width,
     this.caption,
-    this.heroTag = 'desktop',
     this.onTap,
     this.showTitle = true,
     this.showRating = true,
@@ -95,7 +93,7 @@ class _DesktopCoverCardState extends State<DesktopCoverCard> {
           if (widget.onTap != null) {
             widget.onTap!();
           } else {
-            openSeriesDetail(context, series, heroTag: widget.heroTag);
+            openSeriesDetail(context, series);
           }
         },
         // The accent border it draws when lit is its focus ring.
