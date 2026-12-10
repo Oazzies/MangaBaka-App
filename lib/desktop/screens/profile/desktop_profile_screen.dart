@@ -23,7 +23,6 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
-import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';

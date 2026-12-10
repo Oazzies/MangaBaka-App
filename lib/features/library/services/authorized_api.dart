@@ -39,13 +39,16 @@ class AuthorizedApi {
     String operation,
     AuthorizedRequest request, {
     bool json = true,
+    Duration timeout = const Duration(
+      seconds: AppConstants.networkTimeoutSeconds,
+    ),
   }) async {
     // Without an injected client one per request, so a test's http.runWithClient zone applies.
     final inner = _client ?? http.Client();
     final client = RateLimitedClient(inner);
     try {
       return await RateLimitPolicy.retrying(
-        () => _once(operation, client, request, json),
+        () => _once(operation, client, request, json, timeout),
         operation: operation,
         maxRetries: maxRateLimitRetries,
         delay: _delay,
@@ -79,6 +82,7 @@ class AuthorizedApi {
     http.Client client,
     AuthorizedRequest request,
     bool json,
+    Duration timeout,
   ) => _auth().sendAuthorized(
     (token) =>
         request(client, {
@@ -86,7 +90,7 @@ class AuthorizedApi {
           'User-Agent': AppConstants.userAgent,
           if (json) 'Content-Type': 'application/json',
         }).timeout(
-          const Duration(seconds: AppConstants.networkTimeoutSeconds),
+          timeout,
           onTimeout: () => throw TimeoutException('$operation timed out'),
         ),
   );
