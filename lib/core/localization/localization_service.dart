@@ -31,13 +31,11 @@ class LocalizationService extends ChangeNotifier {
 
   Future<void> init() async {
     try {
-      final manifestString = await rootBundle.loadString(
-        'assets/languages.json',
-      );
+      final manifestString = await _loadText('assets/languages.json');
       _manifest = json.decode(manifestString);
 
       try {
-        final enString = await rootBundle.loadString('assets/lang/en.json');
+        final enString = await _loadText('assets/lang/en.json');
         final enData = json.decode(enString);
         _englishStrings = enData['strings'] ?? {};
       } catch (e, st) {
@@ -74,11 +72,18 @@ class LocalizationService extends ChangeNotifier {
     }
   }
 
+  // loadString decodes files over 50 KiB in an isolate, which never finishes under a widget
+  // test's fake clock; en.json is past that size.
+  static Future<String> _loadText(String key) async {
+    final data = await rootBundle.load(key);
+    return utf8.decode(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+  }
+
   Future<Map<String, dynamic>> _readLanguageStrings(String langCode) async {
     try {
-      final langString = await rootBundle.loadString(
-        'assets/lang/$langCode.json',
-      );
+      final langString = await _loadText('assets/lang/$langCode.json');
       final langData = json.decode(langString);
       return langData['strings'] ?? {};
     } catch (e, st) {
