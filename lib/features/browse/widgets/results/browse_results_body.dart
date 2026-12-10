@@ -14,7 +14,6 @@ class BrowseResultsBody extends StatelessWidget {
   final ScrollController scrollController;
   final VoidCallback onRetry;
   final Function(Series) onSeriesTap;
-  final String? heroTagPrefix;
   final SeriesListDeps deps;
 
   const BrowseResultsBody({
@@ -28,7 +27,6 @@ class BrowseResultsBody extends StatelessWidget {
     required this.onRetry,
     required this.onSeriesTap,
     required this.deps,
-    this.heroTagPrefix,
     super.key,
   });
 
@@ -66,7 +64,6 @@ class BrowseResultsBody extends StatelessWidget {
               onRetryLoadMore: onRetryLoadMore,
               shouldShowRanking: sortBy == 'popularity_asc',
               onSeriesTap: onSeriesTap,
-              heroTagPrefix: heroTagPrefix,
               deps: deps,
             ),
     );

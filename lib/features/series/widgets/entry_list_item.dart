@@ -18,7 +18,6 @@ class EntryListItem extends StatefulWidget {
   final Series series;
   final int? ranking;
   final bool isLibrary;
-  final String? heroTagPrefix;
   final AppListStyle? listStyle;
   final LibraryEntry? previewEntry;
   final SeriesListDeps deps;
@@ -29,7 +28,6 @@ class EntryListItem extends StatefulWidget {
     required this.deps,
     this.ranking,
     this.isLibrary = false,
-    this.heroTagPrefix,
     this.listStyle,
     this.previewEntry,
   });
@@ -181,7 +179,6 @@ class _EntryListItemState extends State<EntryListItem> {
               series: widget.series,
               style: style,
               displayTitle: displayTitle,
-              heroTagPrefix: widget.heroTagPrefix,
               progress:
                   isInLibrary &&
                       (settings.showLibraryProgress ||
@@ -224,7 +221,6 @@ class _EntryListItemState extends State<EntryListItem> {
               l10n: l10n,
               displayTitle: displayTitle,
               entry: entry,
-              heroTagPrefix: widget.heroTagPrefix,
               optimisticProgress: _optimisticProgress,
               // A grid cell's hover border doubles as its keyboard focus ring.
               hovered: _hovered || FocusRing.shows(Focus.maybeOf(context)),
