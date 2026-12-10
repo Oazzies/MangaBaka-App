@@ -58,7 +58,7 @@ void main() {
     }),
   );
 
-  test('asks the batch for up to 50 ids at a time, spaced out', () async {
+  test('asks the batch for up to 50 ids at a time', () async {
     final ids = [for (var i = 1; i <= 120; i++) '$i'];
 
     final found = await fetch(ids, active: ids.toSet());
@@ -69,7 +69,6 @@ void main() {
       50,
       20,
     ]);
-    expect(pauses, [LibrarySeriesClient.spacing, LibrarySeriesClient.spacing]);
   });
 
   test('looks up on its own each series the batch leaves out', () async {
@@ -88,11 +87,11 @@ void main() {
     expect(last.failed, isEmpty);
   });
 
-  test('single lookups are spaced out like batches', () async {
+  test('adds no pause of its own between requests', () async {
     await fetch(['1', '2', '3'], active: {'1'});
 
     expect(requests, hasLength(3));
-    expect(pauses, [LibrarySeriesClient.spacing, LibrarySeriesClient.spacing]);
+    expect(pauses, isEmpty);
   });
 
   group('a lookup that fails is reported, not thrown', () {

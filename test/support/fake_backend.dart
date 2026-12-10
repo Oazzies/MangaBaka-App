@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'fake_feature_routes.dart';
 import 'fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
@@ -16,6 +17,10 @@ class FakeBackend extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
       _FakeHttpClient(this);
+
+  /// Every request lands here; override to answer writes, whose [body] GETs never have.
+  (int, Object?) respondTo(String method, Uri uri, List<int> body) =>
+      respond(uri);
 
   (int, Object?) respond(Uri uri) {
     requests.add(uri);
@@ -67,6 +72,7 @@ class FakeBackend extends HttpOverrides {
       );
     }
     if (path.contains('/stacks')) return _stacks(uri);
+    if (fakeFeatureRoute(uri) case final feature?) return feature;
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (
@@ -176,7 +182,7 @@ class _FakeHttpClient implements HttpClient {
 
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _FakeRequest(_backend, url);
+      _FakeRequest(_backend, method, url);
 
   @override
   Future<HttpClientRequest> getUrl(Uri url) => openUrl('GET', url);
@@ -190,10 +196,12 @@ class _FakeHttpClient implements HttpClient {
 
 class _FakeRequest implements HttpClientRequest {
   final FakeBackend _backend;
+  final String _method;
   final Uri _url;
   final _FakeHeaders _headers = _FakeHeaders();
+  final List<int> _body = [];
 
-  _FakeRequest(this._backend, this._url);
+  _FakeRequest(this._backend, this._method, this._url);
 
   @override
   HttpHeaders get headers => _headers;
@@ -202,11 +210,12 @@ class _FakeRequest implements HttpClientRequest {
   Uri get uri => _url;
 
   @override
-  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
+  Future<void> addStream(Stream<List<int>> stream) =>
+      stream.forEach(_body.addAll);
 
   @override
   Future<HttpClientResponse> close() async {
-    final (status, body) = _backend.respond(_url);
+    final (status, body) = _backend.respondTo(_method, _url, _body);
     return _FakeResponse(status, utf8.encode(jsonEncode(body)));
   }
 

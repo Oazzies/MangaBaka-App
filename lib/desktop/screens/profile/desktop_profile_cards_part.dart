@@ -1,138 +1,30 @@
 part of 'desktop_profile_screen.dart';
 
 class _IdentityCard extends StatelessWidget {
-  final String name;
-  final String? username;
-  final String role;
-  final String? avatarUrl;
-  final VoidCallback onLogout;
+  final DesktopProfileScreenState screen;
 
-  const _IdentityCard({
-    required this.name,
-    required this.username,
-    required this.role,
-    this.avatarUrl,
-    required this.onLogout,
-  });
+  const _IdentityCard(this.screen);
 
   @override
   Widget build(BuildContext context) {
-    final l10n = LocalizationService();
+    final profile = screen.profile!;
+    final header = screen._header;
     return DesktopCard(
       showBorder: false,
-      padding: const EdgeInsets.all(28),
-      child: BesideOrBelow(
-        gap: 24,
-        minBodyWidth: 220,
-        leading: Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: context.colors.accent,
-            shape: BoxShape.circle,
+      padding: EdgeInsets.zero,
+      child: ListenableBuilder(
+        listenable: header,
+        builder: (context, _) => ProfileHeader(
+          user: ProfileUser.fromSession(profile),
+          details: header.details,
+          badges: header.badges,
+          role: profile.role,
+          cardRadius: DesktopTokens.panelRadius,
+          actions: DesktopProfileActions(
+            auth: screen._auth,
+            header: header,
+            onLogout: screen._logout,
           ),
-          child: ClipOval(
-            child: avatarUrl != null && avatarUrl!.isNotEmpty
-                ? WidgetUtils.networkImage(
-                    url: avatarUrl!,
-                    fit: BoxFit.cover,
-                    width: 88,
-                    height: 88,
-                    memCacheWidth: WidgetUtils.decodeWidth(context, 88),
-                    errorWidget: Center(
-                      child: Text(
-                        name.isEmpty ? '?' : name[0].toUpperCase(),
-                        style: AppTypography.display(
-                          color: context.colors.onAccent,
-                          fontSize: 40,
-                        ),
-                      ),
-                    ),
-                  )
-                : Center(
-                    child: Text(
-                      name.isEmpty ? '?' : name[0].toUpperCase(),
-                      style: AppTypography.display(
-                        color: context.colors.onAccent,
-                        fontSize: 40,
-                      ),
-                    ),
-                  ),
-          ),
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.display(
-                color: context.colors.text,
-                fontSize: 32,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                if (username != null && username != name) ...[
-                  // Usernames have no length limit, so the name gives way and the role pill keeps its place.
-                  Flexible(
-                    child: Text(
-                      '@$username',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.sans(
-                        color: context.colors.textMuted,
-                        fontSize: 14.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                if (role.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.colors.surfaceRaised,
-                      borderRadius: BorderRadius.circular(
-                        AppConstants.pillRadius,
-                      ),
-                    ),
-                    child: Text(
-                      role.toUpperCase(),
-                      style: AppTypography.displayLabel(
-                        color: context.colors.textMuted,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        trailing: Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            DesktopPillButton(
-              label: l10n.translate('account_settings'),
-              icon: Icons.open_in_new_rounded,
-              onPressed: () =>
-                  ExternalLinks.openString('https://mangabaka.org/my/settings/profile'),
-            ),
-            DesktopIconButton(
-              icon: Icons.logout_rounded,
-              filled: true,
-              color: context.colors.error,
-              tooltip: l10n.translate('logout'),
-              onPressed: onLogout,
-            ),
-          ],
         ),
       ),
     );

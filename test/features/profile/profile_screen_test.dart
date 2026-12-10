@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
@@ -34,6 +35,7 @@ void main() {
     getIt.registerSingleton<AppDatabase>(AppDatabase());
     getIt.registerSingleton<ProfileAuthService>(MockProfileAuthService());
     getIt.registerSingleton<SnapshotService>(MockSnapshotService());
+    getIt.registerSingleton<ProfileApi>(ProfileApi(auth: getIt<ProfileAuthService>()));
     getIt.registerLazySingleton<StatisticsService>(() => StatisticsService(getIt<AppDatabase>()));
     getIt.registerLazySingleton<SeriesSearchService>(() => SeriesSearchService());
     getIt.registerSingleton<LibraryService>(LibraryService(auth: getIt<ProfileAuthService>()));

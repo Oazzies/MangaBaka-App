@@ -1,6 +1,13 @@
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
+import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
+import 'package:mangabaka_app/features/profile/models/profile_details.dart';
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
+import 'package:mangabaka_app/features/activity/widgets/recent_activity_section.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
 import 'package:flutter/material.dart';
@@ -14,9 +21,11 @@ import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dar
 import 'package:mangabaka_app/features/profile/widgets/statistics/profile_statistics_section.dart';
 import 'package:mangabaka_app/features/profile/widgets/snapshot/profile_snapshot_section.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
+import 'package:mangabaka_app/features/profile/screens/recent_activity_owner.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 
@@ -27,12 +36,14 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
+class _ProfileScreenState extends State<ProfileScreen>
+    with ProfileDataMixin, RecentActivityOwner {
   static final _logger = LoggingService.logger;
   late final ProfileAuthService _auth;
   late final LibraryService _libraryService;
   late final StatisticsService _statisticsService;
   late final SnapshotService _snapshotService;
+  late final ProfileHeaderController _header;
 
   bool _wasSyncing = false;
   bool _signedIn = false;
@@ -53,6 +64,9 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   SnapshotService get snapshotService => _snapshotService;
 
   @override
+  ProfileHeaderController get header => _header;
+
+  @override
   void initState() {
     super.initState();
     _auth = getIt<ProfileAuthService>();
@@ -61,6 +75,10 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _libraryService.syncStatus.addListener(_onSyncStatusChanged);
     _statisticsService = getIt<StatisticsService>();
     _snapshotService = getIt<SnapshotService>();
+    _header = ProfileHeaderController(
+      api: getIt<ProfileApi>(),
+      profile: _auth.cachedProfile,
+    );
 
     _signedIn = _auth.isLoggedIn;
     profile = _auth.cachedProfile;
@@ -88,7 +106,9 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     _auth
         .fetchProfile(forceRefresh: true)
         .then((p) {
-          if (mounted) setState(() => profile = p);
+          if (!mounted) return;
+          setState(() => profile = p);
+          _header.refreshBadges(p);
         })
         .catchError((Object e) {
           _logger.warning('Silently refreshing profile data failed: $e');
@@ -99,6 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
   void dispose() {
     _auth.removeListener(_onAuthStateChanged);
     _libraryService.syncStatus.removeListener(_onSyncStatusChanged);
+    _header.dispose();
     super.dispose();
   }
 
@@ -133,16 +154,9 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
     }
   }
 
-  String _buildProfileTitle(String? username, LocalizationService l10n) {
-    if (profile == null) return l10n.translate('profile');
-    if (username == null) return l10n.translate('your_profile');
-
-    final suffix = l10n.translate('profile_title_suffix');
-    return switch (l10n.currentLanguage) {
-      'es' || 'fr' => '$suffix de $username',
-      'ja' => '$usernameの$suffix',
-      _ => '${l10n.formatPossessive(username)} $suffix',
-    };
+  Future<void> _editProfile() async {
+    final saved = await ProfileEditorScreen.openGated(context, _auth);
+    if (saved != null) _header.show(saved);
   }
 
   Widget _buildBody(LocalizationService l10n) {
@@ -163,6 +177,31 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 16),
+            ListenableBuilder(
+              listenable: _header,
+              builder: (context, _) => ProfileHeader(
+                user: ProfileUser.fromSession(profile!),
+                details: _header.details,
+                badges: _header.badges,
+                actions: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    MbPill(
+                      label: l10n.translate('profile_edit'),
+                      icon: Icons.edit_rounded,
+                      onTap: _editProfile,
+                    ),
+                    MbPill(
+                      label: l10n.translate('profile_view_public'),
+                      icon: Icons.public_rounded,
+                      onTap: () => PublicProfileScreen.openMine(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
             ProfileStatisticsSection(
               totalSeries: totals.totalSeries,
               chaptersRead: totals.chaptersRead,
@@ -171,6 +210,8 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
             ),
             const SizedBox(height: 16),
             MyStacksEntryCard(service: getIt<StackService>()),
+            const SizedBox(height: 24),
+            RecentActivitySection(controller: recentActivity),
             const SizedBox(height: 24),
             ProfileSnapshotSection(
               recentlyChanged: recentlyChanged,
@@ -192,16 +233,13 @@ class _ProfileScreenState extends State<ProfileScreen> with ProfileDataMixin {
       listenable: LocalizationService(),
       builder: (context, _) {
         final l10n = LocalizationService();
-        final username = profile?.nickname?.isNotEmpty == true
-            ? profile!.nickname
-            : profile?.preferredUsername;
 
         return Scaffold(
           backgroundColor: context.colors.background,
           appBar: AppBar(
             centerTitle: true,
             title: Text(
-              _buildProfileTitle(username, l10n).toUpperCase(),
+              l10n.translate('profile').toUpperCase(),
               style: AppTypography.display(
                 color: context.colors.text,
                 fontSize: 20,

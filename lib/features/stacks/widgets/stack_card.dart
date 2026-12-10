@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
@@ -43,7 +45,21 @@ class _StackCardState extends State<StackCard> {
   Size _fanSize = Size.zero;
   bool _lifted = false;
 
+  late final TapGestureRecognizer _byline = TapGestureRecognizer()
+    ..onTap = _openOwner;
+
   StackSummary get stack => widget.stack;
+
+  void _openOwner() {
+    final username = stack.owner.username;
+    if (username != null) PublicProfileScreen.open(context, username);
+  }
+
+  @override
+  void dispose() {
+    _byline.dispose();
+    super.dispose();
+  }
 
   void _enter() {
     final box = _fanKey.currentContext?.findRenderObject() as RenderBox?;
@@ -102,13 +118,11 @@ class _StackCardState extends State<StackCard> {
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     final c = context.colors;
-    final meta = [
-      if (stack.owner.display.isNotEmpty)
-        l10n.translate('stacks_by').replaceAll('{name}', stack.owner.display),
+    final owner = stack.owner;
+    final rest = [
       stackCount('entries', stack.entryCount, l10n),
       stackCount('votes', stack.voteCount, l10n),
     ].join(' · ');
-
     return Semantics(
       button: true,
       label: stack.title,
@@ -156,8 +170,28 @@ class _StackCardState extends State<StackCard> {
                 child: Text(stack.title),
               ),
               const SizedBox(height: 4),
-              Text(
-                meta,
+              Text.rich(
+                TextSpan(
+                  children: [
+                    if (owner.display.isNotEmpty) ...[
+                      TextSpan(
+                        text: l10n
+                            .translate('stacks_by')
+                            .replaceAll('{name}', owner.display),
+                        style: owner.username == null
+                            ? null
+                            : AppTypography.sans(
+                                color: c.accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        recognizer: owner.username == null ? null : _byline,
+                      ),
+                      const TextSpan(text: ' · '),
+                    ],
+                    TextSpan(text: rest),
+                  ],
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.sans(color: c.textMuted, fontSize: 12),
