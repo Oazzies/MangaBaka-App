@@ -42,21 +42,21 @@ class DeepLinkService {
   static String get subtextKey =>
       Platform.isAndroid ? 'open_links_subtext' : 'open_links_subtext_scheme';
 
-  final AppLinks _appLinks = AppLinks();
+  DeepLinkService({AppLinks? links}) : _appLinks = links ?? AppLinks();
+
+  final AppLinks _appLinks;
   StreamSubscription<Uri>? _sub;
   Timer? _readyTimer;
 
   Future<void> init() async {
     if (Platform.isWindows) await DeepLinkRegistrar.registerWindows(_scheme);
     if (Platform.isLinux) await DeepLinkRegistrar.registerLinux(_scheme);
+    await listen();
+  }
 
-    try {
-      final initial = await _appLinks.getInitialLink();
-      if (initial != null) _handle(initial);
-    } catch (e) {
-      _logger.warning('DeepLinkService: failed to read initial link: $e');
-    }
-
+  // The stream also delivers the link that launched the app; getInitialLink would open it twice.
+  @visibleForTesting
+  Future<void> listen() async {
     _sub = _appLinks.uriLinkStream.listen(
       _handle,
       onError: (e) => _logger.warning('DeepLinkService: link stream error: $e'),
