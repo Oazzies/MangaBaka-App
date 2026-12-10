@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
@@ -31,9 +32,6 @@ class LibrarySeriesClient {
   /// The most ids one batch request takes.
   static const int batchSize = 50;
 
-  /// A full scan makes hundreds of requests; spacing them keeps under the rate limit.
-  static const Duration spacing = Duration(milliseconds: 150);
-
   final Logger _logger;
   final Future<void> Function(Duration) _pause;
 
@@ -47,7 +45,7 @@ class LibrarySeriesClient {
     bool Function()? isStale,
   }) async {
     // One client for the whole lookup keeps its connections alive between requests.
-    final client = http.Client();
+    final client = RateLimitedClient(http.Client());
     try {
       return await _fetchWith(client, ids, isStale);
     } finally {
@@ -63,22 +61,17 @@ class LibrarySeriesClient {
     final found = <Series>[];
     final failed = <String>{};
     var requests = 0;
-    Future<bool> next() async {
-      if (requests++ == 0) return true;
-      if (isStale?.call() ?? false) return false;
-      await _pause(spacing);
-      return true;
-    }
+    bool stopped() => requests++ > 0 && (isStale?.call() ?? false);
 
     for (var i = 0; i < ids.length; i += batchSize) {
-      if (!await next()) return SeriesLookup(found);
+      if (stopped()) return SeriesLookup(found);
       final end = i + batchSize > ids.length ? ids.length : i + batchSize;
       found.addAll(await _fetchChunk(client, ids.sublist(i, end), failed));
     }
     final have = {for (final s in found) s.id};
     for (final id in ids) {
       if (have.contains(id) || failed.contains(id)) continue;
-      if (!await next()) return SeriesLookup(found, failed: failed);
+      if (stopped()) return SeriesLookup(found, failed: failed);
       try {
         final one = await _fetchOne(client, id);
         if (one != null) found.add(one);

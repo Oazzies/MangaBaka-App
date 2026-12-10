@@ -49,13 +49,14 @@ class _CountingSnapshots extends FakeSnapshots {
 void main() {
   late _CountingAuth auth;
   late _CountingSnapshots snapshots;
+  late FakeBackend backend;
   final tab = ValueNotifier<int>(0);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     SettingsManager.resetForTesting();
     LocalizationService.resetForTesting();
-    HttpOverrides.global = FakeBackend(populated: true);
+    HttpOverrides.global = backend = FakeBackend(populated: true);
     await resetServiceLocator();
     registerFakeServices(signedIn: true, library: Fixtures.library(5));
     auth = _CountingAuth();
@@ -69,6 +70,9 @@ void main() {
   });
 
   tearDown(tearDownEnvironment);
+
+  int headerFetches() =>
+      backend.requests.where((u) => u.path == '/v2/my/profile').length;
 
   testWidgets('loads nothing while hidden in the tab stack', (tester) async {
     await tester.pumpWidget(
@@ -86,12 +90,14 @@ void main() {
 
     expect(auth.profileFetches, 0);
     expect(snapshots.fetches, 0);
+    expect(headerFetches(), 0);
 
     tab.value = 1;
     await settle(tester);
 
     expect(auth.profileFetches, 1);
     expect(snapshots.fetches, 2);
+    expect(headerFetches(), 1);
 
     tab.value = 0;
     await settle(tester);

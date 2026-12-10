@@ -12,6 +12,7 @@ import 'package:mangabaka_app/features/stacks/controllers/stack_status_controlle
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
@@ -72,14 +73,15 @@ class _MyStacksScreenState extends State<MyStacksScreen> {
     final access = stackAccess(_auth);
 
     final Widget body;
-    if (access != StackAccess.ready) {
+    if (access != ScopeAccess.ready) {
       body = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Padding(
             padding: const EdgeInsets.all(AppConstants.horizontalPadding),
-            child: StackAccessPrompt(
+            child: ScopeAccessPrompt(
+              gate: stacksScopeGate,
               access: access,
               auth: _auth,
               onReady: () => setState(() {}),
@@ -138,7 +140,7 @@ class _MyStacksScreenState extends State<MyStacksScreen> {
                   : null,
               title: _l10n.translate('stacks_my'),
               actions: [
-                if (access == StackAccess.ready) ...[
+                if (access == ScopeAccess.ready) ...[
                   DesktopSegmented<_MyTab>(
                     value: _tab,
                     segments: [
@@ -164,7 +166,7 @@ class _MyStacksScreenState extends State<MyStacksScreen> {
     return Scaffold(
       backgroundColor: context.colors.background,
       appBar: mbScreenAppBar(title: _l10n.translate('stacks_my')),
-      floatingActionButton: access == StackAccess.ready
+      floatingActionButton: access == ScopeAccess.ready
           ? FloatingActionButton.extended(
               onPressed: _create,
               backgroundColor: context.colors.accent,

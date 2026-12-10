@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/network/rate_limit_policy.dart';
+import 'package:mangabaka_app/core/network/rate_limited_client.dart';
 import 'package:mangabaka_app/core/utils/uri_utils.dart';
 import 'package:mangabaka_app/core/network/api_result.dart';
 
@@ -34,7 +35,7 @@ class ApiClient {
     Duration? timeout,
     this.maxRateLimitRetries = 2,
     Future<void> Function(Duration)? delay,
-  }) : _client = client ?? http.Client(),
+  }) : _client = RateLimitedClient(client ?? http.Client()),
        _ownsClient = client == null,
        _timeout =
            timeout ??

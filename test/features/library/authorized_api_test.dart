@@ -50,6 +50,25 @@ void main() {
     expect(h.requests, hasLength(3));
   });
 
+  testWidgets('a request gives up at its own timeout', (tester) async {
+    final never = Completer<http.Response>();
+    Object? failure;
+    api((_) => never.future)
+        .send(
+          'thing',
+          (c, headers) => c.get(url, headers: headers),
+          timeout: const Duration(minutes: 2),
+        )
+        .catchError((Object e) {
+          failure = e;
+          return http.Response('', 599);
+        });
+    await tester.pump(const Duration(seconds: 90));
+    expect(failure, isNull);
+    await tester.pump(const Duration(seconds: 31));
+    expect(failure, isA<NetworkException>());
+  });
+
   test('sends the bearer token and a JSON content type', () async {
     await api(
       (_) async => http.Response('{}', 200),
