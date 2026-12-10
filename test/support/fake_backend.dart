@@ -2,8 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'activity_fixtures.dart';
 import 'fake_bulk_summary.dart';
 import 'fixtures.dart';
+import 'profile_block_fixtures.dart';
+import 'profile_catalog_fixtures.dart';
+import 'profile_fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
 class FakeBackend extends HttpOverrides {
@@ -17,6 +21,10 @@ class FakeBackend extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
       _FakeHttpClient(this);
+
+  /// Every request lands here; override to answer writes, whose [body] GETs never have.
+  (int, Object?) respondTo(String method, Uri uri, List<int> body) =>
+      respond(uri);
 
   (int, Object?) respond(Uri uri) {
     requests.add(uri);
@@ -67,8 +75,26 @@ class FakeBackend extends HttpOverrides {
         {'data': page == 1 ? Fixtures.newsList(10) : [], 'total': 10},
       );
     }
+    // No banner or links: image loading needs plugins the test host lacks.
+    if (path == '/v2/my/profile') return (200, myProfileResponse(links: []));
+    if (path == '/v2/my/profile/blocks') {
+      final response = ProfileBlockFixtures.myBlocksResponse();
+      (response['data'] as Map)['catalog'] = ProfileCatalogFixtures.catalog();
+      return (200, response);
+    }
+    if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
+      final response = publicProfileResponse(links: []);
+      final data = response['data'] as Map;
+      data['blocks'] = ProfileBlockFixtures.all();
+      (data['user'] as Map)['avatar_url'] = null;
+      return (200, response);
+    }
+    if (path == '/v2/badges') return (200, badgeCatalogResponse());
     if (path.contains('/stacks')) return _stacks(uri);
     if (path.endsWith('/my/library/bulk/summary')) return fakeBulkSummary(uri);
+    if (path.endsWith('/activity')) {
+      return (200, ActivityFixtures.page(uri.queryParameters['cursor']));
+    }
     if (path.endsWith('/my/library/lists')) {
       final lists = Fixtures.libraryListsJson();
       return (
@@ -157,7 +183,7 @@ class _FakeHttpClient implements HttpClient {
 
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _FakeRequest(_backend, url);
+      _FakeRequest(_backend, method, url);
 
   @override
   Future<HttpClientRequest> getUrl(Uri url) => openUrl('GET', url);
@@ -171,10 +197,12 @@ class _FakeHttpClient implements HttpClient {
 
 class _FakeRequest implements HttpClientRequest {
   final FakeBackend _backend;
+  final String _method;
   final Uri _url;
   final _FakeHeaders _headers = _FakeHeaders();
+  final List<int> _body = [];
 
-  _FakeRequest(this._backend, this._url);
+  _FakeRequest(this._backend, this._method, this._url);
 
   @override
   HttpHeaders get headers => _headers;
@@ -183,11 +211,12 @@ class _FakeRequest implements HttpClientRequest {
   Uri get uri => _url;
 
   @override
-  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
+  Future<void> addStream(Stream<List<int>> stream) =>
+      stream.forEach(_body.addAll);
 
   @override
   Future<HttpClientResponse> close() async {
-    final (status, body) = _backend.respond(_url);
+    final (status, body) = _backend.respondTo(_method, _url, _body);
     return _FakeResponse(status, utf8.encode(jsonEncode(body)));
   }
 

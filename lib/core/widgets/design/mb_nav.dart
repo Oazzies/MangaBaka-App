@@ -29,21 +29,24 @@ class _MbNavItem extends StatelessWidget {
     this.expand = false,
   });
 
+  static const double extent = 44;
+
   @override
   Widget build(BuildContext context) {
-    Widget child = AnimatedContainer(
-      duration: AppMotion.base,
-      curve: AppMotion.overshoot,
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: selected ? context.colors.accent : Colors.transparent,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        selected ? destination.selectedIcon : destination.icon,
-        size: 23,
-        color: selected ? context.colors.onAccent : context.colors.textMuted,
+    Widget child = SizedBox.square(
+      dimension: extent,
+      child: AnimatedContainer(
+        duration: AppMotion.base,
+        curve: AppMotion.overshoot,
+        decoration: BoxDecoration(
+          color: selected ? context.colors.accent : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          selected ? destination.selectedIcon : destination.icon,
+          size: 23,
+          color: selected ? context.colors.onAccent : context.colors.textMuted,
+        ),
       ),
     );
 
@@ -134,31 +137,45 @@ class MbNavRail extends StatelessWidget {
     this.trailing,
   });
 
+  static const double _itemGap = 6;
+  static const double _trailingGap = 24;
+
+  static double extentWithoutLeading(
+    int destinations, {
+    required bool trailing,
+  }) =>
+      destinations * (_MbNavItem.extent + 2 * _itemGap) +
+      (trailing ? kMinInteractiveDimension + _trailingGap : 0);
+
   @override
   Widget build(BuildContext context) {
     return Material(
       color: context.colors.background,
       child: Column(
         children: [
-          ?leading,
-          for (var i = 0; i < destinations.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: _MbNavItem(
-                destination: destinations[i],
-                selected: i == selectedIndex,
-                onTap: () => onDestinationSelected(i),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                children: [
+                  ?leading,
+                  for (var i = 0; i < destinations.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: _itemGap),
+                      child: _MbNavItem(
+                        destination: destinations[i],
+                        selected: i == selectedIndex,
+                        onTap: () => onDestinationSelected(i),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
           if (trailing != null)
-            Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: trailing!,
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: _trailingGap),
+              child: trailing!,
             ),
         ],
       ),
