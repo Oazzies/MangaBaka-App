@@ -188,7 +188,6 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
               key: ValueKey(series.id),
               series: series,
               embedded: true,
-              heroTagPrefix: 'discovery_queue_${series.id}',
               rightRail: showRail
                   ? DiscoveryQueueControlCard(
                       l10n: l10n,

@@ -8,14 +8,12 @@ import 'package:mangabaka_app/features/series/widgets/tabs/series_tab_tile.dart'
 class SeriesSimilarGrid extends StatelessWidget {
   final List<Series> series;
   final AppListStyle style;
-  final String heroTagPrefix;
   final SeriesListDeps deps;
 
   const SeriesSimilarGrid({
     super.key,
     required this.series,
     required this.style,
-    required this.heroTagPrefix,
     required this.deps,
   });
 
@@ -62,7 +60,6 @@ class SeriesSimilarGrid extends StatelessWidget {
     return SeriesTabTile(
       series: s,
       deps: deps,
-      heroTagPrefix: heroTagPrefix,
       listStyle: style,
     );
   }

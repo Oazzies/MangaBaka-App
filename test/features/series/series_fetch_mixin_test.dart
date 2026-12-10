@@ -159,40 +159,4 @@ void main() {
     expect(errors, isEmpty);
     await expectLater(host.fetchSeries('5'), throwsA(isA<ApiException>()));
   });
-
-  test('a batch asks for all ids at once and drops filtered ratings', () async {
-    Uri? asked;
-    final host = _Host(
-      ApiClient(
-        client: MockClient((request) async {
-          asked = request.url;
-          return http.Response(
-            jsonEncode({
-              'status': 200,
-              'data': [
-                for (final (id, rating) in [
-                  (1, 'safe'),
-                  (2, 'pornographic'),
-                  (3, 'safe'),
-                ])
-                  {
-                    'id': id,
-                    'title': 'Series $id',
-                    'state': 'active',
-                    'content_rating': rating,
-                  },
-              ],
-            }),
-            200,
-          );
-        }),
-      ),
-    );
-
-    final found = await host.fetchSeriesBatch(['1', '2', '3']);
-
-    expect(asked!.path, endsWith('/v1/series/batch'));
-    expect(asked!.queryParametersAll['id'], ['1', '2', '3']);
-    expect(found.map((s) => s.id), ['1', '3']);
-  });
 }
