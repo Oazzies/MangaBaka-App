@@ -58,7 +58,7 @@ class _MentionRow extends StatelessWidget {
       child: SeriesHoverPreview(
         series: series,
         child: DesktopHoverSurface(
-          onTap: () => openSeriesDetail(context, series, heroTag: 'news_aside'),
+          onTap: () => openSeriesDetail(context, series),
           borderRadius: BorderRadius.circular(10),
           padding: const EdgeInsets.all(8),
           child: Row(

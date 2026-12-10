@@ -93,7 +93,6 @@ class SeriesDetailTabContent extends StatelessWidget {
           deps: deps,
           horizontalPadding: hPadding,
           currentSeriesId: series.id,
-          heroTagPrefix: 'related',
         );
       case 'Similar':
         return SeriesSimilarTab(
