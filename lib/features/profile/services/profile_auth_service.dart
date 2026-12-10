@@ -56,7 +56,7 @@ class ProfileAuthService extends ChangeNotifier {
   MbProfile? _cachedProfile;
   bool _hasSessionCache = false;
 
-  /// Null for a session from before scopes were recorded, which never asked for Stacks.
+  /// Null for a session from before scopes were recorded, which asked for the base scopes only.
   List<String>? _grantedScopes;
 
   /// A rotated refresh token that secure storage refused: the server already retired the old one.
@@ -75,15 +75,17 @@ class ProfileAuthService extends ChangeNotifier {
   bool get isLoggedIn => _hasSessionCache;
   MbProfile? get cachedProfile => _cachedProfile;
 
-  bool get hasStackScopes {
+  bool hasScopes(Iterable<String> required) {
     if (!_hasSessionCache) return false;
     bool covers(List<String>? scopes) =>
-        scopes != null && AppConstants.stackOauthScopes.every(scopes.contains);
+        scopes != null && required.every(scopes.contains);
     return covers(_grantedScopes) || covers(_cachedProfile?.scopes);
   }
+  bool get hasStackScopes => hasScopes(AppConstants.stackOauthScopes);
 
   /// Never asks a refresh for more than the grant: `invalid_scope` would end the session.
-  List<String> get _refreshScopes =>
+  @visibleForTesting
+  List<String> get refreshScopes =>
       _grantedScopes ?? AppConstants.baseOauthScopes;
 
   String get _clientId => dotenv.env['MANGABAKA_APP_CLIENT_ID'] ?? '';

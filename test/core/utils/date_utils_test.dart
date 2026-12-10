@@ -24,5 +24,17 @@ void main() {
     test('formatFullDate handles empty string', () {
       expect(AppDateUtils.formatFullDate(''), '');
     });
+
+    test('formatDay drops the year only when asked', () {
+      final d = DateTime(2026, 11, 7, 9, 5);
+      expect(AppDateUtils.formatDay(d), 'Nov 7, 2026');
+      expect(AppDateUtils.formatDay(d, withYear: false), 'Nov 7');
+    });
+
+    test('formatTime follows the 24-hour setting', () {
+      final d = DateTime(2026, 11, 7, 17, 5);
+      expect(AppDateUtils.formatTime(d), '5:05 PM');
+      expect(AppDateUtils.formatTime(d, use24h: true), '17:05');
+    });
   });
 }

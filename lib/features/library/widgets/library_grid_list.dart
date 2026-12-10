@@ -27,10 +27,16 @@ class LibraryGridList extends StatelessWidget {
 
   /// Series ids drawn as selected; the owner decides what a tap does while selecting.
   final Set<String> selectedIds;
+
+  /// Draws the selection marks with nothing selected yet; defaults to having a selection.
+  final bool? selecting;
   final ValueChanged<api.Series>? onItemLongPress;
 
   /// Replaces the "no results" placeholder when [items] is empty.
   final Widget? empty;
+
+  /// Extra scroll room past the last row, so it can scroll out from under a floating bar.
+  final double bottomInset;
 
   const LibraryGridList({
     super.key,
@@ -41,8 +47,10 @@ class LibraryGridList extends StatelessWidget {
     required this.onItemTap,
     required this.deps,
     this.selectedIds = const {},
+    this.selecting,
     this.onItemLongPress,
     this.empty,
+    this.bottomInset = 0,
   });
 
   @override
@@ -104,7 +112,7 @@ class LibraryGridList extends StatelessWidget {
             ? null
             : () => longPress(entry.series),
         child: SelectableEntryFrame(
-          selecting: selectedIds.isNotEmpty,
+          selecting: selecting ?? selectedIds.isNotEmpty,
           selected: selectedIds.contains(entry.series.id),
           child: item,
         ),
@@ -141,7 +149,7 @@ class LibraryGridList extends StatelessWidget {
               return DynamicRowHeightGrid(
                 controller: scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
                 crossAxisCount: calculatedColumns,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
@@ -155,7 +163,7 @@ class LibraryGridList extends StatelessWidget {
               controller: scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
               gridDelegate: columns > 0
                   ? SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
@@ -198,7 +206,7 @@ class LibraryGridList extends StatelessWidget {
           controller: scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.fromLTRB(12, 0, 12, bottomInset),
           itemCount: items.length,
           itemBuilder: (context, index) =>
               _buildEntryItem(items[index], activeStyle),

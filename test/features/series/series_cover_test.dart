@@ -24,6 +24,21 @@ void main() {
       expect(c.urlX350, '350.png');
     });
 
+    test('fromJson reads the image id, rating and raw size', () {
+      final c = SeriesCover.fromJson({
+        'id': 67569,
+        'type': 'volume',
+        'content_rating': 'safe',
+        'image': {
+          'raw': {'url': 'raw.jpg', 'width': 1733, 'height': 2600},
+        },
+      });
+      expect(c.id, 67569);
+      expect(c.contentRating, 'safe');
+      expect(c.width, 1733);
+      expect(c.height, 2600);
+    });
+
     test('fromJson returns nulls when image is missing', () {
       final c = SeriesCover.fromJson({'type': 'cover'});
       expect(c.url, isNull);
