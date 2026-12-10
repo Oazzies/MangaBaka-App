@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
@@ -37,6 +38,7 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
   LibraryService get libraryService;
   StatisticsService get statisticsService;
   SnapshotService get snapshotService;
+  ProfileHeaderController get header;
 
   bool get includeStatisticHighlights => false;
 
@@ -106,6 +108,7 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
   }
 
   void loadProfileData() {
+    if (profile case final p?) header.load(p);
     fetchStatistics();
     fetchRecentlyChanged(initial: true);
     fetchRecentlyAdded(initial: true);
@@ -117,6 +120,7 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
     statistics = StatisticsService.empty;
     changedFeed.reset();
     addedFeed.reset();
+    header.clear();
     profile = null;
     error = null;
     loading = false;
@@ -132,6 +136,7 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
       final fetchedProfile = await auth.fetchProfile(forceRefresh: true);
       if (!mounted) return;
       setState(() => profile = fetchedProfile);
+      unawaited(header.load(fetchedProfile));
 
       await fetchStatistics();
       await fetchRecentlyChanged(initial: true);

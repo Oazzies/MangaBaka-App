@@ -87,6 +87,7 @@ class AuthNetworkClient {
       nickname: me.nickname ?? userInfo.nickname,
       preferredUsername: me.preferredUsername ?? userInfo.preferredUsername,
       avatarUrl: avatar,
+      badges: me.badges,
     );
   }
 

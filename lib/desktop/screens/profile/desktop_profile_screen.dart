@@ -1,7 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -22,11 +20,16 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
+import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
+import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+import 'package:mangabaka_app/features/profile/models/profile_details.dart';
+import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
@@ -57,6 +60,7 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
   late final LibraryService _library;
   late final StatisticsService _stats;
   late final SnapshotService _snapshots;
+  late final ProfileHeaderController _header;
 
   bool _wasSyncing = false;
   bool _signedIn = false;
@@ -72,6 +76,8 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
   StatisticsService get statisticsService => _stats;
   @override
   SnapshotService get snapshotService => _snapshots;
+  @override
+  ProfileHeaderController get header => _header;
 
   @override
   void initState() {
@@ -80,6 +86,7 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
     _library = getIt<LibraryService>();
     _stats = getIt<StatisticsService>();
     _snapshots = getIt<SnapshotService>();
+    _header = ProfileHeaderController(api: getIt<ProfileApi>());
     _auth.addListener(_onAuthChanged);
     _library.syncStatus.addListener(_onSyncChanged);
 
@@ -91,7 +98,9 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
       _auth
           .fetchProfile(forceRefresh: true)
           .then((p) {
-            if (mounted) setState(() => profile = p);
+            if (!mounted) return;
+            setState(() => profile = p);
+            _header.refreshBadges(p);
           })
           .catchError((Object e) {
             _logger.warning('Background profile refresh failed: $e');
@@ -107,6 +116,7 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
   void dispose() {
     _auth.removeListener(_onAuthChanged);
     _library.syncStatus.removeListener(_onSyncChanged);
+    _header.dispose();
     super.dispose();
   }
 
