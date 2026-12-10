@@ -9,14 +9,12 @@ import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 class SeriesTabTile extends StatelessWidget {
   final Series series;
   final SeriesListDeps deps;
-  final String heroTagPrefix;
   final AppListStyle? listStyle;
 
   const SeriesTabTile({
     super.key,
     required this.series,
     required this.deps,
-    required this.heroTagPrefix,
     this.listStyle,
   });
 
@@ -27,13 +25,12 @@ class SeriesTabTile extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           AppTransitions.slideUp(
-            SeriesDetailScreen(series: series, heroTagPrefix: heroTagPrefix),
+            SeriesDetailScreen(series: series),
           ),
         ),
         child: EntryListItem(
           series: series,
           deps: deps,
-          heroTagPrefix: heroTagPrefix,
           listStyle: listStyle,
         ),
       ),

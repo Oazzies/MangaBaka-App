@@ -41,19 +41,52 @@ mixin SeriesFetchMixin {
 
   Future<Series> refreshSeries(String id) => _load(id);
 
-  /// Up to 50 ids in one request; the API leaves out missing ones, and filtered ratings are dropped.
-  Future<List<Series>> fetchSeriesBatch(List<String> ids) async {
-    final found = await seriesApi.getJson(
-      ApiClient.uri('${AppConstants.baseApiUrl}/series/batch', {'id': ids}),
-      operation: 'fetch series batch',
-      parse: (json) => parseDataList(json, Series.fromJson),
-    );
+  /// Up to 50 ids, keyed by the id asked for. Null: no such series, or its rating is filtered.
+  /// An id left out of the map could not be fetched this time and is worth asking for again.
+  Future<Map<String, Series?>> fetchSeriesBatch(List<String> ids) async {
     final prefs = SettingsManager().contentPreferences;
-    return [
-      for (final s in found)
-        if (prefs.isEmpty || prefs.contains(s.contentRating.toLowerCase())) s,
-    ];
+    final result = <String, Series?>{};
+    for (final s in await _fetchBatchChunk(ids)) {
+      final allowed =
+          prefs.isEmpty || prefs.contains(s.contentRating.toLowerCase());
+      result[s.id] = allowed ? s : null;
+    }
+    // The batch silently omits merged and deleted ids; only a single get follows a merge.
+    for (final id in ids) {
+      if (result.containsKey(id)) continue;
+      try {
+        result[id] = await fetchSeries(id);
+      } on ApiException catch (e) {
+        if (!_isRejection(e.statusCode)) break;
+        result[id] = null;
+      } on AppException {
+        break;
+      }
+    }
+    return result;
   }
+
+  Future<List<Series>> _fetchBatchChunk(List<String> ids) async {
+    try {
+      return await seriesApi.getJson(
+        ApiClient.uri('${AppConstants.baseApiUrl}/series/batch', {'id': ids}),
+        operation: 'fetch series batch',
+        parse: (json) => parseDataList(json, Series.fromJson),
+      );
+    } on ApiException catch (e) {
+      if (!_isRejection(e.statusCode)) rethrow;
+      if (ids.length == 1) return const [];
+      // One id the API refuses fails the whole request; halving isolates it.
+      final mid = ids.length ~/ 2;
+      return [
+        ...await _fetchBatchChunk(ids.sublist(0, mid)),
+        ...await _fetchBatchChunk(ids.sublist(mid)),
+      ];
+    }
+  }
+
+  static bool _isRejection(int status) =>
+      status >= 400 && status < 500 && status != 429;
 
   // Failures are expected here (filtered, merged away, offline): only logged, never unhandled.
   void prefetchSeries(String id) {

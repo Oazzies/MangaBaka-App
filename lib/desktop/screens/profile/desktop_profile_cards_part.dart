@@ -114,7 +114,7 @@ class _StandoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final series = DbToApiMapper.seriesFromDb(entry.series);
     return DesktopHoverSurface(
-      onTap: () => openSeriesDetail(context, series, heroTag: 'standout'),
+      onTap: () => openSeriesDetail(context, series),
       idleColor: context.colors.surface,
       hoverColor: context.colors.surfaceRaised,
       borderRadius: BorderRadius.circular(DesktopTokens.panelRadius),
