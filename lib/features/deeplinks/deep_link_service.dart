@@ -16,6 +16,7 @@ import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_screen.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
+import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_registrar.dart';
@@ -24,6 +25,7 @@ import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart'
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
@@ -162,6 +164,15 @@ class DeepLinkService {
         MyStacksScreen.open(context);
       case MyListsTarget():
         _openLists(context);
+      case UserProfileTarget(:final username):
+        PublicProfileScreen.open(context, username);
+      case UserActivityTarget(:final username):
+        ActivityScreen.open(context, username: username);
+      case UserStacksTarget(:final username):
+        StacksListScreen.open(
+          context,
+          StacksListSource.user(username, username),
+        );
     }
   }
 

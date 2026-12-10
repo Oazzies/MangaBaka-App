@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'activity_fixtures.dart';
 import 'fixtures.dart';
+import 'profile_block_fixtures.dart';
 import 'profile_fixtures.dart';
 
 /// Installed via [HttpOverrides], so even clients services build themselves hit it.
@@ -70,8 +71,15 @@ class FakeBackend extends HttpOverrides {
     }
     // No banner or links: image loading needs plugins the test host lacks.
     if (path == '/v2/my/profile') return (200, myProfileResponse(links: []));
+    if (path == '/v2/my/profile/blocks') {
+      return (200, ProfileBlockFixtures.myBlocksResponse());
+    }
     if (RegExp(r'^/v2/users/[^/]+/profile$').hasMatch(path)) {
-      return (200, publicProfileResponse(links: []));
+      final response = publicProfileResponse(links: []);
+      final data = response['data'] as Map;
+      data['blocks'] = ProfileBlockFixtures.all();
+      (data['user'] as Map)['avatar_url'] = null;
+      return (200, response);
     }
     if (path == '/v2/badges') return (200, badgeCatalogResponse());
     if (path.contains('/stacks')) return _stacks(uri);

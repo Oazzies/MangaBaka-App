@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_banner_slot.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_bio.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
@@ -77,6 +78,20 @@ void main() {
       expect(
         tester.widget<Text>(title.first).data,
         LocalizationService().translate('profile').toUpperCase(),
+      );
+      await disposeApp(tester);
+    });
+
+    testWidgets('the header opens your public profile', (tester) async {
+      await pump(tester, const Size(390, 844));
+      await tester.tap(find.text('VIEW PUBLIC PROFILE'));
+      await settle(tester);
+      expect(find.byType(PublicProfileScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<PublicProfileScreen>(find.byType(PublicProfileScreen))
+            .username,
+        isNull,
       );
       await disposeApp(tester);
     });

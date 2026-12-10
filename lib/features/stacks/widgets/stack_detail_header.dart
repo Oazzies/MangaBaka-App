@@ -3,13 +3,13 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_progress_bar.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/widgets/description_section.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_detail.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
-import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/utils/stack_format.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_action_bar.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
@@ -61,10 +61,7 @@ class StackDetailHeader extends StatelessWidget {
           GestureDetector(
             onTap: owner.username == null
                 ? null
-                : () => StacksListScreen.open(
-                    context,
-                    StacksListSource.user(owner.username!, owner.display),
-                  ),
+                : () => PublicProfileScreen.open(context, owner.username!),
             child: Text(
               l10n.translate('stacks_by').replaceAll('{name}', owner.display),
               style: AppTypography.sans(
