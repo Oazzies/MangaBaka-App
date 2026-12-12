@@ -203,7 +203,7 @@ extension on ProfileAuthService {
         redirectUri: _redirectUri,
         tokenEndpoint: ProfileAuthService._tokenEndpoint,
         refreshToken: refreshToken,
-        scopes: _refreshScopes,
+        scopes: refreshScopes,
       );
     }
     return _appAuth.token(
@@ -212,7 +212,7 @@ extension on ProfileAuthService {
         _redirectUri,
         serviceConfiguration: _serviceConfig,
         refreshToken: refreshToken,
-        scopes: _refreshScopes,
+        scopes: refreshScopes,
       ),
     );
   }

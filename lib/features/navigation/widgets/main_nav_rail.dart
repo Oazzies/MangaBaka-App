@@ -27,6 +27,15 @@ class MainNavRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLeft = side == NavRailSide.left;
+    final destinations = navDestinations(l10n);
+    // On a phone on its side the logo yields its room to the destinations.
+    final usable =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).vertical;
+    final roomForLogo =
+        usable >=
+        _RailLogo.extent +
+            MbNavRail.extentWithoutLeading(destinations.length, trailing: true);
 
     return Container(
       width: _width,
@@ -38,8 +47,8 @@ class MainNavRail extends StatelessWidget {
         child: MbNavRail(
           selectedIndex: selectedIndex,
           onDestinationSelected: onDestinationSelected,
-          destinations: navDestinations(l10n),
-          leading: const _RailLogo(),
+          destinations: destinations,
+          leading: roomForLogo ? const _RailLogo() : null,
           trailing: _SettingsButton(l10n: l10n),
         ),
       ),
@@ -61,20 +70,30 @@ class NavRailDivider extends StatelessWidget {
 class _RailLogo extends StatelessWidget {
   const _RailLogo();
 
+  static const double _top = 20;
+  static const double _image = 36;
+  static const double _padding = 8;
+  static const double _bottom = 32;
+  static const double extent = _top + _image + 2 * _padding + _bottom;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SizedBox(height: 20),
+        const SizedBox(height: _top),
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(_padding),
           decoration: BoxDecoration(
             color: context.colors.accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(AppConstants.denseRadius),
           ),
-          child: Image.asset('assets/mangabaka512.png', width: 36, height: 36),
+          child: Image.asset(
+            'assets/mangabaka512.png',
+            width: _image,
+            height: _image,
+          ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: _bottom),
       ],
     );
   }

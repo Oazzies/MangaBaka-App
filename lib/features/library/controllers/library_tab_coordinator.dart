@@ -40,8 +40,12 @@ class LibraryTabCoordinator {
     if (controller.indexIsChanging || controller.index == _shown) return false;
     frozenOrders[LibraryScreenConstants.tabs[_shown].key]!.thaw();
     _shown = controller.index;
+    onScopeChanged?.call();
     return true;
   }
+
+  /// Called whenever what the shown tab lists may have changed: entries, search, filters or tab.
+  VoidCallback? onScopeChanged;
 
   void thawAll() {
     for (final order in frozenOrders.values) {
@@ -52,17 +56,33 @@ class LibraryTabCoordinator {
   String _query = '';
   SearchFilters _filters = SearchFilters();
 
+  String get query => _query;
+  SearchFilters get filters => _filters;
+
   List<LibraryEntry> _entries = const [];
+  List<LibraryEntry> get entries => _entries;
 
-  void setEntries(List<LibraryEntry> entries) => _entries = entries;
+  String get currentKey => LibraryScreenConstants.tabs[controller.index].key;
 
-  void setQuery(String query) => _query = query;
+  void setEntries(List<LibraryEntry> entries) {
+    _entries = entries;
+    onScopeChanged?.call();
+  }
 
-  void setFilters(SearchFilters filters) => _filters = filters;
+  void setQuery(String query) {
+    _query = query;
+    onScopeChanged?.call();
+  }
+
+  void setFilters(SearchFilters filters) {
+    _filters = filters;
+    onScopeChanged?.call();
+  }
 
   void reset() {
     _query = '';
     _filters = SearchFilters();
+    onScopeChanged?.call();
   }
 
   final LibraryFilterCache _cache = LibraryFilterCache();

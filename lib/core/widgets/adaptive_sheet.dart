@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 
-bool prefersDialogSheet(BuildContext context) =>
+/// A [tall] form, one with a multi-line field, stays a page in phone landscape, where a dialog
+/// beside the keyboard leaves that field no height.
+bool prefersDialogSheet(BuildContext context, {bool tall = false}) =>
     DesktopLayout.isActive(context) ||
-    MediaQuery.orientationOf(context) == Orientation.landscape;
+    (!tall && MediaQuery.orientationOf(context) == Orientation.landscape);
 
 Future<T?> showAdaptiveSheet<T>({
   required BuildContext context,
