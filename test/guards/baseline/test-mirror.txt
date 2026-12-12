@@ -4,7 +4,6 @@ lib/features/browse/controllers/browse_results.dart missing-test 1
 lib/features/browse/services/barcode_search.dart missing-test 1
 lib/features/browse/services/camera_scan_launcher.dart missing-test 1
 lib/features/browse/services/mix_series_json.dart missing-test 1
-lib/features/collections/services/collection_service.dart missing-test 1
 lib/features/home/controllers/discovery_queue_controller.dart missing-test 1
 lib/features/home/services/home_service.dart missing-test 1
 lib/features/home/services/upcoming_loader.dart missing-test 1

@@ -71,6 +71,17 @@ void main() {
           isA<PublisherListTarget>());
     });
 
+    test('work by id', () {
+      const id = '019e2e17-4c57-71eb-9a5d-e248ee29aaa9';
+      expect((parse('https://mangabaka.org/work/$id') as WorkTarget).id, id);
+      expect((parse('mangabaka://work/$id') as WorkTarget).id, id);
+      expect(
+        (parse('https://mangabaka.org/work/${id.toUpperCase()}') as WorkTarget)
+            .id,
+        id,
+      );
+    });
+
     test('tabs', () {
       int tab(String u) => (parse(u) as TabTarget).index;
       expect(tab('https://mangabaka.org/'), NavTabs.home);
@@ -155,6 +166,12 @@ void main() {
     test('a publisher id must be a number', () {
       expect(parse('mangabaka://publisher/..%2F..%2Fv1%2Fmy%2Flibrary'),
           isA<PublisherListTarget>());
+    });
+
+    test('a work id must be a uuid', () {
+      expect(parse('https://mangabaka.org/work'), isNull);
+      expect(parse('https://mangabaka.org/work/42'), isNull);
+      expect(parse('mangabaka://work/..%2F..%2Fv1%2Fmy%2Flibrary'), isNull);
     });
 
     test('search drops values the API would refuse', () {

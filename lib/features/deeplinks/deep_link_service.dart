@@ -19,6 +19,7 @@ import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
+import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_registrar.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_target.dart';
 import 'package:mangabaka_app/features/deeplinks/services/share_intent_channel.dart';
@@ -184,6 +185,8 @@ class DeepLinkService {
         _openSeries(id);
       case PublisherTarget(:final id):
         PublisherDetailScreen.open(context, id: id);
+      case WorkTarget(:final id):
+        WorkDetailScreen.open(context, id: id);
       case PublisherListTarget():
         BrowseNavigation.showPublishers(context);
       case TabTarget(:final index):
