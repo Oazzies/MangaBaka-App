@@ -31,6 +31,7 @@ enum StackKind {
 }
 
 enum StackSort {
+  relevance('relevance_desc', 'relevance_sort'),
   mostVoted('vote_count_desc', 'stacks_sort_most_voted'),
   mostSaved('save_count_desc', 'stacks_sort_most_saved'),
   recentlyUpdated('updated_at_desc', 'stacks_sort_recently_updated'),
@@ -40,6 +41,14 @@ enum StackSort {
   final String labelKey;
 
   const StackSort(this.apiValue, this.labelKey);
+
+  /// [relevance] only exists for a text search; listings answer it with 400.
+  static const List<StackSort> browsable = [
+    mostVoted,
+    mostSaved,
+    recentlyUpdated,
+    newest,
+  ];
 }
 
 enum StackSpoilerFilter {
@@ -106,4 +115,6 @@ abstract final class StackLimits {
 
   /// Most rows any stack listing returns per page.
   static const int pageMax = 50;
+
+  static const int searchQueryMax = 200;
 }
