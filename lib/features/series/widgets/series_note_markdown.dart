@@ -7,11 +7,13 @@ import 'package:mangabaka_app/core/navigation/external_links.dart';
 class SeriesNoteMarkdown extends StatelessWidget {
   final String data;
   final bool selectable;
+  final MarkdownImageBuilder? imageBuilder;
 
   const SeriesNoteMarkdown({
     super.key,
     required this.data,
     this.selectable = true,
+    this.imageBuilder,
   });
 
   @override
@@ -27,6 +29,7 @@ class SeriesNoteMarkdown extends StatelessWidget {
       data: data,
       selectable: selectable,
       softLineBreak: true,
+      imageBuilder: imageBuilder,
       onTapLink: (text, href, title) {
         final uri = ExternalLinks.parse(href);
         if (uri != null) ExternalLinks.open(uri);

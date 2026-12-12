@@ -68,6 +68,29 @@ class StackService {
     operation: 'fetch stacks for series',
   );
 
+  Future<PagedList<StackSummary>> search(
+    String query, {
+    int page = 1,
+    int limit = defaultLimit,
+    StackSort sort = StackSort.relevance,
+    StackSpoilerFilter spoilers = StackSpoilerFilter.exclude,
+  }) {
+    final q = query.trim();
+    return _list(
+      '$_base/stacks/search',
+      {
+        'q': q.length > StackLimits.searchQueryMax
+            ? q.substring(0, StackLimits.searchQueryMax)
+            : q,
+        'sort_by': sort.apiValue,
+        'spoilers': spoilers.apiValue,
+      },
+      page: page,
+      limit: limit,
+      operation: 'search stacks',
+    );
+  }
+
   Future<PagedList<StackSummary>> byUser(
     String username, {
     int page = 1,

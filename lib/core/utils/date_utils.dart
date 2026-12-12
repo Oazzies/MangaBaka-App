@@ -3,6 +3,9 @@ import 'package:intl/intl.dart';
 class AppDateUtils {
   AppDateUtils._();
 
+  // Only intl's built-in English symbols are loaded; no initializeDateFormatting runs.
+  static const String _locale = 'en_US';
+
   static String extractYear(String date) {
     if (date.isEmpty) return '';
     return date.length >= 4 ? date.substring(0, 4) : date;
@@ -17,4 +20,10 @@ class AppDateUtils {
       return date;
     }
   }
+
+  static String formatDay(DateTime date, {bool withYear = true}) =>
+      DateFormat(withYear ? 'MMM d, yyyy' : 'MMM d', _locale).format(date);
+
+  static String formatTime(DateTime date, {bool use24h = false}) =>
+      DateFormat(use24h ? 'HH:mm' : 'h:mm a', _locale).format(date);
 }

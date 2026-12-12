@@ -2,20 +2,22 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:http/http.dart' as http;
 
 class SnapshotService {
   final _logger = LoggingService.logger;
-  final ProfileAuthService _auth;
+  final AuthorizedApi _api;
 
-  SnapshotService({ProfileAuthService? auth})
-    : _auth = auth ?? getIt<ProfileAuthService>();
+  SnapshotService({ProfileAuthService? auth, AuthorizedApi? api})
+    : _api = api ?? _authorized(auth ?? getIt<ProfileAuthService>());
+
+  static AuthorizedApi _authorized(ProfileAuthService auth) =>
+      AuthorizedApi(auth: () => auth);
 
   static Future<void>? _requestLock;
 
@@ -49,20 +51,10 @@ class SnapshotService {
       }
       final uri = Uri.parse(urlStr);
 
-      final response = await _auth.sendAuthorized(
-        (token) => http
-            .get(
-              uri,
-              headers: {
-                'Authorization': 'Bearer $token',
-                'User-Agent': LibraryConstants.userAgent,
-              },
-            )
-            .timeout(
-              Duration(seconds: AppConstants.networkTimeoutSeconds),
-              onTimeout: () =>
-                  throw TimeoutException('Snapshot fetch timed out'),
-            ),
+      final response = await _api.send(
+        'Fetch library snapshot',
+        (client, headers) => client.get(uri, headers: headers),
+        json: false,
       );
 
       _logger.fine('Snapshot fetch completed (sortBy: $sortBy, page: $page)');
