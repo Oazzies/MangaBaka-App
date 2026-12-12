@@ -70,10 +70,17 @@ class AppConstants {
   /// Added to MangaBaka 2026-10-13; older sessions lack them until the user signs in again.
   static const List<String> stackOauthScopes = ['stack.read', 'stack.write'];
 
+  static const String profileWriteScope = 'profile.write';
+
+  /// Without it `/v1/my/profile` answers an empty `badges` list.
+  static const String badgesScope = 'badges';
+
   /// What a new sign-in asks for.
   static const List<String> oauthScopes = [
     ...baseOauthScopes,
     ...stackOauthScopes,
+    profileWriteScope,
+    badgesScope,
   ];
 
   static const String prefixStorageKey = 'mangabaka_app_';

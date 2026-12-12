@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/features/profile/models/profile_badge.dart';
+
 class MbProfile {
   final String id;
   final String role;
@@ -6,6 +8,9 @@ class MbProfile {
   final String? preferredUsername;
   final String? avatarUrl;
 
+  /// Only `/v1/my/profile` carries them, and only for a session holding the `badges` scope.
+  final List<EarnedBadge> badges;
+
   MbProfile({
     required this.id,
     required this.role,
@@ -13,6 +18,7 @@ class MbProfile {
     this.nickname,
     this.preferredUsername,
     this.avatarUrl,
+    this.badges = const [],
   });
 
   // For /v1/my/profile or /v1/me response
@@ -32,6 +38,7 @@ class MbProfile {
           data['username']?.toString() ??
           data['handle']?.toString(),
       avatarUrl: _parseAvatar(data),
+      badges: EarnedBadge.listFromJson(data['badges']),
     );
   }
 
@@ -64,6 +71,7 @@ class MbProfile {
       'nickname': nickname,
       'preferred_username': preferredUsername,
       'avatar_url': avatarUrl,
+      'badges': [for (final b in badges) b.toJson()],
     };
   }
 
@@ -79,6 +87,7 @@ class MbProfile {
       nickname: json['nickname']?.toString(),
       preferredUsername: json['preferred_username']?.toString(),
       avatarUrl: _parseAvatar(json),
+      badges: EarnedBadge.listFromJson(json['badges']),
     );
   }
 
@@ -89,6 +98,7 @@ class MbProfile {
     String? nickname,
     String? preferredUsername,
     String? avatarUrl,
+    List<EarnedBadge>? badges,
   }) {
     return MbProfile(
       id: id ?? this.id,
@@ -97,6 +107,7 @@ class MbProfile {
       nickname: nickname ?? this.nickname,
       preferredUsername: preferredUsername ?? this.preferredUsername,
       avatarUrl: avatarUrl ?? this.avatarUrl,
+      badges: badges ?? this.badges,
     );
   }
 

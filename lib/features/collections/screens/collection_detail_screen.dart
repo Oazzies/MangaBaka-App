@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/collections/widgets/collection_card.dart';
+import 'package:mangabaka_app/features/collections/widgets/work_tap_target.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
@@ -183,7 +184,11 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     childAspectRatio: 0.5,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => _WorkTile(work: _works[i]),
+                    (context, i) => WorkTapTarget(
+                      work: _works[i],
+                      originCollectionId: widget.collection.id,
+                      child: _WorkTile(work: _works[i]),
+                    ),
                     childCount: _works.length,
                   ),
                 ),

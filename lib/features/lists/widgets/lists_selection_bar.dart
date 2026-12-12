@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
+import 'package:mangabaka_app/features/lists/widgets/list_action_menu.dart';
 
 class SelectionAction {
   final IconData icon;
@@ -66,16 +67,24 @@ class ListsSelectionBar extends StatelessWidget {
                     border: Border.all(color: c.border),
                     boxShadow: c.softShadow,
                   ),
-                  child: DerivedLayoutBuilder<bool>(
-                    derive: (constraints) => constraints.maxWidth >= 560,
-                    builder: (context, roomy) => Padding(
+                  child: DerivedLayoutBuilder<(bool, int)>(
+                    derive: (constraints) => (
+                      constraints.maxWidth >= 560 && actions.length <= 3,
+                      _iconSlots(constraints.maxWidth),
+                    ),
+                    builder: (context, fit) => Padding(
                       padding: const EdgeInsets.all(6),
                       child: Row(
                         children: [
                           IconButton(
                             tooltip: l10n.translate('close'),
-                            icon: Icon(Icons.close_rounded, color: c.text),
-                            onPressed: onClose,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: busy
+                                  ? c.textMuted.withValues(alpha: 0.5)
+                                  : c.text,
+                            ),
+                            onPressed: busy ? null : onClose,
                           ),
                           Expanded(
                             child: Text(
@@ -105,9 +114,10 @@ class ListsSelectionBar extends StatelessWidget {
                               padding: EdgeInsets.symmetric(horizontal: 14),
                               child: MbSpinner(size: 20),
                             )
+                          else if (fit.$1)
+                            for (final a in actions) _labelled(context, a)
                           else
-                            for (final a in actions)
-                              roomy ? _labelled(context, a) : _icon(context, a),
+                            ..._icons(context, fit.$2),
                         ],
                       ),
                     ),
@@ -119,6 +129,56 @@ class ListsSelectionBar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static const double _iconWidth = 48;
+  static const double _countMinWidth = 110;
+
+  int _iconSlots(double width) {
+    final fixed = 12 + _iconWidth * (onSelectAll == null ? 1 : 2);
+    return ((width - fixed - _countMinWidth) / _iconWidth).floor();
+  }
+
+  List<Widget> _icons(BuildContext context, int slots) {
+    if (actions.length <= slots) {
+      return [for (final a in actions) _icon(context, a)];
+    }
+    final inline = (slots - 1).clamp(1, actions.length);
+    final rest = [
+      for (final a in actions.skip(inline))
+        if (a.onPressed != null) a,
+    ];
+    return [
+      for (final a in actions.take(inline)) _icon(context, a),
+      Builder(
+        builder: (context) => IconButton(
+          key: const ValueKey('selection_bar_more'),
+          tooltip: LocalizationService().translate('more_options'),
+          icon: Icon(
+            Icons.more_vert_rounded,
+            color: rest.isEmpty
+                ? context.colors.textMuted.withValues(alpha: 0.5)
+                : context.colors.text,
+          ),
+          onPressed: rest.isEmpty
+              ? null
+              : () => showListActionMenu<int>(
+                  context,
+                  anchor: globalRectOf(context),
+                  items: [
+                    for (var i = 0; i < rest.length; i++)
+                      ListMenuItem(
+                        value: i,
+                        label: rest[i].label,
+                        icon: rest[i].icon,
+                        destructive: rest[i].destructive,
+                      ),
+                  ],
+                  onSelected: (i) => rest[i].onPressed!(),
+                ),
+        ),
+      ),
+    ];
   }
 
   static Color _colorOf(MbPalette c, SelectionAction a) {
