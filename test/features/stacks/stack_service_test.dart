@@ -99,6 +99,25 @@ void main() {
       expect(uri.queryParameters['spoilers'], 'include');
     });
 
+    test('search sends q, sort, spoilers and the content filter', () async {
+      await SettingsManager().setContentPreferences(['safe', 'suggestive']);
+      await service.search('isekai');
+      final uri = requests.single.url;
+      expect(uri.path, '/v2/stacks/search');
+      expect(uri.queryParameters['q'], 'isekai');
+      expect(uri.queryParameters['sort_by'], 'relevance_desc');
+      expect(uri.queryParameters['spoilers'], 'exclude');
+      expect(uri.queryParametersAll['content_rating'], ['safe', 'suggestive']);
+      expect(requests.single.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('search trims the query to the API maximum', () async {
+      await service.search(' ${'a' * 250} ', sort: StackSort.newest);
+      final uri = requests.single.url;
+      expect(uri.queryParameters['q'], 'a' * StackLimits.searchQueryMax);
+      expect(uri.queryParameters['sort_by'], 'first_published_at_desc');
+    });
+
     test('a missing stack is a StackApiException 404', () async {
       handler = (_) => json({'status': 404, 'message': 'Not Found'}, 404);
       await expectLater(

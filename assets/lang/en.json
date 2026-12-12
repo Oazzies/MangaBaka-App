@@ -971,6 +971,7 @@
     "stacks_move_up": "Move up",
     "stacks_move_down": "Move down",
     "stacks_remove": "Remove",
+    "stacks_search": "Search stacks",
     "stacks_search_series": "Search series",
     "stacks_search_hint": "Type at least two letters to search.",
     "stacks_search_empty": "No series found.",

@@ -4,6 +4,7 @@ import 'package:mangabaka_app/features/stacks/models/stack_draft.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_status.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
+import 'package:mangabaka_app/features/stacks/models/stacks_list_source.dart';
 import 'package:mangabaka_app/features/stacks/utils/stack_format.dart';
 
 import 'stack_fixtures.dart';
@@ -126,5 +127,33 @@ void main() {
       stackMarkdown('# Strong Lead\nYes.\n---\n- one\n> quoted'),
       '**Strong Lead**\nYes.\n———\n•  one\nquoted',
     );
+  });
+
+  group('StacksListSource.search', () {
+    test('equal by query, so a rebuild does not reload', () {
+      expect(
+        const StacksListSource.search('isekai'),
+        const StacksListSource.search('isekai'),
+      );
+      expect(
+        const StacksListSource.search('isekai').hashCode,
+        const StacksListSource.search('isekai').hashCode,
+      );
+      expect(
+        const StacksListSource.search('isekai'),
+        isNot(const StacksListSource.search('romance')),
+      );
+    });
+
+    test('offers relevance first; other lists never offer it', () {
+      const search = StacksListSource.search('isekai');
+      expect(search.hasSortAndSpoilerFilters, isTrue);
+      expect(search.defaultSort, StackSort.relevance);
+      expect(search.sorts.first, StackSort.relevance);
+      expect(search.emptyKey, 'no_results');
+      const series = StacksListSource.series('1', 'x');
+      expect(series.sorts, isNot(contains(StackSort.relevance)));
+      expect(series.defaultSort, StackSort.mostVoted);
+    });
   });
 }
