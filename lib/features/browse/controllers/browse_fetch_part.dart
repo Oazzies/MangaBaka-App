@@ -1,6 +1,7 @@
 part of 'browse_controller.dart';
 
 Future<void> _searchSeriesImpl(BrowseController self) async {
+  self._sourceLinkTimer?.cancel();
   if (self._currentSearchQuery.trim().isEmpty &&
       self._currentFilters.toMap().isEmpty &&
       self._currentType != BrowseType.publishers) {
@@ -10,6 +11,9 @@ Future<void> _searchSeriesImpl(BrowseController self) async {
     self.resetSearchState();
     return;
   }
+
+  final link = SourceLinkParser.parse(self._currentSearchQuery);
+  if (link != null) return _lookupSourceImpl(self, link);
 
   BrowseController._logger.info(
     'Starting new search for ${self._currentType} with query: '
@@ -100,6 +104,7 @@ Future<void> _fetchPageImpl(
       // Results from the previous search would read as answers to this one.
       self._results.clear();
       self._error = ErrorMessages.describe(e);
+      self._errorRetryable = true;
     }
     self._notify();
   }

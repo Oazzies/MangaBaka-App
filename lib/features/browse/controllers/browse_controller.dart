@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -14,8 +15,14 @@ import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/staff/models/staff.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/features/source_lookup/models/source_link.dart';
+import 'package:mangabaka_app/features/source_lookup/models/source_lookup_exception.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_link_parser.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 
 part 'browse_fetch_part.dart';
+part 'browse_source_part.dart';
 
 class BrowseController extends ChangeNotifier {
   static final _logger = LoggingService.logger;
@@ -24,6 +31,11 @@ class BrowseController extends ChangeNotifier {
 
   final BrowseSearchGateway _gateway;
   final BarcodeSearch _barcode;
+  final SourceLookupService _sourceLookup;
+  final bool _ownsSourceLookup;
+
+  static const Duration sourceLinkDebounce = Duration(milliseconds: 400);
+  Timer? _sourceLinkTimer;
   final BrowseResults _results = BrowseResults();
 
   final ScrollController scrollController = ScrollController();
@@ -31,9 +43,14 @@ class BrowseController extends ChangeNotifier {
   final GhostTextEditingController searchController =
       GhostTextEditingController();
 
-  BrowseController({BrowseSearchGateway? gateway, BarcodeSearch? barcodeSearch})
-    : _gateway = gateway ?? BrowseSearchGateway(),
-      _barcode = barcodeSearch ?? BarcodeSearch() {
+  BrowseController({
+    BrowseSearchGateway? gateway,
+    BarcodeSearch? barcodeSearch,
+    SourceLookupService? sourceLookup,
+  }) : _gateway = gateway ?? BrowseSearchGateway(),
+       _barcode = barcodeSearch ?? BarcodeSearch(),
+       _sourceLookup = sourceLookup ?? SourceLookupService(),
+       _ownsSourceLookup = sourceLookup == null {
     scrollController.addListener(_onScroll);
     searchController.addListener(_syncSortsByRelevance);
   }
@@ -66,6 +83,10 @@ class BrowseController extends ChangeNotifier {
 
   String? _error;
   String? get error => _error;
+
+  /// False when retrying gives the same answer, as for a link with no series.
+  bool _errorRetryable = true;
+  bool get errorRetryable => _errorRetryable;
 
   String _currentSearchQuery = '';
   String get currentSearchQuery => _currentSearchQuery;
@@ -121,6 +142,8 @@ class BrowseController extends ChangeNotifier {
     searchController.removeListener(_syncSortsByRelevance);
     searchController.dispose();
     _sortsByRelevance.dispose();
+    _sourceLinkTimer?.cancel();
+    if (_ownsSourceLookup) _sourceLookup.dispose();
     super.dispose();
   }
 
@@ -186,8 +209,11 @@ class BrowseController extends ChangeNotifier {
     }
   }
 
+  /// Text waits for submit; a tracker link resolves as soon as it is pasted or typed.
   void updateSearchQuery(String text) {
+    final previous = _currentSearchQuery;
     _currentSearchQuery = text;
+    if (_scheduleSourceLookupImpl(this, previous, text)) return;
     if (text.isNotEmpty) return;
     if (_currentFilters.toMap().isEmpty) {
       _currentType == BrowseType.publishers
@@ -253,6 +279,9 @@ class BrowseController extends ChangeNotifier {
   void _notify() => notifyListeners();
 
   Future<void> searchSeries() => _searchSeriesImpl(this);
+
+  /// The series a submitted tracker link resolved to, for the screen to open; null for text.
+  Future<Series?> submitSearch() => _submitSearchImpl(this);
 
   Future<void> loadMoreResults() => _loadMoreResultsImpl(this);
 

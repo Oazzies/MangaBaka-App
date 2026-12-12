@@ -158,6 +158,10 @@ class MockProfileAuthService extends ChangeNotifier
   MbProfile? get cachedProfile => null;
   @override
   bool get hasStackScopes => _isLoggedIn;
+  @override
+  bool hasScopes(Iterable<String> required) => _isLoggedIn;
+  @override
+  List<String> get refreshScopes => const [];
 
   @override
   Future<void> init() async {}

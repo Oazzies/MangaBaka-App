@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
@@ -28,7 +29,7 @@ class StacksHubFeeds {
 
 class StacksHubScroll extends StatelessWidget {
   final StacksHubFeeds feeds;
-  final StackAccess access;
+  final ScopeAccess access;
   final ProfileAuthService auth;
   final LocalizationService l10n;
   final bool desktop;
@@ -88,11 +89,12 @@ class StacksHubScroll extends StatelessWidget {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: desktop ? 4 : 8)),
-          if (access != StackAccess.ready)
+          if (access != ScopeAccess.ready)
             SliverPadding(
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 24),
               sliver: SliverToBoxAdapter(
-                child: StackAccessPrompt(
+                child: ScopeAccessPrompt(
+                  gate: stacksScopeGate,
                   access: access,
                   auth: auth,
                   signedOutMessage: l10n.translate('stacks_hub_sign_in_body'),

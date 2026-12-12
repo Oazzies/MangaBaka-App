@@ -18,6 +18,7 @@ class BrowseAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onEnterSearch;
   final VoidCallback onExitSearch;
   final VoidCallback onScanTap;
+  final VoidCallback onSubmit;
   final ValueChanged<AutocompleteSeriesResult> onResultSelected;
   final SeriesPrefetch prefetch;
 
@@ -32,6 +33,7 @@ class BrowseAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onEnterSearch,
     required this.onExitSearch,
     required this.onScanTap,
+    required this.onSubmit,
     required this.onResultSelected,
     required this.prefetch,
   });
@@ -69,7 +71,7 @@ class BrowseAppBar extends StatelessWidget implements PreferredSizeWidget {
           onResultSelected: onResultSelected,
           onChanged: controller.updateSearchQuery,
           prefetch: prefetch,
-          onSubmitted: (_) => controller.searchSeries(),
+          onSubmitted: (_) => onSubmit(),
           onFilterApplied: controller.updateFilters,
           onBackTap: onExitSearch,
         ),

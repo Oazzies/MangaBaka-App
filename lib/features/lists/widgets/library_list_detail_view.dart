@@ -6,6 +6,8 @@ import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_bulk_actions.dart';
+import 'package:mangabaka_app/features/library/widgets/selection/library_selection_overlay.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_list_detail_controller.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
@@ -87,44 +89,41 @@ class LibraryListDetailView extends StatelessWidget {
               onSort: controller.setSort,
             ),
             Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: LibraryGridList(
-                      items: items,
-                      tabKey: 'list_${controller.listId}',
-                      scrollController: scrollController,
-                      onRefresh: controller.lists.syncAll,
-                      onItemTap: _tap,
-                      onItemLongPress: (s) => controller.toggle(s.id),
-                      selectedIds: controller.selected,
-                      deps: deps,
-                      empty: controller.total == 0
-                          ? _EmptyList(onAdd: onAddSeries)
-                          : null,
-                    ),
+              child: LibrarySelectionOverlay(
+                selection: controller.selection,
+                busy: controller.isBusy,
+                onSelectAll: controller.selectAll,
+                actions: (context) => [
+                  SelectionAction(
+                    icon: Icons.playlist_remove_rounded,
+                    label: l10n.translate('lists_remove_from_list'),
+                    destructive: true,
+                    onPressed: controller.selected.isEmpty
+                        ? null
+                        : () => _removeSelected(context),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: ListsSelectionBar(
-                      visible: controller.isSelecting,
-                      count: controller.selected.length,
-                      busy: controller.isBusy,
-                      onClose: controller.clearSelection,
-                      onSelectAll: controller.selectAll,
-                      actions: [
-                        SelectionAction(
-                          icon: Icons.playlist_remove_rounded,
-                          label: l10n.translate('lists_remove_from_list'),
-                          destructive: true,
-                          onPressed: () => _removeSelected(context),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ...LibraryBulkActions(
+                    selection: controller.selection,
+                    lists: controller.lists,
+                  ).actions(context),
                 ],
+                child: LibraryGridList(
+                  items: items,
+                  tabKey: 'list_${controller.listId}',
+                  scrollController: scrollController,
+                  onRefresh: controller.lists.syncAll,
+                  onItemTap: _tap,
+                  onItemLongPress: (s) => controller.toggle(s.id),
+                  selectedIds: controller.selected,
+                  selecting: controller.isSelecting,
+                  bottomInset: controller.isSelecting
+                      ? LibrarySelectionOverlay.clearance
+                      : 0,
+                  deps: deps,
+                  empty: controller.total == 0
+                      ? _EmptyList(onAdd: onAddSeries)
+                      : null,
+                ),
               ),
             ),
           ],

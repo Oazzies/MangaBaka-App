@@ -17,6 +17,7 @@ import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_rails.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
@@ -43,7 +44,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   Future<PagedList<StackSummary>>? _mine;
   Future<PagedList<StackSummary>>? _saved;
   Future<PagedList<StackSummary>>? _followed;
-  StackAccess _access = StackAccess.signedOut;
+  ScopeAccess _access = ScopeAccess.signedOut;
   final StackSearchController _search = StackSearchController();
   String? _shownQuery;
 
@@ -65,7 +66,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
       getIt<StackStatusController>().listsRevision;
 
   void _onListsChanged() {
-    if (!mounted || _access != StackAccess.ready) return;
+    if (!mounted || _access != ScopeAccess.ready) return;
     setState(() {
       _mine = _track(_service.mine(limit: 12));
       _saved = _track(_service.saved(limit: 12));
@@ -97,7 +98,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     _access = stackAccess(_auth);
     _featured = _track(_service.browse(featured: true, limit: 12));
     _newest = _track(_service.browse(limit: 24));
-    final ready = _access == StackAccess.ready;
+    final ready = _access == ScopeAccess.ready;
     _mine = ready ? _track(_service.mine(limit: 12)) : null;
     _saved = ready ? _track(_service.saved(limit: 12)) : null;
     _followed = ready ? _track(_service.followed(limit: 12)) : null;
