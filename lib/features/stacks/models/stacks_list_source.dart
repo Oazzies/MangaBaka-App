@@ -15,12 +15,19 @@ sealed class StacksListSource {
   const factory StacksListSource.mine() = _Mine;
   const factory StacksListSource.saved() = _Saved;
   const factory StacksListSource.followed() = _Followed;
+  const factory StacksListSource.search(String query) = _Search;
 
   String title(LocalizationService l10n);
 
   String? subtitle(LocalizationService l10n) => null;
 
   bool get hasSortAndSpoilerFilters => false;
+
+  List<StackSort> get sorts => StackSort.browsable;
+
+  StackSort get defaultSort => StackSort.mostVoted;
+
+  String get emptyKey => 'stacks_empty';
 
   bool get ownerView => false;
 
@@ -141,4 +148,33 @@ class _Followed extends StacksListSource {
     sort = StackSort.mostVoted,
     spoilers = StackSpoilerFilter.exclude,
   }) => s.followed(page: page);
+}
+
+class _Search extends StacksListSource {
+  final String query;
+  const _Search(this.query);
+  @override
+  String title(LocalizationService l10n) => query;
+  @override
+  bool get hasSortAndSpoilerFilters => true;
+  @override
+  List<StackSort> get sorts => const [
+    StackSort.relevance,
+    ...StackSort.browsable,
+  ];
+  @override
+  StackSort get defaultSort => StackSort.relevance;
+  @override
+  String get emptyKey => 'no_results';
+  @override
+  bool operator ==(Object other) => other is _Search && other.query == query;
+  @override
+  int get hashCode => Object.hash(_Search, query);
+  @override
+  Future<PagedList<StackSummary>> load(
+    s,
+    page, {
+    sort = StackSort.mostVoted,
+    spoilers = StackSpoilerFilter.exclude,
+  }) => s.search(query, page: page, sort: sort, spoilers: spoilers);
 }

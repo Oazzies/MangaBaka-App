@@ -21,7 +21,6 @@ import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
-import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_detail_components.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_detail_entries.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_detail_panes.dart';
@@ -101,7 +100,7 @@ class _StackDetailScreenState extends State<StackDetailScreen> {
   }
 
   Future<(StackDetail, bool)> _fetch() async {
-    final ownerReadable = stackAccess(_auth) == StackAccess.ready;
+    final ownerReadable = _auth.hasStackScopes;
     if (widget.asOwner && ownerReadable) {
       return (await _service.fetchForEdit(widget.stackId), true);
     }
