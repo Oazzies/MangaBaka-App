@@ -26,7 +26,7 @@ class BrowseContent extends StatelessWidget {
   final VoidCallback? onRetryLoadMore;
   final String? error;
   final ScrollController scrollController;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
   final Function(Series) onNavigateToDetail;
   final Function(
     String,

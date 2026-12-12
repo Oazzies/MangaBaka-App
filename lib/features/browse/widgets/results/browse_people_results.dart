@@ -165,7 +165,7 @@ class BrowseEmptyPrompt extends StatelessWidget {
 class BrowseErrorState extends StatelessWidget {
   final String? error;
   final LocalizationService l10n;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
 
   const BrowseErrorState({
     super.key,
@@ -191,11 +191,13 @@ class BrowseErrorState extends StatelessWidget {
             style: AppTypography.sans(color: context.colors.error),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: onRetry,
-            child: Text(l10n.translate('retry')),
-          ),
+          if (onRetry case final retry?) ...[
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: retry,
+              child: Text(l10n.translate('retry')),
+            ),
+          ],
         ],
       ),
     );
