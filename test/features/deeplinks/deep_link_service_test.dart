@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Like the plugin: the launch link is both the initial link and the stream's first event.
@@ -49,7 +50,10 @@ void main() {
       }
     });
     links = _FakeLinks(Uri.parse('mangabaka://series/2'));
-    service = DeepLinkService(links: links);
+    service = DeepLinkService(
+      sourceLookup: SourceLookupService(),
+      links: links,
+    );
   });
 
   tearDown(() async {

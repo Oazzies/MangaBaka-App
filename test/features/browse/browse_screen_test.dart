@@ -18,6 +18,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 
 class MockSeriesSearchService extends Fake implements SeriesSearchService {
   @override
@@ -74,6 +75,7 @@ void main() {
     getIt.registerSingleton<PublisherSearchService>(MockPublisherSearchService());
     getIt.registerSingleton<SeriesService>(MockSeriesService());
     getIt.registerSingleton<LibraryService>(MockLibraryService());
+    getIt.registerSingleton<SourceLookupService>(SourceLookupService());
   });
 
   Widget createWidgetUnderTest() {

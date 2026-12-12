@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/publisher/services/publisher_search_servi
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
@@ -55,6 +56,7 @@ void registerFakeServices({
     ..registerLazySingleton<CollectionService>(CollectionService.new)
     ..registerLazySingleton<MixService>(MixService.new)
     ..registerLazySingleton<BookLookupService>(BookLookupService.new)
+    ..registerLazySingleton<SourceLookupService>(SourceLookupService.new)
     ..registerLazySingleton<UpdateService>(UpdateService.new)
     ..registerLazySingleton<StackService>(StackService.new)
     ..registerLazySingleton<ProfileApi>(

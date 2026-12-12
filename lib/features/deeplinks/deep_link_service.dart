@@ -21,6 +21,9 @@ import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_registrar.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_target.dart';
+import 'package:mangabaka_app/features/deeplinks/services/share_intent_channel.dart';
+import 'package:mangabaka_app/features/deeplinks/services/shared_series_opener.dart';
+import 'package:mangabaka_app/features/deeplinks/services/shared_text_route.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
@@ -29,7 +32,9 @@ import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dar
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
 /// Schemes: AndroidManifest.xml and both Info.plists; Windows and Linux register at init.
@@ -44,16 +49,25 @@ class DeepLinkService {
   static String get subtextKey =>
       Platform.isAndroid ? 'open_links_subtext' : 'open_links_subtext_scheme';
 
-  DeepLinkService({AppLinks? links}) : _appLinks = links ?? AppLinks();
-
   final AppLinks _appLinks;
+  final SharedSeriesOpener _seriesOpener;
+  final ShareIntentChannel _share;
   StreamSubscription<Uri>? _sub;
   Timer? _readyTimer;
+
+  DeepLinkService({
+    required SourceLookupService sourceLookup,
+    ShareIntentChannel? shareChannel,
+    AppLinks? links,
+  }) : _appLinks = links ?? AppLinks(),
+       _seriesOpener = SharedSeriesOpener(sourceLookup),
+       _share = shareChannel ?? ShareIntentChannel();
 
   Future<void> init() async {
     if (Platform.isWindows) await DeepLinkRegistrar.registerWindows(_scheme);
     if (Platform.isLinux) await DeepLinkRegistrar.registerLinux(_scheme);
     await listen();
+    if (Platform.isAndroid) await initShares();
   }
 
   // The stream also delivers the link that launched the app; getInitialLink would open it twice.
@@ -65,7 +79,41 @@ class DeepLinkService {
     );
   }
 
+  /// Runs inside bootstrap: a failure here would keep the app on its splash screen.
+  @visibleForTesting
+  Future<void> initShares() async {
+    try {
+      _share.listen(handleSharedText);
+      final shared = await _share.takeInitialShare();
+      if (shared != null) handleSharedText(shared);
+    } catch (e, st) {
+      _logger.warning('DeepLinkService: launch share dropped', e, st);
+    }
+  }
+
+  /// A share is an explicit request to this app, so the open-links toggle does not apply.
+  void handleSharedText(String text) {
+    final SharedTextRoute route;
+    try {
+      route = SharedTextRoute.of(text);
+    } catch (e, st) {
+      _logger.warning('DeepLinkService: shared text unreadable', e, st);
+      return;
+    }
+    _seriesOpener.supersede();
+    _logger.info('DeepLinkService: handling share as ${route.runtimeType}');
+    switch (route) {
+      case SharedDeepLink(:final target):
+        _whenReady((ctx) => _open(ctx, target));
+      case SharedSourceLink(:final link):
+        _whenReady((ctx) => _seriesOpener.open(ctx, link));
+      case SharedNothing():
+        _whenReady((ctx) => _showError(ctx, 'share_no_link'));
+    }
+  }
+
   void dispose() {
+    _share.dispose();
     _sub?.cancel();
     _sub = null;
     _readyTimer?.cancel();
@@ -86,6 +134,7 @@ class DeepLinkService {
     }
     _logger.info('DeepLinkService: handling link: $shown');
 
+    _seriesOpener.supersede();
     final target = DeepLinkTarget.parse(uri);
     if (target == null) {
       _logger.fine('DeepLinkService: no handler for link: $shown');
@@ -200,10 +249,7 @@ class DeepLinkService {
     try {
       final series = await getIt<SeriesService>().fetchSeries(seriesId);
       if (!context.mounted) return;
-      Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series)));
+      _pushSeries(context, series);
     } catch (e) {
       _logger.warning('DeepLinkService: failed to open series $seriesId: $e');
       final ctx = AppConstants.navigatorKey.currentContext;
@@ -216,4 +262,17 @@ class DeepLinkService {
       }
     }
   }
+
+  void _pushSeries(BuildContext context, Series series) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series)));
+  }
+
+  void _showError(BuildContext context, String key) => AppSnackBar.show(
+    context,
+    LocalizationService().translate(key),
+    isError: true,
+  );
 }
