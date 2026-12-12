@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 class StacksPagedFilterBar extends StatelessWidget {
   final LocalizationService l10n;
   final StackSort sort;
+  final List<StackSort> sorts;
   final StackSpoilerFilter spoilers;
   final ValueChanged<StackSort> onSortChanged;
   final ValueChanged<StackSpoilerFilter> onSpoilersChanged;
@@ -15,6 +16,7 @@ class StacksPagedFilterBar extends StatelessWidget {
     super.key,
     required this.l10n,
     required this.sort,
+    required this.sorts,
     required this.spoilers,
     required this.onSortChanged,
     required this.onSpoilersChanged,
@@ -32,7 +34,7 @@ class StacksPagedFilterBar extends StatelessWidget {
         icon: Icons.sort_rounded,
         value: sort,
         options: [
-          for (final s in StackSort.values) (s, l10n.translate(s.labelKey)),
+          for (final s in sorts) (s, l10n.translate(s.labelKey)),
         ],
         onChanged: onSortChanged,
       ),

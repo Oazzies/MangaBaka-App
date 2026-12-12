@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
+import 'package:mangabaka_app/features/collections/widgets/edition_details_button.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 import 'package:mangabaka_app/features/publisher/widgets/publisher_panel.dart';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
@@ -53,15 +54,23 @@ class PublisherEditionTile extends StatelessWidget {
       ],
     );
 
+    final desktop = DesktopLayout.isActive(context);
+    final row = Row(
+      children: [
+        Expanded(child: content),
+        EditionDetailsButton(edition: edition),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: DesktopLayout.isActive(context)
+      child: desktop
           ? DesktopHoverSurface(
               onTap: onTap,
               idleColor: colors.surface,
               borderRadius: BorderRadius.circular(DesktopTokens.panelRadius),
-              padding: const EdgeInsets.all(18),
-              child: SizedBox(width: double.infinity, child: content),
+              padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+              child: row,
             )
           : Material(
               color: colors.surface,
@@ -70,8 +79,8 @@ class PublisherEditionTile extends StatelessWidget {
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(AppConstants.cardRadius),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SizedBox(width: double.infinity, child: content),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
+                  child: row,
                 ),
               ),
             ),

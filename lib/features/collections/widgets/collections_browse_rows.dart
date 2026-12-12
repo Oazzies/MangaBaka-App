@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
+import 'package:mangabaka_app/features/collections/widgets/edition_details_button.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 
 class CollectionsBrowseHint extends StatelessWidget {
@@ -95,35 +96,44 @@ class CollectionsEditionRow extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppConstants.cardRadius),
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
+            child: Row(
               children: [
-                Text(
-                  edition.name.toUpperCase(),
-                  style: AppTypography.display(
-                    color: selected
-                        ? context.colors.accent
-                        : context.colors.text,
-                    fontSize: 14,
-                  ),
-                ),
-                if (edition.description.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    edition.description,
-                    style: AppTypography.sans(
-                      color: context.colors.textMuted,
-                      fontSize: 13,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
+                Expanded(child: _details(context)),
+                EditionDetailsButton(edition: edition),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _details(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          edition.name.toUpperCase(),
+          style: AppTypography.display(
+            color: selected
+                ? context.colors.accent
+                : context.colors.text,
+            fontSize: 14,
+          ),
+        ),
+        if (edition.description.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            edition.description,
+            style: AppTypography.sans(
+              color: context.colors.textMuted,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

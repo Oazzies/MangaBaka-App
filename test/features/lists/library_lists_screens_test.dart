@@ -7,6 +7,7 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/library/services/library_bulk_service.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_sheet.dart';
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_services.dart';
 import '../../support/fixtures.dart';
+import '../library/library_bulk_fakes.dart';
 import 'lists_fakes.dart';
 
 class _NoSeries extends Fake implements SeriesService {}
@@ -117,6 +119,36 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text(title), findsWidgets);
     expect(find.byKey(const ValueKey('lists_new_fab')), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('phone: a list selection gains the bulk actions', (
+    tester,
+  ) async {
+    final api = FakeBulkApi();
+    await pump(
+      tester,
+      LibraryListsScreen(
+        service: service,
+        library: library,
+        auth: auth,
+        bulk: LibraryBulkService(api: api, library: library),
+      ),
+      const Size(400, 800),
+    );
+    await tester.tap(find.text('Favourites'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.longPress(
+      find.text(Fixtures.libraryEntry(0).series.title).first,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byTooltip(t('lists_remove_from_list')), findsOneWidget);
+    expect(find.byTooltip(t('status')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('selection_bar_more')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text(t('delete_from_library')), findsOneWidget);
+    expect(find.text(t('bulk_visibility')), findsOneWidget);
     await finish(tester);
   });
 

@@ -5,11 +5,16 @@ import 'package:mangabaka_app/desktop/screens/library/desktop_library_screen.dar
 import 'package:mangabaka_app/desktop/screens/news/desktop_news_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.dart';
+import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/collection_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/collections_browse_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
+import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/home/screens/upcoming_works_screen.dart';
@@ -27,6 +32,7 @@ import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/translation_credits_screen.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
+import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/full_screen_image_screen.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
@@ -36,6 +42,7 @@ import 'package:mangabaka_app/features/stacks/screens/stacks_hub_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 
 import '../../support/fixtures.dart';
+import '../../support/work_fixtures.dart';
 import 'form_factors.dart';
 import 'smoke_hosts.dart';
 
@@ -128,6 +135,29 @@ final smokeRoutes = <SmokeRoute>[
     () => CollectionDetailScreen(collection: smokeCollection),
   ),
   SmokeRoute.push(
+    'work detail',
+    WorkDetailScreen,
+    () => const WorkDetailScreen(workId: WorkFixtures.fullId),
+  ),
+  SmokeRoute.push(
+    'work detail (sparse)',
+    WorkDetailScreen,
+    () => const WorkDetailScreen(workId: WorkFixtures.sparseId),
+  ),
+  SmokeRoute.push(
+    'edition detail',
+    EditionDetailScreen,
+    () => const EditionDetailScreen(editionId: WorkFixtures.editionId),
+  ),
+  SmokeRoute.push(
+    'edition detail (opened from a work)',
+    EditionDetailScreen,
+    () => EditionDetailScreen(
+      editionId: WorkFixtures.sparseEditionId,
+      partOf: [SeriesCollection.fromJson(WorkFixtures.collectionJson())],
+    ),
+  ),
+  SmokeRoute.push(
     'publisher detail',
     PublisherDetailScreen,
     () => const PublisherDetailScreen(publisherId: '7', name: 'Publisher'),
@@ -157,6 +187,27 @@ final smokeRoutes = <SmokeRoute>[
     'stack editor',
     StackEditorScreen,
     () => const StackEditorScreen(stackId: 503),
+  ),
+  SmokeRoute.push('activity', ActivityScreen, () => const ActivityScreen()),
+  SmokeRoute.push(
+    'activity of a user',
+    ActivityScreen,
+    () => const ActivityScreen(username: 'Jippi'),
+  ),
+  SmokeRoute.push(
+    'public profile',
+    PublicProfileScreen,
+    () => const PublicProfileScreen(username: 'Jippi'),
+  ),
+  SmokeRoute.push(
+    'your public profile',
+    PublicProfileScreen,
+    () => const PublicProfileScreen.mine(),
+  ),
+  SmokeRoute.push(
+    'profile editor',
+    ProfileEditorScreen,
+    () => const ProfileEditorScreen(),
   ),
   SmokeRoute.push(
     'statistics',

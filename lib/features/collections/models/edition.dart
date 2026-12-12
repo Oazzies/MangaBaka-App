@@ -10,4 +10,10 @@ class Edition {
     name: json['name']?.toString() ?? '',
     description: json['description']?.toString() ?? '',
   );
+
+  Edition mergedOver(Edition shown) => Edition(
+    id: id.isNotEmpty ? id : shown.id,
+    name: name.isNotEmpty ? name : shown.name,
+    description: description.isNotEmpty ? description : shown.description,
+  );
 }
