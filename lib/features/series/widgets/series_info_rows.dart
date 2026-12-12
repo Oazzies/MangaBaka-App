@@ -63,6 +63,7 @@ class SeriesInfoLinkedRow extends StatelessWidget {
   final List<String> items;
   final Function(String)? onTap;
   final bool Function(String)? isSelected;
+  final bool Function(String)? isLinked;
 
   const SeriesInfoLinkedRow({
     super.key,
@@ -70,6 +71,7 @@ class SeriesInfoLinkedRow extends StatelessWidget {
     required this.items,
     this.onTap,
     this.isSelected,
+    this.isLinked,
   });
 
   @override
@@ -92,7 +94,9 @@ class SeriesInfoLinkedRow extends StatelessWidget {
             children: [
               for (var i = 0; i < items.length; i++) ...[
                 GestureDetector(
-                  onTap: onTap != null ? () => onTap!(items[i]) : null,
+                  onTap: onTap != null && (isLinked?.call(items[i]) ?? true)
+                      ? () => onTap!(items[i])
+                      : null,
                   behavior: HitTestBehavior.opaque,
                   child: Builder(
                     builder: (context) {
