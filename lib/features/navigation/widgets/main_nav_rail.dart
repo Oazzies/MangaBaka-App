@@ -28,22 +28,21 @@ class MainNavRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLeft = side == NavRailSide.left;
     final destinations = navDestinations(l10n);
+    final padding = MediaQuery.paddingOf(context);
     // On a phone on its side the logo yields its room to the destinations.
-    final usable =
-        MediaQuery.sizeOf(context).height -
-        MediaQuery.paddingOf(context).vertical;
+    final usable = MediaQuery.sizeOf(context).height - padding.vertical;
     final roomForLogo =
         usable >=
         _RailLogo.extent +
             MbNavRail.extentWithoutLeading(destinations.length, trailing: true);
 
     return Container(
-      width: _width,
+      width: _width + (isLeft ? padding.left : padding.right),
       color: context.colors.background,
       child: SafeArea(
         // Only the outward edge meets the screen edge.
-        left: !isLeft,
-        right: isLeft,
+        left: isLeft,
+        right: !isLeft,
         child: MbNavRail(
           selectedIndex: selectedIndex,
           onDestinationSelected: onDestinationSelected,

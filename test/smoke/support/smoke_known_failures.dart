@@ -7,7 +7,6 @@ const smokeKnownFailures = <String, String>{
   'library @ phone landscape, text 1.3': _comfortableRow,
   'browse results @ phone portrait, text 1.3': _comfortableRow,
   'browse results @ phone landscape, text 1.3': _comfortableRow,
-  'lists @ phone landscape, text 1.3': _comfortableRow,
 };
 
 const _railCard =
