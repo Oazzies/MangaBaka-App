@@ -23,8 +23,12 @@ class WorkDetailFacts extends StatelessWidget {
     required this.onOpenEdition,
   });
 
-  static String _mm(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  static String _mm(double v) {
+    final rounded = double.parse(v.toStringAsFixed(2));
+    return rounded == rounded.roundToDouble()
+        ? rounded.toInt().toString()
+        : rounded.toString();
+  }
 
   static void _copy(BuildContext context, String text) {
     Clipboard.setData(ClipboardData(text: text));

@@ -48,4 +48,24 @@ void main() {
     await tester.tap(find.text('Panini Manga México'));
     expect(opened.single.publisherId, '246');
   });
+
+  testWidgets('a trim size is rounded to two decimals', (tester) async {
+    final json = WorkFixtures.fullJson(media: false)
+      ..['trim'] = {'w_mm': 127.00000000000001, 'h_mm': 209.54999999999998};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: WorkDetailFacts(
+              work: WorkDetail.fromJson(json),
+              onOpenPublisher: (_) {},
+              onOpenEdition: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('127 × 209.55 mm'), findsOneWidget);
+  });
 }

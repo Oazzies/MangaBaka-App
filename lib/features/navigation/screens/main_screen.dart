@@ -188,7 +188,12 @@ class MainScreenState extends State<MainScreen> {
       side: side,
     );
     final content = Expanded(
-      child: NavRailScope(child: _withHealthBanner(_tabContent())),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeLeft: side == NavRailSide.left,
+        removeRight: side == NavRailSide.right,
+        child: NavRailScope(child: _withHealthBanner(_tabContent())),
+      ),
     );
 
     return Material(
