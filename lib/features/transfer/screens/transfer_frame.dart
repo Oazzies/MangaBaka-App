@@ -139,22 +139,25 @@ class TransferFrame extends StatelessWidget {
   Widget _switch() => MbReveal(
     child: tab == null
         ? null
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Row(
-              children: [
-                _pill(
-                  TransferTab.import,
-                  'import_tab',
-                  Icons.file_download_rounded,
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  TransferTab.export,
-                  'export_tab',
-                  Icons.file_upload_rounded,
-                ),
-              ],
+        : WidgetUtils.responsiveConstraint(
+            maxWidth: _maxWidth,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Row(
+                children: [
+                  _pill(
+                    TransferTab.import,
+                    'import_tab',
+                    Icons.file_download_rounded,
+                  ),
+                  const SizedBox(width: 8),
+                  _pill(
+                    TransferTab.export,
+                    'export_tab',
+                    Icons.file_upload_rounded,
+                  ),
+                ],
+              ),
             ),
           ),
   );
