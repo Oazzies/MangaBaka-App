@@ -213,6 +213,21 @@ class SettingsManager extends ChangeNotifier {
   Future<void> restoreRecommendations() =>
       _apply(_s.dismissedRecommendations, const []);
 
+  List<String> get homeSectionOrder => _s.homeSectionOrder.value;
+  List<String> get hiddenHomeSections => _s.hiddenHomeSections.value;
+  Future<void> setHomeLayout({
+    required List<String> order,
+    required List<String> hidden,
+  }) => Future.wait([
+    _apply(_s.homeSectionOrder, order),
+    _apply(_s.hiddenHomeSections, hidden),
+  ]);
+
+  /// The sections of Home that come and go which had something to show last time.
+  List<String> get filledHomeSections => _s.filledHomeSections.value;
+  Future<void> setFilledHomeSections(List<String> names) =>
+      _apply(_s.filledHomeSections, names);
+
   bool get hasCompletedOnboarding => _s.hasCompletedOnboarding.value;
   Future<void> setHasCompletedOnboarding(bool value) =>
       _apply(_s.hasCompletedOnboarding, value);

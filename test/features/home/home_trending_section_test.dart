@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/home/widgets/home_trending_banner.dart';
 import 'package:mangabaka_app/features/home/widgets/home_trending_section.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,23 +41,80 @@ void main() {
     );
   }
 
-  testWidgets('a filter reload keeps the rail on screen', (tester) async {
+  Finder slide(int rank) => find.text('TRENDING $rank').hitTestable();
+
+  Future<void> dwell(WidgetTester tester) async {
+    await tester.pump(HomeTrendingBanner.dwell);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> close(WidgetTester tester) =>
+      tester.pumpWidget(const SizedBox());
+
+  testWidgets('a filter reload keeps the banner on screen', (tester) async {
     final series = [_series(1), _series(2)];
     await tester.pumpWidget(harness(series: series, loading: false));
     await tester.pump(const Duration(seconds: 1));
     final idle = tester.getSize(find.byType(HomeTrendingSection));
-    expect(find.text('Trending 1'), findsOneWidget);
+    expect(slide(1), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
     await tester.pumpWidget(harness(series: series, loading: true));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Trending 1'), findsOneWidget);
-    expect(find.text('Trending 2'), findsOneWidget);
+    expect(slide(1), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.getSize(find.byType(HomeTrendingSection)), idle);
+    await close(tester);
   });
 
-  testWidgets('a filter with no results keeps the rail height', (
+  testWidgets('the banner turns by itself and starts over after the last', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(series: [_series(1), _series(2)], loading: false),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(slide(1), findsOneWidget);
+    await dwell(tester);
+    expect(slide(1), findsNothing);
+    expect(slide(2), findsOneWidget);
+    await dwell(tester);
+    expect(slide(1), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('it turns both ways by hand, and stays there', (tester) async {
+    await tester.pumpWidget(
+      harness(series: [for (var i = 1; i < 4; i++) _series(i)], loading: false),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(slide(3), findsOneWidget);
+    await dwell(tester);
+    expect(slide(3), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('reduced motion leaves the turning to the reader', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await tester.pumpWidget(
+      harness(series: [_series(1), _series(2)], loading: false),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await dwell(tester);
+    expect(slide(1), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a filter with no results keeps the banner height', (
     tester,
   ) async {
     await tester.pumpWidget(harness(series: [_series(1)], loading: false));

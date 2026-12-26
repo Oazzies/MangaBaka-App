@@ -4,7 +4,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
-import 'package:mangabaka_app/features/home/widgets/home_rail.dart';
+import 'package:mangabaka_app/features/home/widgets/home_trending_banner.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
@@ -100,41 +100,9 @@ class HomeTrendingSection extends StatelessWidget {
                 : null,
           ),
         ),
-        if (!loading && series.isEmpty)
-          _EmptyRail(message: l10n.translate('no_results'))
-        else
-          HomeRail(
-            title: '',
-            showHeader: false,
-            series: series,
-            loading: loading,
-          ),
+        HomeTrendingBanner(series: series, loading: loading),
+        const SizedBox(height: 24),
       ],
-    );
-  }
-}
-
-class _EmptyRail extends StatelessWidget {
-  final String message;
-
-  const _EmptyRail({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: SizedBox(
-        height: HomeRail.heightFor(HomeRail.defaultCoverWidth),
-        child: Center(
-          child: Text(
-            message,
-            style: AppTypography.sans(
-              color: context.colors.textMuted,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

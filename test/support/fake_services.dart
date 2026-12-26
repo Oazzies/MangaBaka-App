@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
@@ -58,6 +59,9 @@ class FakeLibrary extends Fake implements LibraryService {
   final List<LibraryEntry> entries;
 
   FakeLibrary(this.entries);
+
+  @override
+  AppDatabase get database => getIt<AppDatabase>();
 
   @override
   ProfileAuthService get auth => getIt<ProfileAuthService>();

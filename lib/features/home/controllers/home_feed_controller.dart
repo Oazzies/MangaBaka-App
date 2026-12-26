@@ -1,13 +1,21 @@
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/latest_request.dart';
+import 'package:mangabaka_app/features/home/models/home_layout.dart';
+import 'package:mangabaka_app/features/home/services/home_extras_service.dart';
 import 'package:mangabaka_app/features/home/services/home_service.dart';
-import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
-import 'package:mangabaka_app/features/home/widgets/home_publishers_rail.dart';
+import 'package:mangabaka_app/features/home/services/publisher_covers.dart';
+import 'package:mangabaka_app/features/home/services/upcoming_service.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/news/models/news.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
-import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
+import 'package:mangabaka_app/features/series/services/series_search_service.dart';
+import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
+
+part 'home_feed_loading_part.dart';
 
 /// The Home feed's data, shared by the phone and desktop screens.
 class HomeFeedController extends ChangeNotifier {
@@ -15,23 +23,38 @@ class HomeFeedController extends ChangeNotifier {
 
   final HomeService _home;
   final ProfileAuthService _auth;
+  final LibraryService? _library;
   final bool _ownsHome;
 
   final LatestRequest _rails = LatestRequest();
   final LatestRequest _trendingRequest = LatestRequest();
   final LatestRequest _upcomingRequest = LatestRequest();
 
-  final PublisherSearchService? _publisherSearch;
+  final HomeExtrasService _extras;
+  final void Function(Iterable<int> ids)? _onStacksShown;
+  final HomeLayout Function() _layout;
+  late final UpcomingService _upcoming;
+  late final PublisherCovers publisherCovers = PublisherCovers(
+    _home.fetchPublisherCovers,
+  );
 
   /// [home] defaults to a client this controller owns and closes.
   HomeFeedController({
     required ProfileAuthService auth,
     HomeService? home,
-    PublisherSearchService? publisherSearch,
+    HomeExtrasService? extras,
+    void Function(Iterable<int> ids)? onStacksShown,
+    LibraryService? library,
+    HomeLayout Function() layout = HomeLayout.stored,
   }) : _auth = auth,
+       _library = library,
        _home = home ?? HomeService(),
        _ownsHome = home == null,
-       _publisherSearch = publisherSearch;
+       _extras = extras ?? HomeExtrasService(auth: auth, library: library),
+       _onStacksShown = onStacksShown,
+       _layout = layout {
+    _upcoming = UpcomingService(home: _home, auth: auth, library: library);
+  }
 
   List<Series> forYou = const [];
   List<Series> trending = const [];
@@ -41,8 +64,19 @@ class HomeFeedController extends ChangeNotifier {
   List<TopGenreRail> genreRails = const [];
   UpcomingData upcoming = UpcomingData.empty;
 
-  /// Held here rather than in the rail, which the feed's list disposes when it scrolls away.
+  /// Held here rather than in the rails, which the feed's list disposes when they scroll away.
   List<Publisher> publishers = const [];
+  List<StackSummary> stacks = const [];
+
+  List<StackSummary> followedStacks = const [];
+  List<News> news = const [];
+  BecauseYouRead because = (seed: null, series: const []);
+
+  /// The user's own releases of the coming days.
+  List<UpcomingRelease> yourWeek = const [];
+
+  /// False: nothing is featured right now, so [stacks] holds the newest ones.
+  bool stacksFeatured = true;
 
   String? _trendingType;
   String? get trendingType => _trendingType;
@@ -50,8 +84,26 @@ class HomeFeedController extends ChangeNotifier {
   int get trendingWindowDays => _trendingWindowDays;
 
   bool loadingRails = true;
+
+  /// The sections that have had an answer. The others hold their place until then, and what one
+  /// load brings appears together.
+  final Set<HomeSection> _answered = {};
+
+  bool isWaiting(HomeSection section) =>
+      loadingRails &&
+      !_answered.contains(section) &&
+      isAvailable(section) &&
+      (!section.comesAndGoes ||
+          SettingsManager().filledHomeSections.contains(section.name));
+
+  /// Signed out, the sections of an account have nothing to show and cannot be customized.
+  bool isAvailable(HomeSection section) => _signedIn || !section.needsAccount;
+
+  /// Genre rails still to come, whose names are not known yet.
+  int get pendingGenreRails =>
+      isWaiting(HomeSection.topGenres) ? HomeService.genreRailCount : 0;
+
   bool loadingTrending = true;
-  bool showForYou = false;
   bool loadingMoreUpcoming = false;
   bool upcomingLoadMoreFailed = false;
 
@@ -66,6 +118,8 @@ class HomeFeedController extends ChangeNotifier {
     _signedIn = _auth.isLoggedIn;
     _userId = _auth.cachedProfile?.id;
     _auth.addListener(_onAuthChanged);
+    _syncing = _library?.syncStatus.value.isSyncing ?? false;
+    _library?.syncStatus.addListener(_onSync);
     refresh();
   }
 
@@ -79,65 +133,89 @@ class HomeFeedController extends ChangeNotifier {
     if (signedIn == _signedIn && !switched) return;
     _signedIn = signedIn;
     if (!signedIn) _userId = null;
+    _forgetAccount();
     refresh();
   }
 
-  Future<void> refresh() async {
-    final ticket = _rails.begin();
-    final trendingTicket = _trendingRequest.begin();
-    _upcomingRequest.invalidate();
-    loadingRails = true;
-    // Results already on screen stay while the new ones load.
-    loadingTrending = trending.isEmpty;
-    loadingMoreUpcoming = false;
-    upcomingLoadMoreFailed = false;
-    _notify();
+  bool _syncing = false;
 
-    // The readiness probe gates only For You, so it runs beside the other rails.
-    final forYouFuture = _home.fetchForYouReadiness().then(
-      (r) async => (r?.isReady ?? false) ? await _home.fetchForYou() : null,
-    );
-    final trendingFuture = _home.fetchTrending(
-      type: _trendingType,
-      windowDays: _trendingWindowDays,
-    );
-    final risingFuture = _home.fetchRising();
-    final gemsFuture = _home.fetchHiddenGems();
-    final newFuture = _home.fetchNewReleases();
-    final genresFuture = _home.fetchTopGenreRails();
-    final upcomingFuture = UpcomingData.load(_home);
-    final search = _publisherSearch;
-    final publishersFuture = search == null
-        ? Future<List<Publisher>?>.value()
-        : HomePublishersRail.load(search);
+  /// The library came in and Home has not looked at it yet.
+  bool _librarySynced = false;
 
-    final forYouList = await forYouFuture;
-    final trendingList = await trendingFuture;
-    final risingList = await risingFuture;
-    final gemsList = await gemsFuture;
-    final newList = await newFuture;
-    final genres = await genresFuture;
-    final upcomingData = await upcomingFuture;
-    final publisherList = await publishersFuture;
-    if (!_isCurrent(_rails, ticket)) return;
-
-    forYou = forYouList ?? const [];
-    showForYou = forYouList != null;
-    rising = risingList;
-    hiddenGems = gemsList;
-    newReleases = newList;
-    genreRails = genres;
-    upcoming = upcomingData;
-    // A failed reload keeps the publishers already shown.
-    if (publisherList != null) publishers = publisherList;
-    loadingRails = false;
-    if (_trendingRequest.isCurrent(trendingTicket)) {
-      trending = trendingList;
-      loadingTrending = false;
-    }
-    _notify();
-    await _resolveUpcomingLibrary();
+  void _onSync() {
+    final before = _syncing;
+    _syncing = _library!.syncStatus.value.isSyncing;
+    if (!before || _syncing || !_signedIn) return;
+    _librarySynced = true;
+    if (!loadingRails) _joinLibrary();
   }
+
+  /// Nothing of one account stays on screen for the next.
+  void _forgetAccount() {
+    _librarySynced = false;
+    forYou = const [];
+    genreRails = const [];
+    followedStacks = const [];
+    because = (seed: null, series: const []);
+    yourWeek = const [];
+    _answered.removeWhere((s) => s.needsAccount);
+  }
+
+  Future<void> refresh() => _load(_layout().visible.toSet());
+
+  /// Loads what the user just brought back; everything else is already here.
+  Future<void> layoutChanged() async {
+    final visible = _layout().visible.toSet();
+    final missing = visible.difference(_answered);
+    if (missing.isEmpty) return _notify();
+    await _load(loadingRails ? visible : missing);
+  }
+
+  static const int _weekDays = 7;
+
+  void _setUpcoming(UpcomingData data) {
+    upcoming = data;
+    yourWeek = _signedIn
+        ? data.libraryUntil(_upcoming.dayAfter(_weekDays))
+        : const [];
+  }
+
+  /// What the calendar loaded, so opening it again starts there.
+  void keepUpcoming(UpcomingData data) {
+    final shorter = data.works.length < upcoming.works.length;
+    if (_disposed || (shorter && !_upcoming.isStale(upcoming))) return;
+    _setUpcoming(data);
+    _notify();
+  }
+
+  /// A page of For You for its full list.
+  Future<SeriesSearchResult> searchForYou(
+    String query, {
+    String? sortBy,
+    String? type,
+    Map<String, dynamic>? extraParams,
+  }) => _home.searchForYou(
+    query,
+    sortBy: sortBy,
+    type: type,
+    extraParams: extraParams,
+  );
+
+  /// The type and period [trending] was loaded for.
+  (String?, int) _trendingShown = (null, 7);
+  (String?, int) get _trendingPicked => (_trendingType, _trendingWindowDays);
+
+  /// After a failure the old list stays, unless it belongs to another choice.
+  void _setTrending(List<Series>? list) {
+    if (list != null || _trendingShown != _trendingPicked) {
+      trending = list ?? const [];
+    }
+    _trendingShown = _trendingPicked;
+    loadingTrending = false;
+  }
+
+  Future<List<Series>?> _fetchTrending() =>
+      _home.fetchTrending(type: _trendingType, windowDays: _trendingWindowDays);
 
   void setTrendingType(String? type) {
     if (type == _trendingType) return;
@@ -156,13 +234,9 @@ class HomeFeedController extends ChangeNotifier {
     final ticket = _trendingRequest.begin();
     loadingTrending = true;
     _notify();
-    final list = await _home.fetchTrending(
-      type: _trendingType,
-      windowDays: _trendingWindowDays,
-    );
+    final list = await _fetchTrending();
     if (!_isCurrent(_trendingRequest, ticket)) return;
-    trending = list;
-    loadingTrending = false;
+    _setTrending(list);
     _notify();
   }
 
@@ -173,25 +247,15 @@ class HomeFeedController extends ChangeNotifier {
     upcomingLoadMoreFailed = false;
     _notify();
     try {
-      final next = await upcoming.loadMore(_home);
+      final next = await _upcoming.next(upcoming);
       if (!_isCurrent(_upcomingRequest, ticket)) return;
-      upcoming = next;
+      _setUpcoming(next);
     } catch (e, st) {
       if (!_isCurrent(_upcomingRequest, ticket)) return;
       _logger.warning('Upcoming page failed', e, st);
       upcomingLoadMoreFailed = true;
     }
     loadingMoreUpcoming = false;
-    _notify();
-    await _resolveUpcomingLibrary();
-  }
-
-  /// Applied only if no page or refresh replaced the list meanwhile.
-  Future<void> _resolveUpcomingLibrary() async {
-    final base = upcoming;
-    final resolved = await base.withLibrary();
-    if (_disposed || !identical(upcoming, base)) return;
-    upcoming = resolved;
     _notify();
   }
 
@@ -208,7 +272,10 @@ class HomeFeedController extends ChangeNotifier {
     _rails.invalidate();
     _trendingRequest.invalidate();
     _upcomingRequest.invalidate();
-    if (_started) _auth.removeListener(_onAuthChanged);
+    if (_started) {
+      _auth.removeListener(_onAuthChanged);
+      _library?.syncStatus.removeListener(_onSync);
+    }
     if (_ownsHome) _home.dispose();
     super.dispose();
   }

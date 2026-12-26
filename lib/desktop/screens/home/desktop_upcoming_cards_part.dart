@@ -1,76 +1,47 @@
 part of 'desktop_upcoming_rail.dart';
 
-class _UpcomingWorkCard extends StatelessWidget {
-  final SeriesWork work;
-  final bool inLibrary;
-  final String? coverUrl;
-  final SeriesService seriesService;
-  final SeriesCoverQueue covers;
-  final bool onScreen;
+class _UpcomingReleaseCard extends StatelessWidget {
+  final UpcomingData data;
+  final UpcomingRelease release;
+  final VoidCallback onOpen;
 
-  const _UpcomingWorkCard({
-    required this.work,
-    required this.inLibrary,
-    required this.seriesService,
-    required this.covers,
-    required this.onScreen,
-    this.coverUrl,
+  const _UpcomingReleaseCard({
+    required this.data,
+    required this.release,
+    required this.onOpen,
   });
 
-  void _openSeries(BuildContext context) async {
-    if (work.seriesId == null) return;
+  void _open() {
     SeriesHoverPreviewController.instance.hide();
-    try {
-      final series = await seriesService.fetchSeries(work.seriesId.toString());
-      if (!context.mounted) return;
-      Navigator.of(
-        context,
-      ).push(AppTransitions.slideRight(SeriesDetailScreen(series: series)));
-    } catch (e, st) {
-      LoggingService.logger.warning(
-        'Opening series ${work.seriesId} failed',
-        e,
-        st,
-      );
-      if (context.mounted) {
-        AppSnackBar.show(
-          context,
-          LocalizationService().translate('open_series_failed'),
-          isError: true,
-        );
-      }
-    }
+    onOpen();
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = work.seriesTitle ?? work.subTitle;
+    final work = release.work;
+    final title = data.titleOf(work);
     // The release date is carried by the group header above the card.
-    final subtitle = work.sequenceString.isNotEmpty
-        ? '${LocalizationService().translate('abbr_volume')} '
-              '${work.sequenceString}'
-        : '';
+    final subtitle = [
+      if (work.sequenceString.isNotEmpty)
+        '${LocalizationService().translate('abbr_volume')} '
+            '${work.sequenceString}',
+      for (final format in release.formats) SeriesLabels.medium(format),
+    ].join(' · ');
 
     final card = DesktopCard(
       showBorder: false,
       padding: const EdgeInsets.all(12),
       child: InkWell(
-        onTap: work.seriesId != null ? () => _openSeries(context) : null,
+        onTap: work.seriesId != null ? _open : null,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                width: 48,
-                height: 68,
-                child: DesktopUpcomingCover(
-                  url: coverUrl,
-                  seriesId: work.seriesId?.toString(),
-                  covers: covers,
-                  onScreen: onScreen,
-                ),
-              ),
+            UpcomingCover(
+              data: data,
+              work: work,
+              width: 48,
+              radius: 8,
+              markLibrary: false,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -100,7 +71,7 @@ class _UpcomingWorkCard extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (inLibrary) ...[
+                  if (data.isInLibrary(work)) ...[
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -132,38 +103,63 @@ class _UpcomingWorkCard extends StatelessWidget {
 
     if (work.seriesId == null) return card;
 
-    final initialSeries = Series(
-      id: work.seriesId.toString(),
-      state: '',
-      title: title,
-      nativeTitle: '',
-      romanizedTitle: '',
-      secondaryTitles: const [],
-      coverUrl: coverUrl ?? '',
-      rawCoverUrl: coverUrl ?? '',
-      authors: const [],
-      artists: const [],
-      description: '',
-      year: '',
-      status: '',
-      isLicensed: '',
-      hasAnime: '',
-      contentRating: '',
-      type: '',
-      rating: '',
-      finalVolume: '',
-      totalChapters: '',
-      links: const [],
-      publishers: const [],
-      genres: const [],
-      tags: const [],
-      lastUpdated: '',
-    );
-
     return SeriesHoverPreview(
-      series: initialSeries,
+      series: data.stubSeries(work),
       seriesId: work.seriesId.toString(),
       child: card,
     );
   }
+}
+
+class _UpcomingSkeleton extends StatelessWidget {
+  const _UpcomingSkeleton();
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    itemCount: 13,
+    itemBuilder: (context, i) => i == 0
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 4, 12),
+            child: MbSkeleton.line(
+              context,
+              fontSize: 22,
+              widthFactor: 0.5,
+              lineHeight: 1,
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DesktopCard(
+              showBorder: false,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const MbSkeleton(width: 48, height: 72, radius: 8),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MbSkeleton.line(
+                          context,
+                          fontSize: 13.5,
+                          widthFactor: 0.8,
+                        ),
+                        const SizedBox(height: 4),
+                        MbSkeleton.line(
+                          context,
+                          fontSize: 12,
+                          widthFactor: 0.45,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+  );
 }

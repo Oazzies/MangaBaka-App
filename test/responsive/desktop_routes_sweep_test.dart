@@ -18,6 +18,7 @@ import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
+import 'package:mangabaka_app/features/home/screens/home_customize_screen.dart';
 import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
@@ -42,6 +43,7 @@ void main() {
         SeriesDetailScreen(series: Fixtures.series(1)),
     'browse results': () =>
         const BrowseResultsScreen(sortType: 'Trending', sortBy: 'trending_7d'),
+    'customize home': () => const HomeCustomizeScreen(),
     'bulk import': () => const ImportExportScreen(),
     'stacks hub': () => const StacksHubScreen(),
     'stack detail': () => const StackDetailScreen(stackId: 501),

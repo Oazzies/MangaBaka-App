@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
-import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
-import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/section_search_app_bar.dart';
+import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
+import 'package:mangabaka_app/features/home/controllers/upcoming_controller.dart';
 import 'package:mangabaka_app/features/home/services/home_service.dart';
-import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
-import 'package:mangabaka_app/features/home/widgets/upcoming_work_row.dart';
+import 'package:mangabaka_app/features/home/services/upcoming_service.dart';
+import 'package:mangabaka_app/features/home/widgets/upcoming_calendar.dart';
+import 'package:mangabaka_app/features/home/widgets/upcoming_filter_sheet.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
+
+bool _openingSeries = false;
 
 Future<void> openUpcomingSeries(BuildContext context, SeriesWork work) async {
-  if (work.seriesId == null) return;
+  if (work.seriesId == null || _openingSeries) return;
+  _openingSeries = true;
   try {
     final series = await getIt<SeriesService>().fetchSeries('${work.seriesId}');
     if (!context.mounted) return;
@@ -41,21 +45,53 @@ Future<void> openUpcomingSeries(BuildContext context, SeriesWork work) async {
         isError: true,
       );
     }
+  } finally {
+    _openingSeries = false;
   }
 }
 
+/// The release calendar: every volume with a date, by day.
 class UpcomingWorksScreen extends StatefulWidget {
   final UpcomingData? initial;
 
+  /// The day the list opens on; null starts at the first.
+  final DateTime? day;
+
+  /// Opens on the user's own series.
+  final bool onlyLibrary;
+
+  /// Gets what the calendar loaded, for the next visit to start from.
+  final void Function(UpcomingData data)? onLoaded;
+
   @visibleForTesting
-  final Future<UpcomingData> Function()? loader;
+  final UpcomingService? service;
 
-  const UpcomingWorksScreen({super.key, this.initial, this.loader});
+  const UpcomingWorksScreen({
+    super.key,
+    this.initial,
+    this.day,
+    this.onlyLibrary = false,
+    this.onLoaded,
+    this.service,
+  });
 
-  static void open(BuildContext context, {UpcomingData? initial}) {
-    Navigator.of(
-      context,
-    ).push(AppTransitions.slideRight(UpcomingWorksScreen(initial: initial)));
+  static void open(
+    BuildContext context, {
+    UpcomingData? initial,
+    DateTime? day,
+    bool onlyLibrary = false,
+    void Function(UpcomingData data)? onLoaded,
+  }) {
+    Navigator.of(context).push(
+      AppTransitions.slideRight(
+        UpcomingWorksScreen(
+          initial: initial,
+          day: day,
+          onlyLibrary: onlyLibrary,
+          onLoaded: onLoaded,
+        ),
+      ),
+    );
   }
 
   @override
@@ -63,208 +99,122 @@ class UpcomingWorksScreen extends StatefulWidget {
 }
 
 class _UpcomingWorksScreenState extends State<UpcomingWorksScreen> {
+  static const double _maxWidth = 1200;
+
   final HomeService _home = HomeService();
-  late UpcomingData _data = widget.initial ?? UpcomingData.empty;
-  late bool _loading = widget.initial == null;
-  bool _onlyLibrary = false;
+  final FocusNode _searchFocus = FocusNode();
+  late final UpcomingController _controller;
+  bool _searching = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _controller = UpcomingController(
+      service:
+          widget.service ??
+          UpcomingService(
+            home: _home,
+            auth: getIt<ProfileAuthService>(),
+            library: getIt<LibraryService>(),
+          ),
+      initial: widget.initial,
+      onLoaded: widget.onLoaded,
+    );
+    _controller
+      ..setOnlyLibrary(widget.onlyLibrary)
+      ..start();
   }
 
   @override
   void dispose() {
+    _controller.dispose();
+    _searchFocus.dispose();
     _home.dispose();
     super.dispose();
   }
 
-  /// Bumped by every full reload, so a page fetched for the old list is dropped.
-  int _generation = 0;
-
-  Future<void> _load() async {
-    final generation = ++_generation;
-    final data = await (widget.loader?.call() ?? UpcomingData.load(_home));
-    if (!mounted || generation != _generation) return;
-    setState(() {
-      _data = data;
-      _loading = false;
-    });
-    _resolveLibrary();
+  void _enterSearch() {
+    setState(() => _searching = true);
+    _searchFocus.requestFocus();
   }
 
-  Future<void> _resolveLibrary() async {
-    final base = _data;
-    final resolved = await base.withLibrary();
-    // A page loaded meanwhile replaced the list and runs its own lookup.
-    if (!mounted || !identical(_data, base)) return;
-    setState(() => _data = resolved);
+  void _exitSearch() {
+    setState(() => _searching = false);
+    _controller.clearSearch();
   }
 
-  bool _loadingMore = false;
-
-  Future<void> _loadMore() async {
-    if (_loadingMore) return;
-    final generation = _generation;
-    setState(() => _loadingMore = true);
-    try {
-      final data = await _data.loadMore(_home);
-      if (!mounted || generation != _generation) return;
-      setState(() => _data = data);
-      _resolveLibrary();
-    } catch (e, st) {
-      LoggingService.logger.warning('Upcoming page failed', e, st);
-      if (mounted && generation == _generation) {
-        AppSnackBar.show(
-          context,
-          LocalizationService().translate(ErrorMessages.keyFor(e)),
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _loadingMore = false);
-    }
-  }
-
-  List<({DateTime? day, List<SeriesWork> works})> _groups(
-    List<SeriesWork> works,
-  ) {
-    final byDay = <DateTime, List<SeriesWork>>{};
-    final undated = <SeriesWork>[];
-    for (final w in works) {
-      final d = UpcomingData.dayOf(w);
-      if (d == null) {
-        undated.add(w);
-      } else {
-        byDay.putIfAbsent(d, () => []).add(w);
-      }
-    }
-    final days = byDay.keys.toList()..sort();
-    return [
-      for (final d in days) (day: d, works: byDay[d]!),
-      if (undated.isNotEmpty) (day: null, works: undated),
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = LocalizationService();
-    final waitingForLibrary =
-        _onlyLibrary && !_data.libraryReady && _data.librarySeriesIds.isEmpty;
-    final works = _onlyLibrary
-        ? _data.works.where(_data.isInLibrary).toList()
-        : _data.works;
-
-    return Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: mbScreenAppBar(title: l10n.translate('upcoming_releases')),
-      body: WidgetUtils.responsiveConstraint(
-        Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppConstants.horizontalPadding,
-                8,
-                AppConstants.horizontalPadding,
-                8,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: MbPill(
-                      label: l10n.translate('all'),
-                      selected: !_onlyLibrary,
-                      expand: true,
-                      onTap: () => setState(() => _onlyLibrary = false),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: MbPill(
-                      label: l10n.translate('library'),
-                      selected: _onlyLibrary,
-                      expand: true,
-                      onTap: () => setState(() => _onlyLibrary = true),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _loading || waitingForLibrary
-                  ? const Center(child: MbSpinner())
-                  : MbRefreshIndicator(
-                      onRefresh: _load,
-                      child: works.isEmpty ? _empty(l10n) : _list(works, l10n),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _empty(LocalizationService l10n) => ListView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    children: [
-      const SizedBox(height: 96),
-      Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(
-          _onlyLibrary
-              ? l10n.translate('no_upcoming_in_library')
-              : l10n.translate('no_results'),
-          textAlign: TextAlign.center,
-          style: AppTypography.sans(color: context.colors.textMuted),
-        ),
-      ),
-    ],
+  void _openFilters() => UpcomingFilterSheet.show(
+    context,
+    initial: _controller.filter,
+    options: _controller.options,
+    onApply: _controller.setFilter,
   );
 
-  Widget _list(List<SeriesWork> works, LocalizationService l10n) {
-    final rows = <Widget>[];
-    for (final group in _groups(works)) {
-      rows.add(
-        UpcomingDayHeader(day: group.day, first: rows.isEmpty, l10n: l10n),
-      );
-      for (final work in group.works) {
-        rows.add(
-          UpcomingWorkRow(
-            work: work,
-            cover: _data.coverFor(work),
-            inLibrary: _data.isInLibrary(work),
-            onTap: work.seriesId == null
-                ? null
-                : () => openUpcomingSeries(context, work),
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: LocalizationService(),
+    builder: (context, _) {
+      final l10n = LocalizationService();
+      return SectionSearchScope(
+        searching: _searching,
+        onSearch: _enterSearch,
+        onExit: _exitSearch,
+        child: Scaffold(
+          backgroundColor: context.colors.background,
+          appBar: SectionSearchAppBar(
+            title: l10n.translate('upcoming_releases'),
+            searching: _searching,
+            onSearch: _enterSearch,
+            clearance: DesktopLayout.isActive(context)
+                ? DesktopTokens.windowControlsClearance
+                : 4,
+            field: ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => SectionSearchField(
+                focusNode: _searchFocus,
+                hint: l10n.translate('upcoming_search'),
+                onChanged: _controller.setQuery,
+                onExit: _exitSearch,
+                onFilterTap: _openFilters,
+                filtersActive: !_controller.filter.isEmpty,
+              ),
+            ),
           ),
-        );
-      }
-    }
-    if (_data.hasMore && !_onlyLibrary) {
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: _loadingMore
-              ? const Center(child: MbSpinner())
-              : MbPill(
-                  label: l10n.translate('upcoming_load_more'),
-                  expand: true,
-                  icon: Icons.expand_more_rounded,
-                  onTap: _loadMore,
-                ),
+          body: SafeArea(
+            bottom: false,
+            child: WidgetUtils.responsiveConstraint(
+              UpcomingCalendar(
+                controller: _controller,
+                initialDay: widget.day,
+                libraryToggle: _libraryToggle(l10n),
+                onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+                onOpenWork: (w) =>
+                    WorkDetailScreen.open(context, id: w.id, initial: w),
+              ),
+              maxWidth: _maxWidth,
+            ),
+          ),
         ),
       );
-    }
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        AppConstants.horizontalPadding,
-        0,
-        AppConstants.horizontalPadding,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
-      children: rows,
-    );
-  }
+    },
+  );
+
+  Widget _libraryToggle(LocalizationService l10n) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) => Row(
+      children: [
+        for (final (i, only) in const [false, true].indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: MbPill(
+              label: l10n.translate(only ? 'upcoming_from_library' : 'all'),
+              selected: _controller.onlyLibrary == only,
+              expand: true,
+              onTap: () => _controller.setOnlyLibrary(only),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }

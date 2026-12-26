@@ -175,36 +175,6 @@ abstract final class Fixtures {
     ],
   };
 
-  /// An upcoming work, several sharing a release date so grouping is hit.
-  static Map<String, dynamic> workJson(int i) {
-    final date = DateTime(2026, 9, 25).add(Duration(days: i ~/ 3));
-    return {
-      'id': 'w$i',
-      'series_id': 1000 + i,
-      'sub_title': i % 4 == 0
-          ? 'A Special Deluxe Collector\'s Edition Volume With An Extremely '
-                'Long Subtitle That Never Seems To End'
-          : 'Volume ${i + 1}',
-      'count_type': i.isEven ? 'volume' : 'chapter',
-      'release_date':
-          '${date.year}-${date.month.toString().padLeft(2, '0')}-'
-          '${date.day.toString().padLeft(2, '0')}',
-      'sequence_string': '${i + 1}',
-      'pages': 200 + i,
-      'collections': [
-        {'title': _titles[i % _titles.length]},
-      ],
-      if (i % 2 == 0)
-        'price': [
-          {'value': 12.99 + i, 'iso_code': 'usd'},
-        ],
-    };
-  }
-
-  static List<Map<String, dynamic>> workList(int count) => [
-    for (var i = 0; i < count; i++) workJson(i),
-  ];
-
   static Map<String, dynamic> newsJson(int i) => {
     'id': 'n$i',
     'title': i % 3 == 0

@@ -86,6 +86,12 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}custom_themes';
   static const String dismissedRecommendations =
       '${AppConstants.prefixStorageKey}dismissed_recommendations';
+  static const String homeSectionOrder =
+      '${AppConstants.prefixStorageKey}home_section_order';
+  static const String hiddenHomeSections =
+      '${AppConstants.prefixStorageKey}hidden_home_sections';
+  static const String filledHomeSections =
+      '${AppConstants.prefixStorageKey}filled_home_sections';
   static const String openLinksInApp =
       '${AppConstants.prefixStorageKey}open_links_in_app';
   static const String autoCompleteChapterProgress =

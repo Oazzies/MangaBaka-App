@@ -16,6 +16,7 @@ import 'package:mangabaka_app/features/collections/screens/collections_browse_sc
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
+import 'package:mangabaka_app/features/home/screens/home_customize_screen.dart';
 import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/home/screens/upcoming_works_screen.dart';
 import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
@@ -119,10 +120,14 @@ final smokeRoutes = <SmokeRoute>[
     () => const DiscoveryQueueScreen(),
   ),
   SmokeRoute.push(
+    'customize home',
+    HomeCustomizeScreen,
+    () => const HomeCustomizeScreen(),
+  ),
+  SmokeRoute.push(
     'upcoming works',
     UpcomingWorksScreen,
     () => const UpcomingWorksScreen(),
-    layouts: _mobile,
   ),
   SmokeRoute.push(
     'collections',

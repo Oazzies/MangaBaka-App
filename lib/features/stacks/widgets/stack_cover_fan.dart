@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_cover.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 
 /// Empty slots show as wells so every card in a row has the same silhouette.
@@ -12,19 +13,23 @@ class StackCoverFan extends StatelessWidget {
 
   final String contentRating;
 
+  /// The front cover breathes like every other block that waits for its content.
+  final bool loading;
+
   static const int slots = 4;
 
   static const double _coverShiftFraction = 0.16;
 
-  static double heightFor(double width) {
-    final coverWidth = width / (1 + _coverShiftFraction * (slots - 1));
-    return coverWidth * 1.5;
-  }
+  static double heightFor(double width) => coverWidthFor(width) * 1.5;
+
+  static double coverWidthFor(double width) =>
+      width / (1 + _coverShiftFraction * (slots - 1));
 
   const StackCoverFan({
     super.key,
     required this.covers,
     this.contentRating = 'safe',
+    this.loading = false,
   });
 
   @override
@@ -33,7 +38,7 @@ class StackCoverFan extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final coverWidth = width / (1 + _coverShiftFraction * (slots - 1));
+        final coverWidth = coverWidthFor(width);
         final height = coverWidth * 1.5;
         final decode = WidgetUtils.decodeWidth(context, coverWidth);
         return SizedBox(
@@ -54,6 +59,7 @@ class StackCoverFan extends StatelessWidget {
                       width: coverWidth,
                       cover: i < covers.length ? covers[i] : null,
                       depth: i,
+                      loading: loading && i == 0,
                       blurred: blurred,
                       decodeWidth: decode,
                     ),
@@ -71,12 +77,14 @@ class _Slot extends StatelessWidget {
   final double width;
   final StackCover? cover;
   final int depth;
+  final bool loading;
   final bool blurred;
   final int decodeWidth;
   const _Slot({
     required this.width,
     required this.cover,
     required this.depth,
+    required this.loading,
     required this.blurred,
     required this.decodeWidth,
   });
@@ -101,7 +109,9 @@ class _Slot extends StatelessWidget {
           ),
         ],
       ),
-      child: cover == null
+      child: loading
+          ? MbSkeleton(width: width, height: width * 1.5, radius: radius)
+          : cover == null
           ? Container(
               width: width,
               height: width * 1.5,

@@ -1,134 +1,82 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_cover.dart';
 import 'package:mangabaka_app/desktop/screens/home/desktop_upcoming_rail.dart';
-import 'package:mangabaka_app/desktop/widgets/series_hover_preview.dart';
-import 'package:mangabaka_app/features/home/services/upcoming_loader.dart';
-import 'package:mangabaka_app/features/series/models/series.dart';
-import 'package:mangabaka_app/features/series/models/series_work.dart';
-import 'package:mangabaka_app/features/series/services/series_cover_queue.dart';
-import 'package:mangabaka_app/features/series/services/series_service.dart';
+import 'package:mangabaka_app/features/home/models/upcoming_data.dart';
+import 'package:mangabaka_app/features/home/models/upcoming_release.dart';
 
-import '../support/fixtures.dart';
+import '../features/home/upcoming_fakes.dart';
 import '../support/test_app.dart';
-
-Set<String> _onScreen(WidgetTester tester) {
-  final viewport = tester.getRect(find.byType(ListView));
-  return {
-    for (final e in find.byType(SeriesHoverPreview).evaluate())
-      if (tester.getRect(find.byWidget(e.widget)).overlaps(viewport))
-        (e.widget as SeriesHoverPreview).seriesId!,
-  };
-}
-
-Widget _rail(
-  SeriesCoverQueue covers,
-  List<SeriesWork> works,
-  ValueNotifier<DesktopUpcomingView> view, {
-  bool onScreen = true,
-}) => MaterialApp(
-  home: Scaffold(
-    body: SizedBox(
-      width: 320,
-      child: DesktopUpcomingRail(
-        seriesService: SeriesService(),
-        covers: covers,
-        onScreen: onScreen,
-        data: UpcomingData(
-          works: works,
-          librarySeriesIds: const {},
-          libraryCovers: const {},
-        ),
-        loading: false,
-        loadingMore: false,
-        loadMoreFailed: false,
-        onLoadMore: () {},
-        view: view,
-      ),
-    ),
-  ),
-);
 
 void main() {
   setUp(() => setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
 
-  testWidgets('only cards on screen ask for a cover, not those scrolled past', (
-    tester,
-  ) async {
+  late List<UpcomingRelease> opened;
+  late int calendar;
+
+  Future<void> pump(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1100, 700);
     addTearDown(tester.view.reset);
-
-    final requests = <List<String>>[];
-    final covers = SeriesCoverQueue(
-      fetch: (ids) async {
-        requests.add(ids);
-        return <String, Series?>{for (final id in ids) id: null};
-      },
-      gap: Duration.zero,
-    );
-    addTearDown(covers.dispose);
+    opened = [];
+    calendar = 0;
     final view = ValueNotifier(const DesktopUpcomingView());
     addTearDown(view.dispose);
-    final works = [
-      for (final json in Fixtures.workList(40)) SeriesWork.fromJson(json),
-    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: DesktopUpcomingRail(
+              data: UpcomingData(
+                works: [
+                  work(1),
+                  work(2),
+                  work(20, series: 2, medium: 'digital'),
+                ],
+                series: {'1': seriesInfo(1), '2': seriesInfo(2)},
+                libraryCovers: const {'2': ''},
+              ),
+              loading: false,
+              loadingMore: false,
+              loadMoreFailed: false,
+              onLoadMore: () {},
+              onOpenCalendar: () => calendar++,
+              onOpenRelease: opened.add,
+              view: view,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
 
-    await tester.pumpWidget(_rail(covers, works, view));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(requests, hasLength(1));
-    final first = requests.single;
-    expect(first.toSet(), _onScreen(tester));
-    expect(first.length, lessThan(works.length ~/ 2));
-    expect(first, contains('${works.first.seriesId}'));
-    expect(first, isNot(contains('${works.last.seriesId}')));
-
-    await tester.drag(find.byType(ListView), const Offset(0, -3000));
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final requested = {for (final r in requests) ...r};
-    expect(requests, hasLength(2));
-    expect(requests.last.toSet(), _onScreen(tester));
-    expect(requests.last.toSet().intersection(first.toSet()), isEmpty);
-    expect(requested.length, lessThan(works.length ~/ 2));
+  testWidgets('every release has its cover, one card per volume', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.byType(MbCover), findsNWidgets(2));
+    expect(find.byIcon(Icons.book_outlined), findsNothing);
+    expect(find.text('Series 2'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('a closed slide-over asks for no covers', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1100, 700);
-    addTearDown(tester.view.reset);
+  testWidgets('From Library keeps only library series', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('FROM LIBRARY'));
+    await tester.pump();
+    expect(find.text('Series 1'), findsNothing);
+    await tester.tap(find.text('Series 2'));
+    expect(opened.single.work.seriesId, 2);
+    await disposeApp(tester);
+  });
 
-    final requests = <List<String>>[];
-    final covers = SeriesCoverQueue(
-      fetch: (ids) async {
-        requests.add(ids);
-        return <String, Series?>{for (final id in ids) id: null};
-      },
-      gap: Duration.zero,
-    );
-    addTearDown(covers.dispose);
-    final view = ValueNotifier(const DesktopUpcomingView());
-    addTearDown(view.dispose);
-    final works = [
-      for (final json in Fixtures.workList(10)) SeriesWork.fromJson(json),
-    ];
-
-    await tester.pumpWidget(_rail(covers, works, view, onScreen: false));
-    await tester.pump(const Duration(seconds: 1));
-    expect(requests, isEmpty);
-
-    await tester.pumpWidget(_rail(covers, works, view));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pumpWidget(_rail(covers, works, view, onScreen: false));
-    await tester.pump(const Duration(seconds: 1));
-    expect(requests, isEmpty);
-
-    await tester.pumpWidget(_rail(covers, works, view));
-    await tester.pump(const Duration(seconds: 1));
-    expect(requests, hasLength(1));
+  testWidgets('the header opens the whole calendar', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
+    expect(calendar, 1);
     await disposeApp(tester);
   });
 }

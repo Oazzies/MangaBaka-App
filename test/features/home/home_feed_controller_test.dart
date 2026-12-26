@@ -1,110 +1,29 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/home/controllers/home_feed_controller.dart';
-import 'package:mangabaka_app/features/home/services/home_service.dart';
-import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+import 'package:mangabaka_app/features/home/models/home_layout.dart';
+import 'package:mangabaka_app/features/home/models/upcoming_data.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
-import 'package:mangabaka_app/features/publisher/models/publisher.dart';
-import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
-import 'package:mangabaka_app/features/series/models/series.dart';
-import 'package:mangabaka_app/features/series/models/series_work.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../support/fixtures.dart';
+import 'upcoming_fakes.dart';
 
-Series _series(int id) => Series.fromSimilarJson(Fixtures.seriesJson(id));
-
-class _Auth extends Fake with ChangeNotifier implements ProfileAuthService {
-  bool signedIn = false;
-  String? id;
-
-  @override
-  bool get isLoggedIn => signedIn;
-
-  @override
-  MbProfile? get cachedProfile =>
-      id == null ? null : MbProfile(id: id!, role: 'user', scopes: const []);
-
-  void emit() => notifyListeners();
-}
-
-class _Home extends Fake implements HomeService {
-  int risingCalls = 0;
-  final trendingHolds = <String?, Completer<List<Series>>>{};
-  bool disposed = false;
-  Completer<ForYouReadiness?>? readinessHold;
-  bool forYouStarted = false;
-
-  @override
-  Future<ForYouReadiness?> fetchForYouReadiness({bool throwOnError = false}) =>
-      readinessHold?.future ?? Future.value(null);
-
-  @override
-  Future<List<Series>> fetchForYou({
-    int limit = 20,
-    bool throwOnError = false,
-  }) async => [_series(1)];
-
-  @override
-  Future<List<Series>> fetchTrending({
-    String? type,
-    int windowDays = 7,
-    int limit = 20,
-  }) => trendingHolds[type]?.future ?? Future.value([_series(2)]);
-
-  @override
-  Future<List<Series>> fetchRising({int limit = 20, int windowDays = 7}) async {
-    risingCalls++;
-    return [_series(3)];
-  }
-
-  @override
-  Future<List<Series>> fetchHiddenGems({int limit = 20}) async => const [];
-
-  @override
-  Future<List<Series>> fetchNewReleases({int limit = 20}) async => const [];
-
-  @override
-  Future<List<TopGenreRail>> fetchTopGenreRails({int genres = 3}) async =>
-      const [];
-
-  @override
-  Future<List<SeriesWork>> fetchUpcomingWorks({
-    int page = 1,
-    int perPage = 25,
-  }) async => const [];
-
-  @override
-  void dispose() => disposed = true;
-}
-
-class _Publishers extends Fake implements PublisherSearchService {
-  bool fail = false;
-  int calls = 0;
-
-  @override
-  Future<List<Publisher>> searchPublishers({
-    String? query,
-    int? page,
-    int? limit,
-    String? sortBy,
-  }) async {
-    calls++;
-    if (fail) throw Exception('offline');
-    return [Publisher(id: '35', name: 'Shueisha')];
-  }
-}
+import 'home_feed_fakes.dart';
 
 void main() {
-  late _Auth auth;
-  late _Home home;
+  late FeedAuth auth;
+  late FeedHome home;
 
   setUp(() async {
     await resetServiceLocator();
-    auth = _Auth();
-    home = _Home();
+    SharedPreferences.setMockInitialValues({});
+    SettingsManager.resetForTesting();
+    await SettingsManager().init();
+    auth = FeedAuth();
+    home = FeedHome();
     getIt.registerSingleton<ProfileAuthService>(auth);
   });
 
@@ -150,28 +69,114 @@ void main() {
     feed.setTrendingType('manga');
     feed.setTrendingType('novel');
     await settle();
-    home.trendingHolds['manga']!.complete([_series(99)]);
+    home.trendingHolds['manga']!.complete([feedSeries(99)]);
     await settle();
 
-    expect(feed.trending.map((s) => s.id), [_series(2).id]);
+    expect(feed.trending.map((s) => s.id), [feedSeries(2).id]);
     expect(feed.loadingTrending, isFalse);
     feed.dispose();
   });
 
-  test('publishers load once per refresh and survive a failed one', () async {
-    final search = _Publishers();
-    final feed = HomeFeedController(
-      auth: auth,
-      home: home,
-      publisherSearch: search,
-    )..start();
+  test('a section that fails to refresh keeps what it shows', () async {
+    final extras = FeedExtras();
+    final feed = HomeFeedController(auth: auth, home: home, extras: extras)
+      ..start();
     await settle();
     expect(feed.publishers.single.name, 'Shueisha');
 
-    search.fail = true;
+    extras.fail = true;
     await feed.refresh();
-    expect(search.calls, 2);
+    expect(extras.calls.where((c) => c == 'publishers'), hasLength(2));
     expect(feed.publishers.single.name, 'Shueisha');
+    feed.dispose();
+  });
+
+  test('every section is revealed in the same update', () async {
+    home.upcomingHold = Completer();
+    final shown = <int>[];
+    final feed = HomeFeedController(
+      auth: auth,
+      home: home,
+      extras: FeedExtras(),
+      onStacksShown: shown.addAll,
+    )..start();
+    await settle();
+
+    expect(feed.isWaiting(HomeSection.publishers), isTrue);
+    expect(feed.stacks, isEmpty);
+    expect(feed.trending, isEmpty);
+    expect(feed.publishers, isEmpty);
+
+    home.upcomingHold!.complete();
+    await settle();
+    expect(feed.isWaiting(HomeSection.publishers), isFalse);
+    expect(feed.stacks, isNotEmpty);
+    expect(shown, feed.stacks.map((s) => s.id));
+    expect(feed.trending, isNotEmpty);
+    expect(feed.publishers, isNotEmpty);
+    expect(feed.upcoming.coverFor(feed.upcoming.works.single), isNotNull);
+    feed.dispose();
+  });
+
+  test('a longer calendar is kept, a shorter one is not', () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    feed.keepUpcoming(UpcomingData(works: [work(1), work(2)]));
+    expect(feed.upcoming.works, hasLength(2));
+    feed.keepUpcoming(UpcomingData(works: [work(1)]));
+    expect(feed.upcoming.works, hasLength(2));
+    feed.dispose();
+  });
+
+  test("a new day's calendar replaces a longer one of the day before", () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    final before = DateTime.now().subtract(const Duration(days: 1));
+    feed.keepUpcoming(
+      UpcomingData(works: [work(1), work(2)], loadedAt: before),
+    );
+    feed.keepUpcoming(
+      UpcomingData(works: [work(3)], loadedAt: DateTime.now()),
+    );
+    expect(feed.upcoming.works.map((w) => w.id), ['w3']);
+    feed.dispose();
+  });
+
+  test('a type that cannot load never shows the results of another', () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    expect(feed.trending, hasLength(1));
+
+    home.failRails = true;
+    feed.setTrendingType('manhwa');
+    final refreshed = feed.refresh();
+    expect(feed.loadingTrending, isTrue);
+    await refreshed;
+    expect(feed.trending, isEmpty);
+    expect(feed.loadingTrending, isFalse);
+    feed.dispose();
+  });
+
+  test('a rail that fails to refresh keeps what it shows', () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    expect(feed.rising, hasLength(1));
+
+    home.failRails = true;
+    await feed.refresh();
+    expect(feed.rising, hasLength(1));
+    expect(feed.trending, hasLength(1));
+    feed.dispose();
+  });
+
+  test('a failed refresh keeps the upcoming releases on screen', () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    expect(feed.upcoming.works, hasLength(1));
+
+    home.failUpcoming = true;
+    await feed.refresh();
+    expect(feed.upcoming.works, hasLength(1));
     feed.dispose();
   });
 

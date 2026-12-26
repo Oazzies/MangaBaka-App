@@ -102,13 +102,13 @@ class DiscoveryQueueController extends ChangeNotifier {
         throwOnError: true,
       );
       if (_disposed || generation != _loadGeneration) return;
-      _queue = items;
+      _queue = items ?? const [];
       _currentIndex = 0;
       _reviewedCount = 0;
       _addedCount = 0;
       _isCompleted = false;
       _isLoading = false;
-      _logger.info('DiscoveryQueue loaded ${items.length} series');
+      _logger.info('DiscoveryQueue loaded ${_queue.length} series');
     } catch (e, st) {
       if (_disposed || generation != _loadGeneration) return;
       _logger.severe('Failed to load discovery queue: $e', e, st);

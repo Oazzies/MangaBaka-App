@@ -7,6 +7,7 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
+import 'package:mangabaka_app/features/home/services/publisher_covers.dart';
 import 'package:mangabaka_app/features/home/widgets/home_publishers_rail.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
@@ -35,20 +36,6 @@ class _FakeCollections extends Fake implements CollectionService {
 }
 
 class _NoSeries extends Fake implements SeriesService {}
-
-class _RailPublishers extends Fake implements PublisherSearchService {
-  final List<Publisher> found;
-
-  _RailPublishers(this.found);
-
-  @override
-  Future<List<Publisher>> searchPublishers({
-    String? query,
-    int? page,
-    int? limit,
-    String? sortBy,
-  }) async => found;
-}
 
 class _FakePublishers extends Fake implements PublisherSearchService {
   bool failStats = false;
@@ -179,9 +166,10 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: HomePublishersRail(
-            service: _RailPublishers([
+            covers: PublisherCovers((_) async => const []),
+            publishers: [
               Publisher(id: '35', name: 'Shueisha', seriesCount: 12380),
-            ]),
+            ],
           ),
         ),
       ),
@@ -195,8 +183,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: HomePublishersRail(
-            key: UniqueKey(),
-            service: _RailPublishers(const []),
+            covers: PublisherCovers((_) async => const []),
+            publishers: const [],
           ),
         ),
       ),

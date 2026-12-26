@@ -1,6 +1,4 @@
-﻿import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -9,12 +7,13 @@ import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/desktop/screens/home/desktop_featured_layout.dart';
+import 'package:mangabaka_app/desktop/screens/home/desktop_trending_skeleton.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/utils/series_labels.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 part 'desktop_trending_featured_part.dart';
@@ -101,7 +100,14 @@ class DesktopTrendingBoard extends StatelessWidget {
             final (stacked, columns) = shape;
 
             if (series.isEmpty) {
-              if (loading) return _BoardSkeleton(stacked: stacked, grow: grow);
+              if (loading) {
+                return DesktopTrendingSkeleton(
+                  stacked: stacked,
+                  columns: columns,
+                  rankedCount: _rankedCount,
+                  height: (stacked ? _stackedCardHeight : _cardHeight) * grow,
+                );
+              }
               return SizedBox(
                 height: _cardHeight * grow,
                 child: DesktopEmptyState(
@@ -210,16 +216,10 @@ class DesktopTrendingBoard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.translate('trending').toUpperCase(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.display(
-            color: context.colors.text,
-            fontSize: 18,
-          ),
+        DesktopSectionTitle(
+          title: l10n.translate('trending'),
+          padding: const EdgeInsets.only(bottom: 10),
         ),
-        const SizedBox(height: 10),
         Wrap(
           alignment: WrapAlignment.start,
           crossAxisAlignment: WrapCrossAlignment.center,

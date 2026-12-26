@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 
 PreferredSizeWidget mbScreenAppBar({
   required String title,
 
-  bool isRoot = false,
   List<Widget> actions = const [],
   VoidCallback? onBack,
   PreferredSizeWidget? bottom,
@@ -19,14 +19,12 @@ PreferredSizeWidget mbScreenAppBar({
     centerTitle: true,
     automaticallyImplyLeading: false,
     titleSpacing: 0,
-    leading: isRoot
-        ? null
-        : Builder(
-            builder: (context) => IconButton(
-              icon: Icon(Icons.arrow_back_rounded, color: context.colors.text),
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-            ),
-          ),
+    leading: Builder(
+      builder: (context) => IconButton(
+        icon: Icon(Icons.arrow_back_rounded, color: context.colors.text),
+        onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+      ),
+    ),
     title: Text(
       title.toUpperCase(),
       overflow: TextOverflow.ellipsis,
@@ -38,7 +36,8 @@ PreferredSizeWidget mbScreenAppBar({
 }
 
 class MbSectionHeader extends StatelessWidget {
-  final String title;
+  /// Null while the title itself is still loading.
+  final String? title;
   final VoidCallback? onAction;
   final IconData actionIcon;
   final Widget? trailing;
@@ -65,14 +64,16 @@ class MbSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title.toUpperCase(),
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.display(
-                color: context.colors.text,
-                fontSize: 17,
-              ),
-            ),
+            child: title == null
+                ? MbSkeleton.line(context, fontSize: 17, widthFactor: 0.5)
+                : Text(
+                    title!.toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.display(
+                      color: context.colors.text,
+                      fontSize: 17,
+                    ),
+                  ),
           ),
           ?trailing,
           if (onAction != null)

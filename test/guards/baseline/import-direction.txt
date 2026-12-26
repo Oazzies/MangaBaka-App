@@ -19,7 +19,6 @@ lib/features/browse/widgets/results/browse_results_list.dart features-imports-de
 lib/features/collections/widgets/collections_browse_scaffold.dart features-imports-desktop 1
 lib/features/deeplinks/deep_link_service.dart features-imports-desktop 3
 lib/features/home/widgets/discovery_queue_controls.dart features-imports-desktop 1
-lib/features/home/widgets/home_publishers_rail.dart features-imports-desktop 3
 lib/features/library/import/import_export_body.dart features-imports-desktop 2
 lib/features/library/import/import_export_dialogs.dart features-imports-desktop 1
 lib/features/library/import/import_export_input_tab.dart features-imports-desktop 1
