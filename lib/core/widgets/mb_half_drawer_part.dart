@@ -10,15 +10,28 @@ class _HalfDrawer extends StatefulWidget {
 }
 
 class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
-  /// Half a phone on its side would hold nothing, so there it opens all the way.
-  double get _rest => isShortScreen(context) ? 1 : 0.56;
-
+  double _rest = 0;
   final DraggableScrollableController _size = DraggableScrollableController();
   late ScrollController _scroll;
   bool _closing = false;
 
   @override
   ScrollController get scroll => _scroll;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Half a phone on its side would hold nothing, so there it opens all the way.
+    final rest = isShortScreen(context) ? 1.0 : 0.56;
+    if (rest == _rest) return;
+    _rest = rest;
+    if (rest < 1) return;
+    // One that was moved by hand keeps its size when the phone turns.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _closing || !_size.isAttached) return;
+      if (_size.size < rest) _size.jumpTo(rest);
+    });
+  }
 
   @override
   void dispose() {
@@ -58,6 +71,17 @@ class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
     }
   }
 
+  /// Pulled below its rest, the content slides out of view instead of being squeezed.
+  BoxConstraints _unsqueezed(BuildContext context, BoxConstraints box) {
+    final screen = MediaQuery.sizeOf(context).height;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final least = math.min(screen, screen * _rest + keyboard);
+    return BoxConstraints.tightFor(
+      width: box.maxWidth,
+      height: math.max(box.maxHeight, least),
+    );
+  }
+
   bool _onSize(DraggableScrollableNotification n) {
     if (n.extent <= n.minExtent && !_closing) {
       _closing = true;
@@ -87,17 +111,22 @@ class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
               color: context.colors.background,
               clipBehavior: Clip.antiAlias,
               borderRadius: _topRadius,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+              child: ConstraintsTransformBox(
+                constraintsTransform: (box) => _unsqueezed(context, box),
+                alignment: Alignment.topCenter,
+                clipBehavior: Clip.hardEdge,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: widget.builder(context, this),
                     ),
-                    child: widget.builder(context, this),
-                  ),
-                  const _Handle(),
-                ],
+                    const _Handle(),
+                  ],
+                ),
               ),
             ),
           );

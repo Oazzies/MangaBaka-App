@@ -120,19 +120,26 @@ void main() {
       context: context,
       builder: (_, d) {
         drawer = d;
-        return ListView(
-          key: const ValueKey('list'),
-          controller: d.scroll,
+        return Column(
+          key: const ValueKey('content'),
           children: [
-            for (var i = 0; i < 40; i++)
-              SizedBox(height: 50, child: Text('row $i')),
+            const SizedBox(height: 60, child: Center(child: Text('head'))),
+            Expanded(
+              child: ListView(
+                controller: d.scroll,
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    SizedBox(height: 50, child: Text('row $i')),
+                ],
+              ),
+            ),
           ],
         );
       },
     );
 
     double height(WidgetTester tester) =>
-        tester.getSize(find.byKey(const ValueKey('list'))).height;
+        tester.getSize(find.byKey(const ValueKey('content'))).height;
 
     testWidgets('opens halfway and grows on request', (tester) async {
       await pump(tester, openHalf);
@@ -162,6 +169,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('row 0'), findsNothing);
       expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('does not squeeze its content while pulled down', (
+      tester,
+    ) async {
+      await pump(tester, openHalf);
+      final pull = await tester.startGesture(
+        tester.getCenter(find.text('head')),
+      );
+      for (var i = 0; i < 10; i++) {
+        await pull.moveBy(const Offset(0, 25));
+        await tester.pump();
+      }
+      expect(tester.getTopLeft(find.text('head')).dy, greaterThan(500));
+      expect(height(tester), closeTo(size.height * 0.56, 1));
+      await pull.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('leaves its content room above the keyboard', (tester) async {
+      await pump(tester, openHalf);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      drawer.expand();
+      await tester.pumpAndSettle();
+      expect(height(tester), size.height - 300);
+
+      await tester.timedDrag(
+        find.text('head'),
+        const Offset(0, 330),
+        const Duration(milliseconds: 900),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('head')).dy, greaterThan(300));
+      expect(height(tester), closeTo(size.height * 0.56, 1));
+    });
+
+    testWidgets('fills a phone that is turned on its side', (tester) async {
+      await pump(tester, openHalf);
+      await tester.timedDrag(
+        find.text('head'),
+        const Offset(0, -40),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+      expect(height(tester), closeTo(size.height * 0.56, 1));
+
+      tester.view.physicalSize = size.flipped;
+      await tester.pumpAndSettle();
+      expect(height(tester), size.width);
     });
   });
 }

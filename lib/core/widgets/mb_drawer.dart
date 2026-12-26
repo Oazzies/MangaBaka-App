@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -24,8 +26,8 @@ Future<T?> showMbDrawer<T>({
   ),
 );
 
-/// Opens halfway up, or all the way on a phone on its side. It grows when its list is scrolled, its top is pulled up, or on
-/// [MbHalfDrawer.expand].
+/// Opens halfway up, or all the way on a phone on its side. It grows when its list is scrolled, its
+/// top is pulled up, or on [MbHalfDrawer.expand].
 Future<T?> showMbHalfDrawer<T>({
   required BuildContext context,
   required Widget Function(BuildContext context, MbHalfDrawer drawer) builder,
