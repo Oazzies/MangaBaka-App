@@ -17,7 +17,7 @@ class AccountActions {
     required this.deleteEntries,
   });
 
-  final Future<int> Function(String name) createList;
+  final Future<int> Function(String name, {required bool isPrivate}) createList;
   final Future<void> Function(int id) deleteList;
 
   /// Any number of series; the ones that could not be deleted show up when read back.
@@ -68,7 +68,7 @@ class LibraryImporter {
     final created = <int>[];
     final List<PlannedWrite> writes;
     try {
-      final listIds = await _listIds(changes, account, created);
+      final listIds = await _listIds(plan, changes, account, created);
       writes = [
         for (final isNew in [true, false])
           for (final c in changes)
@@ -118,6 +118,7 @@ class LibraryImporter {
   }
 
   Future<Map<String, int>> _listIds(
+    ImportPlan plan,
     List<ImportChange> changes,
     AccountSnapshot account,
     List<int> created,
@@ -129,7 +130,10 @@ class LibraryImporter {
         if (ids.containsKey(key)) continue;
         var id = account.listNamed(name);
         if (id == null) {
-          id = await _actions.createList(name);
+          id = await _actions.createList(
+            name,
+            isPrivate: !plan.publicLists.contains(key),
+          );
           created.add(id);
         }
         ids[key] = id;

@@ -29,6 +29,9 @@ class FakeAccount {
   Object? listError;
   void Function()? onRead;
   int writes = 0;
+
+  /// The ones made here that nobody else can see.
+  final Set<String> privateLists = {};
   int _nextList = 100;
 
   static Map<String, Object?> _blank(int id) => {
@@ -104,9 +107,10 @@ class FakeAccount {
   }
 
   AccountActions get actions => AccountActions(
-    createList: (name) async {
+    createList: (name, {required isPrivate}) async {
       if (listError case final error?) throw error;
       lists[_nextList] = name;
+      if (isPrivate) privateLists.add(name);
       return _nextList++;
     },
     deleteList: (id) async => lists.remove(id),

@@ -56,12 +56,14 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
       : [..._review.lists, name];
 
   /// The list itself is only made once the import starts.
-  String? _add(String raw) {
+  String? _add(String raw, bool isPrivate) {
     final error = LibraryListRules.validate(raw, const []);
     if (error != null) return error;
     final name = LibraryListRules.normalize(raw);
     final known = _names.where((n) => _same(n, name)).firstOrNull;
     if (known == null) setState(() => _names.insert(0, name));
+    final key = AccountSnapshot.listKey(name);
+    isPrivate ? _review.publicLists.remove(key) : _review.publicLists.add(key);
     if (!_isOn(name)) _toggle(known ?? name);
     return null;
   }
@@ -142,8 +144,7 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
       key: const ValueKey('import_lists_new'),
       onPressed: () => showLibraryListForm(
         context,
-        hasPrivacy: false,
-        onSubmit: (name, _) async => _add(name),
+        onSubmit: (name, isPrivate) async => _add(name, isPrivate),
       ),
       icon: const Icon(Icons.add_rounded),
       label: Text(TransferLabels.tr('lists_new')),

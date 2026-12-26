@@ -56,7 +56,8 @@ class TransferDeps {
     backups: _backups,
     writer: AccountWriter(LibraryWriteApi(_library.authorizedApi).send),
     actions: AccountActions(
-      createList: (name) async => (await _lists.create(name)).id,
+      createList: (name, {required isPrivate}) async =>
+          (await _lists.create(name, isPrivate: isPrivate)).id,
       deleteList: _lists.delete,
       deleteEntries: _delete,
     ),

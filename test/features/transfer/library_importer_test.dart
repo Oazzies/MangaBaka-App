@@ -134,6 +134,19 @@ void main() {
     expect(account.entries[3]!['list_ids'], [100]);
   });
 
+  test('a list from a file is made private, as it may have been', () async {
+    await importer.run(
+      ImportPlan(
+        [
+          await change(1, const {}, lists: ['From the file', 'Shown']),
+        ],
+        publicLists: {'shown'},
+      ),
+    );
+    expect(account.lists.values, ['Cozy', 'From the file', 'Shown']);
+    expect(account.privateLists, {'From the file'});
+  });
+
   test('replaces lists only when asked to', () async {
     await importer.run(
       ImportPlan([

@@ -26,12 +26,20 @@ class ImportChange {
 }
 
 class ImportPlan {
-  const ImportPlan(this.changes, {this.replaceLists = false});
+  const ImportPlan(
+    this.changes, {
+    this.replaceLists = false,
+    this.publicLists = const {},
+  });
 
   final List<ImportChange> changes;
 
   /// Takes a series that goes on a list off every list the import doesn't name.
   final bool replaceLists;
+
+  /// Keys of new lists the user made public. Any other new list is private: no file says whether
+  /// it was, and showing one that was hidden can't be taken back.
+  final Set<String> publicLists;
 
   int get added => changes.where((c) => c.isNew).length;
   int get changed => changes.length - added;

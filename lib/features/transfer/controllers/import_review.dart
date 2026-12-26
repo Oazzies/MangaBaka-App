@@ -33,6 +33,7 @@ class ImportReview extends ChangeNotifier {
   bool _useFileLists;
   List<String> _lists = const [];
   bool _replaceLists = false;
+  final Set<String> publicLists = {};
 
   Map<RowKind, List<ImportRow>>? _byKind;
   late final List<RowKind> _kindOfRow = List.filled(
@@ -242,13 +243,17 @@ class ImportReview extends ChangeNotifier {
   }
 
   /// A series with an open conflict is left out completely: half a change is worse than none.
-  ImportPlan get plan => _plan ??= ImportPlan([
-    for (final row in of(RowKind.added)) _planned(row, _asNew(row)),
-    for (final row in of(RowKind.fills)) _planned(row, row.changes),
-    for (final row in of(RowKind.conflict))
-      if (row.isResolved && (!row.changes.isEmpty || _movesLists(row)))
-        _planned(row, row.changes),
-  ], replaceLists: _replaceLists);
+  ImportPlan get plan => _plan ??= ImportPlan(
+    [
+      for (final row in of(RowKind.added)) _planned(row, _asNew(row)),
+      for (final row in of(RowKind.fills)) _planned(row, row.changes),
+      for (final row in of(RowKind.conflict))
+        if (row.isResolved && (!row.changes.isEmpty || _movesLists(row)))
+          _planned(row, row.changes),
+    ],
+    replaceLists: _replaceLists,
+    publicLists: publicLists,
+  );
 
   EntryValues _asNew(ImportRow row) => row.entry.state == null
       ? row.entry.values.withField(EntryField.state, _addAs)

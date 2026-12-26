@@ -249,6 +249,7 @@ void main() {
         .singleWhere((e) => e.value == 'From my old app')
         .key;
     expect(account.entries[3]!['list_ids'], unorderedEquals([5, made]));
+    expect(account.privateLists, isEmpty);
     await close(tester);
   });
 
