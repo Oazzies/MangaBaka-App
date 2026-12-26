@@ -1087,6 +1087,8 @@
     "lists_public": "Public",
     "lists_make_private": "Make private",
     "lists_make_public": "Make public",
+    "lists_to_stack": "Turn into a public stack",
+    "lists_to_stack_full": "A stack holds up to {max} series, so only the first {max} were added.",
     "lists_delete": "Delete",
     "lists_delete_title": "Delete {name}?",
     "lists_delete_many_title": "Delete {count} lists?",

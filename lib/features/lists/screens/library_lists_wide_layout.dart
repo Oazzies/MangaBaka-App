@@ -168,6 +168,7 @@ class _DetailPaneState extends State<_DetailPane> {
                         context,
                         list,
                         anchor: globalRectOf(context),
+                        sortBy: detail.sortBy,
                       ),
                     ),
                   ),

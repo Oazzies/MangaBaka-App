@@ -76,6 +76,7 @@ class _LibraryListScreenState extends State<LibraryListScreen> {
                       context,
                       list,
                       anchor: globalRectOf(context),
+                      sortBy: _detail.sortBy,
                       onDeleted: widget.onBack,
                     ),
                   ),

@@ -70,6 +70,7 @@ class _LibraryListsScreenState extends State<LibraryListsScreen>
   late final LibraryListFlows _flows = LibraryListFlows(
     _lists,
     search: widget.search,
+    auth: widget.auth,
   );
   late final SeriesListDeps _deps = SeriesListDeps.fromLocator();
 
