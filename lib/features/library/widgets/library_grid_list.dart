@@ -65,6 +65,7 @@ class LibraryGridList extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverFillRemaining(
+                  hasScrollBody: false,
                   child: empty ?? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

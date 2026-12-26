@@ -11,9 +11,9 @@ import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/add_to_library_sheet.dart';
-import 'package:mangabaka_app/features/lists/widgets/list_form_header.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
 import 'package:mangabaka_app/features/lists/widgets/no_tap_flash.dart';
+import 'package:mangabaka_app/features/lists/widgets/series_pick_frame.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -32,7 +32,7 @@ Future<void> showGlobalSeriesForList(
     search: search,
     initialQuery: initialQuery,
   );
-  return prefersDialogSheet(context)
+  return prefersDialogSheet(context, tall: isShortScreen(context))
       ? showAdaptiveSheet<void>(
           context: context,
           constraints: const BoxConstraints(maxWidth: 560),
@@ -165,37 +165,30 @@ class _GlobalSeriesForListState extends State<GlobalSeriesForList> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-          child: ListFormHeader(
-            title: _l10n.translate('lists_add_series_global_title'),
-            subtitle: widget.list.name,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: ListSearchField(
-            hint: _l10n.translate('lists_search_all'),
-            initial: widget.initialQuery,
-            autofocus: true,
-            onChanged: _onChanged,
-          ),
-        ),
-        Expanded(child: _resultsView(context)),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Text(
-              _l10n.translate(_error!),
-              key: const ValueKey('global_series_error'),
-              style: AppTypography.sans(color: c.error, fontSize: 13),
+    final body = SeriesPickFrame(
+      title: _l10n.translate('lists_add_series_global_title'),
+      subtitle: widget.list.name,
+      search: ListSearchField(
+        hint: _l10n.translate('lists_search_all'),
+        initial: widget.initialQuery,
+        autofocus: true,
+        onChanged: _onChanged,
+      ),
+      results: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _resultsView(context)),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Text(
+                _l10n.translate(_error!),
+                key: const ValueKey('global_series_error'),
+                style: AppTypography.sans(color: c.error, fontSize: 13),
+              ),
             ),
-          ),
-        const SizedBox(height: 12),
-      ],
+        ],
+      ),
     );
     if (MbDrawer.isInside(context)) {
       return Scaffold(

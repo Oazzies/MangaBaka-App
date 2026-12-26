@@ -11,21 +11,21 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/global_series_for_list.dart';
-import 'package:mangabaka_app/features/lists/widgets/list_form_header.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
 import 'package:mangabaka_app/features/lists/widgets/no_tap_flash.dart';
+import 'package:mangabaka_app/features/lists/widgets/series_pick_frame.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 
-/// A drawer that opens halfway, or a dialog where there is little height or a mouse. Without
-/// [search] there is no way out to the whole catalogue.
+/// A drawer that opens halfway, or a dialog on wide screens. Without [search] there is no way out
+/// to the whole catalogue.
 Future<void> showAddSeriesToList(
   BuildContext context,
   LibraryListsController lists,
   LibraryList list, {
   SeriesSearchService? search,
 }) {
-  if (prefersDialogSheet(context)) {
+  if (prefersDialogSheet(context, tall: isShortScreen(context))) {
     return showAdaptiveSheet<void>(
       context: context,
       constraints: const BoxConstraints(maxWidth: 560),
@@ -157,76 +157,61 @@ class _AddSeriesToListFormState extends State<AddSeriesToListForm> {
     final drawer = widget.drawer;
     final candidates = _candidates;
     final searchAll = widget.search != null;
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-          child: ListFormHeader(
-            title: _l10n.translate('lists_add_series_title'),
-            subtitle: widget.list.name,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: ListSearchField(
-            hint: _l10n.translate('lists_search_library'),
-            focusNode: _searchFocus,
-            autofocus: drawer == null,
-            onChanged: (v) => setState(() => _query = v),
-          ),
-        ),
-        Expanded(
-          child: candidates.isEmpty && !searchAll
-              ? Center(
-                  child: Text(
-                    _l10n.translate('no_results'),
-                    style: AppTypography.sans(color: c.textMuted, fontSize: 15),
-                  ),
-                )
-              : NoTapFlash(
-                  child: ListView.builder(
-                    controller: drawer?.scroll,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    itemCount: candidates.length + (searchAll ? 1 : 0),
-                    itemBuilder: (context, i) {
-                      if (i == candidates.length) {
-                        return _SearchAllRow(
-                          query: _query.trim(),
-                          l10n: _l10n,
-                          onTap: _searchAll,
-                        );
-                      }
-                      final entry = candidates[i];
-                      return SeriesPickRow(
-                        series: entry.series,
-                        meta: _l10n.translate(entry.state),
-                        metaColor: c.forState(entry.state),
-                        trailing: PickMark(
-                          on: _picked.contains(entry.series.id),
-                          offIcon: Icons.circle_outlined,
-                        ),
-                        onTap: _busy ? null : () => _toggle(entry.series.id),
-                      );
-                    },
-                  ),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: MbPrimaryButton(
-            key: const ValueKey('add_series_submit'),
-            label: _picked.isEmpty
-                ? _l10n.translate('lists_add_series')
-                : _l10n
-                      .translate('lists_add_n')
-                      .replaceAll('{count}', '${_picked.length}'),
-            icon: Icons.playlist_add_rounded,
-            busy: _busy,
-            onPressed: _picked.isEmpty ? null : _add,
-          ),
-        ),
-      ],
+    final body = SeriesPickFrame(
+      title: _l10n.translate('lists_add_series_title'),
+      subtitle: widget.list.name,
+      search: ListSearchField(
+        hint: _l10n.translate('lists_search_library'),
+        focusNode: _searchFocus,
+        autofocus: drawer == null,
+        onChanged: (v) => setState(() => _query = v),
+      ),
+      results: candidates.isEmpty && !searchAll
+          ? Center(
+              child: Text(
+                _l10n.translate('no_results'),
+                style: AppTypography.sans(color: c.textMuted, fontSize: 15),
+              ),
+            )
+          : NoTapFlash(
+              child: ListView.builder(
+                controller: drawer?.scroll,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                itemCount: candidates.length + (searchAll ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i == candidates.length) {
+                    return _SearchAllRow(
+                      query: _query.trim(),
+                      l10n: _l10n,
+                      onTap: _searchAll,
+                    );
+                  }
+                  final entry = candidates[i];
+                  return SeriesPickRow(
+                    series: entry.series,
+                    meta: _l10n.translate(entry.state),
+                    metaColor: c.forState(entry.state),
+                    trailing: PickMark(
+                      on: _picked.contains(entry.series.id),
+                      offIcon: Icons.circle_outlined,
+                    ),
+                    onTap: _busy ? null : () => _toggle(entry.series.id),
+                  );
+                },
+              ),
+            ),
+      submit: ({required compact}) => MbPrimaryButton(
+        key: const ValueKey('add_series_submit'),
+        label: _picked.isEmpty
+            ? _l10n.translate('lists_add_series')
+            : _l10n
+                  .translate('lists_add_n')
+                  .replaceAll('{count}', '${_picked.length}'),
+        icon: Icons.playlist_add_rounded,
+        expand: !compact,
+        busy: _busy,
+        onPressed: _picked.isEmpty ? null : _add,
+      ),
     );
     if (drawer != null) return SafeArea(top: false, child: body);
     final height = MediaQuery.sizeOf(context).height * 0.8;

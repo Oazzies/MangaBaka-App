@@ -10,7 +10,8 @@ class _HalfDrawer extends StatefulWidget {
 }
 
 class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
-  static const double _half = 0.56;
+  /// Half a phone on its side would hold nothing, so there it opens all the way.
+  double get _rest => isShortScreen(context) ? 1 : 0.56;
 
   final DraggableScrollableController _size = DraggableScrollableController();
   late ScrollController _scroll;
@@ -43,14 +44,15 @@ class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
     if (!_size.isAttached) return;
     final velocity = details.primaryVelocity ?? 0;
     final size = _size.size;
+    final rest = _rest;
     if (velocity.abs() > _DrawerRoute._flingVelocity) {
-      _moveTo(velocity < 0 ? 1 : (size > _half + 0.05 ? _half : 0));
+      _moveTo(velocity < 0 ? 1 : (rest < 1 && size > rest + 0.05 ? rest : 0));
     } else {
       _moveTo(
-        size < _half * 0.65
+        size < rest * 0.65
             ? 0
-            : size < (_half + 1) / 2
-            ? _half
+            : size < (rest + 1) / 2
+            ? rest
             : 1,
       );
     }
@@ -66,15 +68,16 @@ class _HalfDrawerState extends State<_HalfDrawer> implements MbHalfDrawer {
 
   @override
   Widget build(BuildContext context) {
+    final rest = _rest;
     return NotificationListener<DraggableScrollableNotification>(
       onNotification: _onSize,
       child: DraggableScrollableSheet(
         controller: _size,
         expand: false,
-        initialChildSize: _half,
+        initialChildSize: rest,
         minChildSize: 0,
         snap: true,
-        snapSizes: const [_half],
+        snapSizes: rest < 1 ? [rest] : null,
         builder: (context, scroll) {
           _scroll = scroll;
           return GestureDetector(

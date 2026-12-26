@@ -227,6 +227,15 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('phone on its side: an empty list fits', (tester) async {
+    service.members[1]!.clear();
+    await pump(tester, hub(), const Size(740, 340));
+    expect(find.text(t('lists_empty_series')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(label(t('lists_add_series')));
+    await finish(tester);
+  });
+
   testWidgets('signed out, the lists ask for a sign in', (tester) async {
     auth = FakeAuth(signedIn: false);
     await pump(tester, hub(), const Size(400, 800));

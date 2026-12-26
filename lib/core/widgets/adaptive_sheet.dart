@@ -8,6 +8,10 @@ bool prefersDialogSheet(BuildContext context, {bool tall = false}) =>
     DesktopLayout.isActive(context) ||
     (!tall && MediaQuery.orientationOf(context) == Orientation.landscape);
 
+/// A phone on its side: beside its keyboard only a full screen form still has room.
+bool isShortScreen(BuildContext context) =>
+    MediaQuery.sizeOf(context).height < 480;
+
 Future<T?> showAdaptiveSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,

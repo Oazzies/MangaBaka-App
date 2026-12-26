@@ -24,7 +24,7 @@ Future<T?> showMbDrawer<T>({
   ),
 );
 
-/// Opens halfway up. It grows when its list is scrolled, its top is pulled up, or on
+/// Opens halfway up, or all the way on a phone on its side. It grows when its list is scrolled, its top is pulled up, or on
 /// [MbHalfDrawer.expand].
 Future<T?> showMbHalfDrawer<T>({
   required BuildContext context,
