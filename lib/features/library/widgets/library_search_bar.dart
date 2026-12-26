@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/autocomplete_ranking.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_bar_shell.dart';
@@ -14,6 +15,7 @@ class LibrarySearchBar extends StatefulWidget {
   final SearchFilters? initialFilters;
   final ValueChanged<SearchFilters>? onFilterApplied;
   final FocusNode? focusNode;
+  final GhostTextEditingController? controller;
 
   final Stream<List<LibraryEntry>>? entriesStream;
 
@@ -27,6 +29,7 @@ class LibrarySearchBar extends StatefulWidget {
     this.initialFilters,
     this.onFilterApplied,
     this.focusNode,
+    this.controller,
     this.entriesStream,
     this.onResultSelected,
     this.onBackTap,
@@ -89,6 +92,7 @@ class _LibrarySearchBarState extends State<LibrarySearchBar> {
   @override
   Widget build(BuildContext context) {
     return SearchBarShell(
+      controller: widget.controller,
       focusNode: widget.focusNode,
       onChanged: widget.onChanged,
       onResultSelected: widget.onResultSelected,

@@ -7,17 +7,20 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
+import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_tab_coordinator.dart';
+import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_app_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
+import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banners.dart';
 import 'package:mangabaka_app/features/library/widgets/library_tab_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/selection/library_tab_selection.dart';
@@ -55,21 +58,15 @@ class LibraryScreenState extends State<LibraryScreen>
   late final Map<String, ScrollController> _scrollControllers;
   late final LibraryTabSelection _selection;
 
-  final FocusNode _searchFocusNode = FocusNode();
+  /// Keeps what is typed when a rotation moves the field to another row.
+  final GlobalKey _searchKey = GlobalKey();
+  final GhostTextEditingController _searchText = GhostTextEditingController();
+  final FocusNode _searchFocus = FocusNode();
 
   String _query = '';
   SearchFilters _filters = SearchFilters();
-  bool _isSearching = false;
 
-  FocusNode get searchFocusNode => _searchFocusNode;
-  Stream<List<LibraryEntry>>? get entriesStream => _session.entriesStream;
-  SearchFilters get filters => _filters;
-  String get query => _query;
-
-  void enterSearchMode() {
-    setState(() => _isSearching = true);
-    _searchFocusNode.requestFocus();
-  }
+  bool get _isSearching => _searchFocus.hasFocus || _query.isNotEmpty;
 
   void updateQuery(String value) {
     setState(() => _query = value);
@@ -115,12 +112,13 @@ class LibraryScreenState extends State<LibraryScreen>
       listsService: getIt(),
     );
     _session = LibrarySession(onEntries: _onEntriesUpdate);
-    _session.addListener(_onSessionChanged);
+    _session.addListener(_rebuild);
+    _searchFocus.addListener(_rebuild);
   }
 
   @override
   void dispose() {
-    _session.removeListener(_onSessionChanged);
+    _session.removeListener(_rebuild);
     _session.dispose();
     _selection.dispose();
     _tabController.removeListener(_handleTabSelection);
@@ -129,7 +127,8 @@ class LibraryScreenState extends State<LibraryScreen>
     for (final controller in _scrollControllers.values) {
       controller.dispose();
     }
-    _searchFocusNode.dispose();
+    _searchFocus.dispose();
+    _searchText.dispose();
     super.dispose();
   }
 
@@ -139,9 +138,8 @@ class LibraryScreenState extends State<LibraryScreen>
     _logger.info('Library tab switched to: ${_tabController.index}');
   }
 
-  void _onSessionChanged() {
-    if (!mounted) return;
-    setState(() {});
+  void _rebuild() {
+    if (mounted) setState(() {});
   }
 
   void _onEntriesUpdate(List<LibraryEntry> entries) {
@@ -160,21 +158,21 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
+  /// Filters stay: their chips say so, and clear them one by one.
   void _exitSearch() {
-    setState(() {
-      _isSearching = false;
-      _query = '';
-      _filters = SearchFilters();
-    });
-    _tabs.reset();
+    _searchFocus.unfocus();
+    _searchText
+      ..clearGhost()
+      ..clear();
+    if (_query.isNotEmpty) updateQuery('');
   }
 
   void _navigateToSeriesDetail(api.Series series) {
+    // Otherwise the keyboard comes back up on return.
+    _searchFocus.unfocus();
     Navigator.of(context)
         .push(
-          AppTransitions.slideUp(
-            SeriesDetailScreen(series: series),
-          ),
+          AppTransitions.slideUp(SeriesDetailScreen(series: series)),
         )
         .then((_) {
           if (mounted) setState(_tabs.thawAll);
@@ -200,7 +198,7 @@ class LibraryScreenState extends State<LibraryScreen>
                 actions: <Type, Action<Intent>>{
                   SearchIntent: CallbackAction<SearchIntent>(
                     onInvoke: (_) {
-                      enterSearchMode();
+                      _searchFocus.requestFocus();
                       return null;
                     },
                   ),
@@ -264,37 +262,38 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  PreferredSizeWidget? _buildAppBar(BuildContext context) {
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
     return LibraryAppBar(
-      isSearching: _isSearching,
       isLandscape: MediaQuery.orientationOf(context) == Orientation.landscape,
-      searchFocusNode: _searchFocusNode,
-      entriesStream: _session.entriesStream,
-      filters: _filters,
-      onEnterSearch: enterSearchMode,
-      onExitSearch: _exitSearch,
-      onQueryChanged: updateQuery,
-      onFiltersChanged: updateFilters,
-      onResultSelected: handleResultSelected,
+      search: LibrarySearchBar(
+        key: _searchKey,
+        controller: _searchText,
+        focusNode: _searchFocus,
+        entriesStream: _session.entriesStream,
+        onResultSelected: handleResultSelected,
+        onChanged: updateQuery,
+        initialFilters: _filters,
+        onFilterApplied: updateFilters,
+        onBackTap: _isSearching ? _exitSearch : null,
+      ),
       onOpenLists: _session.isLoggedIn
           ? () => LibraryListsScreen.open(context)
           : null,
-      bottom: _buildTabBar(context),
+      onOpenTransfer: () => ImportExportScreen.open(context),
+      tabs: _buildTabBar(context),
     );
   }
 
-  PreferredSizeWidget _buildTabBar(BuildContext context) {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(48),
-      child: StreamBuilder<List<LibraryEntry>>(
-        stream: _session.entriesStream,
-        builder: (context, snapshot) => LibraryTabBar(
-          controller: _tabController,
-          counts: _tabs.countsFor(snapshot.data ?? const []),
-          isLandscape:
-              MediaQuery.orientationOf(context) == Orientation.landscape,
-        ),
+  PreferredSizeWidget _buildTabBar(BuildContext context) => PreferredSize(
+    preferredSize: const Size.fromHeight(48),
+    child: StreamBuilder<List<LibraryEntry>>(
+      stream: _session.entriesStream,
+      builder: (context, snapshot) => LibraryTabBar(
+        controller: _tabController,
+        counts: _tabs.countsFor(snapshot.data ?? const []),
+        isLandscape:
+            MediaQuery.orientationOf(context) == Orientation.landscape,
       ),
-    );
-  }
+    ),
+  );
 }
