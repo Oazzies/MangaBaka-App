@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:mangabaka_app/core/widgets/cover_preloader.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 part 'desktop_carousel_layout_part.dart';
 
@@ -50,7 +50,7 @@ class CarouselGeometry {
 /// A mouse wheel scrolls vertically, so a swipe rail is close to unusable on desktop.
 /// Items must fill their [CarouselGeometry.itemWidth] by [itemHeight] slot, not size themselves.
 class DesktopCarousel extends StatefulWidget {
-  final String title;
+  final String? title;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
@@ -71,6 +71,9 @@ class DesktopCarousel extends StatefulWidget {
 
   final VoidCallback? onNearEnd;
 
+  /// The items' covers, to load the next ones ahead when they are [DesktopCoverCard]s.
+  final List<String> coverUrls;
+
   /// Between the title and the row.
   final Widget? subtitle;
 
@@ -88,6 +91,7 @@ class DesktopCarousel extends StatefulWidget {
     this.loading = false,
     this.placeholder,
     this.onNearEnd,
+    this.coverUrls = const [],
     this.subtitle,
   });
 
@@ -246,27 +250,32 @@ class _DesktopCarouselState extends State<DesktopCarousel> {
                   );
                   return false;
                 },
-                child: ListView.builder(
-                  controller: _scroll,
-                  scrollDirection: Axis.horizontal,
-                  // Not Clip.none: on the profile page, scrolled-in covers spilled over the sidebar.
-                  clipBehavior: Clip.hardEdge,
-                  itemCount: count,
-                  itemExtentBuilder: (index, dimensions) {
-                    if (index >= count) return null;
-                    final width = _geometry(
-                      dimensions.viewportMainAxisExtent,
-                    ).itemWidth;
-                    return index == count - 1 ? width : width + spacing;
-                  },
-                  itemBuilder: (context, i) => Padding(
-                    padding: EdgeInsets.only(
-                      top: DesktopCarousel.liftRoom,
-                      right: i == count - 1 ? 0 : spacing,
+                child: CoverPreloader(
+                  urls: widget.coverUrls,
+                  itemExtent: widget.itemWidth + spacing,
+                  coverWidth: DesktopCoverCard.fillDecodeWidth,
+                  child: ListView.builder(
+                    controller: _scroll,
+                    scrollDirection: Axis.horizontal,
+                    // Not Clip.none: on the profile page, scrolled-in covers spilled over the sidebar.
+                    clipBehavior: Clip.hardEdge,
+                    itemCount: count,
+                    itemExtentBuilder: (index, dimensions) {
+                      if (index >= count) return null;
+                      final width = _geometry(
+                        dimensions.viewportMainAxisExtent,
+                      ).itemWidth;
+                      return index == count - 1 ? width : width + spacing;
+                    },
+                    itemBuilder: (context, i) => Padding(
+                      padding: EdgeInsets.only(
+                        top: DesktopCarousel.liftRoom,
+                        right: i == count - 1 ? 0 : spacing,
+                      ),
+                      child: widget.loading
+                          ? const _CoverSkeleton()
+                          : widget.itemBuilder(context, i),
                     ),
-                    child: widget.loading
-                        ? const _CoverSkeleton()
-                        : widget.itemBuilder(context, i),
                   ),
                 ),
               ),

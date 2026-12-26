@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
@@ -11,7 +10,7 @@ class MBSearchBarSuffix extends StatelessWidget {
 
   /// Null hides the filter button.
   final VoidCallback? onFilterTap;
-  final SearchFilters currentFilters;
+  final bool filtersActive;
 
   const MBSearchBarSuffix({
     super.key,
@@ -19,7 +18,7 @@ class MBSearchBarSuffix extends StatelessWidget {
     required this.onClear,
     this.onScanTap,
     this.onFilterTap,
-    required this.currentFilters,
+    required this.filtersActive,
   });
 
   @override
@@ -61,7 +60,7 @@ class MBSearchBarSuffix extends StatelessWidget {
               child: IconButton(
                 icon: Icon(
                   Icons.filter_list_rounded,
-                  color: currentFilters.toMap().isNotEmpty
+                  color: filtersActive
                       ? context.colors.accent
                       : context.colors.text,
                 ),

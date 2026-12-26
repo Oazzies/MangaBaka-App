@@ -1,12 +1,5 @@
 part of 'desktop_upcoming_rail.dart';
 
-class _DateGroup {
-  final DateTime? date;
-  final List<SeriesWork> works;
-
-  const _DateGroup(this.date, this.works);
-}
-
 class _DateHeader extends StatelessWidget {
   final DateTime? date;
   final bool first;
@@ -22,20 +15,10 @@ class _DateHeader extends StatelessWidget {
     required this.onToggle,
   });
 
-  String _relative(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final days = d.difference(today).inDays;
-    if (days == 0) return l10n.translate('upcoming_today');
-    if (days == 1) return l10n.translate('upcoming_tomorrow');
-    return DateFormat('EEEE').format(d);
-  }
-
   @override
   Widget build(BuildContext context) {
     final d = date;
-    final isToday =
-        d != null && _relative(d) == l10n.translate('upcoming_today');
+    final isToday = d != null && UpcomingDayLabel.isToday(d);
     return Transform.translate(
       offset: const Offset(-8, 0),
       child: Padding(
@@ -59,7 +42,7 @@ class _DateHeader extends StatelessWidget {
                 Text(
                   d == null
                       ? l10n.translate('upcoming_date_tba').toUpperCase()
-                      : DateFormat('d MMM').format(d).toUpperCase(),
+                      : UpcomingDayLabel.date(d).toUpperCase(),
                   style: AppTypography.display(
                     color: isToday
                         ? context.colors.accent
@@ -72,7 +55,7 @@ class _DateHeader extends StatelessWidget {
                   const SizedBox(width: 12),
                   Flexible(
                     child: Text(
-                      _relative(d).toUpperCase(),
+                      UpcomingDayLabel.relative(d).toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.displayLabel(

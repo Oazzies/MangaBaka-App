@@ -40,7 +40,7 @@ class _RankedRow extends StatelessWidget {
 
   const _RankedRow({required this.series, required this.rank});
 
-  static const double _coverWidth = 46;
+  static const double _coverWidth = DesktopTrendingSkeleton.rankedCoverWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +56,7 @@ class _RankedRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DesktopHoverSurface(
-        onTap: () =>
-            openSeriesDetail(context, series),
+        onTap: () => openSeriesDetail(context, series),
         idleColor: context.colors.surface,
         hoverColor: context.colors.surfaceRaised,
         borderRadius: BorderRadius.circular(12),
@@ -123,70 +122,6 @@ class _RankedRow extends StatelessWidget {
               const SizedBox(width: 10),
               MbRatingStars(rating: rating, outOf: 100, fontSize: 11),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BoardSkeleton extends StatelessWidget {
-  final bool stacked;
-  final double grow;
-
-  const _BoardSkeleton({required this.stacked, required this.grow});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget block() => Container(
-      decoration: BoxDecoration(
-        color: context.colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
-
-    if (stacked) {
-      return Shimmer.fromColors(
-        baseColor: context.colors.surfaceRaised,
-        highlightColor: context.colors.surface,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: DesktopTrendingBoard._stackedCardHeight * grow,
-              child: block(),
-            ),
-            const SizedBox(height: 16),
-            for (var i = 0; i < 4; i++) ...[
-              if (i > 0) const SizedBox(height: 8),
-              SizedBox(height: 69, child: block()),
-            ],
-          ],
-        ),
-      );
-    }
-
-    return Shimmer.fromColors(
-      baseColor: context.colors.surfaceRaised,
-      highlightColor: context.colors.surface,
-      child: SizedBox(
-        height: DesktopTrendingBoard._cardHeight * grow,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 5, child: block()),
-            const SizedBox(width: 20),
-            Expanded(
-              flex: 6,
-              child: Column(
-                children: [
-                  for (var i = 0; i < 4; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Expanded(child: block()),
-                  ],
-                ],
-              ),
-            ),
           ],
         ),
       ),

@@ -65,8 +65,8 @@ class MbPill extends StatelessWidget {
                 Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 7),
               ],
-              // Only when expanding: in scroll strips the width is unbounded.
-              if (expand) Flexible(child: labelText) else labelText,
+              // Loose and mainAxisSize.min, so it also works in a scroll strip's unbounded width.
+              Flexible(child: labelText),
               if (trailingText != null) ...[
                 const SizedBox(width: 6),
                 Text(

@@ -1,6 +1,3 @@
-import 'package:mangabaka_app/core/widgets/design/mb_badge.dart';
-import 'package:mangabaka_app/core/motion/app_motion.dart';
-import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
@@ -10,6 +7,7 @@ import 'package:mangabaka_app/features/series/services/series_search_service.dar
 import 'package:mangabaka_app/core/di/service_locator.dart';
 
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/filter_sheet_header.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_details_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_categories_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_type_status_section.dart';
@@ -24,12 +22,16 @@ class SearchFilterBottomSheet extends StatefulWidget {
   final bool showLibrarySorts;
   final bool relevanceOnly;
 
+  /// False in a list that is already of one publisher.
+  final bool showPublisher;
+
   const SearchFilterBottomSheet({
     super.key,
     required this.initialFilters,
     required this.onApply,
     this.showLibrarySorts = false,
     this.relevanceOnly = false,
+    this.showPublisher = true,
   });
 
   @override
@@ -89,68 +91,13 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const AdaptiveSheetHandle(width: 40, topSpacing: 12),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(
-                      onPressed: () =>
-                          setState(() => _filters = SearchFilters()),
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.colors.textMuted,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: Text(l10n.translate('reset').toUpperCase()),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.translate('filters').toUpperCase(),
-                          style: AppTypography.display(
-                            color: context.colors.text,
-                            fontSize: 18,
-                          ),
-                        ),
-                        // Countable state takes the accent everywhere in the design system.
-                        if (activeCount > 0) ...[
-                          const SizedBox(width: 8),
-                          MbBadge.accent(label: '$activeCount'),
-                        ],
-                      ],
-                    ),
-                    MbTappable(
-                      pressedScale: 0.95,
-                      onTap: () {
-                        widget.onApply(_filters);
-                        Navigator.pop(context);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.colors.accent,
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.pillRadius,
-                          ),
-                        ),
-                        child: Text(
-                          l10n.translate('apply').toUpperCase(),
-                          style: AppTypography.display(
-                            color: context.colors.onAccent,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              FilterSheetHeader(
+                activeCount: activeCount,
+                onReset: () => setState(() => _filters = SearchFilters()),
+                onApply: () {
+                  widget.onApply(_filters);
+                  Navigator.pop(context);
+                },
               ),
               Flexible(
                 child: ListenableBuilder(
@@ -194,6 +141,7 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                               l10n: l10n,
                               types: _types,
                               statuses: _statuses,
+                              showPublisher: widget.showPublisher,
                             ),
                             const SizedBox(height: 8),
                             SearchFilterDetailsSection(

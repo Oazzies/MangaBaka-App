@@ -6,6 +6,7 @@ import 'package:mangabaka_app/features/browse/widgets/results/browse_results_sta
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:flutter/services.dart';
@@ -18,12 +19,14 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart';
 
 class MockSeriesSearchService extends Fake implements SeriesSearchService {
   List<Series> response = [];
+  final List<String> queries = [];
   bool wasCalled = false;
   bool shouldFail = false;
 
   @override
   Future<SeriesSearchResult> searchSeries(String query, {String? sortBy, String? type, Map<String, dynamic>? extraParams}) async {
     wasCalled = true;
+    queries.add(query);
     if (shouldFail) throw Exception('Search failed');
     final page = extraParams?['page'] ?? 1;
     // Later pages get their own ids, as the API's would; repeats end the list.
@@ -203,5 +206,53 @@ void main() {
     
     final ScrollableState scrollable = tester.state(find.byType(Scrollable));
     expect(scrollable.position.pixels, 0.0);
+  });
+
+  for (final publisher in [null, 'Viz']) {
+    testWidgets('the filters ${publisher == null ? 'offer' : 'leave out'} the publisher', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      getIt.registerSingleton<MetadataService>(MetadataService());
+
+      await tester.pumpWidget(MaterialApp(
+        home: BrowseResultsScreen(sortType: 'Test Search', sortBy: 'test', publisher: publisher),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('section_search')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.filter_list_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('CONTENT_RATING'), findsOneWidget);
+      expect(find.text('FILTER_PUBLISHER'), publisher == null ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('the search button on the right opens a search of the section', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    getIt.registerSingleton<MetadataService>(MetadataService());
+    mockSearchService.response = [Series.fromJson({'id': '1', 'title': 'Result 1'})];
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('section_search'));
+    expect(tester.getCenter(button).dx, greaterThan(300));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TextField)).width, greaterThan(300));
+    expect(find.byIcon(Icons.filter_list_rounded), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'isekai');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(mockSearchService.queries, ['', 'isekai']);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BrowseResultsScreen), findsOneWidget);
+    expect(find.text('TEST SEARCH'), findsOneWidget);
+    expect(mockSearchService.queries.last, '');
   });
 }

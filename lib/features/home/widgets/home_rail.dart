@@ -1,107 +1,149 @@
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/widgets/cover_preloader.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_cover.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class HomeRail extends StatelessWidget {
-  final String title;
+  /// Null while the title itself is still loading.
+  final String? title;
   final List<Series> series;
   final bool loading;
-  final double coverWidth;
 
   final VoidCallback? onViewAll;
-
-  final bool showHeader;
-
-  static const int _skeletonCount = 5;
-
-  static const double defaultCoverWidth = 118;
-
-  static double heightFor(double coverWidth) => coverWidth * 1.5 + 42;
 
   const HomeRail({
     super.key,
     required this.title,
     required this.series,
     this.loading = false,
-    this.coverWidth = defaultCoverWidth,
     this.onViewAll,
-    this.showHeader = true,
   });
+
+  static const double coverWidth = 118;
+  static const double gap = 12;
+
+  /// Fills the widest Home, which is capped at 800.
+  static const int skeletonCount = 7;
+
+  static const double _titleSize = 13;
+  static const double _titleLine = 1.25;
 
   @override
   Widget build(BuildContext context) {
     if (!loading && series.isEmpty) return const SizedBox.shrink();
-
     final skeleton = series.isEmpty;
-    final itemCount = skeleton ? _skeletonCount : series.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (showHeader) MbSectionHeader(title: title, onAction: onViewAll),
-        SizedBox(
-          height: heightFor(coverWidth),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.horizontalPadding,
+    return HomeRailFrame(
+      title: title,
+      onViewAll: onViewAll,
+      height:
+          coverWidth * 1.5 +
+          10 +
+          MediaQuery.textScalerOf(context).scale(_titleSize) * _titleLine * 2,
+      skeleton: skeleton,
+      itemCount: skeleton ? skeletonCount : series.length,
+      coverUrls: [for (final s in series) s.coverUrl],
+      itemBuilder: (context, i) => skeleton
+          ? const _RailSkeleton()
+          : MbEntrance(
+              index: i,
+              child: _RailCard(series: series[i]),
             ),
-            itemCount: itemCount,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              if (skeleton) return _RailSkeleton(width: coverWidth);
-              return MbEntrance(
-                index: i,
-                child: _RailCard(
-                  series: series[i],
-                  width: coverWidth,
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 24),
-      ],
     );
   }
 }
 
+/// The header, height and spacing every Home rail shares, loading or loaded.
+class HomeRailFrame extends StatelessWidget {
+  final String? title;
+  final VoidCallback? onViewAll;
+  final double height;
+  final bool skeleton;
+  final int itemCount;
+  final double itemWidth;
+  final List<String> coverUrls;
+  final IndexedWidgetBuilder itemBuilder;
+
+  /// What the arrow, unknown until the title is, will take.
+  static const double _actionHeight = 40;
+
+  const HomeRailFrame({
+    super.key,
+    required this.title,
+    required this.height,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.onViewAll,
+    this.skeleton = false,
+    this.itemWidth = HomeRail.coverWidth,
+    this.coverUrls = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      MbSectionHeader(
+        title: title,
+        onAction: onViewAll,
+        trailing: title == null ? const SizedBox(height: _actionHeight) : null,
+      ),
+      SizedBox(
+        height: height,
+        child: CoverPreloader(
+          urls: coverUrls,
+          itemExtent: itemWidth + HomeRail.gap,
+          coverWidth: itemWidth,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: skeleton ? const NeverScrollableScrollPhysics() : null,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.horizontalPadding,
+            ),
+            itemCount: itemCount,
+            separatorBuilder: (_, _) => const SizedBox(width: HomeRail.gap),
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ),
+      const SizedBox(height: 24),
+    ],
+  );
+}
+
 class _RailCard extends StatelessWidget {
   final Series series;
-  final double width;
 
-  const _RailCard({
-    required this.series,
-    required this.width,
-  });
+  const _RailCard({required this.series});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: width,
+      width: HomeRail.coverWidth,
       child: MbTappable(
         pressedScale: 0.95,
-        onTap: () => Navigator.of(context).push(
-          AppTransitions.slideUp(
-            SeriesDetailScreen(series: series),
-          ),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MbCover(
               url: series.coverUrl,
-              width: width,
-              memCacheWidth: 300,
+              width: HomeRail.coverWidth,
+              memCacheWidth: WidgetUtils.decodeWidth(
+                context,
+                HomeRail.coverWidth,
+              ),
               blurred: WidgetUtils.isRatingBlurred(series.contentRating),
             ),
             const SizedBox(height: 8),
@@ -111,9 +153,9 @@ class _RailCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.sans(
                 color: context.colors.text,
-                fontSize: 13,
+                fontSize: HomeRail._titleSize,
                 fontWeight: FontWeight.w600,
-                height: 1.25,
+                height: HomeRail._titleLine,
               ),
             ),
           ],
@@ -124,41 +166,27 @@ class _RailCard extends StatelessWidget {
 }
 
 class _RailSkeleton extends StatelessWidget {
-  final double width;
-
-  const _RailSkeleton({required this.width});
+  const _RailSkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: context.colors.surfaceRaised,
-      highlightColor: context.colors.surface,
-      period: const Duration(milliseconds: 1400),
-      child: SizedBox(
-        width: width,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: width,
-              height: width * 1.5,
-              decoration: BoxDecoration(
-                color: context.colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: width * 0.8,
-              height: 12,
-              decoration: BoxDecoration(
-                color: context.colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => SizedBox(
+    width: HomeRail.coverWidth,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const MbSkeleton(
+          width: HomeRail.coverWidth,
+          height: HomeRail.coverWidth * 1.5,
+          radius: 14,
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 8),
+        MbSkeleton.line(context, fontSize: HomeRail._titleSize),
+        MbSkeleton.line(
+          context,
+          fontSize: HomeRail._titleSize,
+          widthFactor: 0.6,
+        ),
+      ],
+    ),
+  );
 }

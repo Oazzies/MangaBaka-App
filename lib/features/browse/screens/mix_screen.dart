@@ -19,7 +19,10 @@ import 'package:mangabaka_app/features/series/services/series_autocomplete_servi
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
 class MixScreen extends StatefulWidget {
-  const MixScreen({super.key});
+  /// A series to start the mix from.
+  final Series? seed;
+
+  const MixScreen({super.key, this.seed});
 
   @override
   State<MixScreen> createState() => _MixScreenState();
@@ -45,6 +48,7 @@ class _MixScreenState extends State<MixScreen> {
   void initState() {
     super.initState();
     _controller = MixController();
+    if (widget.seed case final seed?) _controller.addSeed(seed);
     _autocomplete = SeriesAutocompleteService();
 
     _searchCtrl.addListener(_onSearchChanged);

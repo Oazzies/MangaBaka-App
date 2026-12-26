@@ -73,6 +73,8 @@ abstract final class DesktopTokens {
 
   static const double panelRadius = 16;
 
+  static const double railCoverWidth = 156;
+
   /// 3 buttons at 38px + 2 gaps at 8px + 12px right padding.
   static const double windowControlsWidth = 142;
 

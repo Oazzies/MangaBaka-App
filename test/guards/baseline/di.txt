@@ -10,7 +10,6 @@ lib/features/browse/widgets/filters/search_filter_bottom_sheet.dart get-it 1
 lib/features/deeplinks/deep_link_service.dart get-it 1
 lib/features/home/controllers/discovery_queue_controller.dart get-it 2
 lib/features/home/services/home_service.dart get-it 1
-lib/features/home/services/upcoming_loader.dart get-it 2
 lib/features/library/controllers/library_session.dart get-it 2
 lib/features/library/import/import_export_screen.dart get-it 2
 lib/features/library/services/library_service.dart get-it 1

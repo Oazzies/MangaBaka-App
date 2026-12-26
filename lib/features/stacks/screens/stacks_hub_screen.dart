@@ -5,10 +5,11 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
+import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/active_page_stack.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/section_search_app_bar.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_search_controller.dart';
@@ -21,7 +22,6 @@ import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_rails.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 class StacksHubScreen extends StatefulWidget {
   const StacksHubScreen({super.key});
@@ -48,10 +48,13 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
   final StackSearchController _search = StackSearchController();
   String? _shownQuery;
 
-  /// The desktop and phone bodies nest these differently; the keys carry them across a switch.
-  final GlobalKey _fieldKey = GlobalKey();
+  /// The desktop and phone bodies nest the pages differently; the key carries them across a switch.
   final GlobalKey _pagesKey = GlobalKey();
   final FocusNode _searchFocus = FocusNode();
+
+  /// Shared by the field on the desktop page and the one in the phone's app bar.
+  final GhostTextEditingController _searchText = GhostTextEditingController();
+  bool _searching = false;
 
   @override
   void initState() {
@@ -80,6 +83,7 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     _auth.removeListener(_onAuth);
     _search.dispose();
     _searchFocus.dispose();
+    _searchText.dispose();
     super.dispose();
   }
 
@@ -119,18 +123,16 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     await StackEditorScreen.open(context);
   }
 
-  /// Resolves Ctrl+F here, before the desktop shell sends it to Browse.
-  Widget _searchable(Widget child) => Actions(
-    actions: <Type, Action<Intent>>{
-      SearchIntent: CallbackAction<SearchIntent>(
-        onInvoke: (_) {
-          _searchFocus.requestFocus();
-          return null;
-        },
-      ),
-    },
-    child: Focus(autofocus: true, child: child),
-  );
+  void _enterSearch() {
+    setState(() => _searching = true);
+    _searchFocus.requestFocus();
+  }
+
+  void _exitSearch() {
+    _searchText.clear();
+    _search.submit('');
+    setState(() => _searching = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -138,13 +140,6 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
     final pad = desktop
         ? DesktopTokens.pagePadding
         : AppConstants.horizontalPadding;
-    final field = ListSearchField(
-      key: _fieldKey,
-      focusNode: _searchFocus,
-      hint: _l10n.translate('stacks_search'),
-      onChanged: _search.onChanged,
-      onSubmitted: _search.submit,
-    );
     final hub = StacksHubScroll(
       key: const ValueKey('stacks_hub_scroll'),
       feeds: StacksHubFeeds(
@@ -186,91 +181,101 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
       },
     );
 
-    if (desktop) {
-      return _searchable(Scaffold(
-        backgroundColor: context.colors.background,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DesktopPageHeader(
-              leading: Navigator.of(context).canPop()
-                  ? DesktopIconButton(
-                      icon: Icons.arrow_back_rounded,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    )
-                  : null,
-              title: _l10n.translate('stacks'),
-              actions: [
-                DesktopPillButton(
-                  label: _l10n.translate('stacks_create'),
-                  icon: Icons.add_rounded,
-                  primary: true,
-                  onPressed: _create,
-                ),
-              ],
+    // Text typed on the desktop page keeps the phone's field open when the window shrinks.
+    final searching = !desktop && (_searching || _searchText.text.isNotEmpty);
+    return SectionSearchScope(
+      searching: searching,
+      onSearch: desktop ? _searchFocus.requestFocus : _enterSearch,
+      onExit: _exitSearch,
+      child: desktop ? _desktop(pages) : _phone(pages, searching),
+    );
+  }
+
+  Widget _desktop(Widget pages) => Scaffold(
+    backgroundColor: context.colors.background,
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DesktopPageHeader(
+          leading: Navigator.of(context).canPop()
+              ? DesktopIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                )
+              : null,
+          title: _l10n.translate('stacks'),
+          actions: [
+            DesktopPillButton(
+              label: _l10n.translate('stacks_create'),
+              icon: Icons.add_rounded,
+              primary: true,
+              onPressed: _create,
             ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: DesktopTokens.maxPageWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          DesktopTokens.pagePadding,
-                          0,
-                          DesktopTokens.pagePadding,
-                          12,
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 420),
-                            child: field,
-                          ),
+          ],
+        ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: DesktopTokens.maxPageWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      DesktopTokens.pagePadding,
+                      0,
+                      DesktopTokens.pagePadding,
+                      12,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: ListSearchField(
+                          controller: _searchText,
+                          focusNode: _searchFocus,
+                          hint: _l10n.translate('stacks_search'),
+                          onChanged: _search.onChanged,
+                          onSubmitted: _search.submit,
                         ),
                       ),
-                      Expanded(child: pages),
-                    ],
+                    ),
                   ),
-                ),
+                  Expanded(child: pages),
+                ],
               ),
             ),
-          ],
-        ),
-      ));
-    }
-
-    return _searchable(Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: mbScreenAppBar(
-        title: _l10n.translate('stacks'),
-        actions: [
-          IconButton(
-            tooltip: _l10n.translate('stacks_create'),
-            icon: Icon(Icons.add_rounded, color: context.colors.text),
-            onPressed: _create,
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
-              child: field,
-            ),
-            Expanded(child: pages),
-          ],
         ),
+      ],
+    ),
+  );
+
+  Widget _phone(Widget pages, bool searching) => Scaffold(
+    backgroundColor: context.colors.background,
+    appBar: SectionSearchAppBar(
+      title: _l10n.translate('stacks'),
+      searching: searching,
+      onSearch: _enterSearch,
+      field: SectionSearchField(
+        focusNode: _searchFocus,
+        controller: _searchText,
+        hint: _l10n.translate('stacks_search'),
+        onChanged: _search.onChanged,
+        onSubmitted: _search.submit,
+        onExit: _exitSearch,
       ),
-    ));
-  }
+      actions: [
+        IconButton(
+          tooltip: _l10n.translate('stacks_create'),
+          icon: Icon(Icons.add_rounded, color: context.colors.text),
+          onPressed: _create,
+        ),
+      ],
+    ),
+    body: SafeArea(top: false, bottom: false, child: pages),
+  );
 }

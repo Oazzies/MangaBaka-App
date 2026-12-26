@@ -61,9 +61,6 @@ class FakeBackend extends HttpOverrides {
     if (path.endsWith('/recommendations')) {
       return (200, {'results': Fixtures.seriesList(20, offset: 5)});
     }
-    if (path.endsWith('/works/upcoming')) {
-      return (200, {'data': Fixtures.workList(40), 'total': 40});
-    }
     if (path.endsWith('/news')) {
       final page = int.tryParse(uri.queryParameters['page'] ?? '1') ?? 1;
       return (

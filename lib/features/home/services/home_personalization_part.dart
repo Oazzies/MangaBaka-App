@@ -1,8 +1,8 @@
 part of 'home_service.dart';
 
-Future<List<TopGenre>> _fetchTopGenres(HomeService service, int limit) async {
+Future<List<TopGenre>?> _fetchTopGenres(HomeService service, int limit) async {
   final headers = await service._authHeaders();
-  if (headers == null) return const [];
+  if (headers == null) return null;
   try {
     final genres = await service._api
         .withContext('home:top-genres')
@@ -28,7 +28,7 @@ Future<List<TopGenre>> _fetchTopGenres(HomeService service, int limit) async {
     return genres;
   } catch (e) {
     HomeService._logger.warning('HomeService failed to fetch top genres: $e');
-    return const [];
+    return null;
   }
 }
 
@@ -61,37 +61,41 @@ Future<ForYouReadiness?> _fetchForYouReadiness(
   }
 }
 
-Future<List<SeriesWork>> _fetchUpcomingWorks(
-  HomeService service, {
-  int page = 1,
-  int perPage = 25,
-}) async {
-  try {
-    return await _fetchUpcomingPage(service, page: page, perPage: perPage);
-  } catch (e) {
-    HomeService._logger.warning(
-      'HomeService failed to fetch upcoming works: $e',
-    );
-    return const [];
-  }
-}
-
-Future<List<SeriesWork>> _fetchUpcomingPage(
+Future<PagedList<SeriesWork>> _fetchUpcomingPage(
   HomeService service, {
   required int page,
-  required int perPage,
+  required int limit,
+  required int days,
 }) async {
-  final uri = ApiClient.uri('https://api.mangabaka.org/v1/works/upcoming', {
-    'page': page,
-    'per_page': perPage,
-  });
   final works = await service._api
       .withContext('home:upcoming')
       .getJson(
-        uri,
+        ApiClient.uri('${AppConstants.baseApiUrl}/works/upcoming', {
+          'page': page,
+          'limit': limit,
+          'days': days,
+        }),
         operation: 'fetch upcoming works',
-        parse: (json) => parseDataList(json, SeriesWork.fromJson),
+        parse: (json) => PagedList(
+          parseDataList(json, SeriesWork.fromJson),
+          hasNext: hasNextPage(json),
+          total: totalCount(json),
+        ),
       );
-  HomeService._logger.info('HomeService upcoming returned ${works.length} works');
+  HomeService._logger.info(
+    'HomeService upcoming returned ${works.items.length} works',
+  );
   return works;
 }
+
+/// v2 answers the same batch in a quarter of the bytes v1 needs.
+Future<List<UpcomingSeries>> _fetchUpcomingSeries(
+  HomeService service,
+  List<String> ids,
+) => service._api
+    .withContext('home:upcoming-series')
+    .getJson(
+      ApiClient.uri('${HomeService._v2Base}/series/batch', {'id': ids}),
+      operation: 'fetch upcoming series',
+      parse: (json) => parseDataList(json, UpcomingSeries.fromJson),
+    );

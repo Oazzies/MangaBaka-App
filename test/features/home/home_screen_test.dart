@@ -30,8 +30,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pump();
 
-    // Header is uppercased by the design system; 'home' is the untranslated key.
-    expect(find.text('HOME'), findsOneWidget);
+    expect(find.text('MANGABAKA'), findsOneWidget);
+    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
   });
 
   testWidgets('HomeScreen no longer shows the library-backed Now hero',

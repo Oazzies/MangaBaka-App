@@ -6,6 +6,9 @@ abstract final class SeriesLabels {
 
   static String status(String raw) => _label('status', raw);
 
+  /// A book's format: paperback, hardcover, digital.
+  static String medium(String raw) => _label('medium', raw);
+
   /// Type · status · year, skipping whatever the API left empty.
   static String summary(Series series, {String separator = ' · '}) => [
     type(series.type),

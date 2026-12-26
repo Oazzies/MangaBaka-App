@@ -72,6 +72,25 @@ void main() {
       expect(both.map((p) => p.single.id), ['p1', 'p2']);
     });
 
+    test('the first page asked for twice at once is one request', () async {
+      SharedPreferences.setMockInitialValues({});
+      var requests = 0;
+      final service = NewsService(
+        client: MockClient((_) async {
+          requests++;
+          return http.Response(jsonEncode({'data': []}), 200);
+        }),
+      );
+      await Future.wait([
+        service.fetchNews(limit: 20),
+        service.fetchNews(limit: 20),
+      ]);
+      expect(requests, 1);
+
+      await service.fetchNews(limit: 20);
+      expect(requests, 2, reason: 'a later refresh asks again');
+    });
+
     test('getCachedNews returns empty list if no cache', () async {
       SharedPreferences.setMockInitialValues({});
 

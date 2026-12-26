@@ -12,6 +12,12 @@ class SeriesWork {
   final String? imageUrl;
   final String? priceString;
 
+  /// `paperback`, `hardcover`, `digital`…
+  final String medium;
+  final String edition;
+  final String publisher;
+  final String isbn;
+
   SeriesWork({
     required this.id,
     this.seriesId,
@@ -23,6 +29,10 @@ class SeriesWork {
     required this.pages,
     this.imageUrl,
     this.priceString,
+    this.medium = '',
+    this.edition = '',
+    this.publisher = '',
+    this.isbn = '',
   });
 
   // v1 nests image sizes as `{x1}`, v2 as plain strings; a hard cast on either fails the row.
@@ -50,7 +60,8 @@ class SeriesWork {
       price = '${p['value']} ${p['iso_code']?.toString().toUpperCase()}';
     }
 
-    final seriesTitle = _first(json['collections'])?['title']?.toString();
+    final collection = _first(json['collections']);
+    final seriesTitle = collection?['title']?.toString();
 
     final sid = json['series_id'];
     final int? seriesId = sid is num
@@ -68,6 +79,21 @@ class SeriesWork {
       pages: JsonUtils.toDouble(json['pages'])?.toInt() ?? 0,
       imageUrl: img,
       priceString: price,
+      medium: collection?['medium']?.toString().toLowerCase() ?? '',
+      edition: _nameOf(collection?['edition']),
+      publisher: _nameOf(collection?['publisher']),
+      isbn: _isbn(json['identifiers']),
     );
+  }
+
+  static String _nameOf(Object? value) =>
+      value is Map ? value['name']?.toString() ?? '' : '';
+
+  static String _isbn(Object? identifiers) {
+    if (identifiers is! List) return '';
+    for (final i in identifiers.whereType<Map>()) {
+      if (i['name'] == 'isbn') return i['id']?.toString() ?? '';
+    }
+    return '';
   }
 }

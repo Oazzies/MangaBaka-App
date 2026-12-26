@@ -19,11 +19,15 @@ import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 enum _MyTab { mine, saved, followed }
 
 class MyStacksScreen extends StatefulWidget {
-  const MyStacksScreen({super.key});
+  /// Opens on the stacks the user follows.
+  final bool followed;
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(AppTransitions.slideRight(const MyStacksScreen()));
+  const MyStacksScreen({super.key, this.followed = false});
+
+  static Future<void> open(BuildContext context, {bool followed = false}) =>
+      Navigator.of(
+        context,
+      ).push(AppTransitions.slideRight(MyStacksScreen(followed: followed)));
 
   @override
   State<MyStacksScreen> createState() => _MyStacksScreenState();
@@ -32,7 +36,7 @@ class MyStacksScreen extends StatefulWidget {
 class _MyStacksScreenState extends State<MyStacksScreen> {
   late final ProfileAuthService _auth = getIt<ProfileAuthService>();
   final LocalizationService _l10n = LocalizationService();
-  _MyTab _tab = _MyTab.mine;
+  late _MyTab _tab = widget.followed ? _MyTab.followed : _MyTab.mine;
 
   @override
   void initState() {

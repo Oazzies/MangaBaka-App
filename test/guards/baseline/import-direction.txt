@@ -15,12 +15,10 @@ lib/features/browse/widgets/mix/mix_results_header.dart features-imports-desktop
 lib/features/browse/widgets/mix/mix_results_sliver.dart features-imports-desktop 2
 lib/features/browse/widgets/results/browse_content.dart features-imports-desktop 2
 lib/features/browse/widgets/results/browse_people_results.dart features-imports-desktop 1
-lib/features/browse/widgets/results/browse_results_helpers.dart features-imports-desktop 2
 lib/features/browse/widgets/results/browse_results_list.dart features-imports-desktop 2
 lib/features/collections/widgets/collections_browse_scaffold.dart features-imports-desktop 1
 lib/features/deeplinks/deep_link_service.dart features-imports-desktop 3
 lib/features/home/widgets/discovery_queue_controls.dart features-imports-desktop 1
-lib/features/home/widgets/home_publishers_rail.dart features-imports-desktop 3
 lib/features/library/import/import_export_body.dart features-imports-desktop 2
 lib/features/library/import/import_export_dialogs.dart features-imports-desktop 1
 lib/features/library/import/import_export_input_tab.dart features-imports-desktop 1

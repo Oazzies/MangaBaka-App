@@ -13,6 +13,7 @@ class SearchFilterTypeStatusSection extends StatelessWidget {
   final LocalizationService l10n;
   final List<String> types;
   final List<String> statuses;
+  final bool showPublisher;
 
   const SearchFilterTypeStatusSection({
     super.key,
@@ -21,6 +22,7 @@ class SearchFilterTypeStatusSection extends StatelessWidget {
     required this.l10n,
     required this.types,
     required this.statuses,
+    this.showPublisher = true,
   });
 
   void _showFilterSheet(
@@ -139,6 +141,7 @@ class SearchFilterTypeStatusSection extends StatelessWidget {
             const SettingsDivider(),
             SettingsItem(
               icon: Icons.shield_outlined,
+              isLast: !showPublisher,
               title: l10n.translate('content_rating'),
               subtitle:
                   filters.contentRating.isEmpty &&
@@ -158,16 +161,18 @@ class SearchFilterTypeStatusSection extends StatelessWidget {
                 ),
               ),
             ),
-            const SettingsDivider(),
-            SettingsItem(
-              icon: Icons.business_outlined,
-              title: l10n.translate('filter_publisher'),
-              subtitle: filters.publisher.isEmpty
-                  ? l10n.translate('any')
-                  : filters.publisher.join(', '),
-              isLast: true,
-              onTap: () => _askPublisher(context),
-            ),
+            if (showPublisher) ...[
+              const SettingsDivider(),
+              SettingsItem(
+                icon: Icons.business_outlined,
+                title: l10n.translate('filter_publisher'),
+                subtitle: filters.publisher.isEmpty
+                    ? l10n.translate('any')
+                    : filters.publisher.join(', '),
+                isLast: true,
+                onTap: () => _askPublisher(context),
+              ),
+            ],
           ],
         ),
       ],

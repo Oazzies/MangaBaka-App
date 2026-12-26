@@ -171,6 +171,18 @@ class SettingsRegistry {
     SettingsKeys.dismissedRecommendations,
     const [],
   );
+  final homeSectionOrder = StringListSetting(
+    SettingsKeys.homeSectionOrder,
+    const [],
+  );
+  final hiddenHomeSections = StringListSetting(
+    SettingsKeys.hiddenHomeSections,
+    const [],
+  );
+  final filledHomeSections = StringListSetting(
+    SettingsKeys.filledHomeSections,
+    const [],
+  );
   final contentPreferences = StringListSetting(
     SettingsKeys.contentPreferences,
     const ['safe', 'suggestive'],
@@ -224,6 +236,9 @@ class SettingsRegistry {
     contentPreferences,
     blurredContentRatings,
     dismissedRecommendations,
+    homeSectionOrder,
+    hiddenHomeSections,
+    filledHomeSections,
     openLinksInApp,
     autoCompleteChapterProgress,
     autoCompleteSeriesStatus,

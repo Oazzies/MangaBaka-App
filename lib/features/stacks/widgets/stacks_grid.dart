@@ -4,10 +4,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/cover_preloader.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_card.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_cover_fan.dart';
@@ -148,15 +149,28 @@ class StacksRail extends StatelessWidget {
         ),
         SizedBox(
           height: StackCard.heightFor(context, phoneCardWidth),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.symmetric(horizontal: gutter),
-            itemCount: count,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, i) => SizedBox(
-              width: phoneCardWidth,
-              child: MbEntrance(index: i, child: item(context, i)),
+          child: CoverPreloader(
+            urls: [
+              for (final s in stacks)
+                for (var i = 0; i < StackCoverFan.slots; i++)
+                  i < s.covers.length ? s.covers[i].url : '',
+            ],
+            itemExtent: phoneCardWidth + 14,
+            perStep: StackCoverFan.slots,
+            coverWidth: StackCoverFan.coverWidthFor(phoneCardWidth),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              physics: skeleton ? const NeverScrollableScrollPhysics() : null,
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              itemCount: count,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => SizedBox(
+                width: phoneCardWidth,
+                child: skeleton
+                    ? item(context, i)
+                    : MbEntrance(index: i, child: item(context, i)),
+              ),
             ),
           ),
         ),
@@ -171,21 +185,14 @@ class StackCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     Widget bar(double widthFactor, double height) => FractionallySizedBox(
       widthFactor: widthFactor,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: c.surfaceRaised,
-          borderRadius: BorderRadius.circular(6),
-        ),
-      ),
+      child: MbSkeleton(height: height),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const StackCoverFan(covers: []),
+        const StackCoverFan(covers: [], loading: true),
         const SizedBox(height: 12),
         bar(0.85, 13),
         const SizedBox(height: 8),

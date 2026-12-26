@@ -3,6 +3,7 @@ import 'fake_bulk_summary.dart';
 import 'profile_block_fixtures.dart';
 import 'profile_catalog_fixtures.dart';
 import 'profile_fixtures.dart';
+import 'upcoming_fixtures.dart';
 import 'work_fixtures.dart';
 
 (int, Object?)? fakeFeatureRoute(Uri uri) {
@@ -22,6 +23,7 @@ import 'work_fixtures.dart';
     return (200, response);
   }
   if (path == '/v2/badges') return (200, badgeCatalogResponse());
+  if (UpcomingFixtures.respond(uri) case final upcoming?) return upcoming;
   if (WorkFixtures.respond(path) case final work?) return work;
   if (path.endsWith('/my/library/bulk/summary')) return fakeBulkSummary(uri);
   if (path.endsWith('/activity')) {

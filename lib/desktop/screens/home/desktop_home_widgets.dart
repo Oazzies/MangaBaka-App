@@ -63,7 +63,7 @@ class DesktopUpcomingOverlay extends StatelessWidget {
 }
 
 class DesktopHomeRail extends StatelessWidget {
-  final String title;
+  final String? title;
   final List<Series> series;
   final bool loading;
   final VoidCallback? onViewAll;
@@ -95,7 +95,8 @@ class DesktopHomeRail extends StatelessWidget {
         loading: loading && series.isEmpty,
         onViewAll: onViewAll,
         itemCount: series.length,
-        itemWidth: 156,
+        coverUrls: [for (final s in series) s.coverUrl],
+        itemWidth: DesktopTokens.railCoverWidth,
         stretch: true,
         itemHeight: (width) => width * 1.5 + textArea,
         itemBuilder: (context, i) => DesktopCoverCard(

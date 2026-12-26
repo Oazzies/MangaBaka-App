@@ -4,22 +4,27 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/api_client.dart';
 import 'package:mangabaka_app/core/network/api_envelope.dart';
+import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/content_rating_filter.dart';
 import 'package:mangabaka_app/features/home/models/for_you_readiness.dart';
 import 'package:mangabaka_app/features/home/models/top_genre_rail.dart';
+import 'package:mangabaka_app/features/home/models/upcoming_series.dart';
+import 'package:mangabaka_app/features/home/services/publisher_covers.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
+import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_title_enricher.dart';
 
 export 'package:mangabaka_app/features/home/models/for_you_readiness.dart';
 export 'package:mangabaka_app/features/home/models/top_genre_rail.dart';
 
 part 'home_personalization_part.dart';
+part 'home_recommendations_part.dart';
 
 /// Rails read the lean v2 series shape, which [Series.fromSimilarJson] already normalises.
-/// Every method degrades to empty rather than throwing: one dead rail must not blank Home.
+/// A rail that failed is null rather than an exception: one dead rail must not blank Home.
 class HomeService {
   static final _logger = LoggingService.logger;
 
@@ -47,7 +52,7 @@ class HomeService {
   Uri _v2Uri(String path, Map<String, dynamic> params) =>
       ApiClient.uri('$_v2Base$path', {...params, ..._contentParams()});
 
-  Future<List<Series>> fetchRising({int limit = 20, int windowDays = 7}) {
+  Future<List<Series>?> fetchRising({int limit = 20, int windowDays = 7}) {
     return _fetchRail(
       _v2Uri('/series/discover/rising', {
         'limit': limit,
@@ -58,7 +63,7 @@ class HomeService {
   }
 
   /// This endpoint accepts the deny-list `not_content_rating`, unlike the other rails' allow-list.
-  Future<List<Series>> fetchHiddenGems({int limit = 20}) {
+  Future<List<Series>?> fetchHiddenGems({int limit = 20}) {
     return _fetchRail(
       ApiClient.uri('$_v2Base/series/discover/hidden-gems', {
         'limit': limit,
@@ -69,7 +74,7 @@ class HomeService {
   }
 
   /// No `discover/trending` endpoint exists; like the web, this uses the `trending_7d/30d` sorts.
-  Future<List<Series>> fetchTrending({
+  Future<List<Series>?> fetchTrending({
     String? type,
     int windowDays = 7,
     int limit = 20,
@@ -84,71 +89,46 @@ class HomeService {
     );
   }
 
-  /// The rating floor keeps unrated stubs from crowding the rail.
-  Future<List<Series>> fetchNewReleases({int limit = 20}) {
-    final lower = DateTime.now().toUtc().subtract(const Duration(days: 365));
-    return _fetchRail(
-      _v2Uri('/series/search', {
-        'sort_by': 'published_start_date_desc',
-        'published_start_date_lower': _isoDate(lower),
-        'rating_lower': 1,
-        'limit': limit,
-      }),
-      'new releases',
-    );
-  }
+  /// What counts as a new release. The rating floor keeps unrated stubs out.
+  static Map<String, dynamic> newReleaseParams() => {
+    'published_start_date_lower': _isoDate(
+      DateTime.now().toUtc().subtract(const Duration(days: 365)),
+    ),
+    'rating_lower': 1,
+  };
+
+  static const String newReleaseSort = 'published_start_date_desc';
+
+  Future<List<Series>?> fetchNewReleases({int limit = 20}) => _fetchRail(
+    _v2Uri('/series/search', {
+      'sort_by': newReleaseSort,
+      ...newReleaseParams(),
+      'limit': limit,
+    }),
+    'new releases',
+  );
 
   /// [throwOnError] is for the discovery queue, where an empty list would read as "no recommendations".
-  Future<List<Series>> fetchForYou({
+  Future<List<Series>?> fetchForYou({
     int limit = 20,
     bool throwOnError = false,
-  }) async {
-    final headers = await _authHeaders();
-    if (headers == null) return const [];
+  }) => _fetchForYou(this, limit: limit, throwOnError: throwOnError);
 
-    try {
-      final uri = ApiClient.uri(
-        '${AppConstants.baseApiUrl}/my/series/recommendations',
-        {'limit': limit, ..._contentParams()},
-      );
-      final raw = await _api
-          .withContext('home:for-you')
-          .getJson(
-            uri,
-            operation: 'fetch for-you',
-            parse: (json) {
-              final list = (json is Map)
-                  ? (json['results'] ?? json['data'])
-                  : null;
-              if (list is! List) return const <Series>[];
-              // One malformed recommendation must not empty the whole rail.
-              final parsed = <Series>[];
-              for (final m in list.whereType<Map>()) {
-                try {
-                  parsed.add(
-                    Series.fromRecommendationJson(m.cast<String, dynamic>()),
-                  );
-                } catch (e) {
-                  _logger.fine('Skipping malformed recommendation: $e');
-                }
-              }
-              return parsed;
-            },
-            headers: headers,
-          );
-      final series = await _titles.canonicalize(raw);
-      _logger.info('HomeService for-you returned ${series.length} series');
-      final dismissed = SettingsManager().dismissedRecommendations.toSet();
-      if (dismissed.isEmpty) return series;
-      return series
-          .where((s) => !dismissed.contains(s.id))
-          .toList(growable: false);
-    } catch (e) {
-      _logger.warning('HomeService failed to fetch for-you: $e');
-      if (throwOnError) rethrow;
-      return const [];
-    }
-  }
+  /// A page of For You as a search answer: the endpoint takes the same params as the search does.
+  /// Throws on failure.
+  Future<SeriesSearchResult> searchForYou(
+    String query, {
+    String? sortBy,
+    String? type,
+    Map<String, dynamic>? extraParams,
+  }) => _searchForYou(
+    this,
+    {'q': query, 'sort_by': sortBy, 'type': type, ...?extraParams},
+  );
+
+  /// Throws on failure.
+  Future<List<Series>> fetchPublisherCovers(String publisherId) =>
+      _fetchPublisherCovers(this, publisherId);
 
   Future<Map<String, String>?> _authHeaders() async {
     final auth = getIt<ProfileAuthService>();
@@ -162,7 +142,7 @@ class HomeService {
     }
   }
 
-  Future<List<Series>> _fetchRail(
+  Future<List<Series>?> _fetchRail(
     Uri uri,
     String label, {
     Map<String, String>? headers,
@@ -181,7 +161,7 @@ class HomeService {
       return series;
     } catch (e) {
       _logger.warning('HomeService failed to fetch $label: $e');
-      return const [];
+      return null;
     }
   }
 
@@ -191,10 +171,10 @@ class HomeService {
       '${date.day.toString().padLeft(2, '0')}';
 
   /// The (beta) endpoint answers with `results`, not `data`.
-  Future<List<TopGenre>> fetchTopGenres({int limit = 3}) =>
+  Future<List<TopGenre>?> fetchTopGenres({int limit = 3}) =>
       _fetchTopGenres(this, limit);
 
-  Future<List<Series>> fetchTopInGenre(int tagId, {int limit = 20}) {
+  Future<List<Series>?> fetchTopInGenre(int tagId, {int limit = 20}) {
     return _fetchRail(
       _v2Uri('/series/search', {
         'tag': tagId,
@@ -207,15 +187,21 @@ class HomeService {
     );
   }
 
-  Future<List<TopGenreRail>> fetchTopGenreRails({int genres = 3}) async {
+  static const int genreRailCount = 3;
+
+  Future<List<TopGenreRail>?> fetchTopGenreRails({
+    int genres = genreRailCount,
+  }) async {
     final top = await fetchTopGenres(limit: genres);
-    if (top.isEmpty) return const [];
+    if (top == null) return null;
     final lists = await Future.wait([
       for (final g in top) fetchTopInGenre(g.tagId),
     ]);
+    if (top.isNotEmpty && lists.every((l) => l == null)) return null;
     return [
       for (var i = 0; i < top.length; i++)
-        if (lists[i].isNotEmpty) TopGenreRail(top[i], lists[i]),
+        if (lists[i] case final series? when series.isNotEmpty)
+          TopGenreRail(top[i], series),
     ];
   }
 
@@ -224,14 +210,17 @@ class HomeService {
   Future<ForYouReadiness?> fetchForYouReadiness({bool throwOnError = false}) =>
       _fetchForYouReadiness(this, throwOnError: throwOnError);
 
-  Future<List<SeriesWork>> fetchUpcomingWorks({
-    int page = 1,
-    int perPage = 25,
-  }) => _fetchUpcomingWorks(this, page: page, perPage: perPage);
+  /// Throws, unlike the rails: a failed page must not read as the last one.
+  /// In date order, so the pages for fewer [days] are the start of those for more.
+  Future<PagedList<SeriesWork>> fetchUpcomingPage(
+    int page, {
+    int limit = 50,
+    int days = 365,
+  }) => _fetchUpcomingPage(this, page: page, limit: limit, days: days);
 
-  /// Throws, unlike the rails: a failed later page must not read as the last one.
-  Future<List<SeriesWork>> fetchUpcomingPage(int page, {int perPage = 25}) =>
-      _fetchUpcomingPage(this, page: page, perPage: perPage);
+  /// At most 50 ids. Throws on failure.
+  Future<List<UpcomingSeries>> fetchUpcomingSeries(List<String> ids) =>
+      _fetchUpcomingSeries(this, ids);
 
   void dispose() => _api.close();
 }

@@ -636,6 +636,7 @@
     "failed_to_update": "Error al actualizar",
     "upcoming_releases": "Próximos lanzamientos",
     "upcoming_in_library": "En la biblioteca",
+    "upcoming_from_library": "De la biblioteca",
     "upcoming_load_more": "Mostrar lanzamientos posteriores",
     "logout_confirmation": "¿Seguro que quieres cerrar sesión?",
     "logout_warning": "Tus datos locales de la biblioteca se borrarán y deberás volver a importarlos cuando inicies sesión de nuevo.",

@@ -33,8 +33,18 @@ class NewsService {
     }
   }
 
+  /// Home and the News tab both ask for the first page as the app starts; they share the answer.
+  final Map<int, Future<List<News>>> _firstPages = {};
+
   /// No busy guard: an answer of [] while another page loaded read as the end of the feed.
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async {
+  Future<List<News>> fetchNews({int page = 1, int limit = 10}) {
+    if (page != 1) return _fetchNews(page, limit);
+    return _firstPages[limit] ??= _fetchNews(page, limit).whenComplete(() {
+      _firstPages.remove(limit);
+    });
+  }
+
+  Future<List<News>> _fetchNews(int page, int limit) async {
     final result = await _api.send(
       ApiClient.uri(_baseUrl, {'page': page, 'limit': limit}),
       operation: 'load news',
