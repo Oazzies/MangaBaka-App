@@ -136,33 +136,13 @@ class ImportReview extends ChangeNotifier {
   /// rating, stays open.
   void chooseFurthestRead() => _change(() {
     for (final row in of(RowKind.conflict)) {
-      final side = furthest(row.library!.values, row.entry.values);
+      final side = Side.furthest(row.library!.values, row.entry.values);
       if (side == null) continue;
       for (final d in row.differences) {
         if (_progress.contains(d.field)) row.choices[d.field] = side;
       }
     }
   });
-
-  static Side? furthest(EntryValues library, EntryValues imported) {
-    Side? ahead(num a, num b) => a == b
-        ? null
-        : a > b
-        ? Side.library
-        : Side.imported;
-    int done(EntryValues v) => v.state == 'completed' ? 1 : 0;
-    final byChapter = library.chapter != null && imported.chapter != null
-        ? ahead(library.chapter!, imported.chapter!)
-        : null;
-    final byVolume = library.volume != null && imported.volume != null
-        ? ahead(library.volume!, imported.volume!)
-        : null;
-    return byChapter ??
-        byVolume ??
-        ahead(done(library), done(imported)) ??
-        ahead(library.chapter ?? 0, imported.chapter ?? 0) ??
-        ahead(library.volume ?? 0, imported.volume ?? 0);
-  }
 
   static void _all(ImportRow row, Side side) {
     for (final d in row.differences) {

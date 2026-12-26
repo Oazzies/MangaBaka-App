@@ -198,7 +198,7 @@ void main() {
 
   test('completed counts as further than a status without chapters', () {
     EntryValues of(String s, [int? c]) => values({state: s, chapter: c});
-    Side? furthest(EntryValues a, EntryValues b) => ImportReview.furthest(a, b);
+    Side? furthest(EntryValues a, EntryValues b) => Side.furthest(a, b);
     expect(furthest(of('completed'), of('reading', 50)), Side.library);
     expect(furthest(of('plan_to_read'), of('reading', 1)), Side.imported);
     expect(furthest(of('reading', 9), of('completed', 9)), Side.imported);

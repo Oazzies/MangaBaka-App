@@ -24,7 +24,30 @@ enum RowKind {
   pending,
 }
 
-enum Side { library, imported }
+enum Side {
+  library,
+  imported;
+
+  static Side? furthest(EntryValues library, EntryValues imported) {
+    Side? ahead(num a, num b) => a == b
+        ? null
+        : a > b
+        ? Side.library
+        : Side.imported;
+    int done(EntryValues v) => v.state == 'completed' ? 1 : 0;
+    final byChapter = library.chapter != null && imported.chapter != null
+        ? ahead(library.chapter!, imported.chapter!)
+        : null;
+    final byVolume = library.volume != null && imported.volume != null
+        ? ahead(library.volume!, imported.volume!)
+        : null;
+    return byChapter ??
+        byVolume ??
+        ahead(done(library), done(imported)) ??
+        ahead(library.chapter ?? 0, imported.chapter ?? 0) ??
+        ahead(library.volume ?? 0, imported.volume ?? 0);
+  }
+}
 
 /// One entry of the source with the series it was matched to and what the user decided about it.
 class ImportRow {
