@@ -58,9 +58,7 @@ class LibraryImporter {
     final movedOn = <ImportChange>[];
     final changes = <ImportChange>[];
     for (final change in plan.changes) {
-      final now = account[change.seriesId];
-      final basis = change.basis;
-      final unchanged = basis == null ? now == null : basis.sameContent(now);
+      final unchanged = _same(change.basis, account[change.seriesId]);
       (unchanged ? changes : movedOn).add(change);
     }
     if (changes.isEmpty) {
@@ -68,23 +66,24 @@ class LibraryImporter {
     }
 
     final created = <int>[];
-    final Map<String, int> listIds;
+    final List<PlannedWrite> writes;
     try {
-      listIds = await _listIds(changes, account, created);
+      final listIds = await _listIds(changes, account, created);
+      writes = [
+        for (final isNew in [true, false])
+          for (final c in changes)
+            if (c.isNew == isNew)
+              _write(c, listIds, account, plan.replaceLists),
+      ];
+      // Before the first write, so an import cut short by a crash can still be undone.
+      await _backups.saveRecord(
+        backup.id,
+        ImportRecord(writes: writes, createdLists: created),
+      );
     } catch (_) {
       await _deleteLists(created);
       rethrow;
     }
-    final writes = [
-      for (final isNew in [true, false])
-        for (final c in changes)
-          if (c.isNew == isNew) _write(c, listIds, account, plan.replaceLists),
-    ];
-    // Before the first write, so an import cut short by a crash can still be undone.
-    await _backups.saveRecord(
-      backup.id,
-      ImportRecord(writes: writes, createdLists: created),
-    );
 
     onStep?.call(ImportStep.writing, 0);
     final fresh = writes.where((w) => w.isNew).toList();
@@ -104,7 +103,7 @@ class LibraryImporter {
     }
 
     onStep?.call(ImportStep.checking, sent);
-    return _check(backup.id, writes, sent, created, movedOn, error);
+    return _check(backup.id, account, writes, sent, created, movedOn, error);
   }
 
   Future<BackupInfo> _save(AccountSnapshot account, BackupReason reason) async {
@@ -162,6 +161,7 @@ class LibraryImporter {
 
   Future<ImportOutcome> _check(
     String backupId,
+    AccountSnapshot before,
     List<PlannedWrite> writes,
     int sent,
     List<int> createdLists,
@@ -183,14 +183,27 @@ class LibraryImporter {
         error: error ?? e,
       );
     }
-    final (landed, failed) = _split(writes, (w) => w.isIn(after[w.seriesId]));
-    await _backups.saveRecord(
-      backupId,
-      ImportRecord(
-        writes: [for (final w in landed) w.withAfter(after[w.seriesId])],
-        createdLists: createdLists,
-      ),
+    bool hasLanded(PlannedWrite w) => w.isIn(after[w.seriesId]);
+    final landed = writes.where(hasLanded).toList();
+    final failed = writes.where((w) => !hasLanded(w)).toList();
+    // One the server never answered can still arrive, and one can be stored differently.
+    final open = failed.where(
+      (w) => error != null || !_same(before[w.seriesId], after[w.seriesId]),
     );
+    try {
+      await _backups.saveRecord(
+        backupId,
+        ImportRecord(
+          writes: [
+            for (final w in landed) w.withAfter(after[w.seriesId]),
+            ...open,
+          ],
+          createdLists: createdLists,
+        ),
+      );
+    } on TransferException catch (e, st) {
+      _logger.warning('The record from before the import stays', e, st);
+    }
     return ImportOutcome(
       backupId: backupId,
       added: landed.where((w) => w.isNew).toList(),
@@ -275,15 +288,6 @@ class LibraryImporter {
     }
   }
 
-  static (List<T>, List<T>) _split<T>(
-    Iterable<T> items,
-    bool Function(T) test,
-  ) {
-    final yes = <T>[];
-    final no = <T>[];
-    for (final item in items) {
-      (test(item) ? yes : no).add(item);
-    }
-    return (yes, no);
-  }
+  static bool _same(AccountEntry? a, AccountEntry? b) =>
+      a == null ? b == null : a.sameContent(b);
 }
