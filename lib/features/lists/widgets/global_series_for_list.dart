@@ -5,8 +5,9 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/add_to_library_sheet.dart';
@@ -24,18 +25,21 @@ Future<void> showGlobalSeriesForList(
   required LibraryList list,
   required SeriesSearchService search,
   String initialQuery = '',
-}) => showAdaptiveForm<void>(
-  context: context,
-  title: LocalizationService().translate('lists_add_series_global_title'),
-  scrollable: false,
-  constraints: const BoxConstraints(maxWidth: 560),
-  builder: (_) => GlobalSeriesForList(
+}) {
+  Widget build(BuildContext _) => GlobalSeriesForList(
     lists: lists,
     list: list,
     search: search,
     initialQuery: initialQuery,
-  ),
-);
+  );
+  return prefersDialogSheet(context)
+      ? showAdaptiveSheet<void>(
+          context: context,
+          constraints: const BoxConstraints(maxWidth: 560),
+          builder: build,
+        )
+      : showMbDrawer<void>(context: context, builder: build);
+}
 
 /// Every series on MangaBaka. One outside the library joins it first, with a status.
 class GlobalSeriesForList extends StatefulWidget {
@@ -193,8 +197,11 @@ class _GlobalSeriesForListState extends State<GlobalSeriesForList> {
         const SizedBox(height: 12),
       ],
     );
-    if (AdaptiveFormPage.isPage(context)) {
-      return SafeArea(top: false, child: body);
+    if (MbDrawer.isInside(context)) {
+      return Scaffold(
+        backgroundColor: c.background,
+        body: SafeArea(top: false, child: body),
+      );
     }
     final height = MediaQuery.sizeOf(context).height * 0.8;
     return SizedBox(height: height.clamp(320.0, 640.0), child: body);

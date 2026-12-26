@@ -8,10 +8,17 @@ import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
-class ListsSignInPrompt extends StatelessWidget {
+class SignInPrompt extends StatelessWidget {
   final ProfileAuthService auth;
+  final IconData icon;
+  final String messageKey;
 
-  const ListsSignInPrompt({super.key, required this.auth});
+  const SignInPrompt({
+    super.key,
+    required this.auth,
+    this.icon = Icons.format_list_bulleted_rounded,
+    this.messageKey = 'login_prompt_lists',
+  });
 
   Future<void> _login(BuildContext context) async {
     try {
@@ -19,7 +26,7 @@ class ListsSignInPrompt extends StatelessWidget {
     } on AuthCancelledException {
       return;
     } catch (e, st) {
-      LoggingService.logger.severe('Lists: sign in failed', e, st);
+      LoggingService.logger.severe('Sign in failed', e, st);
       if (context.mounted) {
         AppSnackBar.show(
           context,
@@ -40,14 +47,10 @@ class ListsSignInPrompt extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.format_list_bulleted_rounded,
-              size: 48,
-              color: c.textMuted,
-            ),
+            Icon(icon, size: 48, color: c.textMuted),
             const SizedBox(height: 12),
             Text(
-              l10n.translate('login_prompt_lists'),
+              l10n.translate(messageKey),
               textAlign: TextAlign.center,
               style: AppTypography.sans(color: c.textMuted, fontSize: 16),
             ),
