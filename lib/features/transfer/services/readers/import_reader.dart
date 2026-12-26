@@ -24,10 +24,16 @@ abstract final class ImportReader {
       throw const TransferException('import_file_failed');
     }
     final data = _unzipped(bytes);
-    if (_text(data) case final String content) return text(content, name: name);
-
+    final content = _text(data);
+    // A small unzipped backup is valid text too, full of control characters.
+    if (content != null && !_control.hasMatch(content)) {
+      return text(content, name: name);
+    }
     final backup = MihonBackup.tryParse(data);
-    if (backup == null) throw const TransferException('import_file_failed');
+    if (backup == null) {
+      if (content != null) return text(content, name: name);
+      throw const TransferException('import_file_failed');
+    }
     return ImportFile(
       format: ImportFormat.mihon,
       entries: _clean(backup.entries),
@@ -36,8 +42,9 @@ abstract final class ImportReader {
     );
   }
 
-  static ImportFile text(String text, {String name = ''}) {
-    final format = detect(text);
+  /// [as] overrules what the text looks like.
+  static ImportFile text(String text, {String name = '', ImportFormat? as}) {
+    final format = as ?? detect(text);
     if (format == ImportFormat.table) {
       return table(
         _looksJson(text) ? TableReader.json(text) : TableReader.csv(text),
@@ -123,27 +130,39 @@ abstract final class ImportReader {
 
   static final _marker = RegExp(r'^\s*(?:[-*•]+|\d+[.)])\s+');
 
+  /// The files of one export that comes in parts, one per list.
+  static ImportFile join(List<ImportFile> files) => files.length == 1
+      ? files.single
+      : ImportFile(
+          format: files.first.format,
+          entries: _clean([for (final f in files) ...f.entries]),
+          name: [for (final f in files) f.name].join(', '),
+        );
+
   static List<ImportEntry> _plain(String text) => [
     for (final line in text.split(RegExp(r'\r?\n')))
       ImportEntry(line.replaceFirst(_marker, '').trim()),
   ];
+
+  /// A manga and its novel share a title, so only entries without an id repeat by title.
+  static String keyOf(ImportEntry entry) => entry.isIdentified
+      ? '${entry.seriesId} ${entry.ids}'
+      : entry.title.toLowerCase();
 
   static List<ImportEntry> _clean(List<ImportEntry> entries) {
     final seen = <String>{};
     final out = <ImportEntry>[];
     for (final entry in entries) {
       if (entry.title.isEmpty && !entry.isIdentified) continue;
-      // A manga and its novel share a title, so only entries without an id repeat by title.
-      final key = entry.isIdentified
-          ? '${entry.seriesId} ${entry.ids}'
-          : entry.title.toLowerCase();
-      if (seen.add(key)) out.add(entry);
+      if (seen.add(keyOf(entry))) out.add(entry);
     }
     if (out.length > maxEntries) {
       throw const TransferException('import_too_many');
     }
     return out;
   }
+
+  static final _control = RegExp('[\x01-\x08\x0e-\x1f]');
 
   static String? _text(Uint8List data) {
     try {

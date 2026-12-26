@@ -48,7 +48,7 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
                       DesktopPillButton(
                         label: l10n.translate('import_export_title'),
                         icon: Icons.import_export_rounded,
-                        onPressed: () => ImportExportScreen.open(context),
+                        onPressed: () => TransferScreen.open(context),
                       ),
                       selection.selectButton(l10n),
                       DesktopPillButton(

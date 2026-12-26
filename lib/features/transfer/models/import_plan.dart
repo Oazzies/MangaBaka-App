@@ -30,7 +30,7 @@ class ImportPlan {
 
   final List<ImportChange> changes;
 
-  /// Takes a series already in the library off every list the import doesn't name.
+  /// Takes a series that goes on a list off every list the import doesn't name.
   final bool replaceLists;
 
   int get added => changes.where((c) => c.isNew).length;

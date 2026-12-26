@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/transfer/models/import_entry.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/import_reader.dart';
+import 'package:mangabaka_app/features/transfer/services/readers/proto_fields.dart';
 
 Uint8List _bytes(List<int> data) => Uint8List.fromList(data);
 
@@ -78,6 +79,24 @@ void main() {
     final file = ImportReader.bytes(_bytes(gzip.encode(utf8.encode(xml))));
     expect(file.format, ImportFormat.myAnimeList);
     expect(file.entries.single.title, 'A');
+  });
+
+  test('a small backup that is valid text is still a backup', () {
+    final manga = ProtoWriter()
+      ..string(2, '/m')
+      ..string(3, 'Monster');
+    final backup = ProtoWriter()..bytes(1, manga.take());
+    final file = ImportReader.bytes(backup.take());
+    expect(file.format, ImportFormat.mihon);
+    expect(file.entries.single.title, 'Monster');
+  });
+
+  test('a stray control character does not cost a text list its titles', () {
+    final file = ImportReader.bytes(
+      _bytes(utf8.encode('Fri\x02eren\nBerserk')),
+    );
+    expect(file.format, ImportFormat.plain);
+    expect(file.entries, hasLength(2));
   });
 
   test('unreadable binary is refused rather than imported as junk', () {

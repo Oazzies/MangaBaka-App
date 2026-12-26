@@ -37,7 +37,7 @@ class FakeAccount {
     'progress_chapter': null,
     'progress_volume': null,
     'rating': null,
-    'number_of_rereads': 0,
+    'number_of_rereads': null,
     'start_date': null,
     'finish_date': null,
     'note': null,

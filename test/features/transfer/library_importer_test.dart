@@ -143,6 +143,21 @@ void main() {
     expect(account.entries[1]!['list_ids'], [100]);
   });
 
+  test(
+    'replacing lists leaves a series without a new one on its own',
+    () async {
+      final before = account.entries[1]!['list_ids'];
+      await importer.run(
+        ImportPlan([
+          await change(1, {EntryField.chapter: 99}),
+        ], replaceLists: true),
+      );
+      expect(account.entries[1]!['progress_chapter'], 99);
+      expect(account.entries[1]!['list_ids'], before);
+      expect(before, isNotEmpty);
+    },
+  );
+
   test('a failed list leaves nothing behind', () async {
     final plan = ImportPlan([
       await change(1, const {}, lists: ['New']),

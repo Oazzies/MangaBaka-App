@@ -14,7 +14,6 @@ import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.d
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_tab_coordinator.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
@@ -30,6 +29,7 @@ import 'package:mangabaka_app/features/series/models/series.dart' as api;
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
@@ -279,7 +279,7 @@ class LibraryScreenState extends State<LibraryScreen>
       onOpenLists: _session.isLoggedIn
           ? () => LibraryListsScreen.open(context)
           : null,
-      onOpenTransfer: () => ImportExportScreen.open(context),
+      onOpenTransfer: () => TransferScreen.open(context),
       tabs: _buildTabBar(context),
     );
   }

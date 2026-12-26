@@ -147,7 +147,7 @@ class LibraryImporter {
   ) {
     final before = account[change.seriesId]?.listIds ?? const <int>{};
     final wanted = {
-      if (!replaceLists) ...before,
+      if (!replaceLists || change.lists.isEmpty) ...before,
       for (final name in change.lists) listIds[AccountSnapshot.listKey(name)]!,
     };
     final moves = wanted.length != before.length || !wanted.containsAll(before);

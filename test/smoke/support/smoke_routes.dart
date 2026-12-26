@@ -19,7 +19,6 @@ import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart'
 import 'package:mangabaka_app/features/home/screens/home_customize_screen.dart';
 import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/home/screens/upcoming_works_screen.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/screens/library_screen.dart';
 import 'package:mangabaka_app/features/lists/screens/library_list_screen.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
@@ -41,7 +40,10 @@ import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_hub_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
+import 'package:mangabaka_app/features/transfer/screens/resolve_conflicts_screen.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
+import '../../features/transfer/support/sample_review.dart';
 import '../../support/fixtures.dart';
 import '../../support/work_fixtures.dart';
 import 'form_factors.dart';
@@ -169,8 +171,13 @@ final smokeRoutes = <SmokeRoute>[
   ),
   SmokeRoute.push(
     'import and export',
-    ImportExportScreen,
-    () => const ImportExportScreen(),
+    TransferScreen,
+    () => const TransferScreen(),
+  ),
+  SmokeRoute.push(
+    'resolve conflicts',
+    ResolveConflictsScreen,
+    () => ResolveConflictsScreen(review: sampleReview(), sourceName: 'AniList'),
   ),
   SmokeRoute.push('lists', LibraryListsScreen, libraryListsScreen),
   SmokeRoute.push('list', LibraryListScreen, () => const LibraryListHost()),
