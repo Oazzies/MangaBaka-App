@@ -74,6 +74,29 @@ void main() {
     expect(first.lists, ['One', 'Two']);
   });
 
+  test('a CSV keeps list names with separators whole', () async {
+    final lists = account.lists;
+    final on = account.entries[1]!['list_ids'];
+    addTearDown(() {
+      account
+        ..lists = lists
+        ..entries[1]!['list_ids'] = on;
+    });
+    for (final names in [
+      ['Action, Romance'],
+      ['A|B'],
+      [r'Back\', 'A|B', 'One, two'],
+    ]) {
+      account
+        ..lists = {for (final (i, name) in names.indexed) i + 1: name}
+        ..entries[1]!['list_ids'] = [
+          for (var i = 0; i < names.length; i++) i + 1,
+        ];
+      final out = await export(ExportFormat.csv);
+      expect(ImportReader.text(out.text).entries.first.lists, names);
+    }
+  });
+
   test('a MyAnimeList file holds what MyAnimeList can', () async {
     final out = await export(ExportFormat.myAnimeList);
     expect(out.count, 2);

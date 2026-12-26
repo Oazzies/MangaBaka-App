@@ -35,13 +35,15 @@ query ($user: String, $chunk: Int) {
 
   final http.Client _client;
 
+  static const int _maxChunks = 200;
+
   Future<List<ImportEntry>> aniList(String username) async {
     final name = _name(username);
     final byId = <String, ImportEntry>{};
     var more = true;
     for (
       var chunk = 1;
-      more && byId.length < ImportReader.maxEntries;
+      more && chunk <= _maxChunks && byId.length < ImportReader.maxEntries;
       chunk++
     ) {
       final response = await _send(
@@ -64,11 +66,11 @@ query ($user: String, $chunk: Int) {
       if (lists is! List) {
         throw const TransferException('import_user_not_found');
       }
-      final before = byId.length;
       for (final list in lists) {
         if (list is Map) _readAniList(list, byId);
       }
-      more = collection['hasNextChunk'] == true && byId.length > before;
+      // A chunk can hold nothing but repeats of earlier series on custom lists.
+      more = collection['hasNextChunk'] == true;
     }
     return byId.values.toList();
   }

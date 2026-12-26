@@ -51,7 +51,10 @@ abstract final class TrackerFiles {
   static String? _malDate(String? raw) => raw == null || raw.startsWith('0000')
       ? null
       : raw
-            .replaceFirst(RegExp(r'^(\d{4})-00-'), '${raw.substring(0, 4)}-01-')
+            .replaceFirstMapped(
+              RegExp(r'^(\d{4})-00-'),
+              (m) => '${m.group(1)}-01-',
+            )
             .replaceFirst(RegExp(r'-00$'), '-01');
 
   static String? _xmlField(String body, String tag) {

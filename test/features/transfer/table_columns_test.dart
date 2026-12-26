@@ -59,7 +59,7 @@ void main() {
           ['A', 'https://myanimelist.net/manga/2'],
         ],
       ).last,
-      isNot(TableField.readLink),
+      TableField.links,
     );
   });
 

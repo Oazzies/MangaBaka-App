@@ -53,6 +53,8 @@ abstract final class TableColumns {
       'tracker',
       'sites',
       'urls',
+      'link',
+      'url',
       'ref',
       'reference',
     },

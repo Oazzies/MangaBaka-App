@@ -97,6 +97,22 @@ void main() {
       expect(entries, hasLength(3));
     });
 
+    test('a chunk of nothing but repeats is not the last one', () async {
+      var chunk = 0;
+      final client = MockClient((_) async {
+        chunk++;
+        return page([
+          {
+            'name': 'Big list',
+            'isCustomList': true,
+            'entries': [entry(chunk == 3 ? 2 : 1)],
+          },
+        ], more: chunk < 3);
+      });
+      final entries = await TrackerProfiles(client: client).aniList('me');
+      expect(entries, hasLength(2));
+    });
+
     test('a missing user and a dead server are told apart', () async {
       Future<String> key(int status) => _failure(
         () => TrackerProfiles(

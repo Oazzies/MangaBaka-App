@@ -4,6 +4,7 @@ import 'package:mangabaka_app/features/transfer/models/import_entry.dart';
 import 'package:mangabaka_app/features/transfer/models/library_export.dart';
 import 'package:mangabaka_app/features/transfer/services/backup_format.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/csv_text.dart';
+import 'package:mangabaka_app/features/transfer/services/readers/table_values.dart';
 
 /// Writes the library in formats this app and other trackers read back.
 abstract final class LibraryExporter {
@@ -99,7 +100,7 @@ abstract final class LibraryExporter {
         v.readLink,
         v.isPrivate,
         v.priority,
-        _lists(e, account).join('|'),
+        TableValues.join(_lists(e, account)),
       ];
       out.writeln(cells.map(CsvText.cell).join(','));
     }

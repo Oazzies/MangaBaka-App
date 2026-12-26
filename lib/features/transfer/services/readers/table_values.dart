@@ -16,10 +16,31 @@ abstract final class TableValues {
         if (text(item) case final t when t.isNotEmpty) t,
     ],
     _ => [
-      for (final part in text(raw).split(text(raw).contains('|') ? '|' : ','))
+      for (final part in _parts(text(raw)))
         if (part.trim().isNotEmpty) part.trim(),
     ],
   };
+
+  static Iterable<String> _parts(String text) => !text.contains('|')
+      ? text.split(',')
+      : RegExp(r'(?:\\[\\|]|[^|])+')
+            .allMatches(text)
+            .map(
+              (m) => m
+                  .group(0)!
+                  .replaceAllMapped(RegExp(r'\\([\\|])'), (m) => m.group(1)!),
+            );
+
+  /// The cell [split] reads back as [names], whatever is in them.
+  static String join(List<String> names) {
+    final cell = names
+        .map((n) => n.replaceAllMapped(RegExp(r'[\\|]'), (m) => '\\${m[0]}'))
+        .join('|');
+    // Without a | the comma or backslash of a single name would be read as something else.
+    return cell.contains(RegExp(r'[,\\]')) && !cell.contains('|')
+        ? '$cell|'
+        : cell;
+  }
 
   static final _links = <TrackerSite, RegExp>{
     TrackerSite.aniList: RegExp(r'anilist\.co/manga/(\d+)'),

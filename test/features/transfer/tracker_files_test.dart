@@ -56,6 +56,16 @@ void main() {
       expect(entry.values, EntryValues.fromApi(const {'state': 'paused'}));
     });
 
+    test('a date left empty or cut short is no date', () {
+      final entry = TrackerFiles.myAnimeList(
+        xml(
+          '<manga_title>A</manga_title><my_start_date></my_start_date>'
+          '<my_finish_date>20</my_finish_date><my_status>Reading</my_status>',
+        ),
+      ).single;
+      expect(entry.values, EntryValues.fromApi(const {'state': 'reading'}));
+    });
+
     test('a series being read again is rereading', () {
       final entry = TrackerFiles.myAnimeList(
         xml(
