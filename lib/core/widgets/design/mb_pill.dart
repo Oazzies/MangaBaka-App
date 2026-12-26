@@ -15,6 +15,10 @@ class MbPill extends StatelessWidget {
 
   final bool expand;
 
+  /// The fill while selected, with what is written on it; the accent when null.
+  final Color? color;
+  final Color? onColor;
+
   const MbPill({
     super.key,
     required this.label,
@@ -24,11 +28,15 @@ class MbPill extends StatelessWidget {
     this.icon,
     this.trailingText,
     this.expand = false,
+    this.color,
+    this.onColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? context.colors.onAccent : context.colors.text;
+    final fg = selected
+        ? onColor ?? context.colors.onAccent
+        : context.colors.text;
     final labelText = AnimatedDefaultTextStyle(
       duration: AppMotion.fast,
       curve: AppMotion.emphasized,
@@ -48,7 +56,7 @@ class MbPill extends StatelessWidget {
         curve: AppMotion.emphasized,
         decoration: BoxDecoration(
           color: selected
-              ? context.colors.accent
+              ? color ?? context.colors.accent
               : context.colors.surfaceRaised,
           borderRadius: BorderRadius.circular(AppConstants.pillRadius),
         ),
