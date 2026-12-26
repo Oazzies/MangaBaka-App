@@ -41,7 +41,7 @@ class StatusStrip extends StatelessWidget {
           height: height,
           child: shown.isEmpty
               ? ColoredBox(
-                  color: c.surfaceRaised,
+                  color: c.border,
                   child: const SizedBox.expand(),
                 )
               : TweenAnimationBuilder<double>(
