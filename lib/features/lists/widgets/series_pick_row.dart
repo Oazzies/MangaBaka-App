@@ -14,6 +14,9 @@ class SeriesPickRow extends StatelessWidget {
   final Widget trailing;
   final VoidCallback? onTap;
 
+  /// Blurs the cover on top of what the settings blur anyway.
+  final bool blurred;
+
   const SeriesPickRow({
     super.key,
     required this.series,
@@ -21,6 +24,7 @@ class SeriesPickRow extends StatelessWidget {
     required this.trailing,
     required this.onTap,
     this.metaColor,
+    this.blurred = false,
   });
 
   @override
@@ -34,7 +38,7 @@ class SeriesPickRow extends StatelessWidget {
         width: 36,
         radius: 6,
         memCacheWidth: 96,
-        blurred: WidgetUtils.isRatingBlurred(series.contentRating),
+        blurred: blurred || WidgetUtils.isRatingBlurred(series.contentRating),
       ),
       title: Text(
         series.getDisplayTitle(SettingsManager().defaultTitleLanguage),

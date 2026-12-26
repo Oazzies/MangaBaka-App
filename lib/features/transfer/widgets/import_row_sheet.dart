@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/utils/content_rating_filter.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
+import 'package:mangabaka_app/core/widgets/mb_reveal.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -37,7 +39,7 @@ Future<void> showImportRow(
         );
 }
 
-class ImportRowSheet extends StatelessWidget {
+class ImportRowSheet extends StatefulWidget {
   final ImportReview review;
   final ImportRow row;
   final String sourceName;
@@ -53,30 +55,49 @@ class ImportRowSheet extends StatelessWidget {
     this.drawer,
   });
 
-  /// The one it is now first, then the other possibilities.
-  List<Series> get _series => [
+  @override
+  State<ImportRowSheet> createState() => _ImportRowSheetState();
+}
+
+class _ImportRowSheetState extends State<ImportRowSheet> {
+  ImportReview get review => widget.review;
+  ImportRow get row => widget.row;
+
+  /// The one it is now first, then the other possibilities. Choosing one doesn't move it.
+  late final List<Series> _series = _distinct([
     ?row.series,
-    for (final s in row.match?.candidates ?? const <Series>[])
-      if (s.id != row.series?.id) s,
-  ];
+    ?row.match?.series,
+    ...?row.match?.candidates,
+  ]);
+
+  static List<Series> _distinct(Iterable<Series> all) {
+    final ids = <String>{};
+    return [
+      for (final s in all)
+        if (ids.add(s.id)) s,
+    ];
+  }
 
   Future<void> _search(BuildContext context) async {
     final picked = await showSeriesPicker(
       context,
-      search: search,
+      search: widget.search,
       initialQuery: row.entry.title,
     );
-    if (picked != null) review.pick(row, picked);
+    if (picked == null || !mounted) return;
+    if (!_series.any((s) => s.id == picked.id)) _series.insert(0, picked);
+    review.pick(row, picked);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final unwanted = ContentRatingFilter.excludedByPreference();
     return ListenableBuilder(
       listenable: review,
       builder: (context, _) => ListView(
-        controller: drawer?.scroll,
-        shrinkWrap: drawer == null,
+        controller: widget.drawer?.scroll,
+        shrinkWrap: widget.drawer == null,
         padding: EdgeInsets.fromLTRB(
           0,
           24,
@@ -102,15 +123,18 @@ class ImportRowSheet extends StatelessWidget {
               ),
             ),
           ),
-          if (row.differences.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: ConflictFields(
-                review: review,
-                row: row,
-                sourceName: sourceName,
-              ),
-            ),
+          MbReveal(
+            child: row.differences.isEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                    child: ConflictFields(
+                      review: review,
+                      row: row,
+                      sourceName: widget.sourceName,
+                    ),
+                  ),
+          ),
           const SizedBox(height: 8),
           for (final series in _series)
             Padding(
@@ -119,6 +143,9 @@ class ImportRowSheet extends StatelessWidget {
                 key: ValueKey('candidate_${series.id}'),
                 series: series,
                 meta: SeriesLabels.summary(series),
+                blurred:
+                    series.id != row.series?.id &&
+                    unwanted.contains(series.contentRating),
                 trailing: PickMark(
                   on: series.id == row.series?.id && !row.isSkipped,
                   offIcon: Icons.circle_outlined,
