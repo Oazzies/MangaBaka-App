@@ -8,6 +8,9 @@ class ListSearchField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
+
+  /// Owned by the caller, for text another field shares; null keeps one of its own.
+  final TextEditingController? controller;
   final bool autofocus;
 
   const ListSearchField({
@@ -16,6 +19,7 @@ class ListSearchField extends StatefulWidget {
     required this.onChanged,
     this.onSubmitted,
     this.focusNode,
+    this.controller,
     this.initial = '',
     this.autofocus = false,
   });
@@ -25,13 +29,12 @@ class ListSearchField extends StatefulWidget {
 }
 
 class _ListSearchFieldState extends State<ListSearchField> {
-  late final TextEditingController _text = TextEditingController(
-    text: widget.initial,
-  );
+  late final TextEditingController _text =
+      widget.controller ?? TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
-    _text.dispose();
+    if (widget.controller == null) _text.dispose();
     super.dispose();
   }
 

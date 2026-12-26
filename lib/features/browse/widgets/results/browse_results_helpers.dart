@@ -1,17 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/theme/app_typography.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/desktop/desktop_layout.dart';
-import 'package:mangabaka_app/desktop/widgets/desktop_list_controls.dart';
+import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 
 class BrowseResultsHelpers {
   BrowseResultsHelpers._();
 
   static Map<String, dynamic> buildRequestParams({
     required int page,
-    required String sortBy,
+    required String? sortBy,
     String? staff,
     String? publisherId,
     String? publisher,
@@ -43,6 +39,29 @@ class BrowseResultsHelpers {
     return params;
   }
 
+  /// Adds a search's filters to a section's own params. A picked type replaces the section's;
+  /// genres and tags must match on top of it.
+  static Map<String, dynamic> narrow(
+    Map<String, dynamic> section,
+    SearchFilters filters,
+  ) {
+    final params = {...section, ...filters.toMap()};
+    for (final key in const ['genre', 'tag']) {
+      final own = section[key];
+      final picked = filters.toMap()[key];
+      if (own != null && picked is List) {
+        params[key] = {own, ...picked}.toList();
+      }
+    }
+    // The API matches any of several staff or publishers, so a second one would widen the section.
+    if (section['staff'] case final own?) params['staff'] = own;
+    if (section['publisher'] case final own?) params['publisher'] = own;
+    if (section['publisher_id'] != null) params.remove('publisher');
+    // "Any of these tags" would let in series from outside the section's own tag.
+    if (section['tag'] != null) params.remove('tag_mode');
+    return params;
+  }
+
   static String buildTitleText({
     required LocalizationService l10n,
     required String sortType,
@@ -67,42 +86,5 @@ class BrowseResultsHelpers {
       return l10n.translate('staff_works_title').replaceAll('{name}', name);
     }
     return sortType;
-  }
-}
-
-class BrowseResultsAppBar extends StatelessWidget
-    implements PreferredSizeWidget {
-  final String title;
-
-  const BrowseResultsAppBar({super.key, required this.title});
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: context.colors.background,
-      elevation: 0,
-      centerTitle: true,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_rounded, color: context.colors.text),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: Text(
-        title.toUpperCase(),
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.display(color: context.colors.text, fontSize: 17),
-      ),
-      actions: [
-        if (DesktopLayout.isActive(context))
-          Padding(
-            padding: const EdgeInsets.only(
-              right: DesktopTokens.windowControlsClearance,
-            ),
-            child: DesktopListStyleToggle(scope: DesktopListScope.browse),
-          ),
-      ],
-    );
   }
 }

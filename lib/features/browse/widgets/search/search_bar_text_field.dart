@@ -4,7 +4,6 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_bar_controller.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar_suffix.dart';
 
@@ -12,7 +11,10 @@ class SearchBarTextField extends StatelessWidget {
   final GhostTextEditingController textController;
   final FocusNode focusNode;
   final SearchBarController controller;
-  final SearchFilters filters;
+  final bool filtersActive;
+
+  /// Defaults to the series search hint.
+  final String? hint;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String> onChanged;
   final VoidCallback? onBackTap;
@@ -24,7 +26,8 @@ class SearchBarTextField extends StatelessWidget {
     required this.textController,
     required this.focusNode,
     required this.controller,
-    required this.filters,
+    required this.filtersActive,
+    this.hint,
     required this.onSubmitted,
     required this.onChanged,
     required this.onBackTap,
@@ -68,7 +71,7 @@ class SearchBarTextField extends StatelessWidget {
         (onSubmitted ?? onChanged)(text);
       },
       decoration: InputDecoration(
-        hintText: l10n.translate('search_hint'),
+        hintText: hint ?? l10n.translate('search_hint'),
         hintStyle: AppTypography.sans(
           color: context.colors.textMuted,
           fontSize: 16,
@@ -94,7 +97,7 @@ class SearchBarTextField extends StatelessWidget {
           onClear: controller.clear,
           onScanTap: onScanTap,
           onFilterTap: onFilterTap,
-          currentFilters: filters,
+          filtersActive: filtersActive,
         ),
         filled: true,
         fillColor: context.colors.surfaceRaised,

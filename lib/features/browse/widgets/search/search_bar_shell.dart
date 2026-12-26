@@ -39,6 +39,11 @@ class SearchBarShell extends StatefulWidget {
 
   final VoidCallback? onFilterTapOverride;
 
+  /// For a filter sheet of the caller's own; null follows [initialFilters].
+  final bool? filtersActive;
+
+  final String? hint;
+
   final ValueListenable<bool>? sortsByRelevance;
 
   final SuggestionRequest requestSuggestions;
@@ -65,6 +70,8 @@ class SearchBarShell extends StatefulWidget {
     this.showLibrarySorts = false,
     this.showFilterButton = true,
     this.onFilterTapOverride,
+    this.filtersActive,
+    this.hint,
     this.sortsByRelevance,
     this.suggestionsEnabled,
     this.rebuildOn,
@@ -191,13 +198,15 @@ class _SearchBarShellState extends State<SearchBarShell> {
   }
 
   Widget _buildTextField(BuildContext context) {
+    final filters = (widget.sortsByRelevance?.value ?? false)
+        ? _filters.copyWithSortBy(null)
+        : _filters;
     return SearchBarTextField(
       textController: _text,
       focusNode: _focusNode,
       controller: _controller,
-      filters: (widget.sortsByRelevance?.value ?? false)
-          ? _filters.copyWithSortBy(null)
-          : _filters,
+      filtersActive: widget.filtersActive ?? filters.toMap().isNotEmpty,
+      hint: widget.hint,
       onSubmitted: widget.onSubmitted,
       onChanged: widget.onChanged,
       onBackTap: widget.onBackTap,
