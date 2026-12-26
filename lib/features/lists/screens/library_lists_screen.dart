@@ -201,7 +201,7 @@ class _LibraryListsScreenState extends State<LibraryListsScreen>
                         controller: _detail!,
                         flows: _flows,
                         deps: _deps,
-                        onBack: _close,
+                        onBack: () => _back(wide: false),
                       ),
               ),
       ),

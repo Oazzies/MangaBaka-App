@@ -122,6 +122,27 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('phone: the arrow ends a selection before it leaves', (
+    tester,
+  ) async {
+    await pump(tester, hub(), const Size(400, 800));
+    await tester.tap(find.text('Favourites'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final series = find.text(Fixtures.libraryEntry(0).series.title);
+    await tester.longPress(series.first);
+    await tester.pump(const Duration(milliseconds: 400));
+    final selected = find.text(
+      t('lists_selected_count').replaceAll('{count}', '1'),
+    );
+    expect(selected, findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).hitTestable());
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(selected, findsNothing);
+    expect(series.hitTestable(), findsWidgets);
+    await finish(tester);
+  });
+
   testWidgets('phone: a list selection gains the bulk actions', (
     tester,
   ) async {
