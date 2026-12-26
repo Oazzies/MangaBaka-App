@@ -25,6 +25,17 @@ import '../../../support/fake_services.dart';
 import '../../lists/lists_fakes.dart';
 import 'fake_account.dart';
 
+/// Windows keeps a file that was just written locked for a moment.
+Future<void> deleteFolder(Directory folder) async {
+  for (var tries = 0; folder.existsSync() && tries < 20; tries++) {
+    try {
+      folder.deleteSync(recursive: true);
+    } on FileSystemException {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+}
+
 /// The whole import and export against an account in memory; backups go to a folder of the test.
 class FakeTransferDeps extends Fake implements TransferDeps {
   FakeTransferDeps({

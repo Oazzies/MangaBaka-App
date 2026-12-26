@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
+import 'package:mangabaka_app/features/lists/widgets/library_list_form.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
 import 'package:mangabaka_app/features/transfer/controllers/import_review.dart';
 import 'package:mangabaka_app/features/transfer/models/account_snapshot.dart';
@@ -34,8 +35,6 @@ class ImportListsSheet extends StatefulWidget {
 }
 
 class _ImportListsSheetState extends State<ImportListsSheet> {
-  final TextEditingController _name = TextEditingController();
-  final FocusNode _focus = FocusNode();
   late final List<String> _names = [
     ...widget.review.account.lists.values,
     for (final name in widget.review.lists)
@@ -43,21 +42,6 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
   ];
 
   ImportReview get _review => widget.review;
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (_focus.hasFocus) widget.drawer?.expand();
-    });
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
 
   static bool _same(String a, String b) =>
       AccountSnapshot.listKey(a) == AccountSnapshot.listKey(b);
@@ -71,13 +55,15 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
         ]
       : [..._review.lists, name];
 
-  void _add() {
-    final name = _name.text.trim();
-    if (name.isEmpty) return;
+  /// The list itself is only made once the import starts.
+  String? _add(String raw) {
+    final error = LibraryListRules.validate(raw, const []);
+    if (error != null) return error;
+    final name = LibraryListRules.normalize(raw);
     final known = _names.where((n) => _same(n, name)).firstOrNull;
     if (known == null) setState(() => _names.insert(0, name));
     if (!_isOn(name)) _toggle(known ?? name);
-    _name.clear();
+    return null;
   }
 
   @override
@@ -152,40 +138,20 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
 
   Widget _newList(BuildContext context) {
     final c = context.colors;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide.none,
-    );
-    return TextField(
+    return OutlinedButton.icon(
       key: const ValueKey('import_lists_new'),
-      controller: _name,
-      focusNode: _focus,
-      maxLength: LibraryListRules.nameMax,
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) => _add(),
-      style: AppTypography.sans(color: c.text, fontSize: 14.5),
-      decoration: InputDecoration(
-        isDense: true,
-        counterText: '',
-        hintText: TransferLabels.tr('lists_new'),
-        hintStyle: AppTypography.sans(color: c.textMuted, fontSize: 14.5),
-        filled: true,
-        fillColor: c.surfaceRaised,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: border.copyWith(
-          borderSide: BorderSide(color: c.accent, width: 1.5),
-        ),
-        suffixIcon: IconButton(
-          key: const ValueKey('import_lists_add'),
-          tooltip: TransferLabels.tr('lists_create'),
-          icon: Icon(Icons.add_rounded, color: c.accent),
-          onPressed: _add,
-        ),
+      onPressed: () => showLibraryListForm(
+        context,
+        hasPrivacy: false,
+        onSubmit: (name, _) async => _add(name),
+      ),
+      icon: const Icon(Icons.add_rounded),
+      label: Text(TransferLabels.tr('lists_new')),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.accent,
+        side: BorderSide(color: c.accent.withValues(alpha: 0.5)),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

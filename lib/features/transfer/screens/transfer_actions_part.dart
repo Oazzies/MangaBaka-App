@@ -36,15 +36,22 @@ mixin _TransferActions on State<TransferScreen> {
     import.back();
   }
 
-  Future<void> pickFile(ImportSource source) => _guarded(() async {
-    final files = await widget.files.pick(
-      source.fileTypes,
-      several: source.hasSeveralFiles,
-    );
+  Future<void> pickFile(ImportSource source) => _openFrom(
+    source,
+    () => widget.files.pick(source.fileTypes, several: source.hasSeveralFiles),
+  );
+
+  /// Matching what was opened can take minutes and be left halfway, so it is not guarded.
+  Future<void> _openFrom(
+    ImportSource source,
+    Future<List<(String, Uint8List)>> Function() read,
+  ) async {
+    var files = const <(String, Uint8List)>[];
+    await _guarded(() async => files = await read(), 'import_file_failed');
     if (files.isEmpty || !mounted) return;
     _source = source;
     await import.openFiles(files);
-  }, 'import_file_failed');
+  }
 
   void openRow(ImportRow row) => showImportRow(
     context,
@@ -113,12 +120,10 @@ mixin _TransferActions on State<TransferScreen> {
   Future<void> onBackup(BackupInfo backup, BackupAction action) =>
       switch (action) {
         BackupAction.undo => undo(backup.id),
-        BackupAction.restore => _guarded(() async {
-          final file = await backups.read(backup);
-          if (!mounted) return;
-          _source = ImportSource.mangaBaka;
-          await import.openFiles([file]);
-        }, 'import_file_failed'),
+        BackupAction.restore => _openFrom(
+          ImportSource.mangaBaka,
+          () async => [await backups.read(backup)],
+        ),
         BackupAction.save => _guarded(() async {
           final (name, bytes) = await backups.read(backup);
           await _save(name, bytes, 'application/json');

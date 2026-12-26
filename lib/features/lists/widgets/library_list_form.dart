@@ -14,6 +14,7 @@ typedef LibraryListSubmit =
 Future<void> showLibraryListForm(
   BuildContext context, {
   LibraryList? editing,
+  bool hasPrivacy = true,
   required LibraryListSubmit onSubmit,
 }) => showAdaptiveForm<void>(
   context: context,
@@ -21,14 +22,24 @@ Future<void> showLibraryListForm(
     editing == null ? 'lists_new' : 'lists_edit',
   ),
   constraints: const BoxConstraints(maxWidth: 480),
-  builder: (_) => LibraryListForm(editing: editing, onSubmit: onSubmit),
+  builder: (_) => LibraryListForm(
+    editing: editing,
+    hasPrivacy: hasPrivacy,
+    onSubmit: onSubmit,
+  ),
 );
 
 class LibraryListForm extends StatefulWidget {
   final LibraryList? editing;
+  final bool hasPrivacy;
   final LibraryListSubmit onSubmit;
 
-  const LibraryListForm({super.key, this.editing, required this.onSubmit});
+  const LibraryListForm({
+    super.key,
+    this.editing,
+    this.hasPrivacy = true,
+    required this.onSubmit,
+  });
 
   @override
   State<LibraryListForm> createState() => _LibraryListFormState();
@@ -129,12 +140,14 @@ class _LibraryListFormState extends State<LibraryListForm> {
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          _PrivacySwitch(
-            value: _private,
-            label: _l10n.translate('lists_private'),
-            onChanged: _busy ? null : (v) => setState(() => _private = v),
-          ),
+          if (widget.hasPrivacy) ...[
+            const SizedBox(height: 4),
+            _PrivacySwitch(
+              value: _private,
+              label: _l10n.translate('lists_private'),
+              onChanged: _busy ? null : (v) => setState(() => _private = v),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [

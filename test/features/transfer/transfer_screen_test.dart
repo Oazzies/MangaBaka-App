@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
 import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/lists/widgets/sign_in_prompt.dart';
@@ -40,14 +42,7 @@ void main() {
   });
   tearDown(() async {
     await tearDownEnvironment();
-    // Windows keeps a just written backup locked for a moment.
-    for (var tries = 0; folder.existsSync() && tries < 20; tries++) {
-      try {
-        folder.deleteSync(recursive: true);
-      } on FileSystemException {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-    }
+    await deleteFolder(folder);
   });
 
   final berserk = _series(1, 'Berserk');
@@ -201,6 +196,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('another file can be picked right after leaving one', (
+    tester,
+  ) async {
+    final deps = await open(tester);
+    deps.matchGate = Completer<void>();
+    files.answer('titles.txt', 'Akira\nPlu');
+    await tap(tester, key('source_mangaBaka'));
+    expect(key('review_import'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+
+    files.asked = null;
+    await tap(tester, key('source_mangaBaka'));
+    expect(files.asked, isNotNull);
+    deps.matchGate!.complete();
+    await close(tester);
+  });
+
   testWidgets('asks before the review is thrown away', (tester) async {
     await open(tester);
     await openFile(tester);
@@ -223,8 +236,10 @@ void main() {
     await openFile(tester);
     await tap(tester, key('transfer_lists'));
     await tap(tester, key('import_list_Favourites'));
-    await tester.enterText(key('import_lists_new'), 'From my old app');
-    await tap(tester, key('import_lists_add'));
+    await tap(tester, key('import_lists_new'));
+    expect(find.byType(AdaptiveFormPage), findsOneWidget);
+    await tester.enterText(key('list_name_field'), 'From my old app');
+    await tap(tester, key('list_form_save'));
     await tap(tester, find.text('DONE'));
 
     await tap(tester, key('review_import'));
