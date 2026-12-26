@@ -66,6 +66,15 @@ class EntryValues {
   Iterable<EntryField> get fields => _values.keys;
   bool get isEmpty => _values.isEmpty;
 
+  /// Without what a new entry gets by itself.
+  Iterable<EntryField> get toldFields => fields.where(
+    (field) => switch (field) {
+      EntryField.isPrivate => isPrivate,
+      EntryField.priority => priority != defaultPriority,
+      _ => true,
+    },
+  );
+
   EntryValues withField(EntryField field, Object? value) =>
       EntryValues({..._values, field: value});
 

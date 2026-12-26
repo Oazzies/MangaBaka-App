@@ -54,4 +54,19 @@ void main() {
       {'rating': null, 'is_private': false, 'priority': 20},
     );
   });
+
+  test('leaves out what an entry has without being told', () {
+    final plain = EntryValues({
+      EntryField.chapter: 3,
+      EntryField.isPrivate: false,
+      EntryField.priority: EntryValues.defaultPriority,
+    });
+    expect(plain.toldFields, [EntryField.chapter]);
+
+    final told = EntryValues({
+      EntryField.isPrivate: true,
+      EntryField.priority: 10,
+    });
+    expect(told.toldFields, [EntryField.isPrivate, EntryField.priority]);
+  });
 }

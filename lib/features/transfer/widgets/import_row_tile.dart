@@ -131,7 +131,7 @@ class ImportRowTile extends StatelessWidget {
         ? row.changes.state
         : null;
     final parts = switch (kind) {
-      RowKind.added => _parts(row.entry.values),
+      RowKind.added => _parts(row.entry.values, row.entry.values.toldFields),
       RowKind.fills => [
         ..._parts(row.changes),
         for (final list in review.listsOf(row)) '+ $list',
@@ -177,8 +177,11 @@ class ImportRowTile extends StatelessWidget {
     );
   }
 
-  static List<String> _parts(EntryValues values) => [
-    for (final field in values.fields)
+  static List<String> _parts(
+    EntryValues values, [
+    Iterable<EntryField>? fields,
+  ]) => [
+    for (final field in fields ?? values.fields)
       if (field != EntryField.state)
         field == EntryField.note
             ? TransferLabels.field(field)
