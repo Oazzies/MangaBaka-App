@@ -49,6 +49,19 @@ class WidgetUtils {
     return w != null && w >= atLeast ? w : null;
   }
 
+  /// Tests have no network and no image cache plugin.
+  @visibleForTesting
+  static ImageProvider Function(String url)? debugImageProvider;
+
+  /// The provider [networkImage] shows, so an image loaded ahead is the one it finds in the cache.
+  static ImageProvider imageProvider(String url, {int? memCacheWidth}) {
+    if (debugImageProvider case final fake?) return fake(url);
+    final ImageProvider image = url.startsWith('assets/')
+        ? AssetImage(url)
+        : CachedNetworkImageProvider(url, headers: _imageHeaders);
+    return ResizeImage.resizeIfNeeded(memCacheWidth, null, image);
+  }
+
   static Widget networkImage({
     required String url,
     double? width,

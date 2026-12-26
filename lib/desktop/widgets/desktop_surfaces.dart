@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/core/widgets/fit_or_else.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_dropdown.dart';
@@ -144,7 +145,8 @@ class DesktopCard extends StatelessWidget {
 }
 
 class DesktopSectionTitle extends StatelessWidget {
-  final String title;
+  /// Null while the title itself is still loading.
+  final String? title;
   final Widget? trailing;
   final double fontSize;
   final EdgeInsetsGeometry padding;
@@ -159,15 +161,20 @@ class DesktopSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleWidget = Text(
-      title.toUpperCase(),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.display(
-        color: context.colors.text,
-        fontSize: fontSize,
-      ),
-    );
+    final titleWidget = title == null
+        ? SizedBox(
+            width: 220,
+            child: MbSkeleton.line(context, fontSize: fontSize),
+          )
+        : Text(
+            title!.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.display(
+              color: context.colors.text,
+              fontSize: fontSize,
+            ),
+          );
 
     if (trailing == null) {
       return Padding(padding: padding, child: titleWidget);

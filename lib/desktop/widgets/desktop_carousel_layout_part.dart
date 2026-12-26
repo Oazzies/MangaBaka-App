@@ -63,36 +63,12 @@ class _CoverSkeleton extends StatelessWidget {
   const _CoverSkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: context.colors.surfaceRaised,
-      highlightColor: context.colors.surface,
-      period: const Duration(milliseconds: 1400),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 2 / 3,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 9),
-          FractionallySizedBox(
-            widthFactor: 0.8,
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(
-                color: context.colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const AspectRatio(aspectRatio: 2 / 3, child: MbSkeleton(radius: 10)),
+      const SizedBox(height: 9),
+      MbSkeleton.line(context, fontSize: 13, widthFactor: 0.8),
+    ],
+  );
 }
