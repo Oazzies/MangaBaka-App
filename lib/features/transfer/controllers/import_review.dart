@@ -33,6 +33,8 @@ class ImportReview extends ChangeNotifier {
   bool _useFileLists;
   List<String> _lists = const [];
   bool _replaceLists = false;
+
+  /// The names in [lists] that aren't to be private.
   final Set<String> publicLists = {};
 
   Map<RowKind, List<ImportRow>>? _byKind;
@@ -232,7 +234,9 @@ class ImportReview extends ChangeNotifier {
           _planned(row, row.changes),
     ],
     replaceLists: _replaceLists,
-    publicLists: publicLists,
+    publicLists: publicLists.intersection({
+      for (final name in _lists) AccountSnapshot.listKey(name),
+    }),
   );
 
   EntryValues _asNew(ImportRow row) => row.entry.state == null

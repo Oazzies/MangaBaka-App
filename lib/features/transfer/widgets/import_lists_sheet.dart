@@ -60,11 +60,11 @@ class _ImportListsSheetState extends State<ImportListsSheet> {
     final error = LibraryListRules.validate(raw, const []);
     if (error != null) return error;
     final name = LibraryListRules.normalize(raw);
-    final known = _names.where((n) => _same(n, name)).firstOrNull;
-    if (known == null) setState(() => _names.insert(0, name));
+    if (_names.any((n) => _same(n, name))) return 'lists_error_name_taken';
+    setState(() => _names.insert(0, name));
     final key = AccountSnapshot.listKey(name);
     isPrivate ? _review.publicLists.remove(key) : _review.publicLists.add(key);
-    if (!_isOn(name)) _toggle(known ?? name);
+    if (!_isOn(name)) _toggle(name);
     return null;
   }
 
