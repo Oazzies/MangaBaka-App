@@ -81,6 +81,10 @@ class SettingsRegistry {
     BrowseFormat.all,
     BrowseFormat.values,
   );
+  final recentSearches = StringListSetting(
+    SettingsKeys.recentSearches,
+    const [],
+  );
 
   final themeMode = EnumSetting(
     SettingsKeys.themeMode,
@@ -256,6 +260,7 @@ class SettingsRegistry {
     librarySearchPosition,
     browseSearchPosition,
     browseFormat,
+    recentSearches,
     libraryTabOrder,
     contentPreferences,
     blurredContentRatings,

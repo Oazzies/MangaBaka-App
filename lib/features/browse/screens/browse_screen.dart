@@ -11,6 +11,7 @@ import 'package:mangabaka_app/features/browse/widgets/filters/publisher_sort_she
 import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_summary.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/recent_searches_panel.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
 import 'package:mangabaka_app/features/browse/widgets/shortcuts/browse_shortcuts.dart';
 import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
@@ -18,6 +19,7 @@ import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart
 import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/services/camera_scan_launcher.dart';
+import 'package:mangabaka_app/features/browse/services/recent_searches.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_content.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_people_results.dart';
@@ -26,6 +28,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_link_parser.dart';
 import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
@@ -60,6 +63,7 @@ class BrowseScreenState extends State<BrowseScreen> {
 
   void handleResultSelected(AutocompleteSeriesResult result) {
     _logger.info('Autocomplete result selected: ${result.title}');
+    RecentSearches.add(result.title);
     _navigateToDetail(BrowseHelpers.convertAutocompleteToSeries(result));
   }
 
@@ -88,9 +92,18 @@ class BrowseScreenState extends State<BrowseScreen> {
   }
 
   Future<void> _submitSearch() async {
+    _rememberSearch();
     final series = await _controller.submitSearch();
     if (series == null || !mounted) return;
     _navigateToDetail(series);
+  }
+
+  /// Only series are looked for again by name; a tracker link leads to its series right away.
+  void _rememberSearch() {
+    final query = _controller.currentSearchQuery;
+    if (_controller.currentType != BrowseType.series) return;
+    if (SourceLinkParser.parse(query) != null) return;
+    RecentSearches.add(query);
   }
 
   Future<void> _resolveScannedIsbn(String isbn) async {
@@ -219,6 +232,9 @@ class BrowseScreenState extends State<BrowseScreen> {
       initialFilters: _controller.currentFilters,
       suggestionsAllowed: type == BrowseType.series,
       suggestionsAbove: _search.position == SearchBarPosition.bottom,
+      emptyPanel: type == BrowseType.series
+          ? (onPicked) => RecentSearchesPanel(onPicked: onPicked)
+          : null,
       sortsByRelevance: _controller.sortsByRelevance,
       onScanTap: handleBarcodeScan,
       showFilterButton: type != BrowseType.staff,

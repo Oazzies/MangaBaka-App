@@ -59,6 +59,9 @@ class SearchBarShell extends StatefulWidget {
   /// For a field at the bottom of the screen, which has no room below it.
   final bool suggestionsAbove;
 
+  /// What the field offers while it is empty; a picked query is submitted.
+  final Widget Function(ValueChanged<String> onPicked)? emptyPanel;
+
   const SearchBarShell({
     super.key,
     required this.onChanged,
@@ -81,6 +84,7 @@ class SearchBarShell extends StatefulWidget {
     this.suggestionsEnabled,
     this.rebuildOn,
     this.suggestionsAbove = false,
+    this.emptyPanel,
   });
 
   @override
@@ -145,8 +149,16 @@ class _SearchBarShellState extends State<SearchBarShell> {
     _updateOverlay();
   }
 
+  bool get _showsEmptyPanel =>
+      widget.emptyPanel != null && _focusNode.hasFocus && _text.text.isEmpty;
+
+  void _pickQuery(String query) {
+    _controller.pickQuery(query);
+    (widget.onSubmitted ?? widget.onChanged)(query);
+  }
+
   void _updateOverlay() {
-    if (!_controller.isOverlayVisible) {
+    if (!_controller.isOverlayVisible && !_showsEmptyPanel) {
       _hideOverlay();
       return;
     }
@@ -169,13 +181,16 @@ class _SearchBarShellState extends State<SearchBarShell> {
 
     return OverlayEntry(
       builder: (context) {
-        final panel = SearchSuggestionsPanel(
-          results: _controller.results,
-          onResultTapped: _controller.selectResult,
-          showSuggestions: true,
-          selectedIndex: _controller.selectedIndex,
-          onResultHovered: widget.onResultHovered,
-        );
+        final empty = _controller.isOverlayVisible ? null : widget.emptyPanel;
+        final panel = empty != null
+            ? TextFieldTapRegion(child: empty(_pickQuery))
+            : SearchSuggestionsPanel(
+                results: _controller.results,
+                onResultTapped: _controller.selectResult,
+                showSuggestions: true,
+                selectedIndex: _controller.selectedIndex,
+                onResultHovered: widget.onResultHovered,
+              );
         return Positioned(
           width: size.width,
           child: CompositedTransformFollower(
@@ -187,7 +202,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
             child: Material(
               elevation: 8,
               color: Colors.transparent,
-              child: above ? _fitAbove(context, panel) : panel,
+              child: above || empty != null ? _fit(context, panel) : panel,
             ),
           ),
         );
@@ -195,15 +210,15 @@ class _SearchBarShellState extends State<SearchBarShell> {
     );
   }
 
-  /// The best match is on top, so a panel taller than the room above the field scrolls.
-  Widget _fitAbove(BuildContext overlayContext, Widget panel) {
+  /// The best match is on top, so a panel taller than the room beside the field scrolls.
+  Widget _fit(BuildContext overlayContext, Widget panel) {
     // The field moves with the keyboard and the window, but only after this build.
     MediaQuery.viewInsetsOf(overlayContext);
     MediaQuery.sizeOf(overlayContext);
-    final room = _roomAbove(overlayContext);
+    final room = _room(overlayContext);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !overlayContext.mounted) return;
-      if (_roomAbove(overlayContext) != room) _overlayEntry?.markNeedsBuild();
+      if (_room(overlayContext) != room) _overlayEntry?.markNeedsBuild();
     });
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: room),
@@ -211,14 +226,21 @@ class _SearchBarShellState extends State<SearchBarShell> {
     );
   }
 
-  double _roomAbove(BuildContext overlayContext) {
+  double _room(BuildContext overlayContext) {
     final field = context.findRenderObject() as RenderBox;
     final fieldTop = field.localToGlobal(
       Offset.zero,
       ancestor: Overlay.of(context).context.findRenderObject(),
     );
-    final top = MediaQuery.paddingOf(overlayContext).top;
-    return math.max(0, fieldTop.dy - top - 2 * _overlayGap);
+    final taken = MediaQuery.paddingOf(overlayContext);
+    final keyboard = MediaQuery.viewInsetsOf(overlayContext).bottom;
+    final room = widget.suggestionsAbove
+        ? fieldTop.dy - taken.top
+        : MediaQuery.sizeOf(overlayContext).height -
+              math.max(keyboard, taken.bottom) -
+              fieldTop.dy -
+              field.size.height;
+    return math.max(0, room - 2 * _overlayGap);
   }
 
   @override
@@ -252,6 +274,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
       onFilterTap: widget.showFilterButton
           ? (widget.onFilterTapOverride ?? _openFilterSheet)
           : null,
+      onTapOutside: _showsEmptyPanel ? _focusNode.unfocus : null,
     );
   }
 

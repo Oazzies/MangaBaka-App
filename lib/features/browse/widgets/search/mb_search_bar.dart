@@ -31,6 +31,9 @@ class MBSearchBar extends StatefulWidget {
   /// For a field at the bottom of the screen.
   final bool suggestionsAbove;
 
+  /// See [SearchBarShell.emptyPanel].
+  final Widget Function(ValueChanged<String> onPicked)? emptyPanel;
+
   /// True while the filter sheet may offer relevance as the only sort.
   final ValueListenable<bool>? sortsByRelevance;
 
@@ -50,6 +53,7 @@ class MBSearchBar extends StatefulWidget {
     this.onFilterTapOverride,
     this.suggestionsAllowed = true,
     this.suggestionsAbove = false,
+    this.emptyPanel,
     this.sortsByRelevance,
   });
 
@@ -112,6 +116,7 @@ class _MBSearchBarState extends State<MBSearchBar> {
       onFilterTapOverride: widget.onFilterTapOverride,
       sortsByRelevance: widget.sortsByRelevance,
       suggestionsAbove: widget.suggestionsAbove,
+      emptyPanel: widget.emptyPanel,
       requestSuggestions: _requestSuggestions,
       suggestionsEnabled: () =>
           widget.suggestionsAllowed && SettingsManager().autoSuggestBrowse,

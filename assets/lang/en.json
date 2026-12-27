@@ -648,6 +648,7 @@
     "continue_reading": "Continue Reading",
     "all": "All",
     "clear_all": "Clear all",
+    "recent_search_remove": "Remove “{query}”",
     "match_all": "Match all",
     "match_any": "Match any",
     "tag_matching": "Tag matching",
