@@ -2,11 +2,9 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
-import 'package:mangabaka_app/features/news/widgets/referenced_list_item.dart';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 String _formatDate(String date) {
@@ -20,14 +18,10 @@ String _formatDate(String date) {
 
 class NewsListItem extends StatelessWidget {
   final News news;
-  final bool showReferencedSeries;
-  final SeriesPrefetch prefetch;
 
   const NewsListItem({
     super.key,
     required this.news,
-    this.showReferencedSeries = true,
-    required this.prefetch,
   });
 
   @override
@@ -111,41 +105,6 @@ class NewsListItem extends StatelessWidget {
                     color: context.colors.textMuted,
                     fontSize: 14,
                     height: 1.6,
-                  ),
-                ),
-              ],
-              if (showReferencedSeries && news.series.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(
-                  '${l10n.translate('series_referenced')} (${news.series.length})',
-                  style: AppTypography.sans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.0,
-                    color: context.colors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                RepaintBoundary(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: news.series.map((s) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 10.0),
-                          child: MouseRegion(
-                            onEnter: (_) => prefetch(s.id),
-                            child: ReferencedListItem(
-                              key: ValueKey('ref_${news.id}_${s.id}'),
-                              series: s,
-                              compact: true,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
                   ),
                 ),
               ],

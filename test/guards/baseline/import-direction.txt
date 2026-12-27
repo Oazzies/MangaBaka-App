@@ -23,7 +23,6 @@ lib/features/library/widgets/library_grid_list.dart features-imports-desktop 2
 lib/features/library/widgets/sync_progress_overlay.dart features-imports-desktop 1
 lib/features/lists/widgets/list_action_menu.dart features-imports-desktop 1
 lib/features/navigation/widgets/onboarding/onboarding_desktop_shell.dart features-imports-desktop 2
-lib/features/news/widgets/referenced_list_item.dart features-imports-desktop 1
 lib/features/profile/developer/developer_tools.dart features-imports-desktop 1
 lib/features/profile/widgets/settings/list_style_live_preview.dart features-imports-desktop 2
 lib/features/publisher/widgets/publisher_desktop_body.dart features-imports-desktop 2

@@ -111,7 +111,7 @@ class SeriesDetailTabContent extends StatelessWidget {
           horizontalPadding: hPadding,
         );
       case 'News':
-        return SeriesNewsTab(news: news, prefetch: deps.prefetch);
+        return SeriesNewsTab(news: news);
       case 'Collections':
         return SeriesCollectionsTab(
           collections: collections,
