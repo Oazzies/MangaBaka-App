@@ -11,11 +11,11 @@ import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
-import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_tab_coordinator.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_app_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
@@ -92,19 +92,18 @@ class LibraryScreenState extends State<LibraryScreen>
 
     _libraryService = getIt<LibraryService>();
 
-    _tabController = TabController(
-      length: LibraryScreenConstants.tabs.length,
-      vsync: this,
-    );
+    final order = LibraryTabOrder.stored;
+    _tabController = TabController(length: order.length, vsync: this);
     _tabController.addListener(_handleTabSelection);
     _tabs = LibraryTabCoordinator(
       controller: _tabController,
+      tabs: order,
       sync: _libraryService.syncStatus,
     );
     _scrollControllers = {
-      for (final tab in LibraryScreenConstants.tabs)
-        tab.key: ScrollController(),
+      for (final tab in order) tab.key: ScrollController(),
     };
+    SettingsManager().addListener(_arrangeTabs);
 
     _selection = LibraryTabSelection(
       tabs: _tabs,
@@ -118,6 +117,7 @@ class LibraryScreenState extends State<LibraryScreen>
 
   @override
   void dispose() {
+    SettingsManager().removeListener(_arrangeTabs);
     _session.removeListener(_rebuild);
     _session.dispose();
     _selection.dispose();
@@ -131,6 +131,8 @@ class LibraryScreenState extends State<LibraryScreen>
     _searchText.dispose();
     super.dispose();
   }
+
+  void _arrangeTabs() => _tabs.arrange(LibraryTabOrder.stored);
 
   void _handleTabSelection() {
     if (_tabs.settleTab()) setState(() {});
@@ -237,6 +239,7 @@ class LibraryScreenState extends State<LibraryScreen>
               filterFor: _tabs.filterFor,
               frozenOrders: _tabs.frozenOrders,
               tabController: _tabController,
+              tabs: _tabs.tabs,
               scrollControllers: _scrollControllers,
               onRefresh: _session.refresh,
               onLogin: _login,
@@ -278,6 +281,7 @@ class LibraryScreenState extends State<LibraryScreen>
       stream: _session.entriesStream,
       builder: (context, snapshot) => LibraryTabBar(
         controller: _tabController,
+        tabs: _tabs.tabs,
         counts: _tabs.countsFor(snapshot.data ?? const []),
         isLandscape:
             MediaQuery.orientationOf(context) == Orientation.landscape,

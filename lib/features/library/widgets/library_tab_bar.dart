@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
   final TabController controller;
+  final List<LibraryTabDefinition> tabs;
 
   final Map<String, int> counts;
 
@@ -19,6 +20,7 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
   const LibraryTabBar({
     super.key,
     required this.controller,
+    required this.tabs,
     required this.counts,
     required this.isLandscape,
   });
@@ -30,7 +32,6 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     final showCounts = SettingsManager().showLibraryTabCounts;
-    final tabs = LibraryScreenConstants.tabs;
 
     return AnimatedBuilder(
       // Animates the colour blend mid-swipe; the controller alone notifies only once it settles.

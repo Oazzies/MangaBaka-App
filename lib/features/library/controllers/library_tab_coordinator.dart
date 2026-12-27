@@ -15,6 +15,7 @@ class LibraryTabCoordinator {
   static final _logger = LoggingService.logger;
 
   final TabController controller;
+  List<LibraryTabDefinition> _tabs;
 
   /// Each tab holds its rows in place while the user is on it.
   final Map<String, LibraryOrderFreeze> frozenOrders;
@@ -22,8 +23,10 @@ class LibraryTabCoordinator {
 
   LibraryTabCoordinator({
     required this.controller,
+    List<LibraryTabDefinition> tabs = LibraryScreenConstants.tabs,
     ValueListenable<LibrarySyncStatus>? sync,
-  }) : _shown = controller.index,
+  }) : _tabs = tabs,
+       _shown = controller.index,
        frozenOrders = {
          for (final tab in LibraryScreenConstants.tabs)
            tab.key: LibraryOrderFreeze(sync: sync),
@@ -38,7 +41,7 @@ class LibraryTabCoordinator {
   /// Once a tab change settles, the tab left behind sorts afresh off screen.
   bool settleTab() {
     if (controller.indexIsChanging || controller.index == _shown) return false;
-    frozenOrders[LibraryScreenConstants.tabs[_shown].key]!.thaw();
+    frozenOrders[_tabs[_shown].key]!.thaw();
     _shown = controller.index;
     onScopeChanged?.call();
     return true;
@@ -62,7 +65,18 @@ class LibraryTabCoordinator {
   List<LibraryEntry> _entries = const [];
   List<LibraryEntry> get entries => _entries;
 
-  String get currentKey => LibraryScreenConstants.tabs[controller.index].key;
+  List<LibraryTabDefinition> get tabs => _tabs;
+
+  String get currentKey => _tabs[controller.index].key;
+
+  /// The open tab stays open, whatever place [tabs] gives it.
+  void arrange(List<LibraryTabDefinition> tabs) {
+    if (listEquals(tabs, _tabs)) return;
+    final open = currentKey;
+    _tabs = tabs;
+    _shown = tabs.indexWhere((tab) => tab.key == open);
+    controller.index = _shown;
+  }
 
   void setEntries(List<LibraryEntry> entries) {
     _entries = entries;
@@ -105,8 +119,7 @@ class LibraryTabCoordinator {
     if (controller.indexIsChanging) return;
 
     final helper = filterFor(_entries);
-    final tabs = LibraryScreenConstants.tabs;
-    final currentKey = tabs[controller.index].key;
+    final tabs = _tabs;
     if (helper.getByTab(currentKey).isNotEmpty) return;
 
     _logger.info(

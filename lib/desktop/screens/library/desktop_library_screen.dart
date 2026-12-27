@@ -19,13 +19,13 @@ import 'package:mangabaka_app/desktop/widgets/desktop_sign_in_prompt.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
-import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
@@ -75,7 +75,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   final ScrollController _scrollController = ScrollController();
 
   List<LibraryEntry>? _entries;
-  String _status = LibraryScreenConstants.tabs.first.key;
+  String _status = LibraryTabOrder.stored.first.key;
   String _query = '';
   SearchFilters _filters = SearchFilters();
 

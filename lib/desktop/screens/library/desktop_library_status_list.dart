@@ -5,7 +5,7 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
-import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 
 class DesktopLibraryStatusList extends StatelessWidget {
   /// The row for every status at once.
@@ -48,7 +48,7 @@ class DesktopLibraryStatusList extends StatelessWidget {
           selected: selected == allKey,
           onTap: () => onSelected(allKey),
         ),
-        for (final tab in LibraryScreenConstants.tabs)
+        for (final tab in LibraryTabOrder.stored)
           _StatusRow(
             label: l10n.translate(tab.key),
             color: context.colors.forState(tab.key),

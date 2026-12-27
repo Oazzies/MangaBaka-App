@@ -19,6 +19,8 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}default_title_language';
   static const String separateListStyles =
       '${AppConstants.prefixStorageKey}separate_list_styles';
+  static const String libraryTabOrder =
+      '${AppConstants.prefixStorageKey}library_tab_order';
   static const String libraryListStyle =
       '${AppConstants.prefixStorageKey}library_list_style';
   static const String browseListStyle =

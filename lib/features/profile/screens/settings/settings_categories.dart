@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/profile/screens/settings/settings_navigat
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/content_preferences_dialog.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
+import 'package:mangabaka_app/features/profile/widgets/settings/library_settings_items.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/list_customization_settings.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
@@ -194,27 +195,7 @@ class SettingsCategories {
                 isFirst: true,
               ),
               const SettingsDivider(),
-              SettingsItem(
-                icon: Icons.tab,
-                title: l10n.translate('library_default'),
-                subtitle: GeneralSettingsDialogs.getLibraryTabName(
-                  settings.addLibraryDefaultTab,
-                ),
-                onTap: () =>
-                    GeneralSettingsDialogs.showAddLibraryDefaultTabSelectionDialog(
-                      ctx,
-                    ),
-              ),
-              const SettingsDivider(),
-              SettingsItem(
-                icon: Icons.sort_rounded,
-                title: l10n.translate('default_library_sort'),
-                subtitle: GeneralSettingsDialogs.getLibrarySortName(
-                  settings.librarySort,
-                ),
-                onTap: () =>
-                    GeneralSettingsDialogs.showLibrarySortSelectionDialog(ctx),
-              ),
+              ...LibrarySettingsItems.build(ctx),
               const SettingsDivider(),
               SettingsItem(
                 icon: Icons.filter_alt_outlined,
