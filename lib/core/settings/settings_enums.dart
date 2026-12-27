@@ -66,7 +66,7 @@ enum LibraryProgressType { chapters, volumes }
 
 enum LandscapeAppBarPosition { bottom, left, right }
 
-enum LibrarySearchPosition { top, icon, bottom }
+enum SearchBarPosition { top, icon, bottom }
 
 enum AppThemeMode { system, light, dark }
 

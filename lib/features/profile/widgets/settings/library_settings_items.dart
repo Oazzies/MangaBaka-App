@@ -62,19 +62,19 @@ abstract final class LibrarySettingsItems {
       GeneralSettingsDialogs.getLibraryTabName(tab.key),
   ].join(', ');
 
-  static String _positionName(LibrarySearchPosition position) =>
+  static String _positionName(SearchBarPosition position) =>
       LocalizationService().translate(switch (position) {
-        LibrarySearchPosition.top => 'library_search_top',
-        LibrarySearchPosition.icon => 'library_search_icon',
-        LibrarySearchPosition.bottom => 'library_search_bottom',
+        SearchBarPosition.top => 'library_search_top',
+        SearchBarPosition.icon => 'library_search_icon',
+        SearchBarPosition.bottom => 'library_search_bottom',
       });
 
   static void _pickSearchPosition(BuildContext context) =>
-      showMbOptionSheet<LibrarySearchPosition>(
+      showMbOptionSheet<SearchBarPosition>(
         context,
         title: LocalizationService().translate('library_search_position'),
         options: [
-          for (final position in LibrarySearchPosition.values)
+          for (final position in SearchBarPosition.values)
             (position, _positionName(position)),
         ],
         current: SettingsManager().librarySearchPosition,

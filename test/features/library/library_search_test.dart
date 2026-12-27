@@ -39,8 +39,8 @@ void main() {
   }
 
   for (final position in [
-    LibrarySearchPosition.top,
-    LibrarySearchPosition.bottom,
+    SearchBarPosition.top,
+    SearchBarPosition.bottom,
   ]) {
     test('${position.name}: always shown, leaving keeps the filters', () async {
       await SettingsManager().setLibrarySearchPosition(position);
@@ -63,7 +63,7 @@ void main() {
 
   test('behind its icon: shown until left, which clears everything', () async {
     await SettingsManager().setLibrarySearchPosition(
-      LibrarySearchPosition.icon,
+      SearchBarPosition.icon,
     );
     expect(search.isShown, isFalse);
 
@@ -82,10 +82,10 @@ void main() {
   });
 
   test('a search that moves behind its icon stays open until left', () async {
-    await SettingsManager().setLibrarySearchPosition(LibrarySearchPosition.top);
+    await SettingsManager().setLibrarySearchPosition(SearchBarPosition.top);
     type('frieren');
     await SettingsManager().setLibrarySearchPosition(
-      LibrarySearchPosition.icon,
+      SearchBarPosition.icon,
     );
     expect(search.isShown, isTrue);
     type('');
@@ -96,12 +96,12 @@ void main() {
 
   test('a field opened from its icon is closed again after a move', () async {
     await SettingsManager().setLibrarySearchPosition(
-      LibrarySearchPosition.icon,
+      SearchBarPosition.icon,
     );
     search.open();
-    await SettingsManager().setLibrarySearchPosition(LibrarySearchPosition.top);
+    await SettingsManager().setLibrarySearchPosition(SearchBarPosition.top);
     await SettingsManager().setLibrarySearchPosition(
-      LibrarySearchPosition.icon,
+      SearchBarPosition.icon,
     );
     expect(search.isShown, isFalse);
   });

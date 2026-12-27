@@ -68,8 +68,8 @@ class SettingsRegistry {
 
   final librarySearchPosition = EnumSetting(
     SettingsKeys.librarySearchPosition,
-    LibrarySearchPosition.top,
-    LibrarySearchPosition.values,
+    SearchBarPosition.top,
+    SearchBarPosition.values,
   );
 
   final themeMode = EnumSetting(

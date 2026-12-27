@@ -30,7 +30,7 @@ class SyncProgressOverlay extends StatelessWidget {
       openTab?.value == NavTabs.library &&
           !DesktopLayout.isActive(context) &&
           SettingsManager().librarySearchPosition ==
-              LibrarySearchPosition.bottom
+              SearchBarPosition.bottom
       ? LibraryBottomSearch.height
       : 0;
 

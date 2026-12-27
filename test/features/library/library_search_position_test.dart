@@ -46,7 +46,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester,
-    LibrarySearchPosition position, {
+    SearchBarPosition position, {
     Size size = const Size(420, 900),
     AppListStyle style = AppListStyle.comfortable,
     int columns = 0,
@@ -117,7 +117,7 @@ void main() {
       ) async {
         await pump(
           tester,
-          LibrarySearchPosition.top,
+          SearchBarPosition.top,
           style: style,
           columns: columns,
           size: size,
@@ -138,7 +138,7 @@ void main() {
         expect(pill, closeTo(visible(tester, style).left, 0.5));
         if (right > 0) {
           await SettingsManager().setLibrarySearchPosition(
-            LibrarySearchPosition.icon,
+            SearchBarPosition.icon,
           );
           await settle(tester);
           await tester.tap(open);
@@ -167,8 +167,8 @@ void main() {
       (AppListStyle.coverOnlyGrid, 3, tablet),
     ]) {
       for (final position in [
-        LibrarySearchPosition.top,
-        LibrarySearchPosition.bottom,
+        SearchBarPosition.top,
+        SearchBarPosition.bottom,
       ]) {
         testWidgets(
           '${style.name}, $columns columns, ${size.width.round()} wide, '
@@ -195,7 +195,7 @@ void main() {
   testWidgets('behind its icon: search left, lists beside it, title between', (
     tester,
   ) async {
-    await pump(tester, LibrarySearchPosition.icon);
+    await pump(tester, SearchBarPosition.icon);
     expect(search, findsNothing);
     expect(tester.getCenter(open).dx, lessThan(tester.getCenter(lists).dx));
     expect(tester.getCenter(lists).dx, lessThan(110));
@@ -222,10 +222,10 @@ void main() {
   });
 
   testWidgets('another position keeps what is typed', (tester) async {
-    await pump(tester, LibrarySearchPosition.top);
+    await pump(tester, SearchBarPosition.top);
     await tester.enterText(field, 'the');
     await settle(tester);
-    for (final position in LibrarySearchPosition.values.reversed) {
+    for (final position in SearchBarPosition.values.reversed) {
       await SettingsManager().setLibrarySearchPosition(position);
       await settle(tester);
       expect(tester.widget<EditableText>(field).controller.text, 'the');
@@ -234,7 +234,7 @@ void main() {
   });
 
   testWidgets('at the bottom it rests on the navigation bar', (tester) async {
-    await pump(tester, LibrarySearchPosition.bottom, home: MainScreen());
+    await pump(tester, SearchBarPosition.bottom, home: MainScreen());
     final nav = tester.getRect(find.byType(MbBottomNav));
     expect(tester.getRect(search).bottom, lessThanOrEqualTo(nav.top));
     expect(nav.top - tester.getRect(search).bottom, lessThan(16));
@@ -256,7 +256,7 @@ void main() {
   });
 
   testWidgets('the sync card stays clear of the bottom field', (tester) async {
-    await pump(tester, LibrarySearchPosition.bottom, home: MainScreen());
+    await pump(tester, SearchBarPosition.bottom, home: MainScreen());
     getIt<LibraryService>().syncStatus.value = const LibrarySyncStatus(
       isSyncing: true,
       currentEntries: 40,
@@ -276,7 +276,7 @@ void main() {
   });
 
   for (final size in sidewaysPhones) {
-    for (final position in LibrarySearchPosition.values) {
+    for (final position in SearchBarPosition.values) {
       testWidgets(
         '${size.width.round()}x${size.height.round()}: ${position.name} '
         'stays above the keyboard',
@@ -284,7 +284,7 @@ void main() {
           await pump(tester, position, size: size, home: MainScreen());
           turnSideways(tester, size);
           await settle(tester);
-          if (position == LibrarySearchPosition.icon) {
+          if (position == SearchBarPosition.icon) {
             await tester.tap(open);
             await settle(tester);
           }

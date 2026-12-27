@@ -58,9 +58,6 @@ class LibraryScreenState extends State<LibraryScreen>
   late final LibraryTabSelection _selection;
   late final LibrarySearch _search;
 
-  /// Keeps what is typed when a rotation or a setting moves the field to another row.
-  final GlobalKey _searchKey = GlobalKey();
-
   void handleResultSelected(AutocompleteSeriesResult result) {
     _logger.info('Library autocomplete result selected: ${result.title}');
     _navigateToSeriesDetail(BrowseHelpers.convertAutocompleteToSeries(result));
@@ -182,7 +179,7 @@ class LibraryScreenState extends State<LibraryScreen>
                       ),
                     ),
                   ),
-                  if (_search.position == LibrarySearchPosition.bottom)
+                  if (_search.position == SearchBarPosition.bottom)
                     LibraryBottomSearch(search: _buildSearch()),
                 ],
               ),
@@ -242,7 +239,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   Widget _buildSearch() => LibrarySearchBar(
-    key: _searchKey,
+    key: _search.fieldKey,
     controller: _search.text,
     focusNode: _search.focus,
     entriesStream: _session.entriesStream,
@@ -251,12 +248,12 @@ class LibraryScreenState extends State<LibraryScreen>
     initialFilters: _search.filters,
     onFilterApplied: _search.setFilters,
     onBackTap: _search.isActive ? _search.exit : null,
-    suggestionsAbove: _search.position == LibrarySearchPosition.bottom,
+    suggestionsAbove: _search.position == SearchBarPosition.bottom,
   );
 
   /// With its field at the bottom the keyboard can leave less than both rows and an entry need.
   bool _isTooLowForTitle(BoxConstraints constraints) =>
-      _search.position == LibrarySearchPosition.bottom &&
+      _search.position == SearchBarPosition.bottom &&
       constraints.maxHeight - MediaQuery.paddingOf(context).top <
           LibraryBottomSearch.minHeightWithTitle;
 
@@ -268,7 +265,7 @@ class LibraryScreenState extends State<LibraryScreen>
     return LibraryAppBar(
       isLandscape: MediaQuery.orientationOf(context) == Orientation.landscape,
       searchPosition: position,
-      search: position != LibrarySearchPosition.bottom && _search.isShown
+      search: position != SearchBarPosition.bottom && _search.isShown
           ? _buildSearch()
           : null,
       onOpenSearch: _search.open,

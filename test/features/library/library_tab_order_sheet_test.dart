@@ -158,7 +158,7 @@ void main() {
       await settle(tester);
       expect(
         SettingsManager().librarySearchPosition,
-        LibrarySearchPosition.bottom,
+        SearchBarPosition.bottom,
       );
       expect(find.text(t('library_search_bottom')), findsOneWidget);
     });

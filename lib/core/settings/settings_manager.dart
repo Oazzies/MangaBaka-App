@@ -187,9 +187,9 @@ class SettingsManager extends ChangeNotifier {
   Future<void> setLibrarySort(String sortKey) =>
       _apply(_s.librarySort, sortKey);
 
-  LibrarySearchPosition get librarySearchPosition =>
+  SearchBarPosition get librarySearchPosition =>
       _s.librarySearchPosition.value;
-  Future<void> setLibrarySearchPosition(LibrarySearchPosition position) =>
+  Future<void> setLibrarySearchPosition(SearchBarPosition position) =>
       _apply(_s.librarySearchPosition, position);
 
   List<String> get libraryTabOrder => _s.libraryTabOrder.value;
