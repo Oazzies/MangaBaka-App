@@ -48,10 +48,7 @@ class LibraryListsPhoneLayout extends StatelessWidget {
               ),
             ),
           if (detail != null && t > 0)
-            FractionalTranslation(
-              translation: Offset(1 - t, 0),
-              child: detail,
-            ),
+            FractionalTranslation(translation: Offset(1 - t, 0), child: detail),
         ],
       );
     },

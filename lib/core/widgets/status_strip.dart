@@ -40,10 +40,7 @@ class StatusStrip extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: shown.isEmpty
-              ? ColoredBox(
-                  color: c.border,
-                  child: const SizedBox.expand(),
-                )
+              ? ColoredBox(color: c.border, child: const SizedBox.expand())
               : TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: AppMotion.slow,

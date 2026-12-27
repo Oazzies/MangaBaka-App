@@ -59,11 +59,7 @@ class ListCovers extends StatelessWidget {
                         width: _cover - 3,
                         height: height - 3 - 6.0 * i,
                         decoration: BoxDecoration(
-                          color: Color.lerp(
-                            c.border,
-                            c.background,
-                            i / _shown,
-                          ),
+                          color: Color.lerp(c.border, c.background, i / _shown),
                           borderRadius: BorderRadius.circular(7),
                         ),
                         child: i == 0
