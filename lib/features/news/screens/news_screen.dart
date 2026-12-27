@@ -1,22 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dart';
-import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
-import 'package:mangabaka_app/features/news/services/news_service.dart';
-import 'package:mangabaka_app/features/news/widgets/news_feed_views.dart';
-import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
-import 'package:mangabaka_app/core/theme/app_typography.dart';
-import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
+import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
+import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dart';
+import 'package:mangabaka_app/features/news/models/news.dart';
+import 'package:mangabaka_app/features/news/services/news_service.dart';
+import 'package:mangabaka_app/features/news/widgets/news_feed_view.dart';
+import 'package:mangabaka_app/features/news/widgets/news_filter_bar.dart';
+import 'package:mangabaka_app/features/series/models/series.dart';
+import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
+import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 class NewsScreen extends StatefulWidget {
   const NewsScreen({super.key});
@@ -28,8 +34,8 @@ class NewsScreen extends StatefulWidget {
 class _NewsScreenState extends State<NewsScreen> {
   static final _logger = LoggingService.logger;
   late final NewsFeedController _feed;
-  late final SeriesService _seriesService = getIt<SeriesService>();
   final ScrollController _scrollController = ScrollController();
+  (NewsKind?, bool) _shown = (null, false);
   bool _showBackToTop = false;
   Timer? _refreshFloor;
   Completer<void>? _refreshFloorDone;
@@ -37,8 +43,10 @@ class _NewsScreenState extends State<NewsScreen> {
   @override
   void initState() {
     super.initState();
-    _feed = NewsFeedController(service: getIt<NewsService>())
-      ..addListener(_onFeedChanged);
+    _feed = NewsFeedController(
+      service: getIt<NewsService>(),
+      library: getIt<LibraryService>(),
+    )..addListener(_onFeedChanged);
     _feed.start();
     _scrollController.addListener(_onScroll);
   }
@@ -55,10 +63,15 @@ class _NewsScreenState extends State<NewsScreen> {
 
   void _onFeedChanged() {
     if (!mounted) return;
-    setState(() {});
-    // A page that does not fill the screen leaves nothing to scroll for the next one.
+    final shown = (_feed.kind, _feed.onlyLibrary);
+    if (shown != _shown) {
+      _shown = shown;
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    }
+    // A page that does not fill the screen leaves nothing to scroll for the next one, and
+    // placeholders fill it with nothing to scroll to.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _checkPaginationTrigger();
+      if (mounted && (_feed.pending || _isNearEnd)) _feed.fill();
     });
   }
 
@@ -84,18 +97,13 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   void _onScroll() {
-    _checkPaginationTrigger();
+    if (_isNearEnd) _feed.loadMore();
     _checkBackToTopVisibility();
   }
 
-  void _checkPaginationTrigger() {
-    if (!_scrollController.hasClients) return;
-    final position = _scrollController.position;
-    if (position.pixels >=
-        position.maxScrollExtent - AppConstants.scrollThresholdPx) {
-      _feed.loadMore();
-    }
-  }
+  bool get _isNearEnd =>
+      _scrollController.hasClients &&
+      _scrollController.position.extentAfter <= AppConstants.scrollThresholdPx;
 
   void _checkBackToTopVisibility() {
     final shouldShow = _scrollController.offset > 500;
@@ -104,23 +112,23 @@ class _NewsScreenState extends State<NewsScreen> {
     }
   }
 
+  void _openSeries(Series series) => Navigator.of(
+    context,
+  ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series)));
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([LocalizationService(), SettingsManager()]),
       builder: (context, _) {
-        final l10n = LocalizationService();
         final settings = SettingsManager();
-        final screenWidth = MediaQuery.of(context).size.width;
         final isLandscape =
-            MediaQuery.of(context).orientation == Orientation.landscape;
-
-        final isGrid =
-            settings.newsListColumns > 1 && screenWidth > 400 && isLandscape;
+            MediaQuery.orientationOf(context) == Orientation.landscape;
+        final isGrid = settings.newsListColumns > 1 && isLandscape;
 
         return Scaffold(
           backgroundColor: context.colors.background,
-          appBar: _buildAppBar(l10n, settings, screenWidth, isLandscape),
+          appBar: _buildAppBar(settings, isLandscape),
           body: Actions(
             actions: <Type, Action<Intent>>{
               RefreshIntent: CallbackAction<RefreshIntent>(
@@ -131,22 +139,23 @@ class _NewsScreenState extends State<NewsScreen> {
               ),
             },
             child: WidgetUtils.responsiveConstraint(
-              SafeArea(child: _buildContent(l10n, isGrid)),
+              SafeArea(
+                child: ListenableBuilder(
+                  listenable: _feed,
+                  builder: (context, _) => _buildBody(context, isGrid ? 2 : 1),
+                ),
+              ),
               maxWidth: isGrid ? double.infinity : 800,
             ),
           ),
-          floatingActionButton: _buildBackToTopFab(l10n),
+          floatingActionButton: _showBackToTop ? _backToTopButton() : null,
         );
       },
     );
   }
 
-  PreferredSizeWidget _buildAppBar(
-    LocalizationService l10n,
-    SettingsManager settings,
-    double screenWidth,
-    bool isLandscape,
-  ) {
+  PreferredSizeWidget _buildAppBar(SettingsManager settings, bool isLandscape) {
+    final l10n = LocalizationService();
     return AppBar(
       centerTitle: true,
       title: Text(
@@ -164,11 +173,9 @@ class _NewsScreenState extends State<NewsScreen> {
                     : Icons.grid_view_rounded,
                 color: context.colors.text,
               ),
-              onPressed: () {
-                settings.setNewsListColumns(
-                  settings.newsListColumns == 1 ? 2 : 1,
-                );
-              },
+              onPressed: () => settings.setNewsListColumns(
+                settings.newsListColumns == 1 ? 2 : 1,
+              ),
             ),
           ),
         const SettingsAppBarButton(),
@@ -177,36 +184,39 @@ class _NewsScreenState extends State<NewsScreen> {
     );
   }
 
-  Widget _buildContent(LocalizationService l10n, bool isGrid) {
-    final items = _feed.items;
-    if (items.isEmpty && _feed.refreshing) {
-      return const Center(child: MbSpinner());
-    }
-    return MbRefreshIndicator(
-      onRefresh: _onRefresh,
-      child: items.isEmpty
-          ? NewsEmptyState(
-              l10n: l10n,
-              errorKey: _feed.errorKey,
-              onRetry: _feed.refresh,
-            )
-          : NewsFeed(
-              scrollController: _scrollController,
-              newsList: items,
-              columns: isGrid ? 2 : 1,
-              loadingMore: _feed.loadingMore,
-              loadMoreFailed: _feed.loadMoreFailed,
-              onRetryLoadMore: _feed.retryLoadMore,
-              prefetch: _seriesService.prefetchSeries,
+  Widget _buildBody(BuildContext context, int columns) {
+    final filters = NewsFilterBar(feed: _feed);
+    final scrollsAway = isShortScreen(context);
+    return Column(
+      children: [
+        if (!scrollsAway) filters,
+        Expanded(
+          child: MbRefreshIndicator(
+            onRefresh: _onRefresh,
+            child: NewsFeedView(
+              feed: _feed,
+              scroll: _scrollController,
+              columns: columns,
+              header: scrollsAway ? filters : null,
+              onOpenArticle: (news) => ExternalLinks.openInApp(news.url),
+              onOpenSeries: _openSeries,
             ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget? _buildBackToTopFab(LocalizationService l10n) {
-    if (!_showBackToTop) return null;
-    return NewsBackToTopFab(
-      l10n: l10n,
-      scrollController: _scrollController,
-    );
-  }
+  Widget _backToTopButton() => WidgetUtils.tooltip(
+    message: LocalizationService().translate('back_to_top'),
+    child: FloatingActionButton(
+      onPressed: () => _scrollController.animateTo(
+        0,
+        duration: AppConstants.mediumAnimationDuration,
+        curve: Curves.easeInOut,
+      ),
+      backgroundColor: context.colors.accent,
+      child: Icon(Icons.arrow_upward, color: context.colors.background),
+    ),
+  );
 }

@@ -15,7 +15,6 @@ lib/features/lists/widgets/lists_selection_bar.dart width-literal 1
 lib/features/navigation/screens/main_screen.dart platform 1
 lib/features/navigation/screens/onboarding_screen.dart platform 4
 lib/features/news/screens/news_screen.dart orientation 2
-lib/features/news/screens/news_screen.dart width-literal 1
 lib/features/profile/screens/settings/settings_navigation.dart orientation 2
 lib/features/profile/screens/settings/settings_root_groups.dart width-literal 1
 lib/features/profile/screens/settings_screen.dart orientation 2
