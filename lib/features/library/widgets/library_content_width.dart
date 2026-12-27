@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -32,6 +34,22 @@ abstract final class LibraryContentWidth {
           right: margin + _rowEnd,
         ),
       };
+
+  /// The visible edges of the entries, from a box of [width] wide. The app bar stays out of
+  /// [safeArea] and the entries don't, so what stands in it has to say how much it lost.
+  static EdgeInsets edges(
+    double width, {
+    EdgeInsets safeArea = EdgeInsets.zero,
+  }) {
+    final settings = SettingsManager();
+    final full = width + safeArea.horizontal;
+    final beside = math.max(0.0, full - max(settings)) / 2;
+    final insets = LibraryContentWidth.insets(settings);
+    return EdgeInsets.only(
+      left: math.max(0.0, beside + insets.left - safeArea.left),
+      right: math.max(0.0, beside + insets.right - safeArea.right),
+    );
+  }
 
   /// Lists only stop growing: grids use the extra width for more columns.
   static double max(SettingsManager settings) {

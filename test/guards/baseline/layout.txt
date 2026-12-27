@@ -10,7 +10,7 @@ lib/desktop/widgets/desktop_window_frame.dart platform 1
 lib/features/appearance/screens/theme_editor.dart width-literal 1
 lib/features/browse/screens/mix_screen.dart orientation 2
 lib/features/browse/widgets/shortcuts/shortcut_section.dart width-literal 2
-lib/features/library/screens/library_screen.dart orientation 4
+lib/features/library/screens/library_screen.dart orientation 2
 lib/features/lists/widgets/lists_selection_bar.dart width-literal 1
 lib/features/navigation/screens/main_screen.dart platform 1
 lib/features/navigation/screens/onboarding_screen.dart platform 4

@@ -281,17 +281,20 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  PreferredSizeWidget _buildTabBar(BuildContext context) => PreferredSize(
-    preferredSize: const Size.fromHeight(LibraryTabBar.height),
-    child: StreamBuilder<List<LibraryEntry>>(
-      stream: _session.entriesStream,
-      builder: (context, snapshot) => LibraryTabBar(
-        controller: _tabController,
-        tabs: _tabs.tabs,
-        counts: _tabs.countsFor(snapshot.data ?? const []),
-        isLandscape:
-            MediaQuery.orientationOf(context) == Orientation.landscape,
+  PreferredSizeWidget _buildTabBar(BuildContext context) {
+    // Read out here: inside the app bar it is already taken off.
+    final safeArea = MediaQuery.paddingOf(context);
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(LibraryTabBar.height),
+      child: StreamBuilder<List<LibraryEntry>>(
+        stream: _session.entriesStream,
+        builder: (context, snapshot) => LibraryTabBar(
+          controller: _tabController,
+          tabs: _tabs.tabs,
+          counts: _tabs.countsFor(snapshot.data ?? const []),
+          safeArea: safeArea,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

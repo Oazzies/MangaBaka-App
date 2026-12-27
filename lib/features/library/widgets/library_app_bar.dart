@@ -72,7 +72,10 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
         // The field has its own back button, which also clears the search.
         automaticallyImplyLeading: false,
         titleSpacing: 0,
-        title: LibrarySearchRow(search: search),
+        title: LibrarySearchRow(
+          search: search,
+          safeArea: MediaQuery.paddingOf(context),
+        ),
         bottom: _bottom(),
       );
     }

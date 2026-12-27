@@ -101,6 +101,59 @@ void main() {
     ].reduce((a, b) => a.expandToInclude(b));
   }
 
+  group('the tabs start at the visible edge of the series', () {
+    for (final (name, style, columns, size, right) in [
+      ('phone', AppListStyle.comfortable, 0, const Size(420, 900), 0.0),
+      ('phone', AppListStyle.coverOnlyGrid, 0, const Size(420, 900), 0.0),
+      ('tablet', AppListStyle.comfortable, 0, const Size(900, 1280), 0.0),
+      ('tablet', AppListStyle.coverOnlyGrid, 3, const Size(900, 1280), 0.0),
+      ('sideways', AppListStyle.comfortable, 0, const Size(915, 411), 0.0),
+      ('sideways', AppListStyle.comfortable, 0, const Size(915, 411), 40.0),
+      ('sideways', AppListStyle.compactGrid, 0, const Size(915, 411), 40.0),
+      ('tablet', AppListStyle.comfortable, 0, const Size(1280, 800), 0.0),
+    ]) {
+      testWidgets('$name $size, ${style.name}, ${right.round()} kept free', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          LibrarySearchPosition.top,
+          style: style,
+          columns: columns,
+          size: size,
+          home: MainScreen(),
+        );
+        tester.view
+          ..padding = FakeViewPadding(right: right)
+          ..viewPadding = FakeViewPadding(right: right);
+        await settle(tester);
+        final strip = find.descendant(of: tabs, matching: find.byType(TabBar));
+        final pill =
+            tester
+                .getRect(
+                  find.descendant(of: strip, matching: find.byType(Tab)).first,
+                )
+                .left +
+            tester.widget<TabBar>(strip).indicatorPadding.resolve(null).left;
+        expect(pill, closeTo(visible(tester, style).left, 0.5));
+        if (right > 0) {
+          await SettingsManager().setLibrarySearchPosition(
+            LibrarySearchPosition.icon,
+          );
+          await settle(tester);
+          await tester.tap(open);
+          await settle(tester);
+          final box = tester.getRect(search);
+          final entries = visible(tester, style);
+          expect(box.left, closeTo(entries.left, 0.5));
+          final clear = entries.right.clamp(0, size.width - right);
+          expect(box.right, closeTo(clear, 0.5));
+        }
+        await finish(tester);
+      });
+    }
+  });
+
   group('the field shares its visible edges with the series', () {
     const phone = Size(420, 900);
     const tablet = Size(900, 1280);
