@@ -20,6 +20,7 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_app_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
+import 'package:mangabaka_app/features/library/widgets/library_shortcuts.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banners.dart';
 import 'package:mangabaka_app/features/library/widgets/library_tab_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/selection/library_tab_selection.dart';
@@ -31,7 +32,6 @@ import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
-import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 class LibraryScreen extends StatefulWidget {
   static final GlobalKey<LibraryScreenState> libraryScreenKey =
@@ -194,21 +194,9 @@ class LibraryScreenState extends State<LibraryScreen>
             appBar: _buildAppBar(context),
             body: ValueListenableBuilder<LibrarySyncStatus>(
               valueListenable: _libraryService.syncStatus,
-              builder: (context, status, _) => Actions(
-                actions: <Type, Action<Intent>>{
-                  SearchIntent: CallbackAction<SearchIntent>(
-                    onInvoke: (_) {
-                      _searchFocus.requestFocus();
-                      return null;
-                    },
-                  ),
-                  RefreshIntent: CallbackAction<RefreshIntent>(
-                    onInvoke: (_) {
-                      _session.refresh();
-                      return null;
-                    },
-                  ),
-                },
+              builder: (context, status, _) => LibraryShortcuts(
+                onSearch: _searchFocus.requestFocus,
+                onRefresh: _session.refresh,
                 child: WidgetUtils.responsiveConstraint(
                   _buildContent(status),
                   maxWidth: isGrid ? double.infinity : _maxListWidth,
