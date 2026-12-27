@@ -5,13 +5,22 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/features/library/widgets/library_content_width.dart';
+import 'package:mangabaka_app/features/library/widgets/library_search_row.dart';
 import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 
-/// The search bar stays above the tabs. In phone landscape it takes the title's place, so the
-/// entries keep their height.
+/// Above the tabs, the search field takes the title's place in landscape, so the entries keep their
+/// height. Opened from its icon it takes the whole bar.
 class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool isLandscape;
-  final Widget search;
+  final LibrarySearchPosition searchPosition;
+
+  /// Null while the field is behind its icon or at the bottom.
+  final Widget? search;
+  final VoidCallback onOpenSearch;
+
+  /// Leaves the title row out, for a screen too short to show it beside the keyboard.
+  final bool tabsOnly;
 
   /// Null while signed out: lists live on the account.
   final VoidCallback? onOpenLists;
@@ -25,46 +34,67 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
   const LibraryAppBar({
     super.key,
     required this.isLandscape,
+    required this.searchPosition,
     required this.search,
+    required this.onOpenSearch,
+    this.tabsOnly = false,
     required this.onOpenLists,
     required this.onOpenTransfer,
     required this.tabs,
   });
 
+  bool get _isTop => searchPosition == LibrarySearchPosition.top;
+  bool get _hasSearchRow => _isTop && !isLandscape;
+
   double get _bottomHeight =>
-      tabs.preferredSize.height + (isLandscape ? 0 : _searchHeight);
+      tabs.preferredSize.height + (_hasSearchRow ? _searchHeight : 0);
 
   @override
-  Size get preferredSize => Size.fromHeight(kToolbarHeight + _bottomHeight);
+  Size get preferredSize =>
+      Size.fromHeight((tabsOnly ? 0 : kToolbarHeight) + _bottomHeight);
 
   @override
   Widget build(BuildContext context) {
     final l10n = LocalizationService();
     final settings = SettingsManager();
     final style = settings.resolvedLibraryListStyle;
-    final field = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _maxSearchWidth),
-      child: search,
-    );
+    final search = this.search;
 
+    if (tabsOnly) {
+      return AppBar(
+        automaticallyImplyLeading: false,
+        toolbarHeight: 0,
+        bottom: _bottom(),
+      );
+    }
+    if (search != null && !_isTop) {
+      return AppBar(
+        // The field has its own back button, which also clears the search.
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        title: LibrarySearchRow(search: search),
+        bottom: _bottom(),
+      );
+    }
+
+    final leading = _leading(context, l10n);
     return AppBar(
       centerTitle: true,
       automaticallyImplyLeading: false,
-      leading: onOpenLists == null
+      leadingWidth: leading.length > 1
+          ? 2 * kMinInteractiveDimension + LibraryContentWidth.margin
+          : null,
+      leading: leading.isEmpty
           ? null
-          : WidgetUtils.tooltip(
-              message: l10n.translate('lists'),
-              child: IconButton(
-                key: const ValueKey('library_open_lists'),
-                icon: Icon(
-                  Icons.format_list_bulleted_rounded,
-                  color: context.colors.text,
-                ),
-                onPressed: onOpenLists,
-              ),
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: leading,
             ),
-      title: isLandscape
-          ? field
+      title: isLandscape && search != null
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxSearchWidth),
+              child: search,
+            )
           : Text(
               l10n.translate('library').toUpperCase(),
               style: AppTypography.display(
@@ -92,24 +122,54 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
         const SettingsAppBarButton(),
         const SizedBox(width: 4),
       ],
-      bottom: PreferredSize(
-        preferredSize: Size.fromHeight(_bottomHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!isLandscape)
-              Container(
-                height: _searchHeight,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-                alignment: Alignment.center,
-                child: field,
-              ),
-            tabs,
-          ],
-        ),
+      bottom: _bottom(),
+    );
+  }
+
+  /// The same tree in every state, or the tab strip would lose its place.
+  PreferredSizeWidget _bottom() {
+    final search = this.search;
+    return PreferredSize(
+      preferredSize: Size.fromHeight(_bottomHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_hasSearchRow && search != null)
+            Container(
+              height: _searchHeight,
+              padding: const EdgeInsets.only(top: 4, bottom: 6),
+              alignment: Alignment.center,
+              child: LibrarySearchRow(search: search),
+            ),
+          tabs,
+        ],
       ),
     );
   }
+
+  List<Widget> _leading(BuildContext context, LocalizationService l10n) => [
+    if (searchPosition == LibrarySearchPosition.icon)
+      WidgetUtils.tooltip(
+        message: l10n.translate('search'),
+        child: IconButton(
+          key: const ValueKey('library_open_search'),
+          icon: Icon(Icons.search, color: context.colors.text),
+          onPressed: onOpenSearch,
+        ),
+      ),
+    if (onOpenLists != null)
+      WidgetUtils.tooltip(
+        message: l10n.translate('lists'),
+        child: IconButton(
+          key: const ValueKey('library_open_lists'),
+          icon: Icon(
+            Icons.format_list_bulleted_rounded,
+            color: context.colors.text,
+          ),
+          onPressed: onOpenLists,
+        ),
+      ),
+  ];
 
   void _cycleStyle(SettingsManager settings, AppListStyle current) {
     final next = current.next;

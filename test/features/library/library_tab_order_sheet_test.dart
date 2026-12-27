@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
@@ -136,17 +137,46 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('Content settings open it', (tester) async {
-    await pump(
-      tester,
-      page(
-        (context) => SingleChildScrollView(
-          child: Column(children: LibrarySettingsItems.build(context)),
+  group('Content settings', () {
+    Widget rows({bool hasSearchPosition = true}) => page(
+      (context) => SingleChildScrollView(
+        child: Column(
+          children: LibrarySettingsItems.build(
+            context,
+            hasSearchPosition: hasSearchPosition,
+          ),
         ),
       ),
     );
-    await tester.tap(find.text(t('library_tab_order').toUpperCase()));
-    await settle(tester);
-    expect(handles, findsNWidgets(7));
+
+    testWidgets('pick where the search bar sits', (tester) async {
+      await pump(tester, rows());
+      expect(find.text(t('library_search_top')), findsOneWidget);
+      await tester.tap(find.text(t('library_search_position').toUpperCase()));
+      await settle(tester);
+      await tester.tap(find.text(t('library_search_bottom')));
+      await settle(tester);
+      expect(
+        SettingsManager().librarySearchPosition,
+        LibrarySearchPosition.bottom,
+      );
+      expect(find.text(t('library_search_bottom')), findsOneWidget);
+    });
+
+    testWidgets('open the tab order', (tester) async {
+      await pump(tester, rows());
+      await tester.tap(find.text(t('library_tab_order').toUpperCase()));
+      await settle(tester);
+      expect(handles, findsNWidgets(7));
+    });
+
+    testWidgets('desktop has no search bar position', (tester) async {
+      await pump(tester, rows(hasSearchPosition: false));
+      expect(
+        find.text(t('library_search_position').toUpperCase()),
+        findsNothing,
+      );
+      expect(find.text(t('library_tab_order').toUpperCase()), findsOneWidget);
+    });
   });
 }

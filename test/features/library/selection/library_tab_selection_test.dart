@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/library/screens/library_screen.dart';
+import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
 import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
 import 'package:mangabaka_app/features/library/widgets/selection/library_selection_overlay.dart';
@@ -106,15 +107,18 @@ void main() {
     },
   );
 
+  void search(WidgetTester tester, String text) => tester
+      .widget<LibrarySearchBar>(find.byType(LibrarySearchBar))
+      .onChanged(text);
+
   testWidgets('a text search hides select all', (tester) async {
     await open(tester);
-    final state = tester.state<LibraryScreenState>(find.byType(LibraryScreen));
     await tester.longPress(
       find.text(Fixtures.libraryEntry(0).series.title).first,
     );
     await settle(tester);
     expect(selectAll(shownIn('reading')), findsOneWidget);
-    state.updateQuery(Fixtures.libraryEntry(0).series.title.substring(0, 3));
+    search(tester, Fixtures.libraryEntry(0).series.title.substring(0, 3));
     await settle(tester);
     expect(find.byKey(const ValueKey('bulk_select_all_matching')), findsOne);
     expect(
@@ -137,9 +141,8 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    final state = tester.state<LibraryScreenState>(find.byType(LibraryScreen));
     final title = Fixtures.libraryEntry(0).series.title;
-    state.updateQuery(title);
+    search(tester, title);
     await settle(tester);
     await tester.longPress(find.text(title).hitTestable().first);
     await settle(tester);

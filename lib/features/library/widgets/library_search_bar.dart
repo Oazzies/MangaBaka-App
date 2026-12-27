@@ -22,6 +22,7 @@ class LibrarySearchBar extends StatefulWidget {
   final ValueChanged<AutocompleteSeriesResult>? onResultSelected;
   final VoidCallback? onBackTap;
   final bool showFilterButton;
+  final bool suggestionsAbove;
 
   const LibrarySearchBar({
     super.key,
@@ -34,6 +35,7 @@ class LibrarySearchBar extends StatefulWidget {
     this.onResultSelected,
     this.onBackTap,
     this.showFilterButton = true,
+    this.suggestionsAbove = false,
   });
 
   @override
@@ -101,6 +103,7 @@ class _LibrarySearchBarState extends State<LibrarySearchBar> {
       onFilterApplied: widget.onFilterApplied,
       showLibrarySorts: true,
       showFilterButton: widget.showFilterButton,
+      suggestionsAbove: widget.suggestionsAbove,
       requestSuggestions: _requestSuggestions,
       suggestionsEnabled: () => SettingsManager().autoSuggestLibrary,
       rebuildOn: SettingsManager(),

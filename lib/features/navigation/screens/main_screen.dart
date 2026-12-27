@@ -85,7 +85,10 @@ class MainScreenState extends State<MainScreen> {
       const NewsScreen(),
       const ProfileScreen(),
     ];
-    _syncOverlay = SyncProgressOverlay(libraryService: getIt<LibraryService>());
+    _syncOverlay = SyncProgressOverlay(
+      libraryService: getIt<LibraryService>(),
+      openTab: _selectedIndexNotifier,
+    );
     _logger.info('MainScreen initialized with tab index: $_selectedIndex');
     if (_selectedIndex == NavTabs.browse) _autoFocusBrowseSearch();
   }

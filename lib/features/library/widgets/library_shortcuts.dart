@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
-/// What the app's search and refresh keys do in the Library.
 class LibraryShortcuts extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onRefresh;

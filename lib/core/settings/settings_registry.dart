@@ -66,6 +66,12 @@ class SettingsRegistry {
     LandscapeAppBarPosition.values,
   );
 
+  final librarySearchPosition = EnumSetting(
+    SettingsKeys.librarySearchPosition,
+    LibrarySearchPosition.top,
+    LibrarySearchPosition.values,
+  );
+
   final themeMode = EnumSetting(
     SettingsKeys.themeMode,
     AppThemeMode.dark,
@@ -237,6 +243,7 @@ class SettingsRegistry {
     compactGridTitleRows,
     addLibraryDefaultTab,
     librarySort,
+    librarySearchPosition,
     libraryTabOrder,
     contentPreferences,
     blurredContentRatings,

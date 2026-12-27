@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/features/library/widgets/library_search_row.dart';
+import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
@@ -12,23 +17,44 @@ import 'package:mangabaka_app/core/widgets/mb_toast.dart';
 class SyncProgressOverlay extends StatelessWidget {
   final LibraryService libraryService;
 
-  const SyncProgressOverlay({super.key, required this.libraryService});
+  /// The card stays clear of the Library's search bar while that tab is open.
+  final ValueListenable<int>? openTab;
+
+  const SyncProgressOverlay({
+    super.key,
+    required this.libraryService,
+    this.openTab,
+  });
+
+  double _bottomSearchHeight(BuildContext context) =>
+      openTab?.value == NavTabs.library &&
+          !DesktopLayout.isActive(context) &&
+          SettingsManager().librarySearchPosition ==
+              LibrarySearchPosition.bottom
+      ? LibraryBottomSearch.height
+      : 0;
 
   @override
   Widget build(BuildContext context) {
     final isDesktop = DesktopLayout.isDesktopPlatform;
 
-    return ValueListenableBuilder<LibrarySyncStatus>(
-      valueListenable: libraryService.syncStatus,
-      builder: (context, status, child) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        libraryService.syncStatus,
+        openTab,
+        SettingsManager(),
+      ]),
+      builder: (context, _) {
+        final status = libraryService.syncStatus.value;
         if (status.currentEntries == 0 && status.error == null) {
           return const SizedBox.shrink();
         }
 
+        final lift = _bottomSearchHeight(context);
         return Padding(
               padding: isDesktop
-                  ? const EdgeInsets.fromLTRB(0, 0, 28, 28)
-                  : const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  ? EdgeInsets.fromLTRB(0, 0, 28, 28 + lift)
+                  : EdgeInsets.fromLTRB(16, 0, 16, 24 + lift),
               child: Align(
                 alignment: isDesktop
                     ? Alignment.bottomRight

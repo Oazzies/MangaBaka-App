@@ -195,7 +195,10 @@ class SettingsCategories {
                 isFirst: true,
               ),
               const SettingsDivider(),
-              ...LibrarySettingsItems.build(ctx),
+              ...LibrarySettingsItems.build(
+                ctx,
+                hasSearchPosition: !DesktopLayout.isActive(ctx),
+              ),
               const SettingsDivider(),
               SettingsItem(
                 icon: Icons.filter_alt_outlined,

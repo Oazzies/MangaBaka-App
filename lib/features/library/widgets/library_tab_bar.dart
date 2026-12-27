@@ -15,7 +15,8 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
 
   final bool isLandscape;
 
-  static const double _height = 48;
+  /// A tab and the two pixels a [TabBar] keeps for its indicator.
+  static const double height = 50;
 
   const LibraryTabBar({
     super.key,
@@ -26,7 +27,7 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(_height);
+  Size get preferredSize => const Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {

@@ -7,10 +7,10 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
-import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
+import 'package:mangabaka_app/features/library/controllers/library_search.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_tab_coordinator.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
@@ -19,7 +19,9 @@ import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_app_bar.dart';
 import 'package:mangabaka_app/features/library/widgets/library_body.dart';
+import 'package:mangabaka_app/features/library/widgets/library_content_width.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
+import 'package:mangabaka_app/features/library/widgets/library_search_row.dart';
 import 'package:mangabaka_app/features/library/widgets/library_shortcuts.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banners.dart';
 import 'package:mangabaka_app/features/library/widgets/library_tab_bar.dart';
@@ -47,9 +49,6 @@ class LibraryScreenState extends State<LibraryScreen>
     with TickerProviderStateMixin {
   static final _logger = LoggingService.logger;
 
-  /// Lists only: grids use the extra width for more columns instead.
-  static const double _maxListWidth = 800;
-
   late final LibraryService _libraryService;
   late final SeriesListDeps _listDeps = SeriesListDeps.fromLocator();
   late final LibrarySession _session;
@@ -57,28 +56,10 @@ class LibraryScreenState extends State<LibraryScreen>
   late final TabController _tabController;
   late final Map<String, ScrollController> _scrollControllers;
   late final LibraryTabSelection _selection;
+  late final LibrarySearch _search;
 
-  /// Keeps what is typed when a rotation moves the field to another row.
+  /// Keeps what is typed when a rotation or a setting moves the field to another row.
   final GlobalKey _searchKey = GlobalKey();
-  final GhostTextEditingController _searchText = GhostTextEditingController();
-  final FocusNode _searchFocus = FocusNode();
-
-  String _query = '';
-  SearchFilters _filters = SearchFilters();
-
-  bool get _isSearching => _searchFocus.hasFocus || _query.isNotEmpty;
-
-  void updateQuery(String value) {
-    setState(() => _query = value);
-    _tabs.setQuery(value);
-    _tabs.autoSwitch();
-  }
-
-  void updateFilters(SearchFilters filters) {
-    setState(() => _filters = filters);
-    _tabs.setFilters(filters);
-    _tabs.autoSwitch();
-  }
 
   void handleResultSelected(AutocompleteSeriesResult result) {
     _logger.info('Library autocomplete result selected: ${result.title}');
@@ -103,6 +84,7 @@ class LibraryScreenState extends State<LibraryScreen>
     _scrollControllers = {
       for (final tab in order) tab.key: ScrollController(),
     };
+    _search = LibrarySearch(_tabs)..addListener(_rebuild);
     SettingsManager().addListener(_arrangeTabs);
 
     _selection = LibraryTabSelection(
@@ -112,7 +94,6 @@ class LibraryScreenState extends State<LibraryScreen>
     );
     _session = LibrarySession(onEntries: _onEntriesUpdate);
     _session.addListener(_rebuild);
-    _searchFocus.addListener(_rebuild);
   }
 
   @override
@@ -121,14 +102,15 @@ class LibraryScreenState extends State<LibraryScreen>
     _session.removeListener(_rebuild);
     _session.dispose();
     _selection.dispose();
+    _search
+      ..removeListener(_rebuild)
+      ..dispose();
     _tabController.removeListener(_handleTabSelection);
     _tabs.dispose();
     _tabController.dispose();
     for (final controller in _scrollControllers.values) {
       controller.dispose();
     }
-    _searchFocus.dispose();
-    _searchText.dispose();
     super.dispose();
   }
 
@@ -160,18 +142,9 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  /// Filters stay: their chips say so, and clear them one by one.
-  void _exitSearch() {
-    _searchFocus.unfocus();
-    _searchText
-      ..clearGhost()
-      ..clear();
-    if (_query.isNotEmpty) updateQuery('');
-  }
-
   void _navigateToSeriesDetail(api.Series series) {
     // Otherwise the keyboard comes back up on return.
-    _searchFocus.unfocus();
+    _search.focus.unfocus();
     Navigator.of(context)
         .push(
           AppTransitions.slideUp(SeriesDetailScreen(series: series)),
@@ -186,23 +159,32 @@ class LibraryScreenState extends State<LibraryScreen>
     return ListenableBuilder(
       listenable: Listenable.merge([LocalizationService(), SettingsManager()]),
       builder: (context, _) {
-        final isGrid = SettingsManager().resolvedLibraryListStyle.isGrid;
-
         return _selection.popScope(
-          canPop: !_isSearching,
-          onPop: _exitSearch,
-          child: Scaffold(
-            backgroundColor: context.colors.background,
-            appBar: _buildAppBar(context),
-            body: ValueListenableBuilder<LibrarySyncStatus>(
-              valueListenable: _libraryService.syncStatus,
-              builder: (context, status, _) => LibraryShortcuts(
-                onSearch: _searchFocus.requestFocus,
-                onRefresh: _session.refresh,
-                child: WidgetUtils.responsiveConstraint(
-                  _buildContent(status),
-                  maxWidth: isGrid ? double.infinity : _maxListWidth,
-                ),
+          canPop: !_search.isActive,
+          onPop: _search.exit,
+          child: DerivedLayoutBuilder<bool>(
+            derive: _isTooLowForTitle,
+            builder: (context, tabsOnly) => Scaffold(
+              backgroundColor: context.colors.background,
+              appBar: _buildAppBar(context, tabsOnly: tabsOnly),
+              body: Column(
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder<LibrarySyncStatus>(
+                      valueListenable: _libraryService.syncStatus,
+                      builder: (context, status, _) => LibraryShortcuts(
+                        onSearch: _search.open,
+                        onRefresh: _session.refresh,
+                        child: WidgetUtils.responsiveConstraint(
+                          _buildContent(status),
+                          maxWidth: _maxWidth,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_search.position == LibrarySearchPosition.bottom)
+                    LibraryBottomSearch(search: _buildSearch()),
+                ],
               ),
             ),
           ),
@@ -210,6 +192,12 @@ class LibraryScreenState extends State<LibraryScreen>
       },
     );
   }
+
+  /// The grid centres its own columns, but what stands above it may use the whole width.
+  double get _maxWidth =>
+      SettingsManager().resolvedLibraryListStyle.isGrid
+      ? double.infinity
+      : LibraryContentWidth.max(SettingsManager());
 
   Widget _buildContent(LibrarySyncStatus status) {
     return Column(
@@ -222,12 +210,12 @@ class LibraryScreenState extends State<LibraryScreen>
               _libraryService.syncStatus.value.copyWith(clearError: true),
           onImportFullLibrary: _session.importFullLibrary,
         ),
-        if (!_filters.isEmpty)
+        if (!_search.filters.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: FilterChipsRow(
-              filters: _filters,
-              onFiltersChanged: updateFilters,
+              filters: _search.filters,
+              onFiltersChanged: _search.setFilters,
               metadata: getIt<MetadataService>(),
             ),
           ),
@@ -253,20 +241,38 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
+  Widget _buildSearch() => LibrarySearchBar(
+    key: _searchKey,
+    controller: _search.text,
+    focusNode: _search.focus,
+    entriesStream: _session.entriesStream,
+    onResultSelected: handleResultSelected,
+    onChanged: _search.setQuery,
+    initialFilters: _search.filters,
+    onFilterApplied: _search.setFilters,
+    onBackTap: _search.isActive ? _search.exit : null,
+    suggestionsAbove: _search.position == LibrarySearchPosition.bottom,
+  );
+
+  /// With its field at the bottom the keyboard can leave less than both rows and an entry need.
+  bool _isTooLowForTitle(BoxConstraints constraints) =>
+      _search.position == LibrarySearchPosition.bottom &&
+      constraints.maxHeight - MediaQuery.paddingOf(context).top <
+          LibraryBottomSearch.minHeightWithTitle;
+
+  PreferredSizeWidget _buildAppBar(
+    BuildContext context, {
+    required bool tabsOnly,
+  }) {
+    final position = _search.position;
     return LibraryAppBar(
       isLandscape: MediaQuery.orientationOf(context) == Orientation.landscape,
-      search: LibrarySearchBar(
-        key: _searchKey,
-        controller: _searchText,
-        focusNode: _searchFocus,
-        entriesStream: _session.entriesStream,
-        onResultSelected: handleResultSelected,
-        onChanged: updateQuery,
-        initialFilters: _filters,
-        onFilterApplied: updateFilters,
-        onBackTap: _isSearching ? _exitSearch : null,
-      ),
+      searchPosition: position,
+      search: position != LibrarySearchPosition.bottom && _search.isShown
+          ? _buildSearch()
+          : null,
+      onOpenSearch: _search.open,
+      tabsOnly: tabsOnly,
       onOpenLists: _session.isLoggedIn
           ? () => LibraryListsScreen.open(context)
           : null,
@@ -276,7 +282,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   PreferredSizeWidget _buildTabBar(BuildContext context) => PreferredSize(
-    preferredSize: const Size.fromHeight(48),
+    preferredSize: const Size.fromHeight(LibraryTabBar.height),
     child: StreamBuilder<List<LibraryEntry>>(
       stream: _session.entriesStream,
       builder: (context, snapshot) => LibraryTabBar(
