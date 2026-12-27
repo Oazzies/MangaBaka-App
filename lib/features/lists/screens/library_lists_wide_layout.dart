@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_list_detail_controller.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
@@ -87,6 +88,9 @@ class _DetailPane extends StatefulWidget {
 }
 
 class _DetailPaneState extends State<_DetailPane> {
+  /// Below this, beside the keyboard of a phone on its side, only the search still fits.
+  static const double _titleAbove = 220;
+
   final ScrollController _scroll = ScrollController();
 
   LibraryListsController get lists => widget.lists;
@@ -124,66 +128,72 @@ class _DetailPaneState extends State<_DetailPane> {
               ),
           if (list.isPrivate) l10n.translate('lists_private'),
         ].join(' · ');
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          list.name.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.display(
-                            color: c.text,
-                            fontSize: 22,
-                          ),
+        return DerivedLayoutBuilder<bool>(
+          derive: (c) => c.maxHeight < _titleAbove,
+          builder: (context, compact) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!compact)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              list.name.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.display(
+                                color: c.text,
+                                fontSize: 22,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              meta,
+                              style: AppTypography.sans(
+                                color: c.textMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          meta,
-                          style: AppTypography.sans(
-                            color: c.textMuted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.translate('lists_add_series'),
-                    icon: Icon(Icons.playlist_add_rounded, color: c.text),
-                    onPressed: () => flows.addSeries(context, list),
-                  ),
-                  Builder(
-                    builder: (context) => IconButton(
-                      tooltip: l10n.translate('more_options'),
-                      icon: Icon(Icons.more_vert_rounded, color: c.text),
-                      onPressed: () => flows.showMenu(
-                        context,
-                        list,
-                        anchor: globalRectOf(context),
                       ),
-                    ),
+                      IconButton(
+                        tooltip: l10n.translate('lists_add_series'),
+                        icon: Icon(Icons.playlist_add_rounded, color: c.text),
+                        onPressed: () => flows.addSeries(context, list),
+                      ),
+                      Builder(
+                        builder: (context) => IconButton(
+                          tooltip: l10n.translate('more_options'),
+                          icon: Icon(Icons.more_vert_rounded, color: c.text),
+                          onPressed: () => flows.showMenu(
+                            context,
+                            list,
+                            anchor: globalRectOf(context),
+                            sortBy: detail.sortBy,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              Expanded(
+                key: const ValueKey('list_series'),
+                child: LibraryListDetailView(
+                  controller: detail,
+                  scrollController: _scroll,
+                  deps: widget.deps,
+                  onOpenSeries: (s) => _openSeries(context, s),
+                  onAddSeries: () => flows.addSeries(context, list),
+                ),
               ),
-            ),
-            Expanded(
-              child: LibraryListDetailView(
-                controller: detail,
-                scrollController: _scroll,
-                deps: widget.deps,
-                onOpenSeries: (s) => _openSeries(context, s),
-                onAddSeries: () => flows.addSeries(context, list),
-              ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

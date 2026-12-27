@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
+
+const double _maxWidth = 480;
 
 /// Returns null on success, otherwise an l10n key shown under the field.
 typedef LibraryListSubmit =
@@ -20,7 +24,8 @@ Future<void> showLibraryListForm(
   title: LocalizationService().translate(
     editing == null ? 'lists_new' : 'lists_edit',
   ),
-  constraints: const BoxConstraints(maxWidth: 480),
+  tall: isShortScreen(context),
+  constraints: const BoxConstraints(maxWidth: _maxWidth),
   builder: (_) => LibraryListForm(editing: editing, onSubmit: onSubmit),
 );
 
@@ -81,7 +86,7 @@ class _LibraryListFormState extends State<LibraryListForm> {
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide.none,
     );
-    return Padding(
+    final form = Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -161,6 +166,9 @@ class _LibraryListFormState extends State<LibraryListForm> {
         ],
       ),
     );
+    return page
+        ? WidgetUtils.responsiveConstraint(form, maxWidth: _maxWidth)
+        : form;
   }
 }
 

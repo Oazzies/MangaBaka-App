@@ -1,36 +1,54 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
+import 'package:mangabaka_app/features/library/widgets/library_content_width.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
   final TabController controller;
+  final List<LibraryTabDefinition> tabs;
 
   final Map<String, int> counts;
 
-  final bool isLandscape;
+  /// What the app bar around the tabs keeps free at the sides of the screen.
+  final EdgeInsets safeArea;
 
-  static const double _height = 48;
+  /// A tab and the two pixels a [TabBar] keeps for its indicator.
+  static const double height = 50;
+
+  static const double _pillInset = 5;
 
   const LibraryTabBar({
     super.key,
     required this.controller,
+    required this.tabs,
     required this.counts,
-    required this.isLandscape,
+    this.safeArea = EdgeInsets.zero,
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(_height);
+  Size get preferredSize => const Size.fromHeight(height);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DerivedLayoutBuilder<double>(
+    derive: (constraints) => math.max(
+      0,
+      LibraryContentWidth.edges(constraints.maxWidth, safeArea: safeArea).left -
+          _pillInset,
+    ),
+    builder: _buildTabs,
+  );
+
+  Widget _buildTabs(BuildContext context, double start) {
     final l10n = LocalizationService();
     final showCounts = SettingsManager().showLibraryTabCounts;
-    final tabs = LibraryScreenConstants.tabs;
 
     return AnimatedBuilder(
       // Animates the colour blend mid-swipe; the controller alone notifies only once it settles.
@@ -54,7 +72,8 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
         return TabBar(
           controller: controller,
           isScrollable: true,
-          tabAlignment: isLandscape ? TabAlignment.center : TabAlignment.start,
+          tabAlignment: TabAlignment.start,
+          padding: EdgeInsets.only(left: start),
           dividerColor: Colors.transparent,
           indicatorSize: TabBarIndicatorSize.tab,
           indicator: BoxDecoration(
@@ -62,7 +81,7 @@ class LibraryTabBar extends StatelessWidget implements PreferredSizeWidget {
             borderRadius: BorderRadius.circular(AppConstants.pillRadius),
           ),
           indicatorPadding: const EdgeInsets.symmetric(
-            horizontal: 5,
+            horizontal: _pillInset,
             vertical: 6,
           ),
           labelPadding: EdgeInsets.zero,

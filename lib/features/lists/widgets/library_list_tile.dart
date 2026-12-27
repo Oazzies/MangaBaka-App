@@ -5,12 +5,15 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/core/widgets/status_strip.dart';
+import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_action_menu.dart';
+import 'package:mangabaka_app/features/lists/widgets/list_covers.dart';
 
 class LibraryListTile extends StatelessWidget {
   final LibraryList list;
-  final int count;
+  final List<LibraryEntry> entries;
   final bool selecting;
   final bool selected;
 
@@ -24,7 +27,7 @@ class LibraryListTile extends StatelessWidget {
   const LibraryListTile({
     super.key,
     required this.list,
-    required this.count,
+    required this.entries,
     required this.onTap,
     this.selecting = false,
     this.selected = false,
@@ -42,7 +45,7 @@ class LibraryListTile extends StatelessWidget {
     final meta = [
       l10n
           .translate('series_count')
-          .replaceAll('{count}', NumberUtils.formatCount(count)),
+          .replaceAll('{count}', NumberUtils.formatCount(entries.length)),
       if (list.isPrivate) l10n.translate('lists_private'),
     ].join(' · ');
 
@@ -59,31 +62,12 @@ class LibraryListTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
             child: Row(
               children: [
-                AnimatedContainer(
-                  duration: AppMotion.fast,
-                  curve: AppMotion.emphasized,
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: selected ? c.accent : c.surfaceRaised,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: highlight ? c.border : Colors.transparent,
-                    ),
-                  ),
-                  child: Icon(
-                    selecting
-                        ? (selected
-                              ? Icons.check_rounded
-                              : Icons.circle_outlined)
-                        : (list.isPrivate
-                              ? Icons.lock_rounded
-                              : Icons.format_list_bulleted_rounded),
-                    size: 20,
-                    color: selected ? c.onAccent : c.textMuted,
-                  ),
+                _Leading(
+                  entries: entries,
+                  isPrivate: list.isPrivate,
+                  selected: selected,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,6 +91,10 @@ class LibraryListTile extends StatelessWidget {
                           color: c.textMuted,
                           fontSize: 12.5,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      StatusStrip(
+                        counts: StatusStrip.count(entries.map((e) => e.state)),
                       ),
                     ],
                   ),
@@ -134,6 +122,51 @@ class LibraryListTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Leading extends StatelessWidget {
+  final List<LibraryEntry> entries;
+  final bool isPrivate;
+  final bool selected;
+
+  const _Leading({
+    required this.entries,
+    required this.isPrivate,
+    required this.selected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ListCovers(
+          entries: entries,
+          emptyIcon: isPrivate
+              ? Icons.lock_rounded
+              : Icons.format_list_bulleted_rounded,
+        ),
+        IgnorePointer(
+          child: AnimatedScale(
+            scale: selected ? 1 : 0,
+            duration: AppMotion.base,
+            curve: selected ? AppMotion.overshoot : AppMotion.exit,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: c.accent,
+                shape: BoxShape.circle,
+                border: Border.all(color: c.background, width: 2),
+              ),
+              child: Icon(Icons.check_rounded, size: 20, color: c.onAccent),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

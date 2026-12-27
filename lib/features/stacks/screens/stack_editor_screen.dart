@@ -24,15 +24,27 @@ class StackEditorScreen extends StatefulWidget {
 
   final Series? initialSeries;
 
-  const StackEditorScreen({super.key, this.stackId, this.initialSeries});
+  final ({String name, List<Series> series})? fromList;
+
+  const StackEditorScreen({
+    super.key,
+    this.stackId,
+    this.initialSeries,
+    this.fromList,
+  });
 
   static Future<bool?> open(
     BuildContext context, {
     int? stackId,
     Series? initialSeries,
+    ({String name, List<Series> series})? fromList,
   }) => Navigator.of(context).push<bool>(
     AppTransitions.slideUp(
-      StackEditorScreen(stackId: stackId, initialSeries: initialSeries),
+      StackEditorScreen(
+        stackId: stackId,
+        initialSeries: initialSeries,
+        fromList: fromList,
+      ),
     ),
   );
 
@@ -60,6 +72,8 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     if (initial != null) {
       _c.add(initial);
     }
+    final list = widget.fromList;
+    if (list != null) _c.prefill(name: list.name, series: list.series);
     _c.load();
   }
 

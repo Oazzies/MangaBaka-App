@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
@@ -162,17 +163,21 @@ class LibraryListsPane extends StatelessWidget {
       itemCount: visible.length,
       itemBuilder: (context, i) {
         final list = visible[i];
-        return LibraryListTile(
+        return MbEntrance(
           key: ValueKey('list_tile_${list.id}'),
-          list: list,
-          count: lists.countOf(list.id),
-          selecting: selecting,
-          selected: lists.selected.contains(list.id),
-          active: !selecting && list.id == activeId,
-          busy: lists.isBusy(list.id),
-          onTap: () => selecting ? lists.toggleSelected(list.id) : onOpen(list),
-          onLongPress: () => lists.toggleSelected(list.id),
-          onMore: (anchor) => flows.showMenu(context, list, anchor: anchor),
+          index: i,
+          child: LibraryListTile(
+            list: list,
+            entries: lists.entriesOn(list.id),
+            selecting: selecting,
+            selected: lists.selected.contains(list.id),
+            active: !selecting && list.id == activeId,
+            busy: lists.isBusy(list.id),
+            onTap: () =>
+                selecting ? lists.toggleSelected(list.id) : onOpen(list),
+            onLongPress: () => lists.toggleSelected(list.id),
+            onMore: (anchor) => flows.showMenu(context, list, anchor: anchor),
+          ),
         );
       },
     );

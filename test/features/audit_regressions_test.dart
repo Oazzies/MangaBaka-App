@@ -1,15 +1,13 @@
 import 'dart:convert';
-import 'dart:io' show gzip;
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/settings/setting_value.dart';
 import 'package:mangabaka_app/core/utils/json_utils.dart';
-import 'package:mangabaka_app/features/library/import/import_parser.dart';
-import 'package:mangabaka_app/features/library/import/import_sources.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
+import 'package:mangabaka_app/features/transfer/models/import_entry.dart';
+import 'package:mangabaka_app/features/transfer/services/readers/import_reader.dart';
 
 void main() {
   group('Series.fromJson tolerates malformed payloads', () {
@@ -97,34 +95,18 @@ void main() {
       const csv = 'title,state,note\n'
           '"One, Piece",reading,"line one\nline two"\n'
           'Berserk,completed,\n';
-      final entries = ImportParser.parse(csv, format: ImportFormat.csv);
+      final entries = ImportReader.text(csv).entries;
       expect(entries.map((e) => e.title), ['One, Piece', 'Berserk']);
       expect(entries.first.state, 'reading');
+      expect(entries.first.values.note, 'line one\nline two');
     });
 
     test('CRLF files still split into rows', () {
-      final entries = ImportParser.parse(
+      final entries = ImportReader.text(
         'title\r\nA\r\nB\r\n',
-        format: ImportFormat.csv,
-      );
+        as: ImportFormat.table,
+      ).entries;
       expect(entries.map((e) => e.title), ['A', 'B']);
-    });
-  });
-
-  group('ImportFileReader', () {
-    test('reads gzipped text', () {
-      final bytes = Uint8List.fromList(gzip.encode(utf8.encode('A\nB')));
-      expect(ImportFileReader.readText(bytes), 'A\nB');
-    });
-
-    test('rejects a gzip that inflates past the limit', () {
-      final bomb = Uint8List.fromList(
-        gzip.encode(Uint8List(ImportFileReader.maxBytes + 1024)),
-      );
-      expect(
-        () => ImportFileReader.readText(bomb),
-        throwsA(isA<ImportSourceException>()),
-      );
     });
   });
 

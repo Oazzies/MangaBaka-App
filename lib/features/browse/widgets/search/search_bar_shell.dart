@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -54,6 +56,9 @@ class SearchBarShell extends StatefulWidget {
   /// Pass the setting [suggestionsEnabled] reads, so toggling it takes effect immediately.
   final Listenable? rebuildOn;
 
+  /// For a field at the bottom of the screen, which has no room below it.
+  final bool suggestionsAbove;
+
   const SearchBarShell({
     super.key,
     required this.onChanged,
@@ -75,6 +80,7 @@ class SearchBarShell extends StatefulWidget {
     this.sortsByRelevance,
     this.suggestionsEnabled,
     this.rebuildOn,
+    this.suggestionsAbove = false,
   });
 
   @override
@@ -159,28 +165,60 @@ class _SearchBarShellState extends State<SearchBarShell> {
 
   OverlayEntry _createOverlayEntry() {
     final size = (context.findRenderObject() as RenderBox).size;
+    final above = widget.suggestionsAbove;
 
     return OverlayEntry(
-      builder: (context) => Positioned(
-        width: size.width,
-        child: CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          offset: Offset(0.0, size.height + _overlayGap),
-          child: Material(
-            elevation: 8,
-            color: Colors.transparent,
-            child: SearchSuggestionsPanel(
-              results: _controller.results,
-              onResultTapped: _controller.selectResult,
-              showSuggestions: true,
-              selectedIndex: _controller.selectedIndex,
-              onResultHovered: widget.onResultHovered,
+      builder: (context) {
+        final panel = SearchSuggestionsPanel(
+          results: _controller.results,
+          onResultTapped: _controller.selectResult,
+          showSuggestions: true,
+          selectedIndex: _controller.selectedIndex,
+          onResultHovered: widget.onResultHovered,
+        );
+        return Positioned(
+          width: size.width,
+          child: CompositedTransformFollower(
+            link: _layerLink,
+            showWhenUnlinked: false,
+            targetAnchor: above ? Alignment.topLeft : Alignment.bottomLeft,
+            followerAnchor: above ? Alignment.bottomLeft : Alignment.topLeft,
+            offset: Offset(0, above ? -_overlayGap : _overlayGap),
+            child: Material(
+              elevation: 8,
+              color: Colors.transparent,
+              child: above ? _fitAbove(context, panel) : panel,
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
+  }
+
+  /// The best match is on top, so a panel taller than the room above the field scrolls.
+  Widget _fitAbove(BuildContext overlayContext, Widget panel) {
+    // The field moves with the keyboard and the window, but only after this build.
+    MediaQuery.viewInsetsOf(overlayContext);
+    MediaQuery.sizeOf(overlayContext);
+    final room = _roomAbove(overlayContext);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !overlayContext.mounted) return;
+      if (_roomAbove(overlayContext) != room) _overlayEntry?.markNeedsBuild();
+    });
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: room),
+      child: SingleChildScrollView(child: panel),
+    );
+  }
+
+  double _roomAbove(BuildContext overlayContext) {
+    final field = context.findRenderObject() as RenderBox;
+    final fieldTop = field.localToGlobal(
+      Offset.zero,
+      ancestor: Overlay.of(context).context.findRenderObject(),
+    );
+    final top = MediaQuery.paddingOf(overlayContext).top;
+    return math.max(0, fieldTop.dy - top - 2 * _overlayGap);
   }
 
   @override

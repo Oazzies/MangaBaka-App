@@ -18,7 +18,6 @@ import 'package:mangabaka_app/desktop/widgets/desktop_list_customization.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_appearance_page.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_library_defaults_rows.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/navigation/screens/onboarding_screen.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
@@ -30,6 +29,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
 part 'desktop_settings_nav_part.dart';
 part 'desktop_settings_general_content_part.dart';
@@ -87,7 +87,7 @@ class DesktopSettingsScreenState extends State<DesktopSettingsScreen> {
     }
   }
 
-  /// Excludes [_Category.importExport]: its nav item pushes [ImportExportScreen] instead of a pane.
+  /// Excludes [_Category.importExport]: its nav item pushes [TransferScreen] instead of a pane.
   @visibleForTesting
   static List<String> get debugCategories => [
     for (final c in _Category.values)

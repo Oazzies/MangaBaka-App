@@ -18,7 +18,6 @@ lib/features/browse/widgets/search/search_suggestions_panel.dart animated-size-w
 lib/features/browse/widgets/shortcuts/shortcut_section.dart layout-builder 1
 lib/features/browse/widgets/shortcuts/shortcut_section.dart shrink-wrap 1
 lib/features/home/screens/discovery_queue_screen.dart layout-builder 1
-lib/features/library/import/import_export_input_tab.dart shrink-wrap 1
 lib/features/library/widgets/library_body.dart media-query-of 1
 lib/features/lists/widgets/series_lists_sheet.dart shrink-wrap 1
 lib/features/navigation/widgets/onboarding/camera_permission_page.dart layout-builder 1

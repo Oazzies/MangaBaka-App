@@ -66,6 +66,12 @@ class SettingsRegistry {
     LandscapeAppBarPosition.values,
   );
 
+  final librarySearchPosition = EnumSetting(
+    SettingsKeys.librarySearchPosition,
+    LibrarySearchPosition.top,
+    LibrarySearchPosition.values,
+  );
+
   final themeMode = EnumSetting(
     SettingsKeys.themeMode,
     AppThemeMode.dark,
@@ -167,6 +173,10 @@ class SettingsRegistry {
     'plan_to_read',
   );
   final librarySort = StringSetting(SettingsKeys.librarySort, 'updated_at');
+  final libraryTabOrder = StringListSetting(
+    SettingsKeys.libraryTabOrder,
+    const [],
+  );
   final dismissedRecommendations = StringListSetting(
     SettingsKeys.dismissedRecommendations,
     const [],
@@ -233,6 +243,8 @@ class SettingsRegistry {
     compactGridTitleRows,
     addLibraryDefaultTab,
     librarySort,
+    librarySearchPosition,
+    libraryTabOrder,
     contentPreferences,
     blurredContentRatings,
     dismissedRecommendations,

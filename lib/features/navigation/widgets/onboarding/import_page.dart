@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/navigation/widgets/onboarding/onboarding_hero_layout.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
 /// Import needs an account, and onboarding's Next does not require signing in.
 class ImportPage extends StatelessWidget {
@@ -34,7 +34,7 @@ class ImportPage extends StatelessWidget {
                       width: double.infinity,
                       child: MbPrimaryButton(
                         label: l10n.translate('onboarding_import_button'),
-                        onPressed: () => ImportExportScreen.open(context),
+                        onPressed: () => TransferScreen.open(context),
                       ),
                     )
                   : null,

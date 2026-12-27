@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/lists/controllers/library_list_detail_controller.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/screens/library_list_screen.dart';
 import 'package:mangabaka_app/features/lists/screens/library_lists_screen.dart';
@@ -44,18 +45,23 @@ class _LibraryListHostState extends State<LibraryListHost> {
     library: getIt<LibraryService>(),
   );
   late final LibraryListFlows _flows = LibraryListFlows(_lists);
+  late final LibraryListDetailController _detail = LibraryListDetailController(
+    lists: _lists,
+    listId: 700,
+  );
 
   @override
   void dispose() {
+    _detail.dispose();
     _lists.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => LibraryListScreen(
-    lists: _lists,
+    controller: _detail,
     flows: _flows,
-    listId: 700,
     deps: SeriesListDeps.fromLocator(),
+    onBack: () => Navigator.of(context).maybePop(),
   );
 }

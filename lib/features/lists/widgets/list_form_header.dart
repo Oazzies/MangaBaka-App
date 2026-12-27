@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
 
-/// In a page the app bar carries the title and the way back, so only [subtitle] remains.
 class ListFormHeader extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -24,7 +22,6 @@ class ListFormHeader extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: AppTypography.sans(color: c.textMuted, fontSize: 13),
     );
-    if (AdaptiveFormPage.isPage(context)) return sub;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

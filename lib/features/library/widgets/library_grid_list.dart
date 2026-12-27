@@ -15,6 +15,7 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_series_row.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
+import 'package:mangabaka_app/features/library/widgets/library_content_width.dart';
 import 'package:mangabaka_app/features/library/widgets/selectable_entry_frame.dart';
 
 class LibraryGridList extends StatelessWidget {
@@ -65,6 +66,7 @@ class LibraryGridList extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverFillRemaining(
+                  hasScrollBody: false,
                   child: empty ?? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -191,11 +193,12 @@ class LibraryGridList extends StatelessWidget {
             );
           } else {
             final Widget grid = buildGridContent(context, columns);
-            final expectedWidth = columns * 160.0 + (columns - 1) * 10.0 + 24.0;
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: expectedWidth),
+                constraints: BoxConstraints(
+                  maxWidth: LibraryContentWidth.forGrid(columns),
+                ),
                 child: grid,
               ),
             );

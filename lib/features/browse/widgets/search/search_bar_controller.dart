@@ -231,7 +231,10 @@ class SearchBarController extends ChangeNotifier {
     _blurTimer?.cancel();
     if (focusNode.hasFocus) {
       _isSuppressed = false;
-      if (_results.isNotEmpty && suggestionsEnabled()) _showSuggestions = true;
+      // The owner of the text can empty it without going through [clear].
+      if (_results.isNotEmpty && text.text.isNotEmpty && suggestionsEnabled()) {
+        _showSuggestions = true;
+      }
       _notify();
       return;
     }

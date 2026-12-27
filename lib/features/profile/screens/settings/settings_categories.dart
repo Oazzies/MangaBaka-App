@@ -4,15 +4,16 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/appearance/screens/appearance_settings.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/settings/settings_account_advanced.dart';
 import 'package:mangabaka_app/features/profile/screens/settings/settings_navigation.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/content_preferences_dialog.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
+import 'package:mangabaka_app/features/profile/widgets/settings/library_settings_items.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/list_customization_settings.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
 
 class SettingsCategories {
@@ -194,26 +195,9 @@ class SettingsCategories {
                 isFirst: true,
               ),
               const SettingsDivider(),
-              SettingsItem(
-                icon: Icons.tab,
-                title: l10n.translate('library_default'),
-                subtitle: GeneralSettingsDialogs.getLibraryTabName(
-                  settings.addLibraryDefaultTab,
-                ),
-                onTap: () =>
-                    GeneralSettingsDialogs.showAddLibraryDefaultTabSelectionDialog(
-                      ctx,
-                    ),
-              ),
-              const SettingsDivider(),
-              SettingsItem(
-                icon: Icons.sort_rounded,
-                title: l10n.translate('default_library_sort'),
-                subtitle: GeneralSettingsDialogs.getLibrarySortName(
-                  settings.librarySort,
-                ),
-                onTap: () =>
-                    GeneralSettingsDialogs.showLibrarySortSelectionDialog(ctx),
+              ...LibrarySettingsItems.build(
+                ctx,
+                hasSearchPosition: !DesktopLayout.isActive(ctx),
               ),
               const SettingsDivider(),
               SettingsItem(
@@ -280,7 +264,7 @@ class SettingsCategories {
   }
 
   static void importExport(BuildContext context, LocalizationService l10n) =>
-      ImportExportScreen.open(context);
+      TransferScreen.open(context);
 
   static void account(
     BuildContext context,

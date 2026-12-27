@@ -3,44 +3,60 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/search_utils.dart';
-import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
+import 'package:mangabaka_app/core/widgets/mb_drawer.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/models/library_list.dart';
 import 'package:mangabaka_app/features/lists/widgets/global_series_for_list.dart';
-import 'package:mangabaka_app/features/lists/widgets/list_form_header.dart';
 import 'package:mangabaka_app/features/lists/widgets/list_search_field.dart';
 import 'package:mangabaka_app/features/lists/widgets/no_tap_flash.dart';
+import 'package:mangabaka_app/features/lists/widgets/series_pick_frame.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 
-/// Without [search] there is no way out to the whole catalogue.
+/// A drawer that opens halfway, or a dialog on wide screens. Without [search] there is no way out
+/// to the whole catalogue.
 Future<void> showAddSeriesToList(
   BuildContext context,
   LibraryListsController lists,
   LibraryList list, {
   SeriesSearchService? search,
-}) => showAdaptiveForm<void>(
-  context: context,
-  title: LocalizationService().translate('lists_add_series_title'),
-  scrollable: false,
-  constraints: const BoxConstraints(maxWidth: 560),
-  builder: (_) => AddSeriesToListForm(lists: lists, list: list, search: search),
-);
+}) {
+  if (prefersDialogSheet(context, tall: isShortScreen(context))) {
+    return showAdaptiveSheet<void>(
+      context: context,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) =>
+          AddSeriesToListForm(lists: lists, list: list, search: search),
+    );
+  }
+  return showMbHalfDrawer<void>(
+    context: context,
+    builder: (_, drawer) => AddSeriesToListForm(
+      lists: lists,
+      list: list,
+      search: search,
+      drawer: drawer,
+    ),
+  );
+}
 
 /// Library entries not on [list] yet; a series must be in the library to go on a list.
 class AddSeriesToListForm extends StatefulWidget {
   final LibraryListsController lists;
   final LibraryList list;
   final SeriesSearchService? search;
+  final MbHalfDrawer? drawer;
 
   const AddSeriesToListForm({
     super.key,
     required this.lists,
     required this.list,
     this.search,
+    this.drawer,
   });
 
   @override
@@ -50,6 +66,7 @@ class AddSeriesToListForm extends StatefulWidget {
 class _AddSeriesToListFormState extends State<AddSeriesToListForm> {
   final LocalizationService _l10n = LocalizationService();
   final Set<String> _picked = {};
+  final FocusNode _searchFocus = FocusNode();
   String _query = '';
   bool _busy = false;
 
@@ -57,16 +74,23 @@ class _AddSeriesToListFormState extends State<AddSeriesToListForm> {
   void initState() {
     super.initState();
     widget.lists.addListener(_onLists);
+    _searchFocus.addListener(_onSearchFocus);
   }
 
   @override
   void dispose() {
     widget.lists.removeListener(_onLists);
+    _searchFocus.dispose();
     super.dispose();
   }
 
   void _onLists() {
     if (mounted) setState(() {});
+  }
+
+  /// The keyboard would leave half a drawer no room for results.
+  void _onSearchFocus() {
+    if (_searchFocus.hasFocus) widget.drawer?.expand();
   }
 
   List<LibraryEntry> get _candidates {
@@ -130,80 +154,66 @@ class _AddSeriesToListFormState extends State<AddSeriesToListForm> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final page = AdaptiveFormPage.isPage(context);
+    final drawer = widget.drawer;
     final candidates = _candidates;
     final searchAll = widget.search != null;
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-          child: ListFormHeader(
-            title: _l10n.translate('lists_add_series_title'),
-            subtitle: widget.list.name,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: ListSearchField(
-            hint: _l10n.translate('lists_search_library'),
-            // On a phone the keyboard would cover the list it filters.
-            autofocus: !page,
-            onChanged: (v) => setState(() => _query = v),
-          ),
-        ),
-        Expanded(
-          child: candidates.isEmpty && !searchAll
-              ? Center(
-                  child: Text(
-                    _l10n.translate('no_results'),
-                    style: AppTypography.sans(color: c.textMuted, fontSize: 15),
-                  ),
-                )
-              : NoTapFlash(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    itemCount: candidates.length + (searchAll ? 1 : 0),
-                    itemBuilder: (context, i) {
-                      if (i == candidates.length) {
-                        return _SearchAllRow(
-                          query: _query.trim(),
-                          l10n: _l10n,
-                          onTap: _searchAll,
-                        );
-                      }
-                      final entry = candidates[i];
-                      return SeriesPickRow(
-                        series: entry.series,
-                        meta: _l10n.translate(entry.state),
-                        metaColor: c.forState(entry.state),
-                        trailing: PickMark(
-                          on: _picked.contains(entry.series.id),
-                          offIcon: Icons.circle_outlined,
-                        ),
-                        onTap: _busy ? null : () => _toggle(entry.series.id),
-                      );
-                    },
-                  ),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: MbPrimaryButton(
-            key: const ValueKey('add_series_submit'),
-            label: _picked.isEmpty
-                ? _l10n.translate('lists_add_series')
-                : _l10n
-                      .translate('lists_add_n')
-                      .replaceAll('{count}', '${_picked.length}'),
-            icon: Icons.playlist_add_rounded,
-            busy: _busy,
-            onPressed: _picked.isEmpty ? null : _add,
-          ),
-        ),
-      ],
+    final body = SeriesPickFrame(
+      title: _l10n.translate('lists_add_series_title'),
+      subtitle: widget.list.name,
+      search: ListSearchField(
+        hint: _l10n.translate('lists_search_library'),
+        focusNode: _searchFocus,
+        autofocus: drawer == null,
+        onChanged: (v) => setState(() => _query = v),
+      ),
+      results: candidates.isEmpty && !searchAll
+          ? Center(
+              child: Text(
+                _l10n.translate('no_results'),
+                style: AppTypography.sans(color: c.textMuted, fontSize: 15),
+              ),
+            )
+          : NoTapFlash(
+              child: ListView.builder(
+                controller: drawer?.scroll,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                itemCount: candidates.length + (searchAll ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i == candidates.length) {
+                    return _SearchAllRow(
+                      query: _query.trim(),
+                      l10n: _l10n,
+                      onTap: _searchAll,
+                    );
+                  }
+                  final entry = candidates[i];
+                  return SeriesPickRow(
+                    series: entry.series,
+                    meta: _l10n.translate(entry.state),
+                    metaColor: c.forState(entry.state),
+                    trailing: PickMark(
+                      on: _picked.contains(entry.series.id),
+                      offIcon: Icons.circle_outlined,
+                    ),
+                    onTap: _busy ? null : () => _toggle(entry.series.id),
+                  );
+                },
+              ),
+            ),
+      submit: ({required compact}) => MbPrimaryButton(
+        key: const ValueKey('add_series_submit'),
+        label: _picked.isEmpty
+            ? _l10n.translate('lists_add_series')
+            : _l10n
+                  .translate('lists_add_n')
+                  .replaceAll('{count}', '${_picked.length}'),
+        icon: Icons.playlist_add_rounded,
+        expand: !compact,
+        busy: _busy,
+        onPressed: _picked.isEmpty ? null : _add,
+      ),
     );
-    if (page) return SafeArea(top: false, child: body);
+    if (drawer != null) return SafeArea(top: false, child: body);
     final height = MediaQuery.sizeOf(context).height * 0.8;
     return SizedBox(height: height.clamp(320.0, 640.0), child: body);
   }

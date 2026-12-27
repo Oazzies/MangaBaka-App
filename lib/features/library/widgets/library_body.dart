@@ -25,6 +25,7 @@ class LibraryBody extends StatelessWidget {
   final LibraryFilterHelper Function(List<LibraryEntry> entries) filterFor;
   final Map<String, LibraryOrderFreeze> frozenOrders;
   final TabController tabController;
+  final List<LibraryTabDefinition> tabs;
   final Map<String, ScrollController> scrollControllers;
   final RefreshCallback onRefresh;
   final VoidCallback onLogin;
@@ -39,6 +40,7 @@ class LibraryBody extends StatelessWidget {
     required this.filterFor,
     this.frozenOrders = const {},
     required this.tabController,
+    this.tabs = LibraryScreenConstants.tabs,
     required this.scrollControllers,
     required this.onRefresh,
     required this.onLogin,
@@ -147,8 +149,10 @@ class LibraryBody extends StatelessWidget {
         final filterHelper = filterFor(snapshot.data!);
 
         return TabBarView(
+          // Another order puts another tab on each page, so the pages start over.
+          key: ValueKey(tabs.map((tab) => tab.key).join()),
           controller: tabController,
-          children: LibraryScreenConstants.tabs.map((tab) {
+          children: tabs.map((tab) {
             final items = filterHelper.getByTab(
               tab.key,
               frozen: frozenOrders[tab.key],

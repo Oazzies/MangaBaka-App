@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -20,13 +19,13 @@ import 'package:mangabaka_app/desktop/widgets/desktop_sign_in_prompt.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
-import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/controllers/library_filter_cache.dart';
 import 'package:mangabaka_app/features/library/helpers/library_filter_helper.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/library_grid_list.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_bar.dart';
@@ -44,6 +43,7 @@ import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/widgets/series_list_skeleton.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
 part 'desktop_library_rail_part.dart';
@@ -75,7 +75,7 @@ class DesktopLibraryScreenState extends State<DesktopLibraryScreen>
   final ScrollController _scrollController = ScrollController();
 
   List<LibraryEntry>? _entries;
-  String _status = LibraryScreenConstants.tabs.first.key;
+  String _status = LibraryTabOrder.stored.first.key;
   String _query = '';
   SearchFilters _filters = SearchFilters();
 

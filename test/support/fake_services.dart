@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -65,6 +66,9 @@ class FakeLibrary extends Fake implements LibraryService {
 
   @override
   ProfileAuthService get auth => getIt<ProfileAuthService>();
+
+  @override
+  AuthorizedApi get authorizedApi => AuthorizedApi(auth: () => auth);
 
   final ValueNotifier<LibrarySyncStatus> _status = ValueNotifier(
     const LibrarySyncStatus(),

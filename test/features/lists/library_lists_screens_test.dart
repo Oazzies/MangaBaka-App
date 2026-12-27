@@ -122,6 +122,27 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('phone: the arrow ends a selection before it leaves', (
+    tester,
+  ) async {
+    await pump(tester, hub(), const Size(400, 800));
+    await tester.tap(find.text('Favourites'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final series = find.text(Fixtures.libraryEntry(0).series.title);
+    await tester.longPress(series.first);
+    await tester.pump(const Duration(milliseconds: 400));
+    final selected = find.text(
+      t('lists_selected_count').replaceAll('{count}', '1'),
+    );
+    expect(selected, findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).hitTestable());
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(selected, findsNothing);
+    expect(series.hitTestable(), findsWidgets);
+    await finish(tester);
+  });
+
   testWidgets('phone: a list selection gains the bulk actions', (
     tester,
   ) async {
@@ -203,6 +224,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(label('Read on the train'), findsNWidgets(2));
     expect(find.text(Fixtures.libraryEntry(4).series.title), findsWidgets);
+    await finish(tester);
+  });
+
+  testWidgets('phone on its side: an empty list fits', (tester) async {
+    service.members[1]!.clear();
+    await pump(tester, hub(), const Size(740, 340));
+    expect(find.text(t('lists_empty_series')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(label(t('lists_add_series')));
     await finish(tester);
   });
 

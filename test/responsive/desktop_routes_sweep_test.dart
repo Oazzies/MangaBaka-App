@@ -19,14 +19,16 @@ import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart
 import 'package:mangabaka_app/features/collections/screens/edition_detail_screen.dart';
 import 'package:mangabaka_app/features/collections/screens/work_detail_screen.dart';
 import 'package:mangabaka_app/features/home/screens/home_customize_screen.dart';
-import 'package:mangabaka_app/features/library/import/import_export_screen.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/controllers/library_lists_controller.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/library_list_flows.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/features/transfer/screens/resolve_conflicts_screen.dart';
+import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
+import '../features/transfer/support/sample_review.dart';
 import '../support/fixtures.dart';
 import '../support/layout_sweep.dart';
 import '../support/test_app.dart';
@@ -44,7 +46,9 @@ void main() {
     'browse results': () =>
         const BrowseResultsScreen(sortType: 'Trending', sortBy: 'trending_7d'),
     'customize home': () => const HomeCustomizeScreen(),
-    'bulk import': () => const ImportExportScreen(),
+    'import and export': () => const TransferScreen(),
+    'resolve conflicts': () =>
+        ResolveConflictsScreen(review: sampleReview(), sourceName: 'AniList'),
     'stacks hub': () => const StacksHubScreen(),
     'stack detail': () => const StackDetailScreen(stackId: 501),
     'stack detail (owner)': () =>

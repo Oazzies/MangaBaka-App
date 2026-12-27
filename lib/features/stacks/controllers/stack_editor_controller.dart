@@ -106,6 +106,18 @@ class StackEditorController extends ChangeNotifier {
     return true;
   }
 
+  void prefill({required String name, required List<Series> series}) {
+    title.text = name.length > StackLimits.titleMax
+        ? name.substring(0, StackLimits.titleMax)
+        : name;
+    series.forEach(add);
+    contentRating = suggestedRating;
+    if (liveCount >= StackLimits.publishMin) {
+      visibility = StackVisibility.public;
+    }
+    _touch();
+  }
+
   void removeAt(int index) {
     entries.removeAt(index);
     _touch();

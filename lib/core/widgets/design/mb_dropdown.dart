@@ -16,6 +16,9 @@ class MbDropdown<T> extends StatelessWidget {
 
   final bool expand;
 
+  /// Off when the text beside it already says what it is for; its sheet still carries the title.
+  final bool showLabel;
+
   const MbDropdown({
     super.key,
     required this.label,
@@ -24,6 +27,7 @@ class MbDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.icon = Icons.filter_list_rounded,
     this.expand = false,
+    this.showLabel = true,
   });
 
   String get _valueLabel =>
@@ -33,7 +37,7 @@ class MbDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     if (DesktopLayout.isActive(context)) {
       return DesktopMenuButton<T>(
-        label: label,
+        label: showLabel ? label : null,
         valueLabel: _valueLabel,
         icon: icon,
         selected: value,
@@ -46,6 +50,7 @@ class MbDropdown<T> extends StatelessWidget {
       valueLabel: _valueLabel,
       icon: icon,
       expand: expand,
+      showLabel: showLabel && !expand,
       onTap: () => showMbOptionSheet<T>(
         context,
         title: label,
@@ -63,6 +68,7 @@ class _PhonePill<T> extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool expand;
+  final bool showLabel;
 
   const _PhonePill({
     required this.label,
@@ -70,6 +76,7 @@ class _PhonePill<T> extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.expand,
+    required this.showLabel,
   });
 
   @override
@@ -92,7 +99,7 @@ class _PhonePill<T> extends StatelessWidget {
             Icon(icon, size: 16, color: colors.textMuted),
             const SizedBox(width: 8),
             // A shared-row pill drops its caption; the sheet carries the title.
-            if (!expand)
+            if (showLabel)
               Text(
                 '${label.toUpperCase()}: ',
                 style: AppTypography.displayLabel(

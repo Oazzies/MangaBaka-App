@@ -8,7 +8,7 @@ extension _DesktopSettingsNav on DesktopSettingsScreenState {
       padding: const EdgeInsets.only(bottom: 4),
       child: DesktopHoverSurface(
         onTap: c == _Category.importExport
-            ? () => ImportExportScreen.open(context)
+            ? () => TransferScreen.open(context)
             : () => _select(c),
         selected: selected,
         selectedColor: context.colors.surfaceRaised,

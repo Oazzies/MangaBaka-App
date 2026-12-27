@@ -10,6 +10,7 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   late final LibraryListFlows listFlows = LibraryListFlows(
     lists,
     search: getIt<SeriesSearchService>(),
+    auth: getIt<ProfileAuthService>(),
   );
   int? listScope;
   late final DesktopLibrarySelection selection = DesktopLibrarySelection(
@@ -37,10 +38,8 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   void _onListsChanged() {
     if (!mounted) return;
     final scope = listScope;
-    if (scope != null && lists.isLoaded && lists.byId(scope) == null) {
-      return scopeTo(null);
-    }
     if (scope != null) {
+      if (lists.isLoaded && lists.byId(scope) == null) return scopeTo(null);
       selection.controller.retain({
         for (final e in lists.entriesOn(scope)) e.series.id,
       });

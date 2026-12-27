@@ -10,12 +10,14 @@ Future<bool> confirmListAction(
   required String body,
   required String confirmLabel,
   IconData icon = Icons.delete_outline_rounded,
+  bool isDestructive = true,
 }) async {
   final l10n = LocalizationService();
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) {
       final c = context.colors;
+      final tone = isDestructive ? c.error : c.accent;
       return AlertDialog(
         backgroundColor: c.surface,
         shape: RoundedRectangleBorder(
@@ -30,10 +32,10 @@ Future<bool> confirmListAction(
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: c.error.withValues(alpha: 0.1),
+                color: tone.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: c.error, size: 24),
+              child: Icon(icon, color: tone, size: 24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -70,8 +72,8 @@ Future<bool> confirmListAction(
             key: const ValueKey('list_confirm_action'),
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
-              backgroundColor: c.error,
-              foregroundColor: c.on(c.error),
+              backgroundColor: tone,
+              foregroundColor: c.on(tone),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppConstants.pillRadius),
