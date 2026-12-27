@@ -47,19 +47,23 @@ class _SeriesPreviewOverlayState extends State<_SeriesPreviewOverlay>
     _synopsis = _SeriesPreviewCard.synopsisOf(series);
   }
 
+  /// v2 lists send a description but no genres.
+  bool get _isIncomplete {
+    final series = _series;
+    return series == null || series.description.isEmpty || series.genres.isEmpty;
+  }
+
   Future<void> _loadFullSeriesIfNeeded() async {
     final seriesService = widget.seriesService;
     final cached = seriesService.cache[widget.seriesId];
     if (cached != null) {
-      if (mounted && (_series == null || _series!.description.isEmpty)) {
+      if (mounted && _isIncomplete) {
         setState(() => _show(cached));
       }
       return;
     }
 
-    if (_series == null ||
-        _series!.description.isEmpty ||
-        _series!.genres.isEmpty) {
+    if (_isIncomplete) {
       try {
         final fetched = await seriesService.fetchSeries(widget.seriesId);
         if (mounted) {
