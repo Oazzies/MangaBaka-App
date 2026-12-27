@@ -24,7 +24,8 @@ lib/
 │   └── widgets/       # Design-system primitives (Mb*, adaptive sheet and form, layout primitives)
 ├── features/
 │   └── <feature>/     # appearance, browse, collections, deeplinks, home, library, lists,
-│       │              # navigation, news, profile, publisher, series, stacks, staff, updates
+│       │              # navigation, news, profile, publisher, series, stacks, staff, transfer,
+│       │              # updates
 │       ├── controllers/
 │       ├── models/
 │       ├── screens/
