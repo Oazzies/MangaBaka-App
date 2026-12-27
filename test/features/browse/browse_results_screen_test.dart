@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_body.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_status_widgets.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/shuffle_button.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -238,6 +239,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.reset());
     await SettingsManager().setBrowseSearchPosition(SearchBarPosition.icon);
+    addTearDown(() => SettingsManager().setBrowseSearchPosition(SearchBarPosition.top));
     mockSearchService.response = [Series.fromJson({'id': '1', 'title': 'Result 1'})];
 
     await tester.pumpWidget(createWidgetUnderTest());
@@ -259,5 +261,29 @@ void main() {
     expect(find.byType(BrowseResultsScreen), findsOneWidget);
     expect(find.text('TEST SEARCH'), findsOneWidget);
     expect(mockSearchService.queries.last, '');
+  });
+
+  testWidgets('Random can be shuffled again, other sections cannot', (WidgetTester tester) async {
+    mockSearchService.response = [Series.fromJson({'id': '1', 'title': 'Result 1'})];
+    await tester.pumpWidget(const MaterialApp(
+      home: BrowseResultsScreen(sortType: 'Random', sortBy: 'random', subtitle: 'Manhwa'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Manhwa'), findsOneWidget);
+    expect(mockSearchService.queries, hasLength(1));
+
+    await tester.tap(find.byType(ShuffleButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Result 1'), findsOneWidget, reason: 'the old list stays until the new one is in');
+    await tester.pumpAndSettle();
+    expect(mockSearchService.queries, hasLength(2));
+    final count = find.byIcon(Icons.article_outlined);
+    expect(count, findsNothing, reason: 'it differs for every shuffle');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+    expect(find.byType(ShuffleButton), findsNothing);
+    expect(count, findsOneWidget);
   });
 }

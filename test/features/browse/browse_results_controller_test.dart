@@ -35,7 +35,7 @@ class _FakeSearch extends Fake implements SeriesSearchService {
         for (var i = 0; i < kept; i++)
           Series.fromSimilarJson(Fixtures.seriesJson(page * 100 + i)),
       ],
-      total: 0,
+      total: 999,
       receivedCount: AppConstants.defaultPageLimit,
     );
   }
@@ -105,6 +105,42 @@ void main() {
     expect(search.pages, [1, 2]);
     expect(search.seeds, [0.25, 0.25]);
     c.dispose();
+  });
+
+  test('a reshuffle starts over under a new seed, and pages under that', () async {
+    final c = make(sortBy: 'random');
+    addTearDown(c.dispose);
+    await c.reload();
+    await c.loadMore();
+    await c.reshuffle();
+    await c.loadMore();
+    expect(search.pages, [1, 2, 1, 2]);
+    expect(search.seeds[2], isNot(search.seeds[0]));
+    expect(search.seeds[3], search.seeds[2]);
+  });
+
+  test('a random list has no total, also while the next list loads', () async {
+    final c = make(sortBy: 'random');
+    await c.reload();
+    expect(c.total, 0);
+
+    c.setFilters(SearchFilters(sortBy: 'score_desc'));
+    expect(c.total, 0);
+    await pumpEventQueue();
+    expect(c.total, 999);
+    c.dispose();
+  });
+
+  test('only a list in random order can be shuffled', () async {
+    final c = make(sortBy: 'random');
+    addTearDown(c.dispose);
+    await c.reload();
+    expect(c.isRandom, isTrue);
+    c.submitText('isekai');
+    expect(c.isRandom, isFalse);
+    c.submitText('');
+    c.setFilters(SearchFilters(sortBy: 'score_desc'));
+    expect(c.isRandom, isFalse);
   });
 
   test('what makes the section is on every page, a filter replaces it', () async {

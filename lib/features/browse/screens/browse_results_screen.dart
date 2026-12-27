@@ -19,6 +19,7 @@ import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button
 import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_view.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/shuffle_button.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_filter_sheet_launcher.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/section_search_app_bar.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
@@ -225,7 +226,13 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
             clearance: desktop ? DesktopTokens.windowControlsClearance : 4,
             actions: [
               if (desktop)
-                DesktopListStyleToggle(scope: DesktopListScope.browse),
+                DesktopListStyleToggle(scope: DesktopListScope.browse)
+              else if (widget.sortBy == 'random')
+                ShuffleButton(
+                  onPressed: _controller.isRandom
+                      ? _controller.reshuffle
+                      : null,
+                ),
             ],
             maxWidth: maxWidth,
             body: NotificationListener<ScrollMetricsNotification>(
