@@ -43,7 +43,11 @@ class BrowseController extends ChangeNotifier {
   final GhostTextEditingController searchController =
       GhostTextEditingController();
 
+  /// For a page about one type: it never switches, so a tracker link is a plain search there.
+  final BrowseType? only;
+
   BrowseController({
+    this.only,
     BrowseSearchGateway? gateway,
     BarcodeSearch? barcodeSearch,
     SourceLookupService? sourceLookup,
@@ -63,7 +67,7 @@ class BrowseController extends ChangeNotifier {
   void _syncSortsByRelevance() =>
       _sortsByRelevance.value = searchController.text.trim().isNotEmpty;
 
-  BrowseType _currentType = BrowseType.series;
+  late BrowseType _currentType = only ?? BrowseType.series;
   BrowseType get currentType => _currentType;
 
   List<Series> get seriesResults => _results.series;
@@ -103,8 +107,13 @@ class BrowseController extends ChangeNotifier {
   /// Bumped on every context change; an in-flight page from an older generation is dropped.
   int _requestGeneration = 0;
 
-  bool get isSearchMode =>
-      _currentSearchQuery.trim().isNotEmpty ||
+  bool get isSearchMode => _isInSearch(_currentSearchQuery);
+
+  /// Nothing was asked yet; the field may hold unsubmitted text.
+  bool get isIdle => !_isInSearch(_activeQuery);
+
+  bool _isInSearch(String query) =>
+      query.trim().isNotEmpty ||
       !_currentFilters.isEmpty ||
       _isLoading ||
       _error != null ||
@@ -160,6 +169,7 @@ class BrowseController extends ChangeNotifier {
             AppConstants.scrollThresholdPx;
 
     if (isNearEnd &&
+        _error == null &&
         _results.hasMore &&
         !_isLoadingMore &&
         !_loadMoreFailed &&
@@ -210,25 +220,13 @@ class BrowseController extends ChangeNotifier {
   }
 
   /// Text waits for submit; a tracker link resolves as soon as it is pasted or typed.
-  void updateSearchQuery(String text) {
-    final previous = _currentSearchQuery;
-    _currentSearchQuery = text;
-    if (_scheduleSourceLookupImpl(this, previous, text)) return;
-    if (text.isNotEmpty) return;
-    if (_currentFilters.toMap().isEmpty) {
-      _currentType == BrowseType.publishers
-          ? searchSeries()
-          : resetSearchState();
-    } else if (_activeQuery.trim().isNotEmpty) {
-      // The relevance-ranked results would otherwise stay under the restored sort.
-      searchSeries();
-    }
-  }
+  void updateSearchQuery(String text) => _updateSearchQueryImpl(this, text);
 
   /// Leaving search in one step, so no intermediate state fires its own request.
   void exitSearch() {
     searchController.clear();
     _currentFilters = SearchFilters();
+    _publisherSort = null;
     // Without a search there are no tabs to leave Publishers or Staff by.
     _currentType = BrowseType.series;
     resetSearchState();

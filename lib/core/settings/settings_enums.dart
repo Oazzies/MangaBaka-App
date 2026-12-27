@@ -68,6 +68,8 @@ enum LandscapeAppBarPosition { bottom, left, right }
 
 enum SearchBarPosition { top, icon, bottom }
 
+enum BrowseFormat { all, manga, manhwa, manhua, novel, oel, other }
+
 enum AppThemeMode { system, light, dark }
 
 enum AutoCompleteProgressMode { prompt, always, never }

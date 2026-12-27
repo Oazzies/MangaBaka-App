@@ -8,4 +8,8 @@ extension SearchSettings on SettingsManager {
   SearchBarPosition get browseSearchPosition => _s.browseSearchPosition.value;
   Future<void> setBrowseSearchPosition(SearchBarPosition position) =>
       _apply(_s.browseSearchPosition, position);
+
+  BrowseFormat get browseFormat => _s.browseFormat.value;
+  Future<void> setBrowseFormat(BrowseFormat format) =>
+      _apply(_s.browseFormat, format);
 }

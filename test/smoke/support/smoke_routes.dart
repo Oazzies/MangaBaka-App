@@ -8,6 +8,7 @@ import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.d
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
+import 'package:mangabaka_app/features/browse/screens/browse_publishers_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
@@ -114,6 +115,11 @@ final smokeRoutes = <SmokeRoute>[
     BrowseResultsScreen,
     () =>
         const BrowseResultsScreen(sortType: 'Trending', sortBy: 'trending_7d'),
+  ),
+  SmokeRoute.push(
+    'browse publishers',
+    BrowsePublishersScreen,
+    () => const BrowsePublishersScreen(),
   ),
   SmokeRoute.push('mix', MixScreen, () => const MixScreen()),
   SmokeRoute.push(

@@ -35,6 +35,9 @@ class BrowseResultsScreen extends StatefulWidget {
 
   final String? genre;
   final String? titleRefinement;
+
+  /// What the section is limited to, such as a format.
+  final String? subtitle;
   final String? tagId;
   final double? randomSeed;
   final Map<String, dynamic> params;
@@ -51,6 +54,7 @@ class BrowseResultsScreen extends StatefulWidget {
     this.publisherId,
     this.genre,
     this.titleRefinement,
+    this.subtitle,
     this.tagId,
     this.randomSeed,
     this.params = const {},
@@ -217,6 +221,7 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
               publisher: widget.publisher,
               titleRefinement: widget.titleRefinement,
             ),
+            subtitle: widget.subtitle,
             clearance: desktop ? DesktopTokens.windowControlsClearance : 4,
             actions: [
               if (desktop)

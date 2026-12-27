@@ -12,6 +12,7 @@ import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_bar_shell.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_suggestions_panel.dart';
+import 'package:mangabaka_app/features/browse/widgets/shortcuts/shortcut_button.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/sync_progress_overlay.dart';
@@ -163,6 +164,49 @@ void main() {
         expect(box.left, closeTo(entry.left, 6), reason: '$size $position');
         expect(box.right, closeTo(entry.right, 6), reason: '$size $position');
       }
+    }
+    await finish(tester);
+  });
+
+  testWidgets('on its side the field stands right over the buttons', (
+    tester,
+  ) async {
+    for (final size in const [
+      Size(760, 360),
+      Size(915, 411),
+      Size(1180, 820),
+    ]) {
+      await pump(
+        tester,
+        SearchBarPosition.top,
+        home: MainScreen(key: UniqueKey()),
+        size: size,
+      );
+      final box = tester.getRect(search);
+      final buttons = find.byType(ShortcutButton);
+      expect(box.left, closeTo(tester.getRect(buttons.first).left, 0.5));
+      expect(box.right, closeTo(tester.getRect(buttons.at(3)).right, 0.5));
+    }
+    await finish(tester);
+  });
+
+  testWidgets('a page has one way back, also while it is searched', (
+    tester,
+  ) async {
+    final back = find.byIcon(Icons.arrow_back_rounded);
+    for (final position in SearchBarPosition.values) {
+      await pump(
+        tester,
+        position,
+        home: KeyedSubtree(key: UniqueKey(), child: results),
+      );
+      if (position == SearchBarPosition.icon) {
+        await tester.tap(open);
+        await settle(tester);
+      }
+      await tester.enterText(field, 'the');
+      await settle(tester);
+      expect(back, findsOneWidget, reason: position.name);
     }
     await finish(tester);
   });

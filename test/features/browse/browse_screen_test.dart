@@ -95,6 +95,9 @@ void main() {
 
   testWidgets('behind its icon the search bar opens with a tap', (tester) async {
     await SettingsManager().setBrowseSearchPosition(SearchBarPosition.icon);
+    addTearDown(
+      () => SettingsManager().setBrowseSearchPosition(SearchBarPosition.top),
+    );
     await tester.pumpWidget(createWidgetUnderTest());
     expect(find.byType(MBSearchBar), findsNothing);
 
@@ -129,7 +132,13 @@ void main() {
     expect(find.byType(BrowseTypeTabs), findsOneWidget);
     expect(find.byType(FilterChipsRow), findsOneWidget);
 
-    await tester.tap(find.text('PUBLISHERS'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BrowseTypeTabs),
+        matching: find.text('PUBLISHERS'),
+      ),
+      warnIfMissed: false,
+    );
     await tester.pump();
     expect(key.currentState!.controller.currentType, BrowseType.series);
   });

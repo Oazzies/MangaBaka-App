@@ -5,22 +5,22 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
-import 'package:mangabaka_app/core/widgets/mb_reveal.dart';
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/publisher_sort_sheet.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_summary.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
+import 'package:mangabaka_app/features/browse/widgets/shortcuts/browse_shortcuts.dart';
 import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
-import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
-import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/browse/services/camera_scan_launcher.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_content.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_people_results.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
@@ -71,10 +71,14 @@ class BrowseScreenState extends State<BrowseScreen> {
     );
     _search = BrowseSearch(
       text: _controller.searchController,
-      isSearching: () => _controller.isSearchMode,
+      isSearching: () => _isSearching,
       onExit: _controller.exitSearch,
     );
   }
+
+  /// Staff has nothing to show without a query, and only its tabs lead back to the rest.
+  bool get _isSearching =>
+      _controller.isSearchMode || _controller.currentType != BrowseType.series;
 
   @override
   void dispose() {
@@ -124,6 +128,7 @@ class BrowseScreenState extends State<BrowseScreen> {
       'Navigating to BrowseResults: header=$header, sortBy=$sortBy, '
       'type=$type, staff=$staff, publisher=$publisher',
     );
+    _search.focus.unfocus();
     Navigator.push(
       context,
       AppTransitions.slideRight(
@@ -133,10 +138,6 @@ class BrowseScreenState extends State<BrowseScreen> {
           type: type,
           staff: staff,
           publisher: publisher,
-          // Fixed up front so paging through a random sort does not reshuffle it.
-          randomSeed: sortBy == 'random'
-              ? BrowseController.generateRandomSeed()
-              : null,
         ),
       ),
     );
@@ -154,21 +155,10 @@ class BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
-  void _navigateToMix() {
-    _logger.info('Navigating to MixScreen');
-    Navigator.push(context, AppTransitions.slideRight(const MixScreen()));
-  }
-
-  void _navigateToDiscoveryQueue() {
-    _logger.info('Navigating to DiscoveryQueueScreen');
-    Navigator.push(
-      context,
-      AppTransitions.slideRight(const DiscoveryQueueScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    // The tabs share one route, so back on another tab arrives here too.
+    final isOpenTab = Visibility.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([
         LocalizationService(),
@@ -192,9 +182,9 @@ class BrowseScreenState extends State<BrowseScreen> {
             ),
           },
           child: PopScope(
-            canPop: !_search.isActive,
+            canPop: !isOpenTab || !_search.isActive,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _search.exit();
+              if (!didPop && isOpenTab) _search.exit();
             },
             child: SearchScaffold(
               search: _search,
@@ -250,44 +240,43 @@ class BrowseScreenState extends State<BrowseScreen> {
 
   Widget _buildBody() {
     return Padding(
-      padding: EdgeInsets.only(
-        // Same side inset as the Library, so grid covers are the same size.
-        left: 12,
-        right: 12,
-        top: 8.0,
-        bottom: 8.0,
-      ),
-      child: Column(
-        children: [
-          MbReveal(
-            child: _controller.isSearchMode
-                ? BrowseSummary(
-                    controller: _controller,
-                    metadata: getIt<MetadataService>(),
-                  )
-                : null,
-          ),
-          BrowseContent(
-            searchResults: _controller.searchResults,
-            browseType: _controller.currentType,
-            isLoading: _controller.isLoading,
-            isLoadingMore: _controller.isLoadingMore,
-            scrollController: _controller.scrollController,
-            error: _controller.error,
-            onRetry: _controller.errorRetryable
-                ? _controller.searchSeries
-                : null,
-            loadMoreFailed: _controller.loadMoreFailed,
-            onRetryLoadMore: _controller.retryLoadMore,
-            onNavigateToDetail: _navigateToDetail,
-            onNavigateToResults: _navigateToBrowseResults,
-            onNavigateToMix: _navigateToMix,
-            onNavigateToDiscoveryQueue: _navigateToDiscoveryQueue,
-            deps: _listDeps,
-            // The body above already insets by 12, as the Library does.
-            horizontalInset: 0,
-          ),
-        ],
+      // Same side inset as the Library, so grid covers are the same size.
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: DerivedLayoutBuilder<bool>(
+        derive: (box) => box.maxHeight >= BrowseSummary.minHeightAround,
+        builder: (_, hasRoom) => Column(
+          children: [
+            if (hasRoom)
+              BrowseSummary(
+                controller: _controller,
+                metadata: getIt<MetadataService>(),
+              ),
+            BrowseContent(
+              searchResults: _controller.searchResults,
+              browseType: _controller.currentType,
+              isLoading: _controller.isLoading,
+              isLoadingMore: _controller.isLoadingMore,
+              scrollController: _controller.scrollController,
+              error: _controller.error,
+              onRetry: _controller.errorRetryable
+                  ? _controller.searchSeries
+                  : null,
+              loadMoreFailed: _controller.loadMoreFailed,
+              onRetryLoadMore: _controller.retryLoadMore,
+              onNavigateToDetail: _navigateToDetail,
+              onNavigateToResults: _navigateToBrowseResults,
+              onPublisherTap: _search.focus.unfocus,
+              deps: _listDeps,
+              landing: switch (_controller.currentType) {
+                _ when !_controller.isIdle => null,
+                BrowseType.series => const BrowseShortcuts(),
+                final type => BrowsePrompt(type: type),
+              },
+              // The body above already insets by 12, as the Library does.
+              horizontalInset: 0,
+            ),
+          ],
+        ),
       ),
     );
   }
