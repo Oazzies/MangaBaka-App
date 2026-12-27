@@ -3,16 +3,23 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
+import 'package:mangabaka_app/core/widgets/mb_reveal.dart';
+import 'package:mangabaka_app/features/browse/models/browse_type.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/publisher_sort_sheet.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_summary.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
+import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/browse/services/camera_scan_launcher.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
-import 'package:mangabaka_app/features/browse/widgets/browse_app_bar.dart';
-import 'package:mangabaka_app/features/browse/widgets/browse_type_tabs.dart';
-import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_content.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
@@ -22,7 +29,6 @@ import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class BrowseScreen extends StatefulWidget {
   static final GlobalKey<BrowseScreenState> browseScreenKey =
@@ -39,16 +45,12 @@ class BrowseScreenState extends State<BrowseScreen> {
 
   late final BrowseController _controller;
   late final SeriesListDeps _listDeps = SeriesListDeps.fromLocator();
-  final FocusNode _searchFocusNode = FocusNode();
-  bool _isSearching = false;
+  late final BrowseSearch _search;
 
-  FocusNode get searchFocusNode => _searchFocusNode;
+  FocusNode get searchFocusNode => _search.focus;
   BrowseController get controller => _controller;
 
-  void enterSearchMode() {
-    setState(() => _isSearching = true);
-    _searchFocusNode.requestFocus();
-  }
+  void enterSearchMode() => _search.open();
 
   Future<void> handleBarcodeScan() async {
     final isbn = await CameraScanLauncher.scan(context);
@@ -67,19 +69,18 @@ class BrowseScreenState extends State<BrowseScreen> {
     _controller = BrowseController(
       sourceLookup: getIt<SourceLookupService>(),
     );
+    _search = BrowseSearch(
+      text: _controller.searchController,
+      isSearching: () => _controller.isSearchMode,
+      onExit: _controller.exitSearch,
+    );
   }
 
   @override
   void dispose() {
+    _search.dispose();
     _controller.dispose();
-    _searchFocusNode.dispose();
     super.dispose();
-  }
-
-  /// Shared by the search bar's back button and the system back gesture, which must agree.
-  void _exitSearch() {
-    setState(() => _isSearching = false);
-    _controller.exitSearch();
   }
 
   Future<void> _submitSearch() async {
@@ -145,6 +146,8 @@ class BrowseScreenState extends State<BrowseScreen> {
     _logger.info(
       'Navigating to SeriesDetail: ${series.title} (ID: ${series.id})',
     );
+    // Otherwise the keyboard comes back up on return.
+    _search.focus.unfocus();
     Navigator.push(
       context,
       AppTransitions.slideUp(SeriesDetailScreen(series: series)),
@@ -167,7 +170,11 @@ class BrowseScreenState extends State<BrowseScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([LocalizationService(), _controller]),
+      listenable: Listenable.merge([
+        LocalizationService(),
+        _controller,
+        _search,
+      ]),
       builder: (context, _) {
         return Actions(
           actions: <Type, Action<Intent>>{
@@ -185,24 +192,17 @@ class BrowseScreenState extends State<BrowseScreen> {
             ),
           },
           child: PopScope(
-            canPop: !_isSearching,
+            canPop: !_search.isActive,
             onPopInvokedWithResult: (didPop, _) {
-              if (didPop) return;
-              _exitSearch();
+              if (!didPop) _search.exit();
             },
-            child: Scaffold(
-              backgroundColor: context.colors.background,
-              appBar: BrowseAppBar(
-                isSearching: _isSearching,
-                controller: _controller,
-                searchFocusNode: _searchFocusNode,
-                onEnterSearch: enterSearchMode,
-                onExitSearch: _exitSearch,
-                onScanTap: handleBarcodeScan,
-                onSubmit: _submitSearch,
-                onResultSelected: handleResultSelected,
-                prefetch: _listDeps.prefetch,
-              ),
+            child: SearchScaffold(
+              search: _search,
+              field: _buildField,
+              title: LocalizationService().translate('browse'),
+              titleSize: 20,
+              isPage: false,
+              actions: const [SettingsAppBarButton()],
               body: NotificationListener<ScrollMetricsNotification>(
                 // Arriving results or a resize can leave the list too short to ever scroll.
                 onNotification: (_) {
@@ -211,11 +211,40 @@ class BrowseScreenState extends State<BrowseScreen> {
                 },
                 child: WidgetUtils.responsiveConstraint(_buildBody()),
               ),
-              floatingActionButton: _buildBackToTop(),
+              backToTop: _controller.showBackToTop
+                  ? BackToTopButton(onPressed: _controller.scrollToTop)
+                  : null,
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildField(BuildContext context, VoidCallback? onBack) {
+    final type = _controller.currentType;
+    return MBSearchBar(
+      focusNode: _search.focus,
+      controller: _controller.searchController,
+      initialFilters: _controller.currentFilters,
+      suggestionsAllowed: type == BrowseType.series,
+      suggestionsAbove: _search.position == SearchBarPosition.bottom,
+      sortsByRelevance: _controller.sortsByRelevance,
+      onScanTap: handleBarcodeScan,
+      showFilterButton: type != BrowseType.staff,
+      onFilterTapOverride: type == BrowseType.publishers
+          ? () => showPublisherSortSheet(
+              context,
+              current: _controller.publisherSort,
+              onSelected: _controller.setPublisherSort,
+            )
+          : null,
+      onResultSelected: handleResultSelected,
+      onChanged: _controller.updateSearchQuery,
+      prefetch: _listDeps.prefetch,
+      onSubmitted: (_) => _submitSearch(),
+      onFilterApplied: _controller.updateFilters,
+      onBackTap: onBack,
     );
   }
 
@@ -230,30 +259,14 @@ class BrowseScreenState extends State<BrowseScreen> {
       ),
       child: Column(
         children: [
-          if (_controller.isSearchMode) ...[
-            BrowseTypeTabs(
-              selectedType: _controller.currentType,
-              onTypeChanged: _controller.setType,
-              // Filters only apply to series.
-              enabled: _controller.currentFilters.isEmpty,
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: _controller.sortsByRelevance,
-              builder: (context, relevanceOnly, _) => FilterChipsRow(
-                filters: _controller.currentFilters,
-                onFiltersChanged: _controller.updateFilters,
-                metadata: getIt<MetadataService>(),
-                relevanceOnly: relevanceOnly,
-                leading: BrowseResultCount(
-                  total: _controller.totalResults,
-                  isCapped: _controller.isTotalCapped,
-                  typeLabel: LocalizationService().translate(
-                    _controller.currentType.name,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          MbReveal(
+            child: _controller.isSearchMode
+                ? BrowseSummary(
+                    controller: _controller,
+                    metadata: getIt<MetadataService>(),
+                  )
+                : null,
+          ),
           BrowseContent(
             searchResults: _controller.searchResults,
             browseType: _controller.currentType,
@@ -275,21 +288,6 @@ class BrowseScreenState extends State<BrowseScreen> {
             horizontalInset: 0,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget? _buildBackToTop() {
-    if (!_controller.showBackToTop) return null;
-    return WidgetUtils.tooltip(
-      message: LocalizationService().translate('back_to_top'),
-      child: FloatingActionButton(
-        onPressed: _controller.scrollToTop,
-        backgroundColor: context.colors.accent,
-        child: Icon(
-          Icons.arrow_upward_rounded,
-          color: context.colors.background,
-        ),
       ),
     );
   }

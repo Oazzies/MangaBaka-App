@@ -6,6 +6,8 @@ import 'package:mangabaka_app/core/settings/settings_keys.dart';
 import 'package:mangabaka_app/core/settings/settings_registry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+part 'settings_manager_search_part.dart';
+
 class SettingsManager extends ChangeNotifier {
   static final SettingsManager _instance = SettingsManager._internal();
   factory SettingsManager() => _instance;
@@ -186,11 +188,6 @@ class SettingsManager extends ChangeNotifier {
   String get librarySort => _s.librarySort.value;
   Future<void> setLibrarySort(String sortKey) =>
       _apply(_s.librarySort, sortKey);
-
-  SearchBarPosition get librarySearchPosition =>
-      _s.librarySearchPosition.value;
-  Future<void> setLibrarySearchPosition(SearchBarPosition position) =>
-      _apply(_s.librarySearchPosition, position);
 
   List<String> get libraryTabOrder => _s.libraryTabOrder.value;
   Future<void> setLibraryTabOrder(List<String> keys) =>

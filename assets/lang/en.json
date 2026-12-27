@@ -31,6 +31,8 @@
     "library_search_top": "Above the tabs",
     "library_search_icon": "Behind an icon",
     "library_search_bottom": "At the bottom",
+    "browse_search_position": "Browse Search Bar",
+    "browse_search_top": "At the top",
     "show_tooltips": "Show Tooltips",
     "show_tooltips_subtext": "Display helpful information when hovering over items",
     "show_quick_progress": "Show Quick Progress",

@@ -106,11 +106,6 @@ void main() {
 
   Finder field() => find.widgetWithText(TextField, t('stacks_search'));
 
-  Future<void> openSearch(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('section_search')));
-    await tester.pumpAndSettle();
-  }
-
   ScrollableState hubScroll(WidgetTester tester) => tester.state(
     find
         .descendant(
@@ -130,7 +125,6 @@ void main() {
     final hub = hubScroll(tester);
     final browses = stacks.browses;
 
-    await openSearch(tester);
     await tester.enterText(field(), 'isek');
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(field(), 'isekai');
@@ -141,8 +135,14 @@ void main() {
     expect(find.text('Stack 300'), findsOneWidget);
     expect(heading(t('stacks_mine')), findsNothing);
 
+    final route = ModalRoute.of(tester.element(find.byType(StacksHubScreen)))!;
+    tester.widget<TextField>(field()).focusNode!.unfocus();
+    await tester.pump();
+    expect(route.popDisposition, RoutePopDisposition.doNotPop);
+
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
+    expect(route.popDisposition, isNot(RoutePopDisposition.doNotPop));
     expect(heading(t('stacks_mine')), findsOneWidget);
     expect(find.text('Stack 300'), findsNothing);
     expect(identical(hubScroll(tester), hub), isTrue);
@@ -151,7 +151,6 @@ void main() {
 
   testWidgets('submitting searches at once', (tester) async {
     await pump(tester);
-    await openSearch(tester);
     await tester.enterText(field(), 'isekai');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
@@ -212,7 +211,6 @@ void main() {
     await pump(tester, size: const Size(844, 390));
     tester.view.viewInsets = const FakeViewPadding(bottom: 200);
     addTearDown(tester.view.resetViewInsets);
-    await openSearch(tester);
     await tester.enterText(field(), 'isekai');
     await settle(tester);
     expect(tester.takeException(), isNull);

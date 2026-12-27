@@ -28,6 +28,9 @@ class MBSearchBar extends StatefulWidget {
 
   final bool suggestionsAllowed;
 
+  /// For a field at the bottom of the screen.
+  final bool suggestionsAbove;
+
   /// True while the filter sheet may offer relevance as the only sort.
   final ValueListenable<bool>? sortsByRelevance;
 
@@ -46,6 +49,7 @@ class MBSearchBar extends StatefulWidget {
     this.showFilterButton = true,
     this.onFilterTapOverride,
     this.suggestionsAllowed = true,
+    this.suggestionsAbove = false,
     this.sortsByRelevance,
   });
 
@@ -107,6 +111,7 @@ class _MBSearchBarState extends State<MBSearchBar> {
       showFilterButton: widget.showFilterButton,
       onFilterTapOverride: widget.onFilterTapOverride,
       sortsByRelevance: widget.sortsByRelevance,
+      suggestionsAbove: widget.suggestionsAbove,
       requestSuggestions: _requestSuggestions,
       suggestionsEnabled: () =>
           widget.suggestionsAllowed && SettingsManager().autoSuggestBrowse,

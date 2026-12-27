@@ -46,26 +46,28 @@ class BrowseResultsError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: context.colors.error,
-            size: 48,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            error,
-            style: AppTypography.sans(color: context.colors.error),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: onRetry,
-            child: Text(LocalizationService().translate('retry')),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: context.colors.error,
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              error,
+              style: AppTypography.sans(color: context.colors.error),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: onRetry,
+              child: Text(LocalizationService().translate('retry')),
+            ),
+          ],
+        ),
       ),
     );
   }

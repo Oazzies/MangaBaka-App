@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_dropdown.dart';
 import 'package:mangabaka_app/features/library/models/library_tab_order.dart';
 import 'package:mangabaka_app/features/library/widgets/library_tab_order_sheet.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
+import 'package:mangabaka_app/features/profile/widgets/settings/search_position_item.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
 
 abstract final class LibrarySettingsItems {
@@ -47,11 +46,11 @@ abstract final class LibrarySettingsItems {
       ),
       if (hasSearchPosition) ...[
         const SettingsDivider(),
-        SettingsItem(
-          icon: Icons.search,
-          title: l10n.translate('library_search_position'),
-          subtitle: _positionName(settings.librarySearchPosition),
-          onTap: () => _pickSearchPosition(context),
+        SearchPositionItem(
+          titleKey: 'library_search_position',
+          topKey: 'library_search_top',
+          position: settings.librarySearchPosition,
+          onSelected: settings.setLibrarySearchPosition,
         ),
       ],
     ];
@@ -61,23 +60,4 @@ abstract final class LibrarySettingsItems {
     for (final tab in LibraryTabOrder.stored)
       GeneralSettingsDialogs.getLibraryTabName(tab.key),
   ].join(', ');
-
-  static String _positionName(SearchBarPosition position) =>
-      LocalizationService().translate(switch (position) {
-        SearchBarPosition.top => 'library_search_top',
-        SearchBarPosition.icon => 'library_search_icon',
-        SearchBarPosition.bottom => 'library_search_bottom',
-      });
-
-  static void _pickSearchPosition(BuildContext context) =>
-      showMbOptionSheet<SearchBarPosition>(
-        context,
-        title: LocalizationService().translate('library_search_position'),
-        options: [
-          for (final position in SearchBarPosition.values)
-            (position, _positionName(position)),
-        ],
-        current: SettingsManager().librarySearchPosition,
-        onSelected: SettingsManager().setLibrarySearchPosition,
-      );
 }

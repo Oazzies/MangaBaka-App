@@ -229,6 +229,8 @@ class BrowseController extends ChangeNotifier {
   void exitSearch() {
     searchController.clear();
     _currentFilters = SearchFilters();
+    // Without a search there are no tabs to leave Publishers or Staff by.
+    _currentType = BrowseType.series;
     resetSearchState();
   }
 

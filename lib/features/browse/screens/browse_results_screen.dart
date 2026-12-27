@@ -9,16 +9,16 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/features/browse/widgets/results/browse_results_body.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_results_controller.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_list_controls.dart';
-import 'package:mangabaka_app/features/browse/widgets/browse_app_bar.dart';
-import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
+import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_helpers.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_results_view.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_filter_sheet_launcher.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/section_search_app_bar.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
@@ -66,8 +66,7 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
   late final SeriesListDeps _listDeps = SeriesListDeps.fromLocator();
   late final ScrollController _scrollController;
   late final BrowseResultsController _controller;
-  final FocusNode _searchFocus = FocusNode();
-  bool _searching = false;
+  late final BrowseSearch _search;
   bool _showBackToTop = false;
 
   @override
@@ -90,6 +89,16 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
       ),
     )..addListener(_onResults);
     _controller.reload();
+    _search = BrowseSearch(
+      isSearching: () => _controller.text.isNotEmpty,
+      onExit: _onSearchLeft,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _search.onDesktop = DesktopLayout.isActive(context);
   }
 
   @override
@@ -98,7 +107,7 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
       ..removeListener(_onResults)
       ..dispose();
     _scrollController.dispose();
-    _searchFocus.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -108,15 +117,16 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
     return auth.isLoggedIn ? auth.cachedProfile?.id.replaceAll('-', '') : null;
   }
 
-  void _enterSearch() {
-    setState(() => _searching = true);
-    _searchFocus.requestFocus();
-  }
+  /// Behind its icon the search takes its filters along; a field that stays keeps them, as the
+  /// chips above the results do.
+  void _onSearchLeft() =>
+      _search.hides ? _controller.clearSearch() : _controller.submitText('');
 
-  void _exitSearch() {
-    setState(() => _searching = false);
-    _controller.clearSearch();
-  }
+  /// As long as the field is in view, so the first filter moves nothing.
+  bool get _showsSummary =>
+      _search.isShown ||
+      _controller.text.isNotEmpty ||
+      !_controller.filters.isEmpty;
 
   void _openFilters() => SearchFilterSheetLauncher.show(
     context,
@@ -164,6 +174,8 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
   }
 
   void _navigateToDetail(Series series) {
+    // Otherwise the keyboard comes back up on return.
+    _search.focus.unfocus();
     Navigator.push(
       context,
       AppTransitions.slideUp(SeriesDetailScreen(series: series)),
@@ -181,102 +193,61 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: LocalizationService(),
+      listenable: Listenable.merge([
+        LocalizationService(),
+        SettingsManager(),
+        _search,
+      ]),
       builder: (context, _) {
         final l10n = LocalizationService();
+        final isGrid = SettingsManager().resolvedBrowseListStyle.isGrid;
+        final maxWidth = isGrid ? double.infinity : 800.0;
         final desktop = DesktopLayout.isActive(context);
         return SectionSearchScope(
-          searching: _searching,
-          onSearch: _enterSearch,
-          onExit: _exitSearch,
-          child: Scaffold(
-            backgroundColor: context.colors.background,
-            appBar: SectionSearchAppBar(
-              title: BrowseResultsHelpers.buildTitleText(
-                l10n: l10n,
-                sortType: widget.sortType,
-                staff: widget.staff,
-                publisher: widget.publisher,
-                titleRefinement: widget.titleRefinement,
-              ),
-              searching: _searching,
-              onSearch: _enterSearch,
-              clearance: desktop ? DesktopTokens.windowControlsClearance : 4,
-              field: SectionSearchField(
-                focusNode: _searchFocus,
-                onChanged: _controller.onTextChanged,
-                onSubmitted: _controller.submitText,
-                onExit: _exitSearch,
-                onFilterTap: _openFilters,
-                filtersActive: !_controller.filters.isEmpty,
-              ),
-              actions: [
-                if (desktop)
-                  DesktopListStyleToggle(scope: DesktopListScope.browse),
-              ],
+          searching: _search.isActive,
+          onSearch: _search.open,
+          onExit: _search.exit,
+          child: SearchScaffold(
+            search: _search,
+            field: _field,
+            title: BrowseResultsHelpers.buildTitleText(
+              l10n: l10n,
+              sortType: widget.sortType,
+              staff: widget.staff,
+              publisher: widget.publisher,
+              titleRefinement: widget.titleRefinement,
             ),
-            body: ListenableBuilder(
-              listenable: SettingsManager(),
-              builder: (context, _) {
-                final isGrid = SettingsManager().resolvedBrowseListStyle.isGrid;
-
-                return NotificationListener<ScrollMetricsNotification>(
-                  onNotification: (notification) {
-                    _onScroll();
-                    return false;
-                  },
-                  child: WidgetUtils.responsiveConstraint(
-                    SafeArea(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: 2,
-                              child: _controller.isReplacing
-                                  ? LinearProgressIndicator(
-                                      backgroundColor: Colors.transparent,
-                                      color: context.colors.accent,
-                                    )
-                                  : null,
-                            ),
-                            if (_searching) _searchSummary(l10n),
-                            Expanded(
-                              child: BrowseResultsBody(
-                                error: _controller.errorKey == null
-                                    ? null
-                                    : LocalizationService().translate(
-                                        _controller.errorKey!,
-                                      ),
-                                isLoading: _controller.isLoading,
-                                loadMoreFailed: _controller.loadMoreFailed,
-                                onRetryLoadMore: _controller.retryLoadMore,
-                                results: _controller.results,
-                                sortBy: _controller.sortBy ?? '',
-                                scrollController: _scrollController,
-                                onRetry: _controller.reload,
-                                onSeriesTap: _navigateToDetail,
-                                deps: _listDeps,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    maxWidth: isGrid ? double.infinity : 800,
-                  ),
-                );
+            clearance: desktop ? DesktopTokens.windowControlsClearance : 4,
+            actions: [
+              if (desktop)
+                DesktopListStyleToggle(scope: DesktopListScope.browse),
+            ],
+            maxWidth: maxWidth,
+            body: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (notification) {
+                _onScroll();
+                return false;
               },
-            ),
-            floatingActionButton: _showBackToTop
-                ? FloatingActionButton(
-                    onPressed: _scrollToTop,
-                    backgroundColor: context.colors.accent,
-                    child: Icon(
-                      Icons.arrow_upward_rounded,
-                      color: context.colors.background,
+              child: WidgetUtils.responsiveConstraint(
+                SafeArea(
+                  bottom: _search.position != SearchBarPosition.bottom,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: BrowseResultsView(
+                      controller: _controller,
+                      showsSummary: _showsSummary,
+                      metadata: getIt.call<MetadataService>,
+                      scrollController: _scrollController,
+                      onSeriesTap: _navigateToDetail,
+                      deps: _listDeps,
                     ),
-                  )
+                  ),
+                ),
+                maxWidth: maxWidth,
+              ),
+            ),
+            backToTop: _showBackToTop
+                ? BackToTopButton(onPressed: _scrollToTop)
                 : null,
           ),
         );
@@ -284,15 +255,14 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
     );
   }
 
-  Widget _searchSummary(LocalizationService l10n) => FilterChipsRow(
-    filters: _controller.filters,
-    onFiltersChanged: _controller.setFilters,
-    metadata: getIt<MetadataService>(),
-    relevanceOnly: _controller.text.isNotEmpty,
-    leading: BrowseResultCount(
-      total: _controller.total,
-      isCapped: false,
-      typeLabel: l10n.translate('series'),
-    ),
-  );
+  Widget _field(BuildContext context, VoidCallback? onBack) =>
+      SectionSearchField(
+        focusNode: _search.focus,
+        controller: _search.text,
+        onChanged: _controller.onTextChanged,
+        onSubmitted: _controller.submitText,
+        onExit: onBack,
+        onFilterTap: _openFilters,
+        filtersActive: !_controller.filters.isEmpty,
+      );
 }

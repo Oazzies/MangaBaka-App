@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
@@ -88,10 +89,16 @@ void main() {
     await tester.pumpWidget(createWidgetUnderTest());
 
     expect(find.byType(BrowseShortcuts), findsOneWidget);
+    expect(find.byType(MBSearchBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('section_search')), findsNothing);
+  });
 
+  testWidgets('behind its icon the search bar opens with a tap', (tester) async {
+    await SettingsManager().setBrowseSearchPosition(SearchBarPosition.icon);
+    await tester.pumpWidget(createWidgetUnderTest());
     expect(find.byType(MBSearchBar), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.search));
+    await tester.tap(find.byKey(const ValueKey('section_search')));
     await tester.pump();
 
     expect(find.byType(MBSearchBar), findsOneWidget);
@@ -99,9 +106,6 @@ void main() {
 
   testWidgets('Typing in search bar updates state', (WidgetTester tester) async {
     await tester.pumpWidget(createWidgetUnderTest());
-
-    await tester.tap(find.byIcon(Icons.search));
-    await tester.pump();
 
     final searchField = find.byType(TextField);
     await tester.enterText(searchField, 'One Piece');
