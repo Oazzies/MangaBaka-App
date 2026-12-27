@@ -15,9 +15,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 class MockNewsService extends Fake implements NewsService {
   @override
   Future<List<News>> getCachedNews() async => [];
-  
+
   @override
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async {
+  Future<List<News>> fetchNews({
+    int page = 1,
+    int limit = 10,
+    NewsKind? kind,
+  }) async {
     return [
       News(
         id: '1',
@@ -27,7 +31,7 @@ class MockNewsService extends Fake implements NewsService {
         source: 'Mock Source',
         publishedAt: '2021-01-01',
         series: [],
-      )
+      ),
     ];
   }
 }
@@ -37,7 +41,11 @@ class _FailingNewsService extends MockNewsService {
   bool fail = true;
 
   @override
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async {
+  Future<List<News>> fetchNews({
+    int page = 1,
+    int limit = 10,
+    NewsKind? kind,
+  }) async {
     if (fail) throw error;
     return super.fetchNews(page: page, limit: limit);
   }
@@ -52,10 +60,10 @@ void main() {
     getIt.registerLazySingleton<SeriesService>(SeriesService.new);
   });
 
-  testWidgets('NewsScreen renders news items from service', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: NewsScreen(),
-    ));
+  testWidgets('NewsScreen renders news items from service', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: NewsScreen()));
 
     await tester.pump(); // initState trigger
     await tester.pump(); // first fetch trigger

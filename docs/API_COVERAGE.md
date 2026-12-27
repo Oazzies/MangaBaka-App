@@ -29,7 +29,6 @@ landscape) and desktop.
 ## Non-goals
 
 - v2 library and v2 search (they drop the `genre` and `genre_not` filters the browse screens use).
-- `/v2/news` (v1 news carries what the news screens use).
 - Internal (`/v0`, `/mod`, `/v1/series/match`, `/v1/collections/{id}`) and app-owner endpoints
   (`/v2/my/apps/{clientId}/...`).
 - Filter targets for deletion (the API only deletes by `series_ids`).

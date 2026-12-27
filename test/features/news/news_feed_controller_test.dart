@@ -29,7 +29,7 @@ class _Service extends Fake implements NewsService {
   Future<List<News>> getCachedNews() async => cached;
 
   @override
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) {
+  Future<List<News>> fetchNews({int page = 1, int limit = 10, NewsKind? kind}) {
     requested.add(page);
     final hold = held[page];
     if (hold != null) return hold.future;

@@ -185,6 +185,7 @@ abstract final class Fixtures {
     'author': i.isEven ? 'A Reporter With A Very Long Byline Name' : '',
     'source_name': ['ann', 'mal', 'anidb', 'Some Other Source'][i % 4],
     'published_at': DateTime(2026, 9, 25 - i).toIso8601String(),
+    'type': const ['default', 'review', 'releases'][i % 3],
     'series': [for (var j = 0; j < i % 7; j++) seriesJson(i * 3 + j)],
   };
 

@@ -51,7 +51,11 @@ class _News extends Fake implements NewsService {
   bool fail = false;
 
   @override
-  Future<List<News>> fetchNews({int page = 1, int limit = 10}) async {
+  Future<List<News>> fetchNews({
+    int page = 1,
+    int limit = 10,
+    NewsKind? kind,
+  }) async {
     this.limit = limit;
     if (fail) throw TimeoutException('offline');
     return [for (final json in Fixtures.newsList(limit)) News.fromJson(json)];
