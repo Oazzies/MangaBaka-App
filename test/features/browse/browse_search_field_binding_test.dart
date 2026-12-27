@@ -35,6 +35,7 @@ void main() {
             controller: c.searchController,
             onChanged: c.updateSearchQuery,
             prefetch: (_) {},
+            genreLabel: (genre) => genre,
             suggestionsAllowed: false,
           ),
         ),
@@ -74,6 +75,7 @@ void main() {
                 sortsByRelevance: c.sortsByRelevance,
                 onChanged: c.updateSearchQuery,
                 prefetch: (_) {},
+                genreLabel: (genre) => genre,
                 suggestionsAllowed: false,
               );
             },

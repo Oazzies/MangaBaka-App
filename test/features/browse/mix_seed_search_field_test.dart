@@ -42,6 +42,7 @@ void main() {
                 showSuggestions: show,
                 onSuggestionSelected: onSelected ?? (_) {},
                 onClear: () {},
+                genreLabel: (genre) => genre,
               ),
               const Text('below', key: Key('below')),
             ],

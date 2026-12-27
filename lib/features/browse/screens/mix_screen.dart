@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -14,6 +15,7 @@ import 'package:mangabaka_app/features/browse/widgets/mix/mix_seed_section.dart'
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/services/series_autocomplete_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
@@ -268,6 +270,7 @@ class _MixScreenState extends State<MixScreen> {
     onSuggestionSelected: _selectSuggestion,
     onSuggestedSeedAdded: _addSuggestionSeed,
     onClearSearch: _clearSearchField,
+    genreLabel: getIt<MetadataService>().getGenreLabel,
   );
 
   Widget _optionsSection(LocalizationService l10n) => MixOptionsSection(

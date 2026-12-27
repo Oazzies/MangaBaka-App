@@ -206,6 +206,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
           onClearSearch: _clearSearch,
           onSubmit: _submitSearch,
           prefetch: _listDeps.prefetch,
+          genreLabel: getIt<MetadataService>().getGenreLabel,
         ),
         _DesktopBrowseControlsBar(
           controller: c,

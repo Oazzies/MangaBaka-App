@@ -242,6 +242,7 @@ class LibraryScreenState extends State<LibraryScreen>
     key: _search.fieldKey,
     controller: _search.text,
     focusNode: _search.focus,
+    genreLabel: getIt<MetadataService>().getGenreLabel,
     entriesStream: _session.entriesStream,
     onResultSelected: handleResultSelected,
     onChanged: _search.setQuery,

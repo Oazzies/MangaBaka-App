@@ -28,6 +28,9 @@ class SearchBarShell extends StatefulWidget {
 
   final ValueChanged<AutocompleteSeriesResult>? onResultHovered;
 
+  /// Null for a field without suggestions.
+  final String Function(String genre)? genreLabel;
+
   final VoidCallback? onBackTap;
 
   final VoidCallback? onScanTap;
@@ -71,6 +74,7 @@ class SearchBarShell extends StatefulWidget {
     this.onSubmitted,
     this.onResultSelected,
     this.onResultHovered,
+    this.genreLabel,
     this.onBackTap,
     this.onScanTap,
     this.initialFilters,
@@ -190,6 +194,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
                 showSuggestions: true,
                 selectedIndex: _controller.selectedIndex,
                 onResultHovered: widget.onResultHovered,
+                genreLabel: widget.genreLabel ?? (genre) => genre,
               );
         return Positioned(
           width: size.width,

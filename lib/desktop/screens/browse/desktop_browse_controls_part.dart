@@ -9,6 +9,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
   final VoidCallback onClearSearch;
   final VoidCallback onSubmit;
   final SeriesPrefetch prefetch;
+  final String Function(String genre) genreLabel;
 
   const _DesktopBrowseHeader({
     required this.controller,
@@ -19,6 +20,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
     required this.onClearSearch,
     required this.onSubmit,
     required this.prefetch,
+    required this.genreLabel,
   });
 
   @override
@@ -47,6 +49,7 @@ class _DesktopBrowseHeader extends StatelessWidget {
               onResultSelected: onResultSelected,
               onChanged: c.updateSearchQuery,
               prefetch: prefetch,
+              genreLabel: genreLabel,
               onSubmitted: (_) => onSubmit(),
             ),
           );

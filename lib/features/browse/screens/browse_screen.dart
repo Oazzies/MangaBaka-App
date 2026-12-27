@@ -248,6 +248,7 @@ class BrowseScreenState extends State<BrowseScreen> {
       onResultSelected: handleResultSelected,
       onChanged: _controller.updateSearchQuery,
       prefetch: _listDeps.prefetch,
+      genreLabel: getIt<MetadataService>().getGenreLabel,
       onSubmitted: (_) => _submitSearch(),
       onFilterApplied: _controller.updateFilters,
       onBackTap: onBack,

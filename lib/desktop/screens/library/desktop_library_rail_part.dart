@@ -33,6 +33,7 @@ class _DesktopLibraryToolbar extends StatelessWidget {
           child: LibrarySearchBar(
             focusNode: searchFocus,
             entriesStream: session.entriesStream,
+            genreLabel: getIt<MetadataService>().getGenreLabel,
             onChanged: onQueryChanged,
             onResultSelected: onResultSelected,
             initialFilters: filters,
@@ -93,7 +94,6 @@ class _DesktopLibraryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = LocalizationService();
     if (helper == null) {
       return SeriesListSkeleton(
         isGrid: SettingsManager().resolvedLibraryListStyle.isGrid,
@@ -103,7 +103,7 @@ class _DesktopLibraryGrid extends StatelessWidget {
       if (emptyScope != null) return emptyScope!;
       return DesktopEmptyState(
         icon: Icons.library_books_outlined,
-        message: l10n.translate('empty_library'),
+        message: LocalizationService().translate('empty_library'),
       );
     }
 
