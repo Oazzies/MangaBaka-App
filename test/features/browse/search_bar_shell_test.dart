@@ -71,4 +71,19 @@ void main() {
     expect(tester.getRect(panel).bottomLeft, box.topLeft - const Offset(0, 6));
     await finish(tester);
   });
+
+  testWidgets('a field emptied by its owner has none on the next focus', (
+    tester,
+  ) async {
+    final text = await open(tester);
+    FocusManager.instance.primaryFocus!.unfocus();
+    text.clear();
+    await settle(tester);
+    expect(panel, findsNothing);
+
+    await tester.tap(find.byType(EditableText));
+    await settle(tester);
+    expect(panel, findsNothing);
+    await finish(tester);
+  });
 }
