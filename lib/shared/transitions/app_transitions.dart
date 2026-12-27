@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/shared/transitions/expand_route.dart';
 
 abstract final class AppTransitions {
   static bool _crossFadeOnly(BuildContext context) =>
@@ -97,6 +98,12 @@ abstract final class AppTransitions {
       reverseTransitionDuration: AppMotion.base,
     );
   }
+
+  /// Without a button to grow from, the page slides in like any other.
+  static Route<T> expandFrom<T>(ExpandSource? source, Widget page) =>
+      source == null
+      ? slideRight(page)
+      : ExpandRoute(page: page, source: source);
 
   static Route<T> slideRight<T>(Widget page) {
     return PageRouteBuilder<T>(
