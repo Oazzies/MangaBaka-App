@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/home/widgets/upcoming_cover.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
 
@@ -89,12 +90,12 @@ void main() {
     await settle(tester);
     expect(find.text('SHOW OLDER NEWS'), findsOneWidget);
 
-    final before = service.requests;
+    final before = service.asked.length;
     await tester.drag(list, const Offset(0, 60));
     await settle(tester);
     await tester.drag(list, const Offset(0, -60));
     await settle(tester);
-    expect(service.requests, before);
+    expect(service.asked, hasLength(before));
     expect(find.text('SHOW OLDER NEWS'), findsOneWidget);
     await disposeApp(tester);
   });
@@ -113,6 +114,59 @@ void main() {
       find.text(ErrorMessages.describe(FakeNewsPages.error)),
       findsOneWidget,
     );
+    await disposeApp(tester);
+  });
+
+  testWidgets('retrying a failed search goes on where it failed', (
+    tester,
+  ) async {
+    service.pagesBefore = 50;
+    await openNews(tester);
+    await tester.tap(find.text('FROM LIBRARY'));
+    await settle(tester);
+    service.fail = true;
+    await tester.tap(find.text('SHOW OLDER NEWS'));
+    await settle(tester);
+
+    service
+      ..fail = false
+      ..asked.clear();
+    await tester.tap(find.byType(MbSecondaryButton));
+    await settle(tester);
+    expect(service.asked, [7, 8, 9, 10, 11]);
+    await disposeApp(tester);
+  });
+
+  testWidgets('another filter starts at the top, however far down it was', (
+    tester,
+  ) async {
+    service.articles = [
+      for (var d = 1; d <= 12; d++) ...[
+        screenNews(
+          'Mine $d',
+          day: DateTime(2025, 12, 28 - d),
+          series: [ownedSeries(1)],
+        ),
+        for (var i = 0; i < 6; i++)
+          screenNews('Other $d-$i', day: DateTime(2025, 12, 28 - d)),
+      ],
+    ];
+    await openNews(tester);
+    double offset() => tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!
+        .offset;
+
+    await tester.tap(find.text('FROM LIBRARY'));
+    await settle(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await settle(tester);
+    expect(offset(), greaterThan(500));
+
+    await tester.tap(find.text('FROM LIBRARY'));
+    await settle(tester);
+    expect(offset(), 0);
+    expect(find.text('Mine 1'), findsOneWidget);
     await disposeApp(tester);
   });
 }

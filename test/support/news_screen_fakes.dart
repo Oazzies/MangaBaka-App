@@ -39,7 +39,7 @@ class FakeNewsPages extends Fake implements NewsService {
   int pagesBefore = 0;
   List<News> older = [];
   bool fail = false;
-  int requests = 0;
+  final asked = <int>[];
   static final error = ApiException(
     message: 'Internal Server Error',
     statusCode: 500,
@@ -54,7 +54,7 @@ class FakeNewsPages extends Fake implements NewsService {
     int limit = 10,
     NewsKind? kind,
   }) async {
-    requests++;
+    asked.add(page);
     if (fail) throw error;
     if (page <= pagesBefore) {
       return [

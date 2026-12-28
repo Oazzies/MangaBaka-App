@@ -239,6 +239,7 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
   Widget _articles(int columns) => _newsFeed.waiting
       ? NewsSkeletonSliver(columns: columns, gap: _gap)
       : NewsDaysSliver(
+          key: ValueKey(_newsFeed.shownFilter),
           days: _newsFeed.days,
           columns: columns,
           gap: _gap,
@@ -256,7 +257,7 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
           : DesktopPillButton(
               label: l10n.translate('retry'),
               icon: Icons.refresh_rounded,
-              onPressed: refresh,
+              onPressed: _newsFeed.retry,
             ),
     ),
   );

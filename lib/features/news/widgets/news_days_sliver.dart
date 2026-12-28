@@ -7,7 +7,8 @@ import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dar
 import 'package:mangabaka_app/features/news/models/news.dart';
 
 /// Each day's heading with its articles in [columns] under it. A day is built whole: a list per day
-/// would keep a card of every day alive, however far away.
+/// would keep a card of every day alive, however far away. Needs a key per filter, or the list keeps
+/// its place in the days of the last one.
 class NewsDaysSliver extends StatelessWidget {
   final List<NewsDay> days;
   final int columns;

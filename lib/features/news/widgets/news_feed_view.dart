@@ -54,6 +54,7 @@ class NewsFeedView extends StatelessWidget {
           sliver: feed.waiting
               ? NewsSkeletonSliver(columns: columns, gap: _gap)
               : NewsDaysSliver(
+                  key: ValueKey(feed.shownFilter),
                   days: feed.days,
                   columns: columns,
                   gap: _gap,
@@ -136,7 +137,7 @@ class NewsFeedView extends StatelessWidget {
               ),
               icon: Icons.refresh_rounded,
               expand: false,
-              onPressed: feed.refresh,
+              onPressed: failed ? feed.retry : feed.refresh,
             ),
           ],
         ],

@@ -109,6 +109,23 @@ void main() {
     expect(feed.items, hasLength(NewsFeedController.enough));
   });
 
+  test('a big library goes on without being asked', () async {
+    library.hold(['7']);
+    await feed.refresh();
+    service.asked.clear();
+    for (var page = 2; page <= 9; page++) {
+      service.answers[(null, page)] = [
+        for (var i = 0; i < NewsFeedController.enough; i++)
+          newsItem('$page-$i', series: ['7']),
+      ];
+    }
+    feed.setOnlyLibrary(true);
+    for (var i = 0; i < 7; i++) {
+      await feed.fill();
+    }
+    expect(service.pages, [2, 3, 4, 5, 6, 7, 8]);
+  });
+
   test('an empty library is never looked for', () async {
     library.hold([]);
     await feed.refresh();
