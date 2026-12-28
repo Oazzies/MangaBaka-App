@@ -97,7 +97,7 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   void _onScroll() {
-    if (_isNearEnd) _feed.loadMore();
+    if (_isNearEnd) _feed.fill();
     _checkBackToTopVisibility();
   }
 

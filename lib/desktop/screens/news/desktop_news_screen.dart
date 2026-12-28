@@ -18,7 +18,7 @@ import 'package:mangabaka_app/features/news/models/news.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
 import 'package:mangabaka_app/features/news/widgets/news_card.dart';
 import 'package:mangabaka_app/features/news/widgets/news_cover.dart';
-import 'package:mangabaka_app/features/news/widgets/news_day_slivers.dart';
+import 'package:mangabaka_app/features/news/widgets/news_days_sliver.dart';
 import 'package:mangabaka_app/features/news/widgets/news_feed_footer.dart';
 import 'package:mangabaka_app/features/news/widgets/news_filter_bar.dart';
 import 'package:mangabaka_app/features/news/widgets/news_series_drawer.dart';
@@ -94,7 +94,7 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
       _scroll.hasClients && _scroll.position.extentAfter <= 600;
 
   void _onScroll() {
-    if (_isNearEnd) _newsFeed.loadMore();
+    if (_isNearEnd) _newsFeed.fill();
   }
 
   /// Keyed by title: editions of one work are separate series, but repeating a name reads as a bug.
@@ -225,7 +225,7 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
                   padding: const EdgeInsets.symmetric(
                     horizontal: DesktopTokens.pagePadding,
                   ),
-                  sliver: SliverMainAxisGroup(slivers: _articles(columns)),
+                  sliver: _articles(columns),
                 ),
               SliverToBoxAdapter(child: NewsFeedFooter(feed: _newsFeed)),
               const SliverToBoxAdapter(child: SizedBox(height: 40)),
@@ -236,9 +236,9 @@ class DesktopNewsScreenState extends State<DesktopNewsScreen>
     ],
   );
 
-  List<Widget> _articles(int columns) => _newsFeed.waiting
-      ? newsSkeletonSlivers(columns: columns, gap: _gap)
-      : newsDaySlivers(
+  Widget _articles(int columns) => _newsFeed.waiting
+      ? NewsSkeletonSliver(columns: columns, gap: _gap)
+      : NewsDaysSliver(
           days: _newsFeed.days,
           columns: columns,
           gap: _gap,

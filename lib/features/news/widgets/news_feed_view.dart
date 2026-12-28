@@ -9,7 +9,7 @@ import 'package:mangabaka_app/features/news/controllers/news_feed_controller.dar
 import 'package:mangabaka_app/features/news/models/news.dart';
 import 'package:mangabaka_app/features/news/widgets/news_card.dart';
 import 'package:mangabaka_app/features/news/widgets/news_cover.dart';
-import 'package:mangabaka_app/features/news/widgets/news_day_slivers.dart';
+import 'package:mangabaka_app/features/news/widgets/news_days_sliver.dart';
 import 'package:mangabaka_app/features/news/widgets/news_feed_footer.dart';
 import 'package:mangabaka_app/features/news/widgets/news_series_drawer.dart';
 import 'package:mangabaka_app/features/news/widgets/news_skeleton.dart';
@@ -51,17 +51,15 @@ class NewsFeedView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
             horizontal: AppConstants.horizontalPadding,
           ),
-          sliver: SliverMainAxisGroup(
-            slivers: feed.waiting
-                ? newsSkeletonSlivers(columns: columns, gap: _gap)
-                : newsDaySlivers(
-                    days: feed.days,
-                    columns: columns,
-                    gap: _gap,
-                    cardBuilder: (news, index) =>
-                        MbEntrance(index: index, child: _card(context, news)),
-                  ),
-          ),
+          sliver: feed.waiting
+              ? NewsSkeletonSliver(columns: columns, gap: _gap)
+              : NewsDaysSliver(
+                  days: feed.days,
+                  columns: columns,
+                  gap: _gap,
+                  cardBuilder: (news, index) =>
+                      MbEntrance(index: index, child: _card(context, news)),
+                ),
         ),
       SliverToBoxAdapter(child: NewsFeedFooter(feed: feed)),
       const SliverToBoxAdapter(child: SizedBox(height: 12)),
@@ -82,18 +80,35 @@ class NewsFeedView extends StatelessWidget {
         inLibrary: feed.inLibrary,
         showKind: feed.kind == null,
         coverBuilder: (series, {required alone}) => _cover(series, !alone),
-        moreBuilder: (all, hidden) => MbTappable(
-          onTap: () => NewsSeriesDrawer.open(
-            context,
-            series: all,
-            library: feed,
-            coverBuilder: (_, series) => _cover(series, true),
+        moreBuilder: (all, hidden) => _more(context, all, hidden),
+      ),
+    ),
+  );
+
+  Widget _more(BuildContext context, List<Series> all, int hidden) {
+    void open() => NewsSeriesDrawer.open(
+      context,
+      series: all,
+      library: feed,
+      coverBuilder: (_, series) => _cover(series, true),
+    );
+    return Semantics(
+      button: true,
+      label: NewsSeriesDrawer.titleOf(all),
+      excludeSemantics: true,
+      onTap: open,
+      child: MbTappable(
+        onTap: open,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.colors.surfaceRaised,
+            borderRadius: BorderRadius.circular(10),
           ),
           child: NewsMoreTile(count: hidden),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _cover(Series series, bool named) => NewsCover(
     series: series,

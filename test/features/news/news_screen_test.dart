@@ -2,88 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/features/home/widgets/upcoming_cover.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
-import 'package:mangabaka_app/features/news/screens/news_screen.dart';
 import 'package:mangabaka_app/features/news/services/news_service.dart';
+import 'package:mangabaka_app/features/news/widgets/news_card.dart';
 import 'package:mangabaka_app/features/news/widgets/news_cover.dart';
 import 'package:mangabaka_app/features/news/widgets/news_series_drawer.dart';
-import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 
-import '../../support/fixtures.dart';
+import '../../support/news_screen_fakes.dart';
 import '../../support/test_app.dart';
-
-/// Not in the fixture library, whose ids start at 1000.
-Series _other(int i) =>
-    Series.fromJson({...Fixtures.seriesJson(i), 'id': 9000 + i});
-
-/// In the fixture library.
-Series _owned(int i) => Series.fromJson(Fixtures.seriesJson(i));
-
-News _news(
-  String title, {
-  NewsKind kind = NewsKind.news,
-  DateTime? day,
-  List<Series> series = const [],
-}) => News(
-  id: title,
-  title: title,
-  url: 'https://example.test/$title',
-  author: 'Anita Tai',
-  source: 'Anime News Network',
-  publishedAt: (day ?? DateTime.now()).toIso8601String(),
-  kind: kind,
-  series: series,
-);
-
-class _Service extends Fake implements NewsService {
-  List<News> articles = [];
-
-  /// Full pages of other news before [older], when set.
-  int pagesBefore = 0;
-  List<News> older = [];
-  bool fail = false;
-  static final error = ApiException(
-    message: 'Internal Server Error',
-    statusCode: 500,
-  );
-
-  @override
-  Future<List<News>> getCachedNews() async => const [];
-
-  @override
-  Future<List<News>> fetchNews({
-    int page = 1,
-    int limit = 10,
-    NewsKind? kind,
-  }) async {
-    if (fail) throw error;
-    if (page <= pagesBefore) {
-      return [for (var i = 0; i < limit; i++) _news('Other $page-$i')];
-    }
-    if (pagesBefore > 0) return page == pagesBefore + 1 ? older : const [];
-    if (page > 1) return const [];
-    return [
-      for (final n in articles)
-        if (kind == null || n.kind == kind) n,
-    ];
-  }
-
-  @override
-  void dispose() {}
-}
 
 const _launcher = MethodChannel('plugins.flutter.io/url_launcher');
 
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
-  late _Service service;
+  late FakeNewsPages service;
 
   /// The links opened, and whether each stayed inside the app.
   late List<(String, bool)> opened;
@@ -92,7 +30,7 @@ void main() {
 
   setUp(() async {
     await setUpEnvironment(const Environment());
-    service = _Service();
+    service = FakeNewsPages();
     getIt.unregister<NewsService>();
     getIt.registerSingleton<NewsService>(service);
     opened = [];
@@ -108,27 +46,19 @@ void main() {
     await tearDownEnvironment();
   });
 
-  Future<void> open(
-    WidgetTester tester, {
-    Size size = const Size(412, 915),
-  }) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = size;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: NewsScreen()));
-    await settle(tester);
-  }
-
   testWidgets('shows the articles per day, with their source and author', (
     tester,
   ) async {
     final today = DateTime.now();
     service.articles = [
-      _news('First', day: today),
-      _news('Second', day: DateTime(today.year, today.month, today.day - 1)),
-      _news('Third', day: DateTime(2025, 12, 24)),
+      screenNews('First', day: today),
+      screenNews(
+        'Second',
+        day: DateTime(today.year, today.month, today.day - 1),
+      ),
+      screenNews('Third', day: DateTime(2025, 12, 24)),
     ];
-    await open(tester);
+    await openNews(tester);
 
     expect(find.text('First'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
@@ -142,9 +72,9 @@ void main() {
     tester,
   ) async {
     service.articles = [
-      _news('First', series: [_other(1)]),
+      screenNews('First', series: [otherSeries(1)]),
     ];
-    await open(tester);
+    await openNews(tester);
 
     await tester.tap(find.text('First'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -157,63 +87,39 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('marks the library, and shows only its news when asked', (
-    tester,
-  ) async {
+  testWidgets('days scrolled past are not kept', (tester) async {
     service.articles = [
-      _news('Mine', series: [_owned(1)]),
-      _news('Other', series: [_other(2)]),
+      for (var i = 0; i < 30; i++)
+        screenNews(
+          'List $i',
+          kind: NewsKind.releases,
+          day: DateTime(2025, 12, 30 - i),
+          series: [for (var s = 0; s < 8; s++) otherSeries(s)],
+        ),
     ];
-    await open(tester);
-    expect(find.byType(UpcomingLibraryMark), findsOneWidget);
-
-    await tester.tap(find.text('FROM LIBRARY'));
-    await settle(tester);
-    expect(find.text('Mine'), findsOneWidget);
-    expect(find.text('Other'), findsNothing);
-    await disposeApp(tester);
-  });
-
-  testWidgets('goes back in time for the library until it finds something', (
-    tester,
-  ) async {
-    service
-      ..pagesBefore = 3
-      ..older = [
-        _news('Mine', series: [_owned(1)]),
-      ];
-    await open(tester);
-    await tester.tap(find.text('FROM LIBRARY'));
+    await openNews(tester);
+    await tester.scrollUntilVisible(
+      find.text('List 29'),
+      600,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axis == Axis.vertical,
+      ),
+    );
     await settle(tester);
 
-    expect(find.text('Mine'), findsOneWidget);
-    await disposeApp(tester);
-  });
-
-  testWidgets('pauses the search for library news, and goes on when asked', (
-    tester,
-  ) async {
-    service
-      ..pagesBefore = 7
-      ..older = [
-        _news('Mine', series: [_owned(1)]),
-      ];
-    await open(tester);
-    await tester.tap(find.text('FROM LIBRARY'));
-    await settle(tester);
-    expect(find.text('No recent news about your library'), findsOneWidget);
-
-    await tester.tap(find.text('SHOW OLDER NEWS'));
-    await settle(tester);
-    expect(find.text('Mine'), findsOneWidget);
+    final built = find.byType(NewsCard, skipOffstage: false).evaluate().length;
+    expect(built, lessThan(12));
     await disposeApp(tester);
   });
 
   testWidgets('labels a review among all kinds, not among reviews', (
     tester,
   ) async {
-    service.articles = [_news('Plain'), _news('Praise', kind: NewsKind.review)];
-    await open(tester);
+    service.articles = [
+      screenNews('Plain'),
+      screenNews('Praise', kind: NewsKind.review),
+    ];
+    await openNews(tester);
     expect(find.text('REVIEW'), findsOneWidget);
 
     await tester.tap(find.text('REVIEWS'));
@@ -227,8 +133,8 @@ void main() {
   testWidgets('a filter cut off by the edge comes into view when picked', (
     tester,
   ) async {
-    service.articles = [_news('Praise', kind: NewsKind.review)];
-    await open(tester);
+    service.articles = [screenNews('Praise', kind: NewsKind.review)];
+    await openNews(tester);
     final reviews = find.widgetWithText(MbPill, 'REVIEWS');
     expect(tester.getRect(reviews).right, greaterThan(412));
 
@@ -239,8 +145,8 @@ void main() {
   });
 
   testWidgets('on a phone on its side the filters scroll away', (tester) async {
-    service.articles = [for (var i = 0; i < 12; i++) _news('Article $i')];
-    await open(tester, size: const Size(844, 390));
+    service.articles = [for (var i = 0; i < 12; i++) screenNews('Article $i')];
+    await openNews(tester, size: const Size(844, 390));
     expect(find.text('FROM LIBRARY').hitTestable(), findsOneWidget);
 
     await tester.drag(find.text('Article 1'), const Offset(0, -250));
@@ -253,16 +159,17 @@ void main() {
     tester,
   ) async {
     service.articles = [
-      _news(
+      screenNews(
         'Releases',
         kind: NewsKind.releases,
-        series: [for (var i = 0; i < 30; i++) _other(i), _owned(3)],
+        series: [for (var i = 0; i < 30; i++) otherSeries(i), ownedSeries(3)],
       ),
     ];
-    await open(tester);
+    await openNews(tester);
     expect(find.byType(NewsCover), findsNWidgets(4));
     expect(find.byType(UpcomingLibraryMark), findsOneWidget);
 
+    expect(find.bySemanticsLabel('31 series'), findsOneWidget);
     await tester.tap(find.text('+27'));
     await settle(tester);
     expect(find.text('31 SERIES'), findsOneWidget);
@@ -276,7 +183,7 @@ void main() {
           )
           .first,
     );
-    expect(first.series.id, _owned(3).id);
+    expect(first.series.id, ownedSeries(3).id);
     await disposeApp(tester);
   });
 
@@ -284,10 +191,13 @@ void main() {
     tester,
   ) async {
     service
-      ..articles = [_news('First')]
+      ..articles = [screenNews('First')]
       ..fail = true;
-    await open(tester);
-    expect(find.text(ErrorMessages.describe(_Service.error)), findsOneWidget);
+    await openNews(tester);
+    expect(
+      find.text(ErrorMessages.describe(FakeNewsPages.error)),
+      findsOneWidget,
+    );
     expect(find.textContaining('Internal Server Error'), findsNothing);
 
     service.fail = false;

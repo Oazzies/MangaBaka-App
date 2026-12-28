@@ -153,7 +153,7 @@ class _NewsSource extends StatelessWidget {
   }
 }
 
-/// The size of a cover, with how many series it stands for.
+/// The size of a cover, with how many series it stands for. Its surface is up to the screen.
 class NewsMoreTile extends StatelessWidget {
   final int count;
 
@@ -162,19 +162,10 @@ class NewsMoreTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: 2 / 3,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Center(
-        child: Text(
-          '+$count',
-          style: AppTypography.display(
-            color: context.colors.text,
-            fontSize: 16,
-          ),
-        ),
+    child: Center(
+      child: Text(
+        '+$count',
+        style: AppTypography.display(color: context.colors.text, fontSize: 16),
       ),
     ),
   );

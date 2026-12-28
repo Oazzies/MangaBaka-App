@@ -24,6 +24,10 @@ class NewsSeriesDrawer extends StatelessWidget {
 
   static const double _minWidth = 96;
 
+  static String titleOf(List<Series> series) => LocalizationService()
+      .translate('series_count')
+      .replaceAll('{count}', '${series.length}');
+
   static Future<void> open(
     BuildContext context, {
     required List<Series> series,
@@ -40,12 +44,7 @@ class NewsSeriesDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: mbDrawerAppBar(
-      context,
-      title: LocalizationService()
-          .translate('series_count')
-          .replaceAll('{count}', '${series.length}'),
-    ),
+    appBar: mbDrawerAppBar(context, title: titleOf(series)),
     body: Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppConstants.horizontalPadding,

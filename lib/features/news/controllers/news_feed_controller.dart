@@ -180,6 +180,7 @@ class NewsFeedController extends ChangeNotifier {
     _held = items;
     _onlyLibrary = value;
     _looked = 0;
+    _loadMoreFailed = false;
     if (_loadingMore) {
       _request.invalidate();
       _loadingMore = false;
@@ -212,12 +213,13 @@ class NewsFeedController extends ChangeNotifier {
     _notify();
   }
 
+  /// Goes on where a look through the news paused or failed.
   Future<void> loadMore() {
     if (!_loadingMore) _looked = 0;
     return fill();
   }
 
-  /// For a screen that shows the end of the list without anyone having scrolled to it.
+  /// For a screen that shows the end of the list. Never wakes a paused look.
   Future<void> fill() async {
     if (_refreshing || _loadingMore || !_hasNext || !_mayLook) return;
     final ticket = _request.begin();
@@ -236,10 +238,15 @@ class NewsFeedController extends ChangeNotifier {
           _hasNext &&
           _mayLook &&
           _ofFilter.length - before < enough);
+      if (_ofFilter.length - before >= enough) _looked = 0;
     } catch (e, st) {
       if (!_isCurrent(ticket)) return;
       _logger.warning('News page ${feed.next} failed', e, st);
-      _loadMoreFailed = true;
+      if (_ofFilter.isEmpty) {
+        _errorKey = ErrorMessages.keyFor(e);
+      } else {
+        _loadMoreFailed = true;
+      }
     }
     _loadingMore = false;
     _notify();
@@ -277,6 +284,7 @@ class NewsFeedController extends ChangeNotifier {
   void _notify() {
     _picked = null;
     _days = null;
+    if (_ofFilter.isNotEmpty) _errorKey = null;
     if (!pending) _held = const [];
     if (!_disposed) notifyListeners();
   }
