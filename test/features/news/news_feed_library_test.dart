@@ -109,6 +109,23 @@ void main() {
     expect(feed.items, hasLength(NewsFeedController.enough));
   });
 
+  test('a big library goes on without being asked', () async {
+    library.hold(['7']);
+    await feed.refresh();
+    service.asked.clear();
+    for (var page = 2; page <= 9; page++) {
+      service.answers[(null, page)] = [
+        for (var i = 0; i < NewsFeedController.enough; i++)
+          newsItem('$page-$i', series: ['7']),
+      ];
+    }
+    feed.setOnlyLibrary(true);
+    for (var i = 0; i < 7; i++) {
+      await feed.fill();
+    }
+    expect(service.pages, [2, 3, 4, 5, 6, 7, 8]);
+  });
+
   test('an empty library is never looked for', () async {
     library.hold([]);
     await feed.refresh();
@@ -141,14 +158,49 @@ void main() {
     expect(feed.items, isEmpty);
   });
 
-  test('a failed page can be retried', () async {
+  test('a search that fails with nothing to show says why', () async {
     library.hold(['7']);
     await feed.refresh();
     service.fail = true;
     feed.setOnlyLibrary(true);
     await feed.fill();
-    expect(feed.loadMoreFailed, isTrue);
+    expect(feed.errorKey, isNotNull);
+    expect(feed.loadMoreFailed, isFalse);
     expect(feed.waiting, isFalse);
     expect(feed.canLookFurther, isFalse);
+
+    service.fail = false;
+    service.answers[(null, 2)] = [
+      newsItem('mine', series: ['7']),
+    ];
+    await feed.refresh();
+    await feed.fill();
+    expect(feed.errorKey, isNull);
+    expect(ids(), ['mine']);
+  });
+
+  test('all news goes on after a failed search for the library', () async {
+    library.hold(['7']);
+    await feed.refresh();
+    service.fail = true;
+    feed.setOnlyLibrary(true);
+    await feed.fill();
+
+    service.fail = false;
+    feed.setOnlyLibrary(false);
+    expect(feed.errorKey, isNull);
+    await feed.fill();
+    expect(ids(), hasLength(6));
+  });
+
+  test('picking the library looks again after a failed page', () async {
+    library.hold(['7']);
+    await feed.refresh();
+    service.fail = true;
+    await feed.fill();
+    expect(feed.loadMoreFailed, isTrue);
+
+    feed.setOnlyLibrary(true);
+    expect(feed.pending, isTrue);
   });
 }

@@ -35,6 +35,6 @@ class NewsFeedFooter extends StatelessWidget {
       : LoadMoreFooter(
           loading: feed.loadingMore && !feed.pending,
           failed: feed.loadMoreFailed,
-          onRetry: feed.retryLoadMore,
+          onRetry: feed.retry,
         );
 }

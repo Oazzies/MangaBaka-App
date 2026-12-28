@@ -13,6 +13,7 @@ import 'package:mangabaka_app/features/news/services/news_service.dart';
 part 'news_feed_pages_part.dart';
 
 typedef NewsDay = ({DateTime? day, List<News> items});
+typedef NewsFilter = (NewsKind? kind, bool onlyLibrary);
 
 /// The news feed's paging and filters, shared by the phone and desktop screens. Each kind is a
 /// feed of its own; the library is matched on the device, because the API has no filter for it.
@@ -61,6 +62,15 @@ class NewsFeedController extends ChangeNotifier {
 
   /// What was on screen before a filter that has nothing to show yet.
   List<News> _held = const [];
+  NewsFilter _heldFilter = (null, false);
+
+  /// The filter that [items] are of, which trails the picked one while earlier articles stay up.
+  NewsFilter get shownFilter => pending ? _heldFilter : (_kind, _onlyLibrary);
+
+  void _hold() {
+    _heldFilter = shownFilter;
+    _held = items;
+  }
 
   List<News>? _picked;
   List<News> get _ofFilter => _picked ??= List.unmodifiable(
@@ -72,7 +82,7 @@ class NewsFeedController extends ChangeNotifier {
   List<News> get items => pending ? _held : _ofFilter;
 
   List<NewsDay>? _days;
-  List<NewsDay> get days => _days ??= _byDay(items);
+  List<NewsDay> get days => _days ??= _daysOf(items);
 
   /// Everything loaded of the full feed, whatever is picked.
   List<News> get unfiltered => _feeds[null]?.items ?? const [];
@@ -152,7 +162,7 @@ class NewsFeedController extends ChangeNotifier {
 
   Future<void> setKind(NewsKind? kind) async {
     if (kind == _kind) return;
-    _held = items;
+    _hold();
     _request.invalidate();
     _refreshing = false;
     _loadingMore = false;
@@ -177,9 +187,10 @@ class NewsFeedController extends ChangeNotifier {
 
   void setOnlyLibrary(bool value) {
     if (value == _onlyLibrary) return;
-    _held = items;
+    _hold();
     _onlyLibrary = value;
     _looked = 0;
+    _loadMoreFailed = false;
     if (_loadingMore) {
       _request.invalidate();
       _loadingMore = false;
@@ -199,7 +210,7 @@ class NewsFeedController extends ChangeNotifier {
     try {
       final page = await _fetch(1);
       if (!_isCurrent(ticket)) return;
-      _held = items;
+      _hold();
       feed
         ..next = 1
         ..take(page, limit: _limit);
@@ -217,7 +228,7 @@ class NewsFeedController extends ChangeNotifier {
     return fill();
   }
 
-  /// For a screen that shows the end of the list without anyone having scrolled to it.
+  /// For a screen that shows the end of the list. Never wakes a paused look.
   Future<void> fill() async {
     if (_refreshing || _loadingMore || !_hasNext || !_mayLook) return;
     final ticket = _request.begin();
@@ -236,16 +247,24 @@ class NewsFeedController extends ChangeNotifier {
           _hasNext &&
           _mayLook &&
           _ofFilter.length - before < enough);
+      if (_ofFilter.length - before >= enough) _looked = 0;
     } catch (e, st) {
       if (!_isCurrent(ticket)) return;
       _logger.warning('News page ${feed.next} failed', e, st);
-      _loadMoreFailed = true;
+      if (_ofFilter.isEmpty) {
+        _errorKey = ErrorMessages.keyFor(e);
+      } else {
+        _loadMoreFailed = true;
+      }
     }
     _loadingMore = false;
     _notify();
   }
 
-  Future<void> retryLoadMore() {
+  /// Goes on at the page that failed.
+  Future<void> retry() {
+    if (_feed.items.isEmpty) return refresh();
+    _errorKey = null;
     _loadMoreFailed = false;
     return loadMore();
   }
@@ -263,20 +282,10 @@ class NewsFeedController extends ChangeNotifier {
     _notify();
   }
 
-  static List<NewsDay> _byDay(List<News> items) {
-    final days = <DateTime?, List<News>>{};
-    for (final n in items) {
-      (days[n.day] ??= []).add(n);
-    }
-    return [
-      for (final MapEntry(:key, :value) in days.entries)
-        (day: key, items: value),
-    ];
-  }
-
   void _notify() {
     _picked = null;
     _days = null;
+    if (_ofFilter.isNotEmpty) _errorKey = null;
     if (!pending) _held = const [];
     if (!_disposed) notifyListeners();
   }

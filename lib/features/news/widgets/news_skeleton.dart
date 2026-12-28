@@ -2,10 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/home/widgets/home_news_card.dart';
 import 'package:mangabaka_app/features/news/widgets/news_columns_sliver.dart';
-import 'package:mangabaka_app/features/news/widgets/news_day_slivers.dart';
+import 'package:mangabaka_app/features/news/widgets/news_days_sliver.dart';
 
-List<Widget> newsSkeletonSlivers({required int columns, required double gap}) =>
-    [
+class NewsSkeletonSliver extends StatelessWidget {
+  final int columns;
+  final double gap;
+
+  const NewsSkeletonSliver({
+    super.key,
+    required this.columns,
+    required this.gap,
+  });
+
+  @override
+  Widget build(BuildContext context) => SliverMainAxisGroup(
+    slivers: [
       SliverToBoxAdapter(
         child: Padding(
           padding: NewsDayHeading.padding,
@@ -30,4 +41,6 @@ List<Widget> newsSkeletonSlivers({required int columns, required double gap}) =>
           ),
         ),
       ),
-    ];
+    ],
+  );
+}

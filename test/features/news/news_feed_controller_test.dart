@@ -72,7 +72,7 @@ void main() {
     expect(feed.errorKey, isNull);
 
     service.fail = false;
-    await feed.retryLoadMore();
+    await feed.retry();
     expect(feed.items, hasLength(6));
   });
 

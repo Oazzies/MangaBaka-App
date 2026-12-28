@@ -33,3 +33,13 @@ class _Pages {
     }
   }
 }
+
+List<NewsDay> _daysOf(List<News> items) {
+  final days = <DateTime?, List<News>>{};
+  for (final n in items) {
+    (days[n.day] ??= []).add(n);
+  }
+  return [
+    for (final MapEntry(:key, :value) in days.entries) (day: key, items: value),
+  ];
+}

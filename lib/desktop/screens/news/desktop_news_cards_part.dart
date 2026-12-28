@@ -31,9 +31,9 @@ class _NewsCard extends StatelessWidget {
         padding: const EdgeInsets.all(_hoverBorder),
         child: DesktopHoverSurface(
           borderRadius: BorderRadius.circular(10),
-          semanticLabel: LocalizationService()
-              .translate('series_count')
-              .replaceAll('{count}', '${all.length}'),
+          idleColor: context.colors.border,
+          hoverColor: context.colors.hoverOf(context.colors.border),
+          semanticLabel: NewsSeriesDrawer.titleOf(all),
           onTap: () => NewsSeriesDrawer.open(
             context,
             series: all,
