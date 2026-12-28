@@ -43,4 +43,9 @@ abstract final class ExternalLinks {
     }
     return open(uri, mode: mode);
   }
+
+  /// In a browser window on top of the app, so going back lands where the link was. Desktop
+  /// platforms have no such window and open the browser.
+  static Future<bool> openInApp(String? raw) =>
+      openString(raw, mode: LaunchMode.inAppBrowserView);
 }

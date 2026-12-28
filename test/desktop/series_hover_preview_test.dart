@@ -19,12 +19,29 @@ final _series = Series.fromJson({
   'year': 2020,
 });
 
-Widget _host({bool showSource = true}) => MaterialApp(
+/// As a v2 list sends it: with a description, without genres.
+final _fromList = Series.fromJson({
+  'id': '7',
+  'titles': [
+    {
+      'language': 'en',
+      'traits': ['official'],
+      'title': 'Hovered',
+      'is_primary': true,
+    },
+  ],
+  'description': 'Synopsis from the list',
+  'state': 'active',
+  'type': 'manga',
+  'status': 'releasing',
+});
+
+Widget _host({bool showSource = true, Series? series}) => MaterialApp(
   home: Scaffold(
     body: Center(
       child: showSource
           ? SeriesHoverPreview(
-              series: _series,
+              series: series ?? _series,
               child: const SizedBox(width: 100, height: 150),
             )
           : const SizedBox.shrink(),
@@ -61,6 +78,23 @@ void main() {
     await mouse.moveTo(tester.getCenter(find.byType(SeriesHoverPreview)));
 
     await tester.pumpWidget(_host(showSource: false));
+  });
+
+  testWidgets('a series without genres gets them from the one seen before', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(series: _fromList));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(find.byType(SeriesHoverPreview)));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Action'), findsOneWidget);
+    expect(find.textContaining('2020'), findsOneWidget);
   });
 
   testWidgets('the preview follows the pointer without rebuilding', (

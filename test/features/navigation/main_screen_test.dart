@@ -13,6 +13,8 @@ import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/news/screens/news_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 
+import '../../support/test_app.dart';
+
 class MockProfileAuthService extends Fake implements ProfileAuthService {
   @override
   bool get isLoggedIn => false;
@@ -51,6 +53,7 @@ void main() {
     final navBar = tester.widget<MbBottomNav>(find.byType(MbBottomNav));
     expect(navBar.selectedIndex, 2);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    await disposeApp(tester);
   });
 
   group('landscape rail layout', () {
@@ -94,6 +97,7 @@ void main() {
       expect(find.text('pushed page'), findsNothing);
       expect(find.byType(MainNavRail), findsOneWidget);
       expect(calls, isNot(contains('SystemNavigator.pop')));
+      await disposeApp(tester);
     });
 
     testWidgets('only the rail shows a settings gear on every tab', (
@@ -112,6 +116,7 @@ void main() {
         expect(gear, findsOneWidget, reason: 'tab $tab');
         expect(railGear, findsOneWidget, reason: 'tab $tab');
       }
+      await disposeApp(tester);
     });
 
     testWidgets('system back on a tab root still leaves the app', (
@@ -124,6 +129,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, contains('SystemNavigator.pop'));
+      await disposeApp(tester);
     });
   });
 
@@ -154,5 +160,6 @@ void main() {
     for (var i = 0; i < before.length; i++) {
       expect(identical(before[i], after[i]), isTrue, reason: '$i');
     }
+    await disposeApp(tester);
   });
 }

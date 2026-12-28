@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/news/models/news.dart';
 import 'package:mangabaka_app/features/news/widgets/news_list_item.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 
 class SeriesNewsTab extends StatelessWidget {
   final List<News>? news;
-  final SeriesPrefetch prefetch;
 
-  const SeriesNewsTab({super.key, this.news, required this.prefetch});
+  const SeriesNewsTab({super.key, this.news});
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +35,6 @@ class SeriesNewsTab extends StatelessWidget {
         return NewsListItem(
           key: ValueKey('series_news_${news![index].id}'),
           news: news![index],
-          showReferencedSeries: false,
-          prefetch: prefetch,
         );
       },
     );
