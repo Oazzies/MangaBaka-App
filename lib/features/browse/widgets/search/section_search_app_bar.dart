@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_bar_shell.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/search_unfold.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 /// The app bar of a full section view. Its search button opens a field over the whole bar.
@@ -51,7 +51,7 @@ class SectionSearchAppBar extends StatelessWidget
           padding: EdgeInsets.only(right: clearance - 4),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxFieldWidth),
-            child: _ExpandFromRight(child: field),
+            child: SearchUnfold(fades: true, child: field),
           ),
         ),
       );
@@ -87,7 +87,9 @@ class SectionSearchField extends StatelessWidget {
   final GhostTextEditingController? controller;
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
-  final VoidCallback onExit;
+
+  /// Null shows no way back, for a field that is always there and not in use.
+  final VoidCallback? onExit;
   final VoidCallback? onFilterTap;
   final bool filtersActive;
   final String? hint;
@@ -155,43 +157,4 @@ class SectionSearchScope extends StatelessWidget {
       child: Focus(autofocus: true, child: child),
     ),
   );
-}
-
-class _ExpandFromRight extends StatelessWidget {
-  final Widget child;
-
-  const _ExpandFromRight({required this.child});
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: AppMotion.base,
-    curve: AppMotion.enter,
-    child: child,
-    builder: (context, t, child) => ClipPath(
-      clipper: _FromRightClipper(t),
-      child: Opacity(opacity: t, child: child),
-    ),
-  );
-}
-
-/// A clip rather than a growing box, so the field is laid out once, at its full width.
-class _FromRightClipper extends CustomClipper<Path> {
-  final double t;
-
-  const _FromRightClipper(this.t);
-
-  @override
-  Path getClip(Size size) {
-    final width = size.height + (size.width - size.height) * t;
-    return Path()..addRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width - width, 0, width, size.height),
-        Radius.circular(size.height / 2),
-      ),
-    );
-  }
-
-  @override
-  bool shouldReclip(_FromRightClipper oldClipper) => oldClipper.t != t;
 }

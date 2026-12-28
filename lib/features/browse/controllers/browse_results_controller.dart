@@ -96,8 +96,8 @@ class BrowseResultsController extends ChangeNotifier {
   String? get sortBy =>
       _text.isNotEmpty ? null : _filters.sortBy ?? query.sortBy;
 
-  /// Held for the screen's life: with a seed, `random` pages like any other sort.
-  late final double _randomSeed =
+  /// Held until a reshuffle: with a seed, `random` pages like any other sort.
+  late double _randomSeed =
       query.randomSeed ?? BrowseController.generateRandomSeed();
 
   Timer? _debounce;
@@ -129,6 +129,14 @@ class BrowseResultsController extends ChangeNotifier {
     _text = '';
     _filters = SearchFilters();
     reload();
+  }
+
+  /// False while a search or another sort ranks the list.
+  bool get isRandom => sortBy == 'random';
+
+  Future<void> reshuffle() {
+    _randomSeed = BrowseController.generateRandomSeed();
+    return reload();
   }
 
   Future<void> reload() {
@@ -182,7 +190,8 @@ class BrowseResultsController extends ChangeNotifier {
       if (replace) {
         _results.clear();
         _ids.clear();
-        _total = result.total;
+        // The API counts only the part it drew from, which differs per shuffle.
+        _total = isRandom ? 0 : result.total;
       }
       // Rows can shift between page requests; a repeat would show twice.
       final before = _results.length;

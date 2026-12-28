@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
@@ -122,6 +123,31 @@ void main() {
     final failure = await controller.handleBarcodeScan('9780000000000');
 
     expect(failure, BarcodeSearchFailure.searchFailed.messageKey);
+  });
+
+  testWidgets('a failed search does not go on with the next page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListView(
+          controller: controller.scrollController,
+          children: const [SizedBox(height: 10)],
+        ),
+      ),
+    );
+    gateway.fail = true;
+    controller.updateSearchQuery('naruto');
+    await controller.searchSeries();
+    controller.checkScroll();
+    expect(gateway.calls, hasLength(1));
+  });
+
+  test('leaving search forgets the order of the publishers', () async {
+    controller.setType(BrowseType.publishers);
+    controller.setPublisherSort('name_asc');
+    controller.exitSearch();
+    expect(controller.publisherSort, isNull);
   });
 
   test('leaving search on the publishers tab fires no request', () async {

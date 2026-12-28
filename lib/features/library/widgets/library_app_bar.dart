@@ -13,7 +13,7 @@ import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_butto
 /// height. Opened from its icon it takes the whole bar.
 class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool isLandscape;
-  final LibrarySearchPosition searchPosition;
+  final SearchBarPosition searchPosition;
 
   /// Null while the field is behind its icon or at the bottom.
   final Widget? search;
@@ -43,7 +43,7 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.tabs,
   });
 
-  bool get _isTop => searchPosition == LibrarySearchPosition.top;
+  bool get _isTop => searchPosition == SearchBarPosition.top;
   bool get _hasSearchRow => _isTop && !isLandscape;
 
   double get _bottomHeight =>
@@ -151,7 +151,7 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   List<Widget> _leading(BuildContext context, LocalizationService l10n) => [
-    if (searchPosition == LibrarySearchPosition.icon)
+    if (searchPosition == SearchBarPosition.icon)
       WidgetUtils.tooltip(
         message: l10n.translate('search'),
         child: IconButton(

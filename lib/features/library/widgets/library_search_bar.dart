@@ -12,6 +12,7 @@ import 'package:mangabaka_app/features/series/models/autocomplete_series_result.
 
 class LibrarySearchBar extends StatefulWidget {
   final ValueChanged<String> onChanged;
+  final String Function(String genre) genreLabel;
   final SearchFilters? initialFilters;
   final ValueChanged<SearchFilters>? onFilterApplied;
   final FocusNode? focusNode;
@@ -27,6 +28,7 @@ class LibrarySearchBar extends StatefulWidget {
   const LibrarySearchBar({
     super.key,
     required this.onChanged,
+    required this.genreLabel,
     this.initialFilters,
     this.onFilterApplied,
     this.focusNode,
@@ -98,6 +100,7 @@ class _LibrarySearchBarState extends State<LibrarySearchBar> {
       focusNode: widget.focusNode,
       onChanged: widget.onChanged,
       onResultSelected: widget.onResultSelected,
+      genreLabel: widget.genreLabel,
       onBackTap: widget.onBackTap,
       initialFilters: widget.initialFilters,
       onFilterApplied: widget.onFilterApplied,

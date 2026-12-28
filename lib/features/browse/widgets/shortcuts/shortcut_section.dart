@@ -1,127 +1,79 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
-import 'package:mangabaka_app/core/widgets/design/lucide_icon.dart';
-import 'package:mangabaka_app/features/browse/widgets/shortcuts/shortcut_button.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
-
-import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-
-class ShortcutButtonEntry {
-  final String label;
-  final VoidCallback onPressed;
-  final Widget? icon;
-
-  const ShortcutButtonEntry({
-    required this.label,
-    required this.onPressed,
-    this.icon,
-  });
-}
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 
 class ShortcutSection extends StatelessWidget {
   final String header;
-  final VoidCallback? onMostPopular;
-  final VoidCallback? onTopRated;
-  final VoidCallback? onRandom;
 
-  final List<ShortcutButtonEntry>? customButtons;
+  /// Between the header and the buttons.
+  final Widget? picker;
+  final List<Widget> buttons;
+  final double buttonHeight;
+
+  /// How many buttons stand side by side in a given width.
+  final int Function(double width) columnsFor;
+
+  static const double _gap = 8;
 
   const ShortcutSection({
-    required this.header,
-    this.onMostPopular,
-    this.onTopRated,
-    this.onRandom,
-    this.customButtons,
     super.key,
-  }) : assert(
-         customButtons != null || onMostPopular != null,
-         'Either customButtons or onMostPopular must be provided',
-       );
+    required this.header,
+    this.picker,
+    required this.buttons,
+    required this.buttonHeight,
+    required this.columnsFor,
+  });
+
+  static double _textScale(BuildContext context) =>
+      math.max(1, MediaQuery.textScalerOf(context).scale(100) / 100);
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: LocalizationService(),
-      builder: (context, _) {
-        final l10n = LocalizationService();
-
-        final List<ShortcutButton> buttons;
-        if (customButtons != null) {
-          buttons = customButtons!
-              .map(
-                (e) => ShortcutButton(
-                  label: e.label,
-                  onPressed: e.onPressed,
-                  icon: e.icon,
-                ),
-              )
-              .toList();
-        } else {
-          buttons = [
-            ShortcutButton(
-              label: l10n.translate('most_popular'),
-              onPressed: onMostPopular!,
-              icon: const MbLucideIcon(LucideGlyph.star),
-            ),
-            if (onTopRated != null)
-              ShortcutButton(
-                label: l10n.translate('top_rated'),
-                onPressed: onTopRated!,
-                icon: const MbLucideIcon(LucideGlyph.heart),
-              ),
-            if (onRandom != null)
-              ShortcutButton(
-                label: l10n.translate('random'),
-                onPressed: onRandom!,
-                icon: const MbLucideIcon(LucideGlyph.dices),
-              ),
-          ];
-        }
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          header.toUpperCase(),
+          style: AppTypography.display(
+            color: context.colors.text,
+            fontSize: 22,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (picker case final picker?) ...[picker, const SizedBox(height: 12)],
+        DerivedLayoutBuilder<int>(
+          derive: (constraints) => columnsFor(constraints.maxWidth),
+          builder: (context, columns) => Column(
             children: [
-              Text(
-                header.toUpperCase(),
-                style: AppTypography.display(
-                  color: context.colors.text,
-                  fontSize: 22,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  int crossAxisCount = 3;
-                  if (constraints.maxWidth < 450) {
-                    crossAxisCount = 1;
-                  } else if (constraints.maxWidth < 750) {
-                    crossAxisCount = 2;
-                  }
-
-                  return GridView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      mainAxisExtent: 64,
-                    ),
+              for (var row = 0; row < buttons.length; row += columns) ...[
+                if (row > 0) const SizedBox(height: _gap),
+                SizedBox(
+                  height: buttonHeight * _textScale(context),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < buttons.length; i++)
-                        MbEntrance(index: i, child: buttons[i]),
+                      for (var i = row; i < row + columns; i++) ...[
+                        if (i > row) const SizedBox(width: _gap),
+                        Expanded(
+                          child: i < buttons.length
+                              ? MbEntrance(index: i, child: buttons[i])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
                     ],
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ],
           ),
-        );
-      },
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }

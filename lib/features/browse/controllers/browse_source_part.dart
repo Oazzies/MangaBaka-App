@@ -7,7 +7,7 @@ bool _scheduleSourceLookupImpl(
   String text,
 ) {
   self._sourceLinkTimer?.cancel();
-  if (SourceLinkParser.parse(text) == null) return false;
+  if (self.only != null || SourceLinkParser.parse(text) == null) return false;
   if (text.length - previous.length > 1) {
     self.searchSeries();
   } else {
@@ -17,6 +17,21 @@ bool _scheduleSourceLookupImpl(
     );
   }
   return true;
+}
+
+void _updateSearchQueryImpl(BrowseController self, String text) {
+  final previous = self._currentSearchQuery;
+  self._currentSearchQuery = text;
+  if (_scheduleSourceLookupImpl(self, previous, text)) return;
+  if (text.isNotEmpty) return;
+  if (self._currentFilters.toMap().isEmpty) {
+    self._currentType == BrowseType.publishers
+        ? self.searchSeries()
+        : self.resetSearchState();
+  } else if (self._activeQuery.trim().isNotEmpty) {
+    // The relevance-ranked results would otherwise stay under the restored sort.
+    self.searchSeries();
+  }
 }
 
 Future<void> _lookupSourceImpl(BrowseController self, SourceLink link) async {

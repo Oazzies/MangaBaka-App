@@ -24,6 +24,7 @@ class MixSeedSection extends StatelessWidget {
   final ValueChanged<AutocompleteSeriesResult> onSuggestionSelected;
   final ValueChanged<AutocompleteSeriesResult> onSuggestedSeedAdded;
   final VoidCallback onClearSearch;
+  final String Function(String genre) genreLabel;
 
   const MixSeedSection({
     super.key,
@@ -38,6 +39,7 @@ class MixSeedSection extends StatelessWidget {
     required this.onSuggestionSelected,
     required this.onSuggestedSeedAdded,
     required this.onClearSearch,
+    required this.genreLabel,
   });
 
   @override
@@ -80,6 +82,7 @@ class MixSeedSection extends StatelessWidget {
             showSuggestions: showSuggestions,
             onSuggestionSelected: onSuggestionSelected,
             onClear: onClearSearch,
+            genreLabel: genreLabel,
           ),
           // The API can only suggest further seeds once two are chosen.
           if (controller.seeds.length >= 2) ...[

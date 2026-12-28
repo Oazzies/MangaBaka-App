@@ -38,7 +38,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester,
-    LibrarySearchPosition position, {
+    SearchBarPosition position, {
     Size size = phone,
   }) async {
     await tester.runAsync(() async {
@@ -68,7 +68,7 @@ void main() {
   testWidgets('the tab strip survives opening and leaving the search', (
     tester,
   ) async {
-    await pump(tester, LibrarySearchPosition.icon);
+    await pump(tester, SearchBarPosition.icon);
     final strip = find.descendant(
       of: find.byType(LibraryTabBar),
       matching: find.byType(TabBar),
@@ -86,7 +86,7 @@ void main() {
   testWidgets('a suggestion above the bottom field opens its series', (
     tester,
   ) async {
-    await pump(tester, LibrarySearchPosition.bottom);
+    await pump(tester, SearchBarPosition.bottom);
     await tester.tap(field);
     keyboard(tester, 320);
     await tester.enterText(field, 'the');
@@ -104,7 +104,7 @@ void main() {
   ) async {
     await pump(
       tester,
-      LibrarySearchPosition.bottom,
+      SearchBarPosition.bottom,
       size: sidewaysPhones.first,
     );
     await tester.tap(field);
@@ -124,8 +124,8 @@ void main() {
   });
 
   for (final position in [
-    LibrarySearchPosition.top,
-    LibrarySearchPosition.bottom,
+    SearchBarPosition.top,
+    SearchBarPosition.bottom,
   ]) {
     testWidgets('${position.name}: a search that was left leaves no '
         'suggestions behind', (tester) async {
@@ -148,7 +148,7 @@ void main() {
   testWidgets('sideways the title row goes with the keyboard, not the focus', (
     tester,
   ) async {
-    await pump(tester, LibrarySearchPosition.bottom, size: sidewaysPhones.last);
+    await pump(tester, SearchBarPosition.bottom, size: sidewaysPhones.last);
     expect(lists, findsOneWidget);
     await tester.tap(field);
     await settle(tester);

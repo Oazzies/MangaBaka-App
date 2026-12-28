@@ -47,8 +47,6 @@ Widget _content(
             onRetry: () {},
             onNavigateToDetail: (_) {},
             onNavigateToResults: (_, _, {type, staff, publisher}) {},
-            onNavigateToMix: () {},
-            onNavigateToDiscoveryQueue: () {},
             deps: SeriesListDeps(
               auth: _NoAuth(),
               library: _NoLibrary(),

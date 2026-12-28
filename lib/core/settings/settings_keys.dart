@@ -21,6 +21,12 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}separate_list_styles';
   static const String librarySearchPosition =
       '${AppConstants.prefixStorageKey}library_search_position';
+  static const String browseSearchPosition =
+      '${AppConstants.prefixStorageKey}browse_search_position';
+  static const String browseFormat =
+      '${AppConstants.prefixStorageKey}browse_format';
+  static const String recentSearches =
+      '${AppConstants.prefixStorageKey}recent_searches';
   static const String libraryTabOrder =
       '${AppConstants.prefixStorageKey}library_tab_order';
   static const String libraryListStyle =

@@ -21,6 +21,9 @@ class SearchBarTextField extends StatelessWidget {
   final VoidCallback? onScanTap;
   final VoidCallback? onFilterTap;
 
+  /// Null leaves the focus to the platform.
+  final VoidCallback? onTapOutside;
+
   const SearchBarTextField({
     super.key,
     required this.textController,
@@ -33,6 +36,7 @@ class SearchBarTextField extends StatelessWidget {
     required this.onBackTap,
     required this.onScanTap,
     required this.onFilterTap,
+    this.onTapOutside,
   });
 
   @override
@@ -66,6 +70,10 @@ class SearchBarTextField extends StatelessWidget {
       style: baseStyle,
       textInputAction: TextInputAction.search,
       onChanged: controller.onTextChanged,
+      onTapOutside: switch (onTapOutside) {
+        final onTapOutside? => (_) => onTapOutside(),
+        null => null,
+      },
       onSubmitted: (text) {
         if (controller.resolveSubmission() != null) return;
         (onSubmitted ?? onChanged)(text);

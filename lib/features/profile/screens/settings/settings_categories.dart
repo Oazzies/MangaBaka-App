@@ -11,6 +11,7 @@ import 'package:mangabaka_app/features/profile/widgets/dialogs/content_preferenc
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/library_settings_items.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/list_customization_settings.dart';
+import 'package:mangabaka_app/features/profile/widgets/settings/search_position_item.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
@@ -200,6 +201,15 @@ class SettingsCategories {
                 hasSearchPosition: !DesktopLayout.isActive(ctx),
               ),
               const SettingsDivider(),
+              if (!DesktopLayout.isActive(ctx)) ...[
+                SearchPositionItem(
+                  titleKey: 'browse_search_position',
+                  topKey: 'browse_search_top',
+                  position: settings.browseSearchPosition,
+                  onSelected: settings.setBrowseSearchPosition,
+                ),
+                const SettingsDivider(),
+              ],
               SettingsItem(
                 icon: Icons.filter_alt_outlined,
                 title: l10n.translate('content_preferences'),

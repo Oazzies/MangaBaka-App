@@ -11,7 +11,6 @@ import 'package:mangabaka_app/desktop/widgets/desktop_series_row.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_people_results.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
-import 'package:mangabaka_app/features/browse/widgets/shortcuts/browse_shortcuts.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item.dart';
@@ -36,9 +35,11 @@ class BrowseContent extends StatelessWidget {
     String? publisher,
   })
   onNavigateToResults;
-  final VoidCallback onNavigateToMix;
-  final VoidCallback onNavigateToDiscoveryQueue;
+  final VoidCallback? onPublisherTap;
   final SeriesListDeps deps;
+
+  /// Stands here while there is nothing to show.
+  final Widget? landing;
 
   /// 12 matches the Library when the parent adds no inset; pass 0 when it already does.
   final double horizontalInset;
@@ -56,9 +57,9 @@ class BrowseContent extends StatelessWidget {
     required this.onRetry,
     required this.onNavigateToDetail,
     required this.onNavigateToResults,
-    required this.onNavigateToMix,
-    required this.onNavigateToDiscoveryQueue,
+    this.onPublisherTap,
     required this.deps,
+    this.landing,
     this.horizontalInset = 12,
   });
 
@@ -222,6 +223,7 @@ class BrowseContent extends StatelessWidget {
     footer: _hasFooter ? _footer() : null,
     scrollController: scrollController,
     onNavigateToResults: onNavigateToResults,
+    onPublisherTap: onPublisherTap,
   );
 
   Widget _buildStaffResults() => BrowsePeopleResults(
@@ -241,19 +243,9 @@ class BrowseContent extends StatelessWidget {
 
         Widget content;
         if (searchResults.isEmpty && !isLoading && error == null) {
-          if (browseType == BrowseType.series) {
-            content = BrowseShortcuts(
-              key: const ValueKey('shortcuts'),
-              onNavigate: onNavigateToResults,
-              onMix: onNavigateToMix,
-              onDiscoveryQueue: onNavigateToDiscoveryQueue,
-            );
-          } else {
-            content = BrowseEmptyPrompt(
-              browseType: browseType,
-              l10n: l10n,
-            );
-          }
+          content = landing == null
+              ? BrowseEmptyPrompt(browseType: browseType, l10n: l10n)
+              : KeyedSubtree(key: const ValueKey('landing'), child: landing!);
         } else if (isLoading && searchResults.isEmpty) {
           content = _buildLoadingState();
         } else if (error != null && searchResults.isEmpty) {

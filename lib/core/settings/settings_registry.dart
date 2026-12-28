@@ -68,8 +68,22 @@ class SettingsRegistry {
 
   final librarySearchPosition = EnumSetting(
     SettingsKeys.librarySearchPosition,
-    LibrarySearchPosition.top,
-    LibrarySearchPosition.values,
+    SearchBarPosition.top,
+    SearchBarPosition.values,
+  );
+  final browseSearchPosition = EnumSetting(
+    SettingsKeys.browseSearchPosition,
+    SearchBarPosition.top,
+    SearchBarPosition.values,
+  );
+  final browseFormat = EnumSetting(
+    SettingsKeys.browseFormat,
+    BrowseFormat.all,
+    BrowseFormat.values,
+  );
+  final recentSearches = StringListSetting(
+    SettingsKeys.recentSearches,
+    const [],
   );
 
   final themeMode = EnumSetting(
@@ -244,6 +258,9 @@ class SettingsRegistry {
     addLibraryDefaultTab,
     librarySort,
     librarySearchPosition,
+    browseSearchPosition,
+    browseFormat,
+    recentSearches,
     libraryTabOrder,
     contentPreferences,
     blurredContentRatings,

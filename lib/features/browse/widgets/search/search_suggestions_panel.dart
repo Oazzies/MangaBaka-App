@@ -13,11 +13,15 @@ class SearchSuggestionsPanel extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<AutocompleteSeriesResult>? onResultHovered;
 
+  /// The API names genres by their slug.
+  final String Function(String genre) genreLabel;
+
   const SearchSuggestionsPanel({
     super.key,
     required this.results,
     required this.onResultTapped,
     required this.showSuggestions,
+    required this.genreLabel,
     this.selectedIndex = -1,
     this.onResultHovered,
   });
@@ -143,7 +147,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                         if (result.genres.isNotEmpty &&
                             (result.type.isNotEmpty || result.year != null))
                           Text(
-                            '  ·  ${result.genres.take(2).map((g) => g.isNotEmpty ? g[0].toUpperCase() + g.substring(1) : g).join(', ')}',
+                            '  ·  ${result.genres.take(2).map(genreLabel).join(', ')}',
                             style: AppTypography.sans(
                               color: context.colors.textMuted.withValues(
                                 alpha: 0.7,

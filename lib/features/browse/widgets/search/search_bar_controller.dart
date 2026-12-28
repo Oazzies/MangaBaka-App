@@ -182,6 +182,11 @@ class SearchBarController extends ChangeNotifier {
     onResultSelected?.call(result);
   }
 
+  void pickQuery(String query) {
+    _commit(query);
+    focusNode.unfocus();
+  }
+
   void _commit(String title) {
     _isProgrammaticEdit = true;
     _setFieldText(title);
@@ -239,6 +244,8 @@ class SearchBarController extends ChangeNotifier {
       return;
     }
 
+    // The delay lets a tap on a suggestion land; without any there is nothing to wait for.
+    if (!isOverlayVisible) _notify();
     _blurTimer = Timer(blurDismissDelay, () {
       if (focusNode.hasFocus) return;
       _showSuggestions = false;

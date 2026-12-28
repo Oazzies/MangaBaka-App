@@ -12,7 +12,9 @@ Future<void> _searchSeriesImpl(BrowseController self) async {
     return;
   }
 
-  final link = SourceLinkParser.parse(self._currentSearchQuery);
+  final link = self.only == null
+      ? SourceLinkParser.parse(self._currentSearchQuery)
+      : null;
   if (link != null) return _lookupSourceImpl(self, link);
 
   BrowseController._logger.info(

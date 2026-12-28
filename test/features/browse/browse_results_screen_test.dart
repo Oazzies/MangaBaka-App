@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_results_body.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_results_status_widgets.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/shuffle_button.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -10,6 +12,7 @@ import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:flutter/services.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
@@ -75,6 +78,11 @@ class MockLibraryService extends Fake implements LibraryService {
 
 void main() {
   late MockSeriesSearchService mockSearchService;
+  // The search field scrolls too.
+  final results = find.descendant(
+    of: find.byType(BrowseResultsBody),
+    matching: find.byType(Scrollable),
+  );
 
   setUp(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -95,6 +103,7 @@ void main() {
     getIt.registerSingleton<SeriesService>(MockSeriesService());
     getIt.registerSingleton<PublisherSearchService>(MockPublisherSearchService());
     getIt.registerSingleton<LibraryService>(MockLibraryService());
+    getIt.registerSingleton<MetadataService>(MetadataService());
   });
 
   Widget createWidgetUnderTest() {
@@ -163,7 +172,7 @@ void main() {
 
     mockSearchService.wasCalled = false;
     
-    final scrollableFinder = find.byType(Scrollable);
+    final scrollableFinder = results;
     await tester.runAsync(() async {
       await tester.fling(scrollableFinder, const Offset(0, -1000), 1000);
     });
@@ -189,7 +198,7 @@ void main() {
 
     expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
 
-    final scrollableFinder = find.byType(Scrollable);
+    final scrollableFinder = results;
     await tester.runAsync(() async {
       await tester.fling(scrollableFinder, const Offset(0, -1000), 1000);
     });
@@ -204,7 +213,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     
-    final ScrollableState scrollable = tester.state(find.byType(Scrollable));
+    final ScrollableState scrollable = tester.state(results);
     expect(scrollable.position.pixels, 0.0);
   });
 
@@ -213,13 +222,10 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.reset());
-      getIt.registerSingleton<MetadataService>(MetadataService());
 
       await tester.pumpWidget(MaterialApp(
         home: BrowseResultsScreen(sortType: 'Test Search', sortBy: 'test', publisher: publisher),
       ));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('section_search')));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.filter_list_rounded));
       await tester.pumpAndSettle();
@@ -232,7 +238,8 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.reset());
-    getIt.registerSingleton<MetadataService>(MetadataService());
+    await SettingsManager().setBrowseSearchPosition(SearchBarPosition.icon);
+    addTearDown(() => SettingsManager().setBrowseSearchPosition(SearchBarPosition.top));
     mockSearchService.response = [Series.fromJson({'id': '1', 'title': 'Result 1'})];
 
     await tester.pumpWidget(createWidgetUnderTest());
@@ -254,5 +261,29 @@ void main() {
     expect(find.byType(BrowseResultsScreen), findsOneWidget);
     expect(find.text('TEST SEARCH'), findsOneWidget);
     expect(mockSearchService.queries.last, '');
+  });
+
+  testWidgets('Random can be shuffled again, other sections cannot', (WidgetTester tester) async {
+    mockSearchService.response = [Series.fromJson({'id': '1', 'title': 'Result 1'})];
+    await tester.pumpWidget(const MaterialApp(
+      home: BrowseResultsScreen(sortType: 'Random', sortBy: 'random', subtitle: 'Manhwa'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Manhwa'), findsOneWidget);
+    expect(mockSearchService.queries, hasLength(1));
+
+    await tester.tap(find.byType(ShuffleButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Result 1'), findsOneWidget, reason: 'the old list stays until the new one is in');
+    await tester.pumpAndSettle();
+    expect(mockSearchService.queries, hasLength(2));
+    final count = find.byIcon(Icons.article_outlined);
+    expect(count, findsNothing, reason: 'it differs for every shuffle');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+    expect(find.byType(ShuffleButton), findsNothing);
+    expect(count, findsOneWidget);
   });
 }

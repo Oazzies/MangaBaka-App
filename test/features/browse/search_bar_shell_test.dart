@@ -34,11 +34,14 @@ void main() {
               controller: text,
               onChanged: (_) {},
               suggestionsAbove: above,
+              genreLabel: (genre) => 'Label of $genre',
               requestSuggestions: (query, onResults) => onResults([
                 for (var i = 0; i < 2; i++)
                   AutocompleteSeriesResult(
                     id: i,
                     title: 'Series $i',
+                    type: 'manga',
+                    genres: const ['slice_of_life', 'drama', 'comedy'],
                     thumbnailUrl: '',
                   ),
               ]),
@@ -69,6 +72,17 @@ void main() {
     await open(tester, above: true);
     final box = tester.getRect(field);
     expect(tester.getRect(panel).bottomLeft, box.topLeft - const Offset(0, 6));
+    await finish(tester);
+  });
+
+  testWidgets('suggestions name their genres instead of showing the slug', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(
+      find.textContaining('Label of slice_of_life, Label of drama'),
+      findsNWidgets(2),
+    );
     await finish(tester);
   });
 

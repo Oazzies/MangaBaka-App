@@ -3,26 +3,35 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
+import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
+import 'package:mangabaka_app/features/browse/models/browse_type.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/publisher_sort_sheet.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/back_to_top_button.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_summary.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/mb_search_bar.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/recent_searches_panel.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
+import 'package:mangabaka_app/features/browse/widgets/shortcuts/browse_shortcuts.dart';
+import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
+import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
-import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
-import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
 import 'package:mangabaka_app/features/browse/services/camera_scan_launcher.dart';
+import 'package:mangabaka_app/features/browse/services/recent_searches.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_helpers.dart';
-import 'package:mangabaka_app/features/browse/widgets/browse_app_bar.dart';
-import 'package:mangabaka_app/features/browse/widgets/browse_type_tabs.dart';
-import 'package:mangabaka_app/features/browse/widgets/filters/filter_chips_row.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/browse_content.dart';
+import 'package:mangabaka_app/features/browse/widgets/results/browse_people_results.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
+import 'package:mangabaka_app/features/source_lookup/services/source_link_parser.dart';
 import 'package:mangabaka_app/features/source_lookup/services/source_lookup_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class BrowseScreen extends StatefulWidget {
   static final GlobalKey<BrowseScreenState> browseScreenKey =
@@ -39,16 +48,12 @@ class BrowseScreenState extends State<BrowseScreen> {
 
   late final BrowseController _controller;
   late final SeriesListDeps _listDeps = SeriesListDeps.fromLocator();
-  final FocusNode _searchFocusNode = FocusNode();
-  bool _isSearching = false;
+  late final BrowseSearch _search;
 
-  FocusNode get searchFocusNode => _searchFocusNode;
+  FocusNode get searchFocusNode => _search.focus;
   BrowseController get controller => _controller;
 
-  void enterSearchMode() {
-    setState(() => _isSearching = true);
-    _searchFocusNode.requestFocus();
-  }
+  void enterSearchMode() => _search.open();
 
   Future<void> handleBarcodeScan() async {
     final isbn = await CameraScanLauncher.scan(context);
@@ -58,6 +63,7 @@ class BrowseScreenState extends State<BrowseScreen> {
 
   void handleResultSelected(AutocompleteSeriesResult result) {
     _logger.info('Autocomplete result selected: ${result.title}');
+    RecentSearches.add(result.title);
     _navigateToDetail(BrowseHelpers.convertAutocompleteToSeries(result));
   }
 
@@ -67,25 +73,37 @@ class BrowseScreenState extends State<BrowseScreen> {
     _controller = BrowseController(
       sourceLookup: getIt<SourceLookupService>(),
     );
+    _search = BrowseSearch(
+      text: _controller.searchController,
+      isSearching: () => _isSearching,
+      onExit: _controller.exitSearch,
+    );
   }
+
+  /// Staff has nothing to show without a query, and only its tabs lead back to the rest.
+  bool get _isSearching =>
+      _controller.isSearchMode || _controller.currentType != BrowseType.series;
 
   @override
   void dispose() {
+    _search.dispose();
     _controller.dispose();
-    _searchFocusNode.dispose();
     super.dispose();
   }
 
-  /// Shared by the search bar's back button and the system back gesture, which must agree.
-  void _exitSearch() {
-    setState(() => _isSearching = false);
-    _controller.exitSearch();
-  }
-
   Future<void> _submitSearch() async {
+    _rememberSearch();
     final series = await _controller.submitSearch();
     if (series == null || !mounted) return;
     _navigateToDetail(series);
+  }
+
+  /// Only series are looked for again by name; a tracker link leads to its series right away.
+  void _rememberSearch() {
+    final query = _controller.currentSearchQuery;
+    if (_controller.currentType != BrowseType.series) return;
+    if (SourceLinkParser.parse(query) != null) return;
+    RecentSearches.add(query);
   }
 
   Future<void> _resolveScannedIsbn(String isbn) async {
@@ -123,6 +141,7 @@ class BrowseScreenState extends State<BrowseScreen> {
       'Navigating to BrowseResults: header=$header, sortBy=$sortBy, '
       'type=$type, staff=$staff, publisher=$publisher',
     );
+    _search.focus.unfocus();
     Navigator.push(
       context,
       AppTransitions.slideRight(
@@ -132,10 +151,6 @@ class BrowseScreenState extends State<BrowseScreen> {
           type: type,
           staff: staff,
           publisher: publisher,
-          // Fixed up front so paging through a random sort does not reshuffle it.
-          randomSeed: sortBy == 'random'
-              ? BrowseController.generateRandomSeed()
-              : null,
         ),
       ),
     );
@@ -145,29 +160,24 @@ class BrowseScreenState extends State<BrowseScreen> {
     _logger.info(
       'Navigating to SeriesDetail: ${series.title} (ID: ${series.id})',
     );
+    // Otherwise the keyboard comes back up on return.
+    _search.focus.unfocus();
     Navigator.push(
       context,
       AppTransitions.slideUp(SeriesDetailScreen(series: series)),
     );
   }
 
-  void _navigateToMix() {
-    _logger.info('Navigating to MixScreen');
-    Navigator.push(context, AppTransitions.slideRight(const MixScreen()));
-  }
-
-  void _navigateToDiscoveryQueue() {
-    _logger.info('Navigating to DiscoveryQueueScreen');
-    Navigator.push(
-      context,
-      AppTransitions.slideRight(const DiscoveryQueueScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    // The tabs share one route, so back on another tab arrives here too.
+    final isOpenTab = Visibility.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([LocalizationService(), _controller]),
+      listenable: Listenable.merge([
+        LocalizationService(),
+        _controller,
+        _search,
+      ]),
       builder: (context, _) {
         return Actions(
           actions: <Type, Action<Intent>>{
@@ -185,24 +195,17 @@ class BrowseScreenState extends State<BrowseScreen> {
             ),
           },
           child: PopScope(
-            canPop: !_isSearching,
+            canPop: !isOpenTab || !_search.isActive,
             onPopInvokedWithResult: (didPop, _) {
-              if (didPop) return;
-              _exitSearch();
+              if (!didPop && isOpenTab) _search.exit();
             },
-            child: Scaffold(
-              backgroundColor: context.colors.background,
-              appBar: BrowseAppBar(
-                isSearching: _isSearching,
-                controller: _controller,
-                searchFocusNode: _searchFocusNode,
-                onEnterSearch: enterSearchMode,
-                onExitSearch: _exitSearch,
-                onScanTap: handleBarcodeScan,
-                onSubmit: _submitSearch,
-                onResultSelected: handleResultSelected,
-                prefetch: _listDeps.prefetch,
-              ),
+            child: SearchScaffold(
+              search: _search,
+              field: _buildField,
+              title: LocalizationService().translate('browse'),
+              titleSize: 20,
+              isPage: false,
+              actions: const [SettingsAppBarButton()],
               body: NotificationListener<ScrollMetricsNotification>(
                 // Arriving results or a resize can leave the list too short to ever scroll.
                 onNotification: (_) {
@@ -211,7 +214,9 @@ class BrowseScreenState extends State<BrowseScreen> {
                 },
                 child: WidgetUtils.responsiveConstraint(_buildBody()),
               ),
-              floatingActionButton: _buildBackToTop(),
+              backToTop: _controller.showBackToTop
+                  ? BackToTopButton(onPressed: _controller.scrollToTop)
+                  : null,
             ),
           ),
         );
@@ -219,76 +224,75 @@ class BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
-  Widget _buildBody() {
-    return Padding(
-      padding: EdgeInsets.only(
-        // Same side inset as the Library, so grid covers are the same size.
-        left: 12,
-        right: 12,
-        top: 8.0,
-        bottom: 8.0,
-      ),
-      child: Column(
-        children: [
-          if (_controller.isSearchMode) ...[
-            BrowseTypeTabs(
-              selectedType: _controller.currentType,
-              onTypeChanged: _controller.setType,
-              // Filters only apply to series.
-              enabled: _controller.currentFilters.isEmpty,
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: _controller.sortsByRelevance,
-              builder: (context, relevanceOnly, _) => FilterChipsRow(
-                filters: _controller.currentFilters,
-                onFiltersChanged: _controller.updateFilters,
-                metadata: getIt<MetadataService>(),
-                relevanceOnly: relevanceOnly,
-                leading: BrowseResultCount(
-                  total: _controller.totalResults,
-                  isCapped: _controller.isTotalCapped,
-                  typeLabel: LocalizationService().translate(
-                    _controller.currentType.name,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          BrowseContent(
-            searchResults: _controller.searchResults,
-            browseType: _controller.currentType,
-            isLoading: _controller.isLoading,
-            isLoadingMore: _controller.isLoadingMore,
-            scrollController: _controller.scrollController,
-            error: _controller.error,
-            onRetry: _controller.errorRetryable
-                ? _controller.searchSeries
-                : null,
-            loadMoreFailed: _controller.loadMoreFailed,
-            onRetryLoadMore: _controller.retryLoadMore,
-            onNavigateToDetail: _navigateToDetail,
-            onNavigateToResults: _navigateToBrowseResults,
-            onNavigateToMix: _navigateToMix,
-            onNavigateToDiscoveryQueue: _navigateToDiscoveryQueue,
-            deps: _listDeps,
-            // The body above already insets by 12, as the Library does.
-            horizontalInset: 0,
-          ),
-        ],
-      ),
+  Widget _buildField(BuildContext context, VoidCallback? onBack) {
+    final type = _controller.currentType;
+    return MBSearchBar(
+      focusNode: _search.focus,
+      controller: _controller.searchController,
+      initialFilters: _controller.currentFilters,
+      suggestionsAllowed: type == BrowseType.series,
+      suggestionsAbove: _search.position == SearchBarPosition.bottom,
+      emptyPanel: type == BrowseType.series
+          ? (onPicked) => RecentSearchesPanel(onPicked: onPicked)
+          : null,
+      sortsByRelevance: _controller.sortsByRelevance,
+      onScanTap: handleBarcodeScan,
+      showFilterButton: type != BrowseType.staff,
+      onFilterTapOverride: type == BrowseType.publishers
+          ? () => showPublisherSortSheet(
+              context,
+              current: _controller.publisherSort,
+              onSelected: _controller.setPublisherSort,
+            )
+          : null,
+      onResultSelected: handleResultSelected,
+      onChanged: _controller.updateSearchQuery,
+      prefetch: _listDeps.prefetch,
+      genreLabel: getIt<MetadataService>().getGenreLabel,
+      onSubmitted: (_) => _submitSearch(),
+      onFilterApplied: _controller.updateFilters,
+      onBackTap: onBack,
     );
   }
 
-  Widget? _buildBackToTop() {
-    if (!_controller.showBackToTop) return null;
-    return WidgetUtils.tooltip(
-      message: LocalizationService().translate('back_to_top'),
-      child: FloatingActionButton(
-        onPressed: _controller.scrollToTop,
-        backgroundColor: context.colors.accent,
-        child: Icon(
-          Icons.arrow_upward_rounded,
-          color: context.colors.background,
+  Widget _buildBody() {
+    return Padding(
+      // Same side inset as the Library, so grid covers are the same size.
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: DerivedLayoutBuilder<bool>(
+        derive: (box) => box.maxHeight >= BrowseSummary.minHeightAround,
+        builder: (_, hasRoom) => Column(
+          children: [
+            if (hasRoom)
+              BrowseSummary(
+                controller: _controller,
+                metadata: getIt<MetadataService>(),
+              ),
+            BrowseContent(
+              searchResults: _controller.searchResults,
+              browseType: _controller.currentType,
+              isLoading: _controller.isLoading,
+              isLoadingMore: _controller.isLoadingMore,
+              scrollController: _controller.scrollController,
+              error: _controller.error,
+              onRetry: _controller.errorRetryable
+                  ? _controller.searchSeries
+                  : null,
+              loadMoreFailed: _controller.loadMoreFailed,
+              onRetryLoadMore: _controller.retryLoadMore,
+              onNavigateToDetail: _navigateToDetail,
+              onNavigateToResults: _navigateToBrowseResults,
+              onPublisherTap: _search.focus.unfocus,
+              deps: _listDeps,
+              landing: switch (_controller.currentType) {
+                _ when !_controller.isIdle => null,
+                BrowseType.series => const BrowseShortcuts(),
+                final type => BrowsePrompt(type: type),
+              },
+              // The body above already insets by 12, as the Library does.
+              horizontalInset: 0,
+            ),
+          ],
         ),
       ),
     );

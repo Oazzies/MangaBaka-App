@@ -15,6 +15,7 @@ export 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.
 class MBSearchBar extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final SeriesPrefetch prefetch;
+  final String Function(String genre) genreLabel;
   final ValueChanged<String>? onSubmitted;
   final SearchFilters? initialFilters;
   final ValueChanged<SearchFilters>? onFilterApplied;
@@ -28,6 +29,12 @@ class MBSearchBar extends StatefulWidget {
 
   final bool suggestionsAllowed;
 
+  /// For a field at the bottom of the screen.
+  final bool suggestionsAbove;
+
+  /// See [SearchBarShell.emptyPanel].
+  final Widget Function(ValueChanged<String> onPicked)? emptyPanel;
+
   /// True while the filter sheet may offer relevance as the only sort.
   final ValueListenable<bool>? sortsByRelevance;
 
@@ -35,6 +42,7 @@ class MBSearchBar extends StatefulWidget {
     super.key,
     required this.onChanged,
     required this.prefetch,
+    required this.genreLabel,
     this.onSubmitted,
     this.initialFilters,
     this.onFilterApplied,
@@ -46,6 +54,8 @@ class MBSearchBar extends StatefulWidget {
     this.showFilterButton = true,
     this.onFilterTapOverride,
     this.suggestionsAllowed = true,
+    this.suggestionsAbove = false,
+    this.emptyPanel,
     this.sortsByRelevance,
   });
 
@@ -100,6 +110,7 @@ class _MBSearchBarState extends State<MBSearchBar> {
       onSubmitted: widget.onSubmitted,
       onResultSelected: widget.onResultSelected,
       onResultHovered: (result) => widget.prefetch(result.id.toString()),
+      genreLabel: widget.genreLabel,
       onBackTap: widget.onBackTap,
       onScanTap: widget.onScanTap,
       initialFilters: widget.initialFilters,
@@ -107,6 +118,8 @@ class _MBSearchBarState extends State<MBSearchBar> {
       showFilterButton: widget.showFilterButton,
       onFilterTapOverride: widget.onFilterTapOverride,
       sortsByRelevance: widget.sortsByRelevance,
+      suggestionsAbove: widget.suggestionsAbove,
+      emptyPanel: widget.emptyPanel,
       requestSuggestions: _requestSuggestions,
       suggestionsEnabled: () =>
           widget.suggestionsAllowed && SettingsManager().autoSuggestBrowse,

@@ -188,6 +188,11 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
   Widget _main(LocalizationService l10n) {
     final c = _controller;
     final searching = c.isSearchMode;
+    final hasAnswer =
+        c.currentType != BrowseType.series ||
+        c.searchResults.isNotEmpty ||
+        c.isLoading ||
+        c.error != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,13 +206,14 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
           onClearSearch: _clearSearch,
           onSubmit: _submitSearch,
           prefetch: _listDeps.prefetch,
+          genreLabel: getIt<MetadataService>().getGenreLabel,
         ),
         _DesktopBrowseControlsBar(
           controller: c,
           l10n: l10n,
           searching: searching,
         ),
-        if (!searching)
+        if (!searching || !hasAnswer)
           Expanded(
             child: DesktopBrowseLanding(
               onNavigate: _openResults,
@@ -229,8 +235,6 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
               onRetry: c.errorRetryable ? c.searchSeries : null,
               onNavigateToDetail: _openDetail,
               onNavigateToResults: _openResults,
-              onNavigateToMix: _openMix,
-              onNavigateToDiscoveryQueue: _openDiscoveryQueue,
               deps: _listDeps,
             ),
           ),

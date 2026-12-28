@@ -17,6 +17,7 @@ class BrowsePeopleResults extends StatelessWidget {
   final Widget? footer;
   final ScrollController scrollController;
   final void Function(String, String, {String? staff}) onNavigateToResults;
+  final VoidCallback? onPublisherTap;
 
   const BrowsePeopleResults({
     super.key,
@@ -25,6 +26,7 @@ class BrowsePeopleResults extends StatelessWidget {
     this.footer,
     required this.scrollController,
     required this.onNavigateToResults,
+    this.onPublisherTap,
   });
 
   @override
@@ -39,11 +41,14 @@ class BrowsePeopleResults extends StatelessWidget {
         return PublisherListItem(
           publisher: publisher,
           margin: margin,
-          onTap: () => PublisherDetailScreen.open(
-            context,
-            id: publisher.id,
-            publisher: publisher,
-          ),
+          onTap: () {
+            onPublisherTap?.call();
+            PublisherDetailScreen.open(
+              context,
+              id: publisher.id,
+              publisher: publisher,
+            );
+          },
         );
       }
       final staff = searchResults[index] as Staff;
@@ -98,66 +103,72 @@ class BrowseEmptyPrompt extends StatelessWidget {
     if (browseType == BrowseType.publishers) {
       return Center(
         key: const ValueKey('publishers_prompt'),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.business_rounded,
-              size: 64,
-              color: context.colors.textMuted,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.translate('search_publishers_hint'),
-              style: AppTypography.sans(
-                color: context.colors.textMuted,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.collections_bookmark_rounded, size: 18),
-              label: Text(l10n.translate('collections_and_editions')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: context.colors.accent,
-                side: BorderSide(color: context.colors.border),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              BrowsePrompt(type: browseType, text: l10n.translate('no_results')),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.collections_bookmark_rounded, size: 18),
+                label: Text(l10n.translate('collections_and_editions')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.colors.accent,
+                  side: BorderSide(color: context.colors.border),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                onPressed: () => CollectionsBrowseScreen.open(context),
               ),
-              onPressed: () => CollectionsBrowseScreen.open(context),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
-    final icon = switch (browseType) {
-      BrowseType.publishers => Icons.business_rounded,
-      BrowseType.staff => Icons.people_rounded,
-      _ => Icons.search_rounded,
-    };
-
     return Center(
       key: const ValueKey('search_prompt'),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 64, color: context.colors.textMuted),
-          const SizedBox(height: 16),
-          Text(
-            l10n.translate('no_results'),
-            style: AppTypography.sans(
-              color: context.colors.textMuted,
-              fontSize: 16,
-            ),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: BrowsePrompt(
+          type: browseType,
+          text: l10n.translate('no_results'),
+        ),
       ),
+    );
+  }
+}
+
+class BrowsePrompt extends StatelessWidget {
+  final BrowseType type;
+  final String? text;
+
+  const BrowsePrompt({super.key, required this.type, this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.textMuted;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          switch (type) {
+            BrowseType.publishers => Icons.business_rounded,
+            BrowseType.staff => Icons.people_rounded,
+            _ => Icons.search_rounded,
+          },
+          size: 64,
+          color: color,
+        ),
+        if (text case final text?) ...[
+          const SizedBox(height: 16),
+          Text(text, style: AppTypography.sans(color: color, fontSize: 16)),
+        ],
+      ],
     );
   }
 }
@@ -177,28 +188,30 @@ class BrowseErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: context.colors.error,
-            size: 48,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            error ?? l10n.translate('an_error_occurred'),
-            style: AppTypography.sans(color: context.colors.error),
-            textAlign: TextAlign.center,
-          ),
-          if (onRetry case final retry?) ...[
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: retry,
-              child: Text(l10n.translate('retry')),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: context.colors.error,
+              size: 48,
             ),
+            const SizedBox(height: 16),
+            Text(
+              error ?? l10n.translate('an_error_occurred'),
+              style: AppTypography.sans(color: context.colors.error),
+              textAlign: TextAlign.center,
+            ),
+            if (onRetry case final retry?) ...[
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: retry,
+                child: Text(l10n.translate('retry')),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -17,7 +18,7 @@ import 'package:mangabaka_app/core/widgets/mb_toast.dart';
 class SyncProgressOverlay extends StatelessWidget {
   final LibraryService libraryService;
 
-  /// The card stays clear of the Library's search bar while that tab is open.
+  /// The card stays clear of the search bar of the tab that is open.
   final ValueListenable<int>? openTab;
 
   const SyncProgressOverlay({
@@ -26,13 +27,19 @@ class SyncProgressOverlay extends StatelessWidget {
     this.openTab,
   });
 
-  double _bottomSearchHeight(BuildContext context) =>
-      openTab?.value == NavTabs.library &&
-          !DesktopLayout.isActive(context) &&
-          SettingsManager().librarySearchPosition ==
-              LibrarySearchPosition.bottom
-      ? LibraryBottomSearch.height
-      : 0;
+  double _bottomSearchHeight(BuildContext context) {
+    if (DesktopLayout.isActive(context)) return 0;
+    final settings = SettingsManager();
+    return switch (openTab?.value) {
+      NavTabs.library
+          when settings.librarySearchPosition == SearchBarPosition.bottom =>
+        LibraryBottomSearch.height,
+      NavTabs.browse
+          when settings.browseSearchPosition == SearchBarPosition.bottom =>
+        SearchScaffold.searchHeight,
+      _ => 0,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {

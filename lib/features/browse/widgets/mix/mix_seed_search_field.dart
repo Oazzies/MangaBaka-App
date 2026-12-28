@@ -15,6 +15,7 @@ class MixSeedSearchField extends StatefulWidget {
   final bool showSuggestions;
   final ValueChanged<AutocompleteSeriesResult> onSuggestionSelected;
   final VoidCallback onClear;
+  final String Function(String genre) genreLabel;
 
   const MixSeedSearchField({
     super.key,
@@ -25,6 +26,7 @@ class MixSeedSearchField extends StatefulWidget {
     required this.showSuggestions,
     required this.onSuggestionSelected,
     required this.onClear,
+    required this.genreLabel,
   });
 
   @override
@@ -85,6 +87,7 @@ class _MixSeedSearchFieldState extends State<MixSeedSearchField> {
                     results: widget.suggestions,
                     onResultTapped: widget.onSuggestionSelected,
                     showSuggestions: true,
+                    genreLabel: widget.genreLabel,
                   ),
                 ),
               ),

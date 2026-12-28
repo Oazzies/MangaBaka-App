@@ -15,8 +15,6 @@ lib/features/appearance/widgets/theme_preview_card.dart animated-size 2
 lib/features/appearance/widgets/theme_preview_card.dart layout-builder 1
 lib/features/browse/widgets/filters/sort_selection_dialog.dart media-query-of 1
 lib/features/browse/widgets/search/search_suggestions_panel.dart animated-size-widget 1
-lib/features/browse/widgets/shortcuts/shortcut_section.dart layout-builder 1
-lib/features/browse/widgets/shortcuts/shortcut_section.dart shrink-wrap 1
 lib/features/home/screens/discovery_queue_screen.dart layout-builder 1
 lib/features/library/widgets/library_body.dart media-query-of 1
 lib/features/lists/widgets/series_lists_sheet.dart shrink-wrap 1
