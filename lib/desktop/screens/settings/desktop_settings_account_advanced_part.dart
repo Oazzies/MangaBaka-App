@@ -27,26 +27,11 @@ extension _DesktopSettingsAccountAdvanced on DesktopSettingsScreenState {
               tooltip: l10n.translate('logout'),
               color: context.colors.error,
               filled: true,
-              onPressed: () async {
-                final confirmed =
-                    await LogoutDialog.showLogoutConfirmationDialog(
-                      context,
-                      waitingEdits: getIt<LibraryService>().waitingEdits,
-                    );
-                if (confirmed != true) return;
-                try {
-                  await _auth.logout();
-                } on AppException {
-                  // logout() logs the cause and wraps it in AuthException.
-                  if (mounted) {
-                    AppSnackBar.show(
-                      context,
-                      LocalizationService().translate('logout_failed'),
-                      isError: true,
-                    );
-                  }
-                }
-              },
+              onPressed: () => confirmAndLogOut(
+                context,
+                auth: _auth,
+                waitingEdits: getIt<LibraryService>().waitingEdits,
+              ),
             ),
           ),
         ],

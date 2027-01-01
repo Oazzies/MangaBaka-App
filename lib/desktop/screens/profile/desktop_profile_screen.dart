@@ -8,7 +8,6 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/utils/number_utils.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
@@ -34,7 +33,6 @@ import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 
 part 'desktop_profile_sections_part.dart';
 part 'desktop_profile_cards_part.dart';
@@ -150,24 +148,11 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
     }
   }
 
-  Future<void> _logout() async {
-    final confirmed = await LogoutDialog.showLogoutConfirmationDialog(
-      context,
-      waitingEdits: getIt<LibraryService>().waitingEdits,
-    );
-    if (confirmed != true) return;
-    try {
-      await _auth.logout();
-    } on AppException {
-      // logout() logs the cause and wraps every failure in AuthException.
-      if (!mounted) return;
-      AppSnackBar.show(
-        context,
-        LocalizationService().translate('logout_failed'),
-        isError: true,
-      );
-    }
-  }
+  Future<void> _logout() => confirmAndLogOut(
+    context,
+    auth: _auth,
+    waitingEdits: getIt<LibraryService>().waitingEdits,
+  );
 
   @override
   Widget build(BuildContext context) {

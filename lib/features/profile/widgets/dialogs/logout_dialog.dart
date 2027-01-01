@@ -1,10 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
+import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+
+/// True once signed out; a failure is told here.
+Future<bool> confirmAndLogOut(
+  BuildContext context, {
+  required ProfileAuthService auth,
+  required WaitingEdits waitingEdits,
+}) async {
+  final confirmed = await LogoutDialog.showLogoutConfirmationDialog(
+    context,
+    waitingEdits: waitingEdits,
+  );
+  if (confirmed != true) return false;
+  try {
+    await auth.logout();
+    return true;
+  } on AppException {
+    // logout() logs the cause and wraps every failure in AuthException.
+    if (context.mounted) {
+      AppSnackBar.show(
+        context,
+        LocalizationService().translate('logout_failed'),
+        isError: true,
+      );
+    }
+    return false;
+  }
+}
 
 class LogoutDialog extends StatefulWidget {
   final WaitingEdits? waitingEdits;
