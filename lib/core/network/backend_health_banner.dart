@@ -34,6 +34,50 @@ class BackendHealthBanner extends StatelessWidget {
   }
 }
 
+/// The bar takes up the status bar's inset while it shows, so [child] gives it up at the same pace.
+class BelowHealthBanner extends StatelessWidget {
+  final BackendHealthService health;
+  final Widget child;
+
+  const BelowHealthBanner({
+    super.key,
+    required this.health,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      BackendHealthBanner(health: health),
+      Expanded(
+        child: ValueListenableBuilder<BackendHealthStatus>(
+          valueListenable: health.status,
+          child: child,
+          builder: (context, status, child) => TweenAnimationBuilder<double>(
+            tween: Tween(end: status == BackendHealthStatus.down ? 1 : 0),
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
+            child: child,
+            builder: (context, shown, child) => MediaQuery(
+              // responsive-ok: the page below needs all of it, only the top inset changes
+              data: _insetLeft(MediaQuery.of(context), shown),
+              child: child!,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  static MediaQueryData _insetLeft(MediaQueryData data, double shown) {
+    final taken = data.padding.top * shown;
+    return data.copyWith(
+      padding: data.padding.copyWith(top: data.padding.top - taken),
+      viewPadding: data.viewPadding.copyWith(top: data.viewPadding.top - taken),
+    );
+  }
+}
+
 class _DownBar extends StatelessWidget {
   final Future<void> Function() onRetry;
 

@@ -250,12 +250,6 @@ class MainScreenState extends State<MainScreen> {
     );
   }
 
-  Widget _withHealthBanner(Widget child) {
-    return Column(
-      children: [
-        BackendHealthBanner(health: getIt<BackendHealthService>()),
-        Expanded(child: child),
-      ],
-    );
-  }
+  Widget _withHealthBanner(Widget child) =>
+      BelowHealthBanner(health: getIt<BackendHealthService>(), child: child);
 }
