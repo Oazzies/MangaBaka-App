@@ -15,7 +15,6 @@ import 'package:mangabaka_app/core/database/tables/library_entries_table.dart';
 import 'package:mangabaka_app/core/database/tables/library_lists_table.dart';
 import 'package:mangabaka_app/core/database/tables/unsent_edits_table.dart';
 
-export 'daos/library_entry_edits.dart';
 export 'daos/unsent_edits_dao.dart';
 
 part 'database.g.dart';
