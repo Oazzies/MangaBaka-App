@@ -55,7 +55,10 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<SeriesSearchService>(() => SeriesSearchService());
 
   getIt.registerSingleton<LibraryService>(
-    LibraryService(auth: getIt<ProfileAuthService>()),
+    LibraryService(
+      auth: getIt<ProfileAuthService>(),
+      health: getIt<BackendHealthService>(),
+    ),
   );
   getIt.registerLazySingleton<LibraryListsService>(
     () => LibraryListsService(database: getIt<AppDatabase>()),

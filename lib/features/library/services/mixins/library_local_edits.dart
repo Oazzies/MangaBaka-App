@@ -1,20 +1,6 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:mangabaka_app/core/database/database.dart';
-import 'package:mangabaka_app/features/library/models/library_entry.dart';
-
-/// What a user can change on an entry, and under which name the change feed carries it.
-enum EntryEdit {
-  state('state'),
-  chapter('progress_chapter'),
-  volume('progress_volume'),
-  rating('rating'),
-  note('note'),
-  removal(null);
-
-  const EntryEdit(this.feedName);
-
-  final String? feedName;
-}
+import 'package:mangabaka_app/features/library/models/entry_edit.dart';
+import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
 
 class _UnderWay {
   _UnderWay(this.seriesId, this.fields);
@@ -31,11 +17,16 @@ class _UnderWay {
 
 /// The edits a page of the change feed may not know of, made after the server read that page.
 class LibraryLocalEdits {
-  LibraryLocalEdits({required this.database, required this.readAgain});
+  LibraryLocalEdits({
+    required this.database,
+    required this.unsent,
+    required this.readAgain,
+  });
 
   final AppDatabase database;
+  final UnsentEdits unsent;
 
-  /// Called when an edit fails after it overruled a page: that page was right after all.
+  /// Called when an edit is refused after it overruled a page: that page was right after all.
   final void Function() readAgain;
 
   final List<_UnderWay> _underWay = [];
@@ -53,8 +44,9 @@ class LibraryLocalEdits {
   Future<void> during(
     String seriesId,
     Set<EntryEdit> fields,
-    Future<void> Function() write,
-  ) async {
+    Future<void> Function() write, {
+    bool Function(Object error)? isRefusal,
+  }) async {
     final edit = _UnderWay(seriesId, fields);
     _underWay.add(edit);
     try {
@@ -63,8 +55,9 @@ class LibraryLocalEdits {
       for (final other in _of(seriesId)) {
         other.accepted.addAll(fields);
       }
-    } catch (_) {
-      if (edit.page != null) {
+    } catch (e) {
+      // One that waits is compared with that page later: its cursor was not saved.
+      if (edit.page != null && (isRefusal?.call(e) ?? true)) {
         readAgain();
         await _takeFromPage(edit);
       }
@@ -91,22 +84,11 @@ class LibraryLocalEdits {
         : {...edit.fields};
     fields
       ..removeAll(edit.accepted)
-      ..removeAll(_fields(edit.seriesId));
-    Value<T> take<T>(EntryEdit field, T value) =>
-        fields.contains(field) ? Value(value) : const Value.absent();
-    const asInt = LibraryEntry.asInt;
+      ..removeAll(_fields(edit.seriesId))
+      ..removeAll(await unsent.fieldsOf(edit.seriesId));
     await database.libraryEntriesDao.editEntry(
       edit.seriesId,
-      LibraryEntriesTableCompanion(
-        state: take(EntryEdit.state, page['state']?.toString() ?? ''),
-        progressChapter: take(
-          EntryEdit.chapter,
-          asInt(page['progress_chapter']),
-        ),
-        progressVolume: take(EntryEdit.volume, asInt(page['progress_volume'])),
-        rating: take(EntryEdit.rating, asInt(page['rating'])),
-        note: take(EntryEdit.note, page['note']?.toString()),
-      ),
+      {for (final field in fields) field: page[field.feedName]}.toCompanion(),
     );
   });
 
@@ -115,11 +97,17 @@ class LibraryLocalEdits {
     List<Map<String, dynamic>> entries,
   ) async {
     final out = <Map<String, dynamic>>[];
+    final unsentBySeries = await unsent.bySeries();
     for (final entry in entries) {
       final seriesId = entry['series_id'].toString();
       final edits = _fields(seriesId);
+      final underWay = {for (final edit in edits) edit.feedName};
+      final waiting = await unsent.settle([
+        for (final row in unsentBySeries[seriesId] ?? const [])
+          if (!underWay.contains(row.field)) row,
+      ], entry);
       if (edits.isEmpty) {
-        out.add(entry);
+        out.add(waiting.isEmpty ? entry : {...entry, ...waiting});
         continue;
       }
       for (final edit in _of(seriesId)) {
@@ -133,7 +121,11 @@ class LibraryLocalEdits {
       final own = (await database.libraryEntriesDao.getEntryBySeriesId(
         seriesId,
       ))?.libraryEntry;
-      out.add(own == null ? entry : {...entry, ..._kept(own, edits)});
+      out.add({
+        ...entry,
+        ...waiting,
+        if (own != null) ..._kept(own, edits),
+      });
     }
     return out;
   }
@@ -142,15 +134,7 @@ class LibraryLocalEdits {
     LibraryEntriesTableData own,
     Set<EntryEdit> edits,
   ) => {
-    for (final edit in edits)
-      ?edit.feedName: switch (edit) {
-        EntryEdit.state => own.state,
-        EntryEdit.chapter => own.progressChapter,
-        EntryEdit.volume => own.progressVolume,
-        EntryEdit.rating => own.rating,
-        EntryEdit.note => own.note,
-        EntryEdit.removal => null,
-      },
+    for (final edit in edits) ?edit.feedName: edit.of(own),
     if (own.updatedAtMs case final int at)
       'updated_at': DateTime.fromMillisecondsSinceEpoch(
         at,

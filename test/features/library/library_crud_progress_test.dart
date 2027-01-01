@@ -103,7 +103,7 @@ void main() {
                 '42',
                 progressChapter: 7,
               );
-              return http.Response('bad', 500);
+              return http.Response('bad', 400);
             },
             () => h.service.updateLibraryEntryProgress('42', progressChapter: 6),
           ),
@@ -203,13 +203,13 @@ void main() {
       },
     );
 
-    test('a server error leaves the local note untouched', () async {
+    test('a refused note leaves the local one untouched', () async {
       await h.seedEntry('42');
       await h.db.libraryEntriesDao.updateEntryNote('42', 'Keep me');
 
       await expectLater(
         h.withServer(
-          (_) async => http.Response('boom', 500),
+          (_) async => http.Response('boom', 400),
           () => h.service.updateLibraryEntryNote('42', 'New note'),
         ),
         throwsA(isA<ApiException>()),

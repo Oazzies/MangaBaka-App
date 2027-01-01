@@ -58,6 +58,10 @@ class LibraryOwner {
         prefs.getString(ownerKey) == null;
   }
 
+  /// Null until the account was read once.
+  Future<String?> id() async =>
+      (await SharedPreferences.getInstance()).getString(ownerKey);
+
   Future<void> forget() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(ownerKey);

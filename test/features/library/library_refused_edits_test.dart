@@ -93,23 +93,18 @@ void main() {
 
       server
         ..refuses = false
-        ..answer = null
-        ..asked = Completer()
-        ..page = Completer();
-      await h.service.updateLibraryEntryState(
+        ..answer = null;
+      final later = h.service.updateLibraryEntryState(
         '42',
         'completed',
         totalChapters: 99,
         completeChapters: true,
       );
-      final next = h.service.syncLibrary();
-      await server.asked.future;
+      await pumpEventQueue();
       tapAnswer.complete();
       await tap;
       expect((await h.entryFor('42'))!.progressChapter, 99);
-
-      server.page!.complete();
-      await next;
+      await later;
       await pumpEventQueue(times: 200);
     });
     expect((await h.entryFor('42'))!.progressChapter, 99);

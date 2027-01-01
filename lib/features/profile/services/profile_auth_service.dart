@@ -176,6 +176,10 @@ class ProfileAuthService extends ChangeNotifier {
 
   Future<void> logout() => _logoutImpl(this);
 
+  /// The account the local library belongs to, also after its session expired.
+  Future<String?> libraryOwnerId() async =>
+      await _owner.id() ?? _cachedProfile?.id;
+
   /// Throws while the local library may still hold another account's entries.
   Future<void> ensureLibraryOwner() => _ensureLibraryOwnerImpl(this);
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
@@ -73,6 +74,9 @@ class LibraryFeedFake {
         'updated_at': '2026-01-01T00:00:00.000Z',
       },
   };
+
+  /// Series the feed reports as taken out of the library.
+  final removed = <int>{};
   Completer<void>? page;
   Completer<void>? arrival;
   Completer<void>? answer;
@@ -124,6 +128,13 @@ class LibraryFeedFake {
       'data': [
         for (final e in shown)
           {'type': 'entry', 'action': 'upsert', 'revision': 1, 'current': e},
+        for (final id in removed)
+          {
+            'type': 'entry',
+            'action': 'delete',
+            'revision': 2,
+            'current': {'series_id': id},
+          },
       ],
       'pagination': {
         'limit': 1000,
@@ -153,7 +164,7 @@ class LibraryFeedFake {
     final sync = _harness.service.syncLibrary(deep: deep);
     await asked.future;
     final write = edit(_harness.service);
-    if (awaited) await write;
+    awaited ? await write : await pumpEventQueue();
     if (!page!.isCompleted) page!.complete();
     await sync;
     if (answer?.isCompleted == false) answer!.complete();
