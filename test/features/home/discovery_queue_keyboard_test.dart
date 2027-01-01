@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/home/controllers/discovery_queue_controller.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
@@ -34,12 +35,18 @@ class _Home extends Fake implements HomeService {
 }
 
 class _Library extends Fake implements LibraryService {
-  final saved = Completer<void>();
+  final added = <String>[];
+  Completer<void>? hold;
 
   @override
-  Future<void> createLibraryEntry(String seriesId, String state) =>
-      saved.future;
+  Future<void> createLibraryEntry(String seriesId, String state) async {
+    await hold?.future;
+    added.add('$seriesId $state');
+  }
 }
+
+typedef _Leave =
+    FutureOr<void> Function(WidgetTester, DiscoveryQueueController);
 
 void main() {
   setUp(() => setUpEnvironment(const Environment()));
@@ -82,6 +89,9 @@ void main() {
     await settle(tester);
   }
 
+  final add = find.text('+ PLAN TO READ');
+  final arrow = find.byIcon(Icons.arrow_drop_down_rounded);
+
   const sizes = {
     'on a phone': Size(420, 900),
     'above the series on a small desktop window': Size(1100, 800),
@@ -119,7 +129,7 @@ void main() {
       testWidgets('$label $place waits while a series is added', (
         tester,
       ) async {
-        final library = _Library();
+        final library = _Library()..hold = Completer();
         final controller = DiscoveryQueueController(
           homeService: _Home(),
           libraryService: library,
@@ -135,7 +145,7 @@ void main() {
         expect(controller.currentIndex, 0);
         expect(isFocused(button), isTrue);
 
-        library.saved.complete();
+        library.hold!.complete();
         await adding;
         await settle(tester);
         expect(isFocused(button), isTrue);
@@ -145,5 +155,140 @@ void main() {
         await disposeApp(tester);
       });
     }
+
+    testWidgets('the add button $place adds one series after another', (
+      tester,
+    ) async {
+      final library = _Library();
+      final controller = DiscoveryQueueController(
+        homeService: _Home(),
+        libraryService: library,
+      );
+      await open(tester, controller, size);
+      await tabTo(tester, add);
+
+      for (var i = 1; i <= 3; i++) {
+        library.hold = Completer();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(isFocused(add), isTrue);
+
+        library.hold!.complete();
+        await settle(tester);
+        expect(library.added, hasLength(i));
+        expect(isFocused(add), isTrue);
+      }
+      expect(library.added, [for (var i = 1; i <= 3; i++) '$i plan_to_read']);
+      await disposeApp(tester);
+    });
+
+    testWidgets('Space $place presses the add button and opens its menu', (
+      tester,
+    ) async {
+      final library = _Library();
+      final controller = DiscoveryQueueController(
+        homeService: _Home(),
+        libraryService: library,
+      );
+      await open(tester, controller, size);
+
+      await tabTo(tester, arrow);
+      expect(
+        find.ancestor(of: arrow, matching: find.byType(FocusRing)),
+        paints..rrect(style: PaintingStyle.stroke),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await settle(tester);
+      expect(controller.currentIndex, 0);
+      await tabTo(tester, find.text('Reading').last);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('+ READING'), findsOneWidget);
+      expect(isFocused(arrow), isTrue);
+      expect(library.added, isEmpty);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await settle(tester);
+      expect(library.added, ['1 reading']);
+      expect(controller.currentIndex, 1);
+      await disposeApp(tester);
+    });
+
+    for (final (what, leave) in <(String, _Leave)>[
+      ('its series', (_, _) {}),
+      ('its tab', (tester, _) => tester.tap(find.text('COVERS'))),
+      (
+        'its series under a dialog',
+        (tester, controller) async {
+          final page = tester.element(find.byType(DiscoveryQueueScreen));
+          showDialog<void>(context: page, builder: (_) => const Dialog());
+          await settle(tester);
+          controller.skip();
+          await settle(tester);
+          Navigator.of(page).pop();
+        },
+      ),
+    ]) {
+      testWidgets('Space $place skips after the description left with $what', (
+        tester,
+      ) async {
+        final library = _Library();
+        final controller = DiscoveryQueueController(
+          homeService: _Home(),
+          libraryService: library,
+        );
+        await open(tester, controller, size);
+        await tabTo(tester, add);
+        final description = find.descendant(
+          of: find.byType(SelectionArea),
+          matching: find.byType(RichText),
+        );
+        Focus.of(tester.element(description.first)).requestFocus();
+        await tester.pump();
+        await leave(tester, controller);
+        await settle(tester);
+
+        final index = controller.currentIndex;
+        for (var i = 1; i <= 2; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await settle(tester);
+          expect(controller.currentIndex, index + i);
+        }
+        expect(library.added, isEmpty);
+        await disposeApp(tester);
+      });
+    }
+
+    testWidgets('the arrow $place keeps the keyboard while a series is added', (
+      tester,
+    ) async {
+      final library = _Library()..hold = Completer();
+      final controller = DiscoveryQueueController(
+        homeService: _Home(),
+        libraryService: library,
+      );
+      await open(tester, controller, size);
+      await tabTo(tester, arrow);
+
+      await tester.tap(add);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.text('Reading'), findsNothing);
+      expect(isFocused(arrow), isTrue);
+
+      library.hold!.complete();
+      await settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Reading'), findsOneWidget);
+      expect(library.added, ['1 plan_to_read']);
+      await disposeApp(tester);
+    });
   }
 }
