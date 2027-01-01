@@ -102,21 +102,21 @@ Future<String> _recoverFromUnauthorizedImpl(
   ProfileAuthService self,
   String rejected,
 ) async {
-  final inFlight = self._refreshInFlight;
+  final inFlight = self._refreshes.current;
   if (inFlight != null) await inFlight;
 
   var token = await self._storage.read(AuthStorage.kAccessToken);
   if (token == null || token.isEmpty) throw SessionExpiredException();
   if (token != rejected) return token;
 
-  await self._refreshIfNeeded(force: true);
+  await self._refreshes.run(force: true);
   token = await self._storage.read(AuthStorage.kAccessToken);
   if (token == null || token.isEmpty) throw SessionExpiredException();
   return token;
 }
 
 Future<void> _awaitRefreshQuietly(ProfileAuthService self) async {
-  final inFlight = self._refreshInFlight;
+  final inFlight = self._refreshes.current;
   if (inFlight == null) return;
   try {
     await inFlight;
@@ -143,7 +143,7 @@ Future<void> _dropTokens(ProfileAuthService self) async {
 
 Future<String> _getValidAccessTokenImpl(ProfileAuthService self) async {
   try {
-    await self._refreshIfNeeded();
+    await self._refreshes.run();
     final token = await self._storage.read(AuthStorage.kAccessToken);
     if (token == null || token.isEmpty) {
       throw AuthException(message: 'Not logged in', code: 'NOT_LOGGED_IN');

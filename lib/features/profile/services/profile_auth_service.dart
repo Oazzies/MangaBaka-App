@@ -17,6 +17,7 @@ import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_network_client.dart';
 import 'package:mangabaka_app/features/profile/services/auth/desktop_auth_handler.dart';
 import 'package:mangabaka_app/features/profile/services/auth/library_owner.dart';
+import 'package:mangabaka_app/features/profile/services/auth/token_refreshes.dart';
 
 part 'profile_auth_session_part.dart';
 part 'profile_auth_profile_part.dart';
@@ -150,39 +151,14 @@ class ProfileAuthService extends ChangeNotifier {
     return raw.split(' ').where((s) => s.isNotEmpty).toList();
   }
 
-  /// Rotating refresh tokens: a parallel refresh would reuse a revoked token and kill the session.
-  Future<void>? _refreshInFlight;
-  bool _refreshInFlightForced = false;
-
-  Future<void> _refreshIfNeeded({bool force = false}) {
-    if (_isRetired) {
-      return Future.error(
-        AuthException(message: 'Handed over', code: 'HANDED_OVER'),
-      );
-    }
-    final current = _refreshInFlight;
-    if (current != null && (!force || _refreshInFlightForced)) return current;
-    final run = current == null
-        ? _runRefreshImpl(this, force: force)
-        // The running check may find the token fresh; a 401 says it is not.
-        : current
-              .then((_) {}, onError: (Object _) {})
-              .then((_) => _runRefreshImpl(this, force: true));
-    late final Future<void> tracked;
-    tracked = run.whenComplete(() {
-      if (identical(_refreshInFlight, tracked)) _refreshInFlight = null;
-    });
-    _refreshInFlight = tracked;
-    _refreshInFlightForced = force;
-    return tracked;
-  }
-
-  bool _isRetired = false;
+  late final _refreshes = TokenRefreshes(
+    ({required force}) => _runRefreshImpl(this, force: force),
+  );
 
   /// Before another part of the app takes over the session: a refresh under way is finished, and
   /// none starts after it.
   Future<void> retire() {
-    _isRetired = true;
+    _refreshes.retire();
     return _awaitRefreshQuietly(this);
   }
 
