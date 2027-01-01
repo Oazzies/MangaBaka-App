@@ -28,7 +28,6 @@ import 'package:mangabaka_app/features/updates/widgets/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
