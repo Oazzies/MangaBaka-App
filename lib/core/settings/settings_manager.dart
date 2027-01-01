@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/settings/settings_keys.dart';
 import 'package:mangabaka_app/core/settings/settings_registry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+part 'settings_manager_review_part.dart';
 part 'settings_manager_search_part.dart';
 
 class SettingsManager extends ChangeNotifier {

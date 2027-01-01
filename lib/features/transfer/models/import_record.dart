@@ -107,11 +107,23 @@ class PlannedWrite {
   };
 }
 
+/// What this device did to the account after a backup: the writes that were not undone, everything
+/// in [ImportRecord.merged], and for which old series of those the new entry was put back.
+typedef LaterChanges = ({
+  List<PlannedWrite> written,
+  Map<int, int> merged,
+  Set<int> undone,
+});
+
 typedef UndoPlan = ({List<int> remove, List<AccountEntry> restore, int kept});
 
 /// What an import did, kept next to its backup so that it can be undone.
 class ImportRecord {
-  const ImportRecord({required this.writes, this.createdLists = const []});
+  const ImportRecord({
+    required this.writes,
+    this.createdLists = const [],
+    this.merged = const {},
+  });
 
   factory ImportRecord.fromJson(Map<String, dynamic> json) => ImportRecord(
     writes: [
@@ -119,21 +131,37 @@ class ImportRecord {
         PlannedWrite.fromJson((w as Map).cast<String, dynamic>()),
     ],
     createdLists: (json['created_lists'] as List).cast<int>(),
+    merged: {
+      for (final MapEntry(:key, :value)
+          in (json['merged'] as Map? ?? const {}).entries)
+        int.parse(key as String): value as int,
+    },
   );
 
   final List<PlannedWrite> writes;
   final List<int> createdLists;
 
+  /// Per old series the one whose entry was to take over from it. An old entry that is gone since
+  /// can't be put back.
+  final Map<int, int> merged;
+
   /// What an undo does to the account as it is [now]. An entry touched since then is kept, and so
-  /// is one that holds what a later import wrote, all of which are in [writtenSince].
+  /// is one that holds what a later import wrote. One that took over from an old entry that is gone
+  /// is never removed, as it may hold the only data left of it.
   UndoPlan undo({
     required AccountSnapshot before,
     required AccountSnapshot now,
     required DateTime at,
-    Iterable<PlannedWrite> writtenSince = const [],
+    required LaterChanges since,
   }) {
+    final tookOver = {
+      for (final MapEntry(key: old, value: into) in since.merged.entries)
+        if (now[old] == null && merged[old] != into) old: into,
+    };
     final redone = {
-      for (final later in writtenSince)
+      for (final MapEntry(key: old, value: into) in tookOver.entries)
+        if (!since.undone.contains(old)) into,
+      for (final later in since.written)
         if (later.isIn(now[later.seriesId])) later.seriesId,
     };
     final remove = <int>[];
@@ -147,7 +175,8 @@ class ImportRecord {
       } else if (!write.isUntouched(entry, old, at)) {
         // An import cut short leaves the entries it never reached exactly as they were.
         if (write.isNew || !entry.sameContent(old)) kept++;
-      } else if (redone.contains(write.seriesId)) {
+      } else if (redone.contains(write.seriesId) ||
+          (write.isNew && tookOver.containsValue(write.seriesId))) {
         kept++;
       } else if (write.isNew) {
         remove.add(write.seriesId);
@@ -161,10 +190,14 @@ class ImportRecord {
   Map<String, Object?> toJson() => {
     'writes': [for (final w in writes) w.toJson()],
     'created_lists': createdLists,
+    if (merged.isNotEmpty)
+      'merged': {
+        for (final MapEntry(:key, :value) in merged.entries) '$key': value,
+      },
   };
 }
 
-enum BackupReason { beforeImport, beforeUndo }
+enum BackupReason { beforeImport, beforeUndo, beforeReview }
 
 /// A backup on this device, without its content.
 class BackupInfo {
