@@ -36,6 +36,9 @@ class UnsentEdits {
   int _run = 0;
   final Map<String, int> _waitsSince = {};
 
+  /// Saved as waiting, but only until the account was asked: not to be shown as waiting.
+  final Set<(String, EntryEdit)> checking = {};
+
   /// The library sync that started last.
   int get run => _run;
 

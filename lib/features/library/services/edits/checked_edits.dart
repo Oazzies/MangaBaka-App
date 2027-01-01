@@ -36,40 +36,51 @@ class CheckedEdits {
     int? chapter,
     int? volume,
   }) async {
-    final held = await sender.hold(seriesId, (held) {
-      final entry = held?.libraryEntry;
-      final isRaised =
-          (chapter ?? 0) > (entry?.progressChapter ?? 0) ||
-          (volume ?? 0) > (entry?.progressVolume ?? 0);
-      if (entry == null || !isRaised) return const {};
-      return progressEdit(held, chapter: chapter, volume: volume);
-    });
-    if (held.isEmpty) return;
-    final fields = held.keys.toSet();
-    _logger.info('Raising the progress of $seriesId: $fields');
+    final checking = <(String, EntryEdit)>{};
+    var waits = false;
+    try {
+      final held = await sender.hold(seriesId, (held) {
+        final entry = held?.libraryEntry;
+        final isRaised =
+            (chapter ?? 0) > (entry?.progressChapter ?? 0) ||
+            (volume ?? 0) > (entry?.progressVolume ?? 0);
+        if (entry == null || !isRaised) return const {};
+        final values = progressEdit(held, chapter: chapter, volume: volume);
+        checking.addAll([for (final field in values.keys) (seriesId, field)]);
+        unsent.checking.addAll(checking);
+        return values;
+      });
+      if (held.isEmpty) return;
+      _logger.info('Raising the progress of $seriesId: ${held.keys}');
+      waits = !await sender.turns.run(
+        seriesId,
+        () => _send(seriesId, held.keys.toSet()),
+      );
+    } finally {
+      unsent.checking.removeAll(checking);
+      if (waits) sender.onWaits?.call(wasTried: true);
+    }
+  }
 
-    await sender.turns.run(seriesId, () async {
-      try {
-        await _compare(seriesId, fields);
-      } catch (e) {
-        _logger.warning('The progress of $seriesId waits to be compared: $e');
-        sender.onWaits?.call(wasTried: true);
-        return;
-      }
-      try {
-        await sender.sendWaitingOf(
-          seriesId,
-          except: EntryEdit.values.toSet().difference(fields),
-        );
-      } catch (e) {
-        _logger.warning('The progress of $seriesId was not accepted: $e');
-        if (!EditFailure.isRefusal(e)) {
-          sender.onWaits?.call(wasTried: true);
-        } else if (!EditFailure.isGone(e)) {
-          sender.onRefused?.call([seriesId]);
-        }
-      }
-    });
+  /// Returns whether the account has them now, or refused them.
+  Future<bool> _send(String seriesId, Set<EntryEdit> fields) async {
+    try {
+      await _compare(seriesId, fields);
+    } catch (e) {
+      _logger.warning('The progress of $seriesId waits to be compared: $e');
+      return false;
+    }
+    try {
+      await sender.sendWaitingOf(
+        seriesId,
+        except: EntryEdit.values.toSet().difference(fields),
+      );
+    } catch (e) {
+      _logger.warning('The progress of $seriesId was not accepted: $e');
+      if (!EditFailure.isRefusal(e)) return false;
+      if (!EditFailure.isGone(e)) sender.onRefused?.call([seriesId]);
+    }
+    return true;
   }
 
   Future<void> _compare(String seriesId, Set<EntryEdit> fields) async {

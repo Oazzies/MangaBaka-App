@@ -108,7 +108,10 @@ class WaitingEdits {
     _unsent.dispose();
   }
 
+  List<UnsentEditRow> _seen = const [];
+
   void _onRows(List<UnsentEditRow> rows) {
+    _seen = rows;
     final bySeries = <String, WaitingEdit>{};
     var unsent = 0;
     for (final row in rows) {
@@ -117,6 +120,7 @@ class WaitingEdits {
       if (isSetBack || !row.edit.isWaiting) continue;
       final field = EntryEdit.named(row.edit.field);
       if (field == null) continue;
+      if (_sender.unsent.checking.contains((row.edit.seriesId, field))) continue;
       bySeries
           .putIfAbsent(
             row.edit.seriesId,
@@ -141,6 +145,7 @@ class WaitingEdits {
   }
 
   void _onWaits({required bool wasTried}) {
+    if (_isLoaded) _onRows(_seen);
     _retry = 0;
     wasTried ? _schedule() : _sendSoon();
   }

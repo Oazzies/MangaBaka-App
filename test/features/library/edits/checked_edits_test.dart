@@ -6,10 +6,12 @@ import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
 
 import 'lookup_harness.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final h = LookupHarness();
   setUp(h.setUp);
   tearDown(h.tearDown);
@@ -43,6 +45,40 @@ void main() {
     h.server.entries[42]!['progress_chapter'] = 4;
     await h.raise(11);
     expect(h.puts, [('42', '{"progress_chapter":11}')]);
+  });
+
+  group('in the open app', () {
+    late List<EditNotice> notices;
+    late List<int> counts;
+
+    setUp(() async {
+      await h.library.waitingEdits.start();
+      addTearDown(h.library.waitingEdits.dispose);
+      await pumpEventQueue();
+      notices = [];
+      counts = [];
+      h.library.waitingEdits.notices.listen(notices.add);
+      final list = h.library.waitingEdits.list;
+      list.addListener(() => counts.add(list.value.length));
+    });
+
+    test('one that is sent never shows as waiting', () async {
+      h.lookup = () => null;
+      await h.raise(12);
+      await pumpEventQueue();
+      expect(h.puts, hasLength(1));
+      expect(notices, isEmpty);
+      expect(counts.toSet().difference({0}), isEmpty);
+    });
+
+    test('one without a connection does', () async {
+      await h.offline(
+        () => h.library.raiseLibraryEntryProgress('42', chapter: 12),
+      );
+      await pumpEventQueue();
+      expect(notices, [isA<EditSavedOnDevice>()]);
+      expect(h.library.waitingEdits.list.value, hasLength(1));
+    });
   });
 
   test('what the device already holds is not asked for again', () async {
