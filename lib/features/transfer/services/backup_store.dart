@@ -142,6 +142,9 @@ class BackupStore {
   Future<ImportRecord?> record(String id) async =>
       _record(await _readMeta(await _folder(), id));
 
+  Future<DateTime> madeAt(String id) async =>
+      _info(id, await _readMeta(await _folder(), id)).at;
+
   static ImportRecord? _record(Map<String, dynamic> meta) =>
       switch (meta['record']) {
         final Map<String, dynamic> json => ImportRecord.fromJson(json),

@@ -134,4 +134,80 @@ void main() {
     expect((undone.removed, undone.restored, undone.kept), (1, 0, 1));
     expect(account.entries[1]!['progress_chapter'], 54);
   });
+
+  group('an undo after an import that could not be read back', () {
+    /// The account is out of reach once the import wrote to it.
+    Future<String> unread(ImportPlan plan) async {
+      var reads = 0;
+      account.onRead = () {
+        if (++reads == 2) account.readError = NetworkException(message: 'gone');
+      };
+      final outcome = await importer.run(plan);
+      account
+        ..onRead = null
+        ..readError = null;
+      expect(outcome.isVerified, isFalse);
+      return outcome.backupId;
+    }
+
+    String day(DateTime at) => at.toIso8601String().split('T').first;
+
+    test('keeps what changed since in any field', () async {
+      final id = await unread(await plan());
+      account.entries[1]!['note'] = 'written later';
+      account.entries[9]!['progress_chapter'] = 30;
+
+      final undone = await importer.undo(id);
+
+      expect((undone.removed, undone.restored, undone.kept), (0, 0, 2));
+      expect(account.entries[1]!['note'], 'written later');
+      expect(account.entries[1]!['progress_chapter'], 55);
+      expect(account.entries[9]!['progress_chapter'], 30);
+    });
+
+    test('keeps what was put on a list, hidden or ranked since', () async {
+      for (final (field, value) in [
+        ('list_ids', [3]),
+        ('is_private', true),
+        ('priority', 30),
+      ]) {
+        final id = await unread(await plan());
+        account.entries[9]![field] = value;
+        final undone = await importer.undo(id);
+        expect((undone.removed, undone.kept), (0, 1), reason: field);
+        account.entries.remove(9);
+      }
+    });
+
+    test('takes back what nobody touched, also with a date the server '
+        'filled in', () async {
+      final id = await unread(
+        ImportPlan([
+          ImportChange(
+            seriesId: 1,
+            title: 'Series 1',
+            values: EntryValues(const {EntryField.state: 'completed'}),
+            basis: (await account.reader.read())[1],
+          ),
+          ...(await plan()).changes.skip(1),
+        ]),
+      );
+      account.entries[1]!['finish_date'] = day(DateTime.now());
+      account.entries[9]!['start_date'] = day(DateTime.now().toUtc());
+
+      final undone = await importer.undo(id);
+
+      expect((undone.removed, undone.restored, undone.kept), (1, 1, 0));
+      expect(account.entries[1]!['state'], 'reading');
+      expect(account.entries[1]!['finish_date'], isNull);
+    });
+
+    test('keeps a date the server cannot have filled in', () async {
+      final id = await unread(await plan());
+      account.entries[1]!['start_date'] = day(DateTime.now());
+      account.entries[9]!['start_date'] = '2020-02-02';
+      final undone = await importer.undo(id);
+      expect((undone.removed, undone.restored, undone.kept), (0, 0, 2));
+    });
+  });
 }

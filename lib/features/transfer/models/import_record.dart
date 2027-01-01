@@ -47,9 +47,35 @@ class PlannedWrite {
       ) &&
       (listIds == null || setEquals(entry.listIds, listIds));
 
-  /// Whether nobody touched [entry] since the import.
-  bool isUntouched(AccountEntry entry) =>
-      after == null ? isIn(entry) : entry.sameContent(after);
+  /// Whether nobody touched [entry] since the import, which found it as [before] on the day [at].
+  bool isUntouched(AccountEntry entry, AccountEntry? before, DateTime at) {
+    if (after != null) return entry.sameContent(after);
+    // Nobody knows how the import left it, so what it can't have caused counts as touched.
+    final old = before?.values ?? EntryValues.empty;
+    final others = EntryField.values.where(
+      (f) =>
+          values[f] == null &&
+          !(old[f] == null && _isDated(f, entry.values, at)),
+    );
+    return isIn(entry) &&
+        (listIds != null ||
+            setEquals(entry.listIds, before?.listIds ?? const {})) &&
+        mapEquals(entry.values.toApi(only: others), old.toApi(only: others));
+  }
+
+  /// The server fills an empty start or finish date when the status changes.
+  bool _isDated(EntryField field, EntryValues now, DateTime at) {
+    if (values.state == null) return false;
+    final date = switch (field) {
+      EntryField.startDate => now.startDate,
+      EntryField.finishDate => now.finishDate,
+      _ => null,
+    };
+    if (date == null) return false;
+    final day = DateTime.utc(at.year, at.month, at.day);
+    // Its day can be the one before or after the day here.
+    return DateTime.parse('${date}T00:00Z').difference(day).inDays.abs() <= 1;
+  }
 
   PlannedWrite withAfter(AccountEntry? entry) => PlannedWrite(
     seriesId: seriesId,
@@ -81,6 +107,8 @@ class PlannedWrite {
   };
 }
 
+typedef UndoPlan = ({List<int> remove, List<AccountEntry> restore, int kept});
+
 /// What an import did, kept next to its backup so that it can be undone.
 class ImportRecord {
   const ImportRecord({required this.writes, this.createdLists = const []});
@@ -95,6 +123,32 @@ class ImportRecord {
 
   final List<PlannedWrite> writes;
   final List<int> createdLists;
+
+  /// What an undo does to the account as it is [now]. An entry touched since then is kept.
+  UndoPlan undo({
+    required AccountSnapshot before,
+    required AccountSnapshot now,
+    required DateTime at,
+  }) {
+    final remove = <int>[];
+    final restore = <AccountEntry>[];
+    var kept = 0;
+    for (final write in writes) {
+      final entry = now[write.seriesId];
+      final old = before[write.seriesId];
+      if (entry == null) {
+        if (!write.isNew) kept++;
+      } else if (!write.isUntouched(entry, old, at)) {
+        // An import cut short leaves the entries it never reached exactly as they were.
+        if (write.isNew || !entry.sameContent(old)) kept++;
+      } else if (write.isNew) {
+        remove.add(write.seriesId);
+      } else if (old != null) {
+        restore.add(old);
+      }
+    }
+    return (remove: remove, restore: restore, kept: kept);
+  }
 
   Map<String, Object?> toJson() => {
     'writes': [for (final w in writes) w.toJson()],

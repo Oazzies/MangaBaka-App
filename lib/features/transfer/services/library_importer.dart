@@ -223,27 +223,15 @@ class LibraryImporter {
     final record = await _backups.record(backupId);
     if (record == null) throw const TransferException('import_undo_failed');
     final before = await _backups.read(backupId);
+    final at = await _backups.madeAt(backupId);
     final now = await _reader.read();
     await _save(now, BackupReason.beforeUndo);
 
-    final remove = <int>[];
-    final restore = <AccountEntry>[];
-    var kept = 0;
-    for (final write in record.writes) {
-      final entry = now[write.seriesId];
-      final old = before[write.seriesId];
-      if (entry == null) {
-        if (!write.isNew) kept++;
-      } else if (!write.isUntouched(entry)) {
-        // An import cut short leaves the entries it never reached exactly as they were.
-        if (write.isNew || !entry.sameContent(old)) kept++;
-      } else if (write.isNew) {
-        remove.add(write.seriesId);
-      } else if (old != null) {
-        restore.add(old);
-      }
-    }
-
+    final (:remove, :restore, :kept) = record.undo(
+      before: before,
+      now: now,
+      at: at,
+    );
     if (remove.isNotEmpty) await _actions.deleteEntries(remove);
     await _writer.run([
       for (final old in restore)
