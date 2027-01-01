@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/features/transfer/models/import_table.dart';
+import 'package:mangabaka_app/features/transfer/services/library_exporter.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/status_words.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/table_values.dart';
 
@@ -185,16 +187,26 @@ abstract final class TableColumns {
     return build(header, fields, rows);
   }
 
+  /// The columns of this app's own exports, as they are now and as they were up to 0.4.4.
+  static const _ownHeaders = [
+    LibraryExporter.csvColumns,
+    ['title', 'state', 'progress_chapter', 'progress_volume', 'rating', 'note'],
+  ];
+
   static ImportTable build(
     List<String> header,
     List<TableField> fields,
     List<List<Object?>> rows,
   ) {
+    final slugs = header.map(_slug).toList();
+    final isOwn = _ownHeaders.any((own) => listEquals(own, slugs));
     var scale = 100;
     var monthFirst = false;
     for (final (i, field) in fields.indexed) {
       final values = _column(rows, i);
-      if (field == TableField.rating) scale = TableValues.guessScale(values);
+      if (field == TableField.rating && !isOwn) {
+        scale = TableValues.guessScale(values);
+      }
       if (field == TableField.startDate || field == TableField.finishDate) {
         monthFirst = monthFirst || TableValues.isMonthFirst(values);
       }
