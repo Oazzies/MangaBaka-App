@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/constants/mock_series_data.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/network/backend_health_banner.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
@@ -120,7 +121,11 @@ class MainScreenState extends State<MainScreen> {
     return ExcludeSemantics(child: browse);
   }
 
-  void _onItemTapped(int index) {
+  void _onItemTapped(int index) => UnsavedChanges.askThen(() {
+    if (mounted) _openTab(index);
+  });
+
+  void _openTab(int index) {
     _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (_selectedIndex == index) return;
     _logger.info('Tab switched to: $index');

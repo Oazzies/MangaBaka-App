@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -174,10 +175,8 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     }
   }
 
-  Future<bool> _confirmDiscard() async {
-    if (!_c.dirty) return true;
-    return confirmDiscardStackEditsDialog(context, _l10n);
-  }
+  Future<bool> _confirmDiscard() =>
+      confirmDiscardStackEditsDialog(context, _l10n);
 
   void _toggleSeries(Series s) {
     final i = _c.entries.indexWhere((e) => e.seriesId == s.id);
@@ -266,15 +265,19 @@ class _StackEditorScreenState extends State<StackEditorScreen>
             onSave: _save,
           );
 
-    return PopScope(
-      canPop: !_c.dirty || _c.saving,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (await _confirmDiscard() && context.mounted) {
-          Navigator.of(context).pop(false);
-        }
-      },
-      child: scaffold,
+    final closes = !_c.dirty || _c.saving;
+    return UnsavedChanges(
+      confirmClose: closes ? null : _confirmDiscard,
+      child: PopScope(
+        canPop: closes,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (await _confirmDiscard() && context.mounted) {
+            Navigator.of(context).pop(false);
+          }
+        },
+        child: scaffold,
+      ),
     );
   }
 }

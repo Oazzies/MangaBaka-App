@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
@@ -149,17 +150,18 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     }
   }
 
-  /// Whatever already reached the server goes back with the route, so the header shows it.
-  Future<void> _close() async {
-    if (_c.saving) return;
-    if (_c.dirty &&
-        !await confirmDiscardProfileEdits(
+  Future<bool> _confirmClose() async {
+    if (_c.saving) return false;
+    return !_c.dirty ||
+        await confirmDiscardProfileEdits(
           context,
           partlySaved: _c.written != null,
-        )) {
-      return;
-    }
-    if (mounted) Navigator.of(context).pop(_c.written);
+        );
+  }
+
+  /// Whatever already reached the server goes back with the route, so the header shows it.
+  Future<void> _close() async {
+    if (await _confirmClose() && mounted) Navigator.of(context).pop(_c.written);
   }
 
   @override
@@ -168,16 +170,19 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     return ListenableBuilder(
       listenable: _c,
       builder: (context, _) {
-        final body = IgnorePointer(
-          ignoring: _c.saving,
-          child: ProfileEditorBody(
-            actions: _actions,
-            tabs: _tabs,
-            showErrors: _showErrors,
-            gutter: desktop ? DesktopTokens.pagePadding : 16,
-            rails: desktop
-                ? const DesktopProfileBlockRails()
-                : const PhoneProfileBlockRails(),
+        final body = UnsavedChanges(
+          confirmClose: _c.saving || _c.dirty ? _confirmClose : null,
+          child: IgnorePointer(
+            ignoring: _c.saving,
+            child: ProfileEditorBody(
+              actions: _actions,
+              tabs: _tabs,
+              showErrors: _showErrors,
+              gutter: desktop ? DesktopTokens.pagePadding : 16,
+              rails: desktop
+                  ? const DesktopProfileBlockRails()
+                  : const PhoneProfileBlockRails(),
+            ),
           ),
         );
         final title = _l10n.translate('profile_edit');

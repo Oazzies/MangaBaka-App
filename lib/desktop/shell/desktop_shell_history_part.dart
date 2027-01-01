@@ -70,8 +70,11 @@ bool _goForwardImpl(DesktopShellState self) {
     return true;
   }
   if (self._tabForward.isEmpty) return false;
-  self._tabBack.add(self._index.value);
-  self._switchTo(self._tabForward.removeLast(), record: false);
+  UnsavedChanges.askThen(() {
+    if (!self.mounted) return;
+    self._tabBack.add(self._index.value);
+    self._switchTo(self._tabForward.removeLast(), record: false);
+  });
   return true;
 }
 
