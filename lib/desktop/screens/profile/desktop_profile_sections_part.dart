@@ -18,11 +18,18 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
           _overview(l10n, twoColumns: true),
-          if (statistics.topPublishers.isNotEmpty) ...[
-            const SizedBox(height: DesktopTokens.sectionGap),
-            _publishersCard(l10n),
-          ],
         ],
+        const SizedBox(height: DesktopTokens.sectionGap),
+        DesktopProfileCharts(
+          key: const ValueKey('charts'),
+          history: readingHistory,
+          scores: statistics.scoreSpread,
+        ),
+        if (inline)
+          for (final card in _countCards(l10n)) ...[
+            const SizedBox(height: DesktopTokens.sectionGap),
+            card,
+          ],
         if (statistics.highestRated != null ||
             statistics.mostReread != null) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
@@ -131,69 +138,21 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
     );
   }
 
-  Widget _publishersCard(LocalizationService l10n) {
-    final max = statistics.topPublishers.first.count;
-    return DesktopCard(
-      showBorder: false,
-      padding: const EdgeInsets.fromLTRB(14, 20, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DesktopSectionTitle(
-            title: l10n.translate('library_your_publishers'),
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          ),
-          for (final p in statistics.topPublishers)
-            DesktopHoverSurface(
-              onTap: () => openPublisherByName(context, p.name),
-              borderRadius: BorderRadius.circular(10),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sans(
-                            color: context.colors.text,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        l10n
-                            .translate('library_publishers_series')
-                            .replaceAll('{count}', '${p.count}'),
-                        style: AppTypography.displayLabel(
-                          color: context.colors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: max == 0 ? 0 : p.count / max,
-                      minHeight: 5,
-                      backgroundColor: context.colors.surfaceRaised,
-                      valueColor: AlwaysStoppedAnimation(context.colors.accent),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+  List<Widget> _countCards(LocalizationService l10n) => [
+    if (statistics.topGenres.isNotEmpty)
+      DesktopCountsCard(
+        title: l10n.translate('genres'),
+        counts: statistics.topGenres,
+        nameOf: getIt<MetadataService>().getGenreLabel,
+        onTap: (genre) => BrowseNavigation.searchByGenre(context, genre),
       ),
-    );
-  }
+    if (statistics.topPublishers.isNotEmpty)
+      DesktopCountsCard(
+        title: l10n.translate('library_your_publishers'),
+        counts: statistics.topPublishers,
+        onTap: (name) => openPublisherByName(context, name),
+      ),
+  ];
 
   Widget _standouts(LocalizationService l10n) {
     final cards = <Widget>[
