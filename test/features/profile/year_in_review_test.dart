@@ -3,6 +3,7 @@ import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/profile/models/year_in_review.dart';
 
+import '../../support/activity_fixtures.dart';
 import '../../support/statistics_fixtures.dart';
 
 ActivitySeriesCard _read(
@@ -23,6 +24,32 @@ ActivitySeriesCard _read(
   contentRating: contentRating,
   isPrivate: isPrivate,
 );
+
+/// Chapter [from] to [to], or only a new [state].
+ActivitySeriesCard _step(
+  DateTime at, {
+  int from = 0,
+  int to = 0,
+  String? state,
+}) {
+  final when = at.toUtc().toIso8601String();
+  return ActivityCard.tryParse(
+        ActivityFixtures.seriesCard(
+          1,
+          started: when,
+          ended: when,
+          rating: null,
+          state: state == null ? null : {'from': null, 'to': state},
+          progress: from == to
+              ? null
+              : {
+                  'chapter': {'from': from, 'to': to},
+                  'volume': null,
+                },
+        ),
+      )!
+      as ActivitySeriesCard;
+}
 
 LibraryRead _owned(
   String id,
@@ -80,6 +107,26 @@ void main() {
       _read(3, 2, state: 'completed', chapters: 0),
     ]);
     expect(review.finished, 2);
+  });
+
+  test('a slip put right after New Year is not in the year', () {
+    final slip = _step(DateTime(2026, 12, 30), from: 9, to: 1000);
+    final right = _step(DateTime(2027, 1, 2), from: 1000, to: 10);
+    expect(_build([right, slip]).chapters, 1);
+
+    final later = _step(DateTime(2027, 1, 5), from: 1000, to: 1020);
+    final laterRight = _step(DateTime(2027, 1, 6), from: 1020, to: 1010);
+    expect(_build([laterRight, later, slip]).chapters, 991);
+  });
+
+  test('a finish taken back within days was a slip', () {
+    int finished(DateTime next, String state) => _build([
+      _step(next, state: state),
+      _step(DateTime(2026, 12, 30), state: 'completed'),
+    ]).finished;
+    expect(finished(DateTime(2027, 1, 1), 'reading'), 0);
+    expect(finished(DateTime(2027, 1, 1), 'rereading'), 1);
+    expect(finished(DateTime(2027, 1, 20), 'reading'), 1);
   });
 
   test('best rated are the five highest of what was read that year', () {

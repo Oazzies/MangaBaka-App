@@ -79,7 +79,8 @@ class YearInReview {
   }
 }
 
-/// [cards] may reach past the year. Series rated in [hiddenRatings] are left out altogether.
+/// [cards] go on past the year, for what was put right later. Series rated in [hiddenRatings]
+/// are left out altogether.
 YearInReview buildYearInReview(
   int year, {
   required String owner,
@@ -91,27 +92,28 @@ YearInReview buildYearInReview(
       hiddenRatings.contains(series.contentRating.toLowerCase());
 
   final shown = <ActivitySeriesCard>[];
+  var last = DateTime(year, DateTime.december);
   final bySeries = <String, List<ActivitySeriesCard>>{};
   for (final card in cards) {
-    if (!isInYear(card, year) || hidden(card.series)) continue;
+    final at = _timeOf(card);
+    if (at == null || at.year < year || hidden(card.series)) continue;
     final owned = library[card.series.id];
     if (owned != null && hidden(owned.series)) continue;
     shown.add(card);
+    if (at.isAfter(last)) last = at;
     (bySeries[card.series.id] ??= []).add(card);
   }
 
-  List<ReadingMonth> monthsOf(List<ActivitySeriesCard> cards) =>
-      readingPerMonth(
-        cards,
-        first: DateTime(year),
-        last: DateTime(year, DateTime.december),
-      );
+  List<ReadingMonth> monthsOf(List<ActivitySeriesCard> cards) => [
+    for (final m in readingPerMonth(cards, first: DateTime(year), last: last))
+      if (m.month.year == year) m,
+  ];
 
   var finished = 0;
   final series = <YearSeries>[];
   for (final MapEntry(key: id, value: own) in bySeries.entries) {
     final months = monthsOf(own);
-    final done = own.any(_isFinish);
+    final done = _finished(own, year);
     if (done) finished++;
     if (!done && months.isEmpty) continue;
     final owned = library[id];
@@ -142,12 +144,32 @@ YearInReview buildYearInReview(
   );
 }
 
+/// A finish taken back within days was a slip.
+bool _finished(List<ActivitySeriesCard> own, int year) {
+  final changes = [
+    for (final card in own)
+      if (card.state?.to case final state?) (at: _timeOf(card)!, state: state),
+  ]..sort((a, b) => a.at.compareTo(b.at));
+  for (final (i, change) in changes.indexed) {
+    if (change.state != 'completed' || change.at.year != year) continue;
+    final next = changes.elementAtOrNull(i + 1);
+    if (next == null ||
+        next.state == 'rereading' ||
+        next.at.difference(change.at) > const Duration(days: 3)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// An unknown content rating is not mild.
 bool _isMild(Series series) =>
     const {'safe', 'suggestive'}.contains(series.contentRating.toLowerCase());
 
-bool isInYear(ActivityCard card, int year) =>
-    (card.endedAt ?? card.startedAt)?.toLocal().year == year;
+DateTime? _timeOf(ActivityCard card) =>
+    (card.endedAt ?? card.startedAt)?.toLocal();
+
+bool isInYear(ActivityCard card, int year) => _timeOf(card)?.year == year;
 
 /// Whether [card] alone says that something was read or finished.
 bool isReading(ActivitySeriesCard card) {
