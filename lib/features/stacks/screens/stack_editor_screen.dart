@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_editor_controller.dart';
+import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
@@ -163,6 +164,7 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     if (!await confirmStackDelete(context, _c.title.text)) return;
     try {
       await getIt<StackService>().delete(id);
+      getIt<StackStatusController>().markListsChanged();
       if (!mounted) return;
       AppSnackBar.show(context, _l10n.translate('stacks_deleted'));
       final nav = Navigator.of(context);
