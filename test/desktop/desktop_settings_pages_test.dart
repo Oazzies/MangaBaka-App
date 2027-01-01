@@ -6,7 +6,10 @@ import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.d
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_reminders.dart';
 
 class _FakeAuth extends Fake implements ProfileAuthService {
   @override
@@ -29,6 +32,9 @@ void main() {
     setUp(() async {
       await resetServiceLocator();
       getIt.registerSingleton<ProfileAuthService>(_FakeAuth());
+      getIt.registerSingleton<ReleaseReminderService>(
+        fakeReminders(auth: getIt<ProfileAuthService>()),
+      );
     });
 
     tearDown(resetServiceLocator);

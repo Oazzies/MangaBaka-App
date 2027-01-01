@@ -5,6 +5,8 @@ import 'package:mangabaka_app/features/activity/widgets/series_history_row.dart'
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_row.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
+import 'package:mangabaka_app/features/reminders/widgets/series_reminder_row.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/mb_card.dart';
 import 'package:mangabaka_app/features/series/widgets/series_my_list_rows.dart';
@@ -23,6 +25,7 @@ class SeriesMyListCard extends StatelessWidget {
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
   final VoidCallback? onOpenHistory;
+  final ReleaseReminderService? reminders;
 
   const SeriesMyListCard({
     super.key,
@@ -37,6 +40,7 @@ class SeriesMyListCard extends StatelessWidget {
     this.listsService,
     this.onEditLists,
     this.onOpenHistory,
+    this.reminders,
   });
 
   int? _parseTotal(String raw) {
@@ -115,6 +119,12 @@ class SeriesMyListCard extends StatelessWidget {
               onTap: onEditLists!,
             ),
           ],
+          if (reminders != null)
+            SeriesReminderRow(
+              service: reminders!,
+              seriesId: series.id,
+              state: entry.state,
+            ),
           const SizedBox(height: 16),
           SeriesNoteRow(
             label: l10n.translate('notes'),

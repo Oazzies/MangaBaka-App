@@ -10,8 +10,11 @@ import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_details_section.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/general_settings_dialogs.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/widgets/rating_selection_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/fake_reminders.dart';
 
 class FakeAuthService extends ChangeNotifier implements ProfileAuthService {
   @override
@@ -32,6 +35,12 @@ void main() {
       getIt.unregister<ProfileAuthService>();
     }
     getIt.registerSingleton<ProfileAuthService>(FakeAuthService());
+    if (getIt.isRegistered<ReleaseReminderService>()) {
+      getIt.unregister<ReleaseReminderService>();
+    }
+    getIt.registerSingleton<ReleaseReminderService>(
+      fakeReminders(auth: getIt<ProfileAuthService>()),
+    );
   });
 
   testWidgets('select rating step in DesktopSettingsScreen', (tester) async {
