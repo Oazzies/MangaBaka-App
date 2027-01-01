@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/constants/mock_series_data.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/series/mixins/series_detail_actions_mixin.dart';
@@ -91,26 +92,59 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a note that could not be saved stays in the editor', (
-    tester,
-  ) async {
-    await save(tester, 'a long new note');
+  for (final (form, size) in const [
+    ('dialog', Size(800, 600)),
+    ('page', Size(390, 844)),
+  ]) {
+    testWidgets('a note that could not be saved stays in the $form', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      final error = find.descendant(
+        of: editor,
+        matching: find.text(tr('failed_to_update')),
+      );
+      await save(tester, 'a long new note');
+      expect(
+        find.byType(AdaptiveFormPage),
+        form == 'page' ? findsOneWidget : findsNothing,
+      );
+      library.saves.single.$2.completeError(Exception('offline'));
+      await tester.pumpAndSettle();
+
+      expect(error, findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('a long new note'), findsOneWidget);
+
+      await tester.tap(find.text(tr('save')));
+      await tester.pump();
+      expect(error, findsNothing);
+      expect(library.saves.last.$1, 'a long new note');
+      library.saves.last.$2.complete();
+      await tester.pumpAndSettle();
+      expect(editor, findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a save that fails after leaving is still told', (tester) async {
+    await save(tester, 'new');
+    await tester.tap(find.text(tr('cancel')));
+    await tester.pumpAndSettle();
     library.saves.single.$2.completeError(Exception('offline'));
-    await tester.pumpAndSettle();
-
-    expect(find.text(tr('failed_to_update')), findsOneWidget);
-    expect(editor, findsOneWidget);
-    expect(find.text('a long new note'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(tr('save')));
     await tester.pump();
-    expect(library.saves.last.$1, 'a long new note');
-    library.saves.last.$2.complete();
-    await tester.pumpAndSettle();
-    expect(editor, findsNothing);
-    expect(find.text('open'), findsOneWidget);
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(tr('failed_to_update')),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 4));
   });
 
   testWidgets('Save waits for its answer and is not sent twice', (

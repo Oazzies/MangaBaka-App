@@ -40,6 +40,7 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
   late final FocusNode _focusNode;
   bool _previewMode = false;
   bool _isSaving = false;
+  bool _hasFailed = false;
 
   @override
   void initState() {
@@ -57,11 +58,17 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
 
   Future<void> _handleSave() async {
     if (_isSaving) return;
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _hasFailed = false;
+    });
     final text = _controller.text;
     final isSaved = await widget.onSave(text);
     if (!mounted) return;
-    setState(() => _isSaving = false);
+    setState(() {
+      _isSaving = false;
+      _hasFailed = !isSaved;
+    });
     // Cancelled meanwhile, it is still mounted on its way out, and a pop would close the page below.
     final isOpen = ModalRoute.of(context)?.isCurrent ?? false;
     if (isSaved && isOpen && _controller.text == text) {
@@ -247,6 +254,13 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
                   : SingleChildScrollView(
                       child: SeriesNoteMarkdown(data: _controller.text.trim()),
                     ),
+            ),
+          ],
+          if (_hasFailed) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.translate('failed_to_update'),
+              style: AppTypography.sans(color: c.error, fontSize: 13),
             ),
           ],
           const SizedBox(height: 20),

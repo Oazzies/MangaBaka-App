@@ -66,7 +66,8 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
           await libraryService.updateLibraryEntryNote(librarySeriesId, note);
           return true;
         } catch (e) {
-          if (mounted) {
+          // An open editor shows it itself, and would cover this.
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
             AppSnackBar.show(
               context,
               LocalizationService().translate('failed_to_update'),
