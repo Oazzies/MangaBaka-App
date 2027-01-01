@@ -207,6 +207,10 @@ class SettingsRegistry {
     SettingsKeys.dismissedRecommendations,
     const [],
   );
+  final keptRemovedSeries = StringListSetting(
+    SettingsKeys.keptRemovedSeries,
+    const [],
+  );
   final homeSectionOrder = StringListSetting(
     SettingsKeys.homeSectionOrder,
     const [],
@@ -280,6 +284,7 @@ class SettingsRegistry {
     contentPreferences,
     blurredContentRatings,
     dismissedRecommendations,
+    keptRemovedSeries,
     homeSectionOrder,
     hiddenHomeSections,
     filledHomeSections,

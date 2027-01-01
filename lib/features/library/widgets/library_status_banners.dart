@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/widgets/library_status_banner.dart';
-import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/features/series_review/widgets/series_review_banner.dart';
 
 class LibraryStatusBanners extends StatelessWidget {
   final LibrarySyncStatus status;
 
   final bool isIncomplete;
+  final Stream<List<LibraryEntry>>? entries;
 
-  final VoidCallback onRetrySync;
   final VoidCallback onDismissError;
   final VoidCallback onImportFullLibrary;
 
@@ -18,7 +20,7 @@ class LibraryStatusBanners extends StatelessWidget {
     super.key,
     required this.status,
     required this.isIncomplete,
-    required this.onRetrySync,
+    required this.entries,
     required this.onDismissError,
     required this.onImportFullLibrary,
   });
@@ -50,6 +52,7 @@ class LibraryStatusBanners extends StatelessWidget {
               onPressed: onImportFullLibrary,
             ),
           ),
+        SeriesReviewBanner(entries: entries),
       ],
     );
   }

@@ -38,6 +38,7 @@ import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/full_screen_image_screen.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
+import 'package:mangabaka_app/features/series_review/screens/series_review_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
@@ -46,6 +47,7 @@ import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/transfer/screens/resolve_conflicts_screen.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
+import '../../features/series_review/support/fake_series_review.dart';
 import '../../features/transfer/support/sample_review.dart';
 import '../../support/fixtures.dart';
 import '../../support/work_fixtures.dart';
@@ -186,6 +188,11 @@ final smokeRoutes = <SmokeRoute>[
     'resolve conflicts',
     ResolveConflictsScreen,
     () => ResolveConflictsScreen(review: sampleReview(), sourceName: 'AniList'),
+  ),
+  const SmokeRoute.push(
+    'series to review',
+    SeriesReviewScreen,
+    sampleSeriesReview,
   ),
   SmokeRoute.push('lists', LibraryListsScreen, libraryListsScreen),
   SmokeRoute.push('list', LibraryListScreen, () => const LibraryListHost()),
