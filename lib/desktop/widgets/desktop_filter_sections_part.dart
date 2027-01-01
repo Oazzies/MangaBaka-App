@@ -61,23 +61,11 @@ extension _DesktopFilterSections on _DesktopFilterPanelState {
       if (widget.showLanguages) ...[
         _Section(
           title: l10n.translate('available_in'),
-          child: _LanguageChips(
-            include: _f.availableLanguage,
-            exclude: _f.availableLanguageNot,
-            onChanged: (inc, exc) => _emit(
-              _f.copyWith(availableLanguage: inc, availableLanguageNot: exc),
-            ),
-          ),
+          child: DesktopLanguageChips.available(_f, onChanged: _emit),
         ),
         _Section(
           title: l10n.translate('originally_published_in'),
-          child: _LanguageChips(
-            include: _f.originalLanguage,
-            exclude: _f.originalLanguageNot,
-            onChanged: (inc, exc) => _emit(
-              _f.copyWith(originalLanguage: inc, originalLanguageNot: exc),
-            ),
-          ),
+          child: DesktopLanguageChips.original(_f, onChanged: _emit),
         ),
       ],
       _Section(

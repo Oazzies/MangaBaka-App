@@ -36,7 +36,7 @@ extension _DesktopFilterTaxonomy on _DesktopFilterPanelState {
         ]),
         if (genres.length > _DesktopFilterPanelState._collapsedGenreCount) ...[
           const SizedBox(height: 8),
-          _TextAction(
+          DesktopTextAction(
             label: _showAllGenres
                 ? l10n.translate('show_less')
                 : '${l10n.translate('show_all')} (${genres.length})',

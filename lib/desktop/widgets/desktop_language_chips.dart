@@ -1,21 +1,42 @@
-part of 'desktop_filter_panel.dart';
+import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_text_action.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
+import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
+import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/features/browse/models/series_languages.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_language_section.dart';
 
-class _LanguageChips extends StatefulWidget {
+class DesktopLanguageChips extends StatefulWidget {
   final List<String> include;
   final List<String> exclude;
   final void Function(List<String> include, List<String> exclude) onChanged;
 
-  const _LanguageChips({
-    required this.include,
-    required this.exclude,
-    required this.onChanged,
-  });
+  DesktopLanguageChips.available(
+    SearchFilters filters, {
+    super.key,
+    required ValueChanged<SearchFilters> onChanged,
+  }) : include = filters.availableLanguage,
+       exclude = filters.availableLanguageNot,
+       onChanged = ((inc, exc) => onChanged(
+         filters.copyWith(availableLanguage: inc, availableLanguageNot: exc),
+       ));
+
+  DesktopLanguageChips.original(
+    SearchFilters filters, {
+    super.key,
+    required ValueChanged<SearchFilters> onChanged,
+  }) : include = filters.originalLanguage,
+       exclude = filters.originalLanguageNot,
+       onChanged = ((inc, exc) => onChanged(
+         filters.copyWith(originalLanguage: inc, originalLanguageNot: exc),
+       ));
 
   @override
-  State<_LanguageChips> createState() => _LanguageChipsState();
+  State<DesktopLanguageChips> createState() => _DesktopLanguageChipsState();
 }
 
-class _LanguageChipsState extends State<_LanguageChips>
+class _DesktopLanguageChipsState extends State<DesktopLanguageChips>
     with AutomaticKeepAliveClientMixin {
   bool _showAll = false;
 
@@ -77,7 +98,7 @@ class _LanguageChipsState extends State<_LanguageChips>
           ],
         ),
         const SizedBox(height: 8),
-        _TextAction(
+        DesktopTextAction(
           label: _showAll
               ? l10n.translate('show_less')
               : '${l10n.translate('show_all')} (${languages.length})',

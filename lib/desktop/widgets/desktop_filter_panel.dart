@@ -7,13 +7,13 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_badge.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_language_chips.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_text_action.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
 import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
-import 'package:mangabaka_app/features/browse/models/series_languages.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
-import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_language_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/tri_state_chip.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -25,7 +25,6 @@ part 'desktop_filter_sections_part.dart';
 part 'desktop_filter_taxonomy_part.dart';
 part 'desktop_filter_controls_part.dart';
 part 'desktop_filter_inputs_part.dart';
-part 'desktop_filter_language_part.dart';
 
 /// Sliders commit on release, not every tick, since each change may start a network search.
 class DesktopFilterPanel extends StatefulWidget {
@@ -145,7 +144,7 @@ class _DesktopFilterPanelState extends State<DesktopFilterPanel> {
             ],
             const Spacer(),
             if (filterCount > 0 && widget.enabled)
-              _TextAction(
+              DesktopTextAction(
                 label: l10n.translate('clear_all'),
                 onTap: () => _emit(SearchFilters(sortBy: _f.sortBy)),
               ),
