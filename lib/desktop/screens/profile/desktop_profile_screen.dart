@@ -13,10 +13,12 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_actions.dart';
+import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_statistics.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_recent_activity.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_sign_in_prompt.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
@@ -24,6 +26,7 @@ import 'package:mangabaka_app/features/profile/controllers/profile_header_contro
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/screens/my_stacks_owner.dart';
+import 'package:mangabaka_app/features/profile/screens/reading_history_owner.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
@@ -31,6 +34,7 @@ import 'package:mangabaka_app/features/profile/services/statistics_service.dart'
 import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dart';
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
+import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
@@ -50,7 +54,11 @@ class DesktopProfileScreen extends StatefulWidget {
 }
 
 class DesktopProfileScreenState extends State<DesktopProfileScreen>
-    with ProfileDataMixin, RecentActivityOwner, MyStacksOwner
+    with
+        ProfileDataMixin,
+        RecentActivityOwner,
+        ReadingHistoryOwner,
+        MyStacksOwner
     implements DesktopRefreshable {
   static final _logger = LoggingService.logger;
 
@@ -227,9 +235,9 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
                               ),
                               children: [
                                 _overview(l10n),
-                                if (statistics.topPublishers.isNotEmpty) ...[
+                                for (final card in _countCards(l10n)) ...[
                                   const SizedBox(height: 20),
-                                  _publishersCard(l10n),
+                                  card,
                                 ],
                               ],
                             ),
