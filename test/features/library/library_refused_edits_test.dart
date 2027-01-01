@@ -78,4 +78,40 @@ void main() {
     });
     expect((await h.entryFor('42'))!.progressChapter, 20);
   });
+
+  test('a tap refused after a later edit leaves that one alone', () async {
+    final tapAnswer = server.answer = Completer();
+    await h.withServer(server.call, () async {
+      final sync = h.service.syncLibrary();
+      await server.asked.future;
+      final tap = h.service
+          .updateLibraryEntryProgress('42', progressChapter: 11)
+          .catchError((Object _) {});
+      await pumpEventQueue();
+      server.page!.complete();
+      await sync;
+
+      server
+        ..refuses = false
+        ..answer = null
+        ..asked = Completer()
+        ..page = Completer();
+      await h.service.updateLibraryEntryState(
+        '42',
+        'completed',
+        totalChapters: 99,
+        completeChapters: true,
+      );
+      final next = h.service.syncLibrary();
+      await server.asked.future;
+      tapAnswer.complete();
+      await tap;
+      expect((await h.entryFor('42'))!.progressChapter, 99);
+
+      server.page!.complete();
+      await next;
+      await pumpEventQueue(times: 200);
+    });
+    expect((await h.entryFor('42'))!.progressChapter, 99);
+  });
 }

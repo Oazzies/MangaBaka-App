@@ -25,8 +25,8 @@ class _UnderWay {
   /// The entry on the last page this edit overruled.
   Map<String, dynamic>? page;
 
-  /// What an accepted edit had overruled on that page already.
-  Set<EntryEdit> accepted = const {};
+  /// What other edits, accepted since that page was asked for, overrule on it.
+  final Set<EntryEdit> accepted = {};
 }
 
 /// The edits a page of the change feed may not know of, made after the server read that page.
@@ -60,6 +60,9 @@ class LibraryLocalEdits {
     try {
       await write();
       _answered.putIfAbsent(seriesId, () => {}).addAll(fields);
+      for (final other in _of(seriesId)) {
+        other.accepted.addAll(fields);
+      }
     } catch (_) {
       if (edit.page != null) {
         readAgain();
@@ -71,10 +74,12 @@ class LibraryLocalEdits {
     }
   }
 
+  Iterable<_UnderWay> _of(String seriesId) =>
+      _underWay.where((edit) => edit.seriesId == seriesId);
+
   Set<EntryEdit> _fields(String seriesId) => {
     ...?_answered[seriesId],
-    for (final edit in _underWay)
-      if (edit.seriesId == seriesId) ...edit.fields,
+    for (final edit in _of(seriesId)) ...edit.fields,
   };
 
   /// Removes [edit] inside the transaction, so a newer page comes either before or after it whole.
@@ -117,10 +122,11 @@ class LibraryLocalEdits {
         out.add(entry);
         continue;
       }
-      for (final edit in _underWay.where((e) => e.seriesId == seriesId)) {
-        edit
-          ..page = entry
-          ..accepted = {...?_answered[seriesId]};
+      for (final edit in _of(seriesId)) {
+        edit.page = entry;
+        edit.accepted
+          ..clear()
+          ..addAll({...?_answered[seriesId]});
       }
       _overruledPage = true;
       if (edits.contains(EntryEdit.removal)) continue;

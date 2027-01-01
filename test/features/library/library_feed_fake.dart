@@ -101,14 +101,15 @@ class LibraryFeedFake {
     }
     if (r.url.path.endsWith('/changes')) return _changes(r);
     await arrival?.future;
+    final (isRefused, answered) = (refuses, answer?.future);
     final id = int.parse(r.url.pathSegments.last);
-    if (!refuses) {
+    if (!isRefused) {
       r.method == 'DELETE'
           ? entries.remove(id)
           : entries[id]!.addAll((jsonDecode(r.body) as Map).cast());
     }
-    await answer?.future;
-    return http.Response('{}', refuses ? 400 : 200);
+    await answered;
+    return http.Response('{}', isRefused ? 400 : 200);
   }
 
   Future<http.Response> _changes(http.Request r) async {
