@@ -136,7 +136,7 @@ class WaitingEdits {
       _notices.add(EditSavedOnDevice(isSignedIn: _auth.isLoggedIn));
     }
     // The start of the app syncs by itself; this is for when that fails.
-    if (!_isLoaded && bySeries.isNotEmpty) _schedule();
+    if (!_isLoaded && unsent > 0) _schedule();
     _isLoaded = true;
   }
 

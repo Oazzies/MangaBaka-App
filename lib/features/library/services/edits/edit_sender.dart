@@ -195,13 +195,25 @@ class EditSender {
   }
 
   Future<void>? _sending;
+  Future<void>? _sendingNext;
+  int _lastSync = 0;
 
-  /// Never throws: what could not be sent still waits afterwards.
-  Future<void> sendWaiting() =>
-      _sending ??= _sendWaiting().whenComplete(() => _sending = null);
+  /// To be called when a sync ended. Never throws: what could not be sent still waits afterwards.
+  Future<void> sendWaiting() {
+    _lastSync = unsent.run;
+    final sending = _sending;
+    if (sending == null) {
+      return _sending = _sendWaiting().whenComplete(() => _sending = null);
+    }
+    // It began before this sync ended, and passes over what only this one compared.
+    return _sendingNext ??= sending.then((_) {
+      _sendingNext = null;
+      return _sending ??= _sendWaiting().whenComplete(() => _sending = null);
+    });
+  }
 
   Future<void> _sendWaiting() async {
-    final sync = unsent.run;
+    final sync = _lastSync;
     final refused = <String>[];
     try {
       final owner = await account();
