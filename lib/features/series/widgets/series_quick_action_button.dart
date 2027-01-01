@@ -35,9 +35,21 @@ class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
   /// Until the last tap is answered, each queued write shows its own, older number in the entry.
   int _waiting = 0;
 
-  void _onAnswered() {
+  @override
+  void didUpdateWidget(covariant SeriesQuickActionButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_waiting == 0 &&
+        oldWidget.entry?.progressChapter != widget.entry?.progressChapter) {
+      _optimisticProgress = null;
+    }
+  }
+
+  void _onAnswered({required bool isSaved}) {
     _waiting--;
-    if (_waiting == 0 && mounted) setState(() => _optimisticProgress = null);
+    if (_waiting > 0 || !mounted) return;
+    // The answer can arrive before the list shows the local copy.
+    if (isSaved && widget.entry?.progressChapter != _optimisticProgress) return;
+    setState(() => _optimisticProgress = null);
   }
 
   @override
@@ -121,12 +133,16 @@ class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
     widget.onOptimisticProgressChanged?.call(newProgress);
 
     try {
-      await libraryService
-          .updateLibraryEntryProgress(
-            widget.series.id,
-            progressChapter: newProgress,
-          )
-          .whenComplete(_onAnswered);
+      try {
+        await libraryService.updateLibraryEntryProgress(
+          widget.series.id,
+          progressChapter: newProgress,
+        );
+        _onAnswered(isSaved: true);
+      } catch (_) {
+        _onAnswered(isSaved: false);
+        rethrow;
+      }
       if (mounted) {
         await maybePromptCompleteSeries(
           context,

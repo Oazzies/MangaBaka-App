@@ -4,10 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/series_quick_action_button.dart';
 
 import '../library/library_crud_test_harness.dart';
+
+class _Library extends Fake implements LibraryService {
+  final sent = <int?>[];
+
+  @override
+  Future<void> updateLibraryEntryProgress(
+    String seriesId, {
+    int? progressChapter,
+    int? progressVolume,
+  }) async => sent.add(progressChapter);
+}
 
 void main() {
   final h = LibraryCrudTestHarness();
@@ -124,5 +136,38 @@ void main() {
       latency: const Duration(milliseconds: 300),
       refuses: (chapter) => chapter == 12,
     );
+  });
+
+  testWidgets('a tap counts on before the list shows the one before it', (
+    tester,
+  ) async {
+    final library = _Library();
+    Future<void> show(int chapter) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SeriesQuickActionButton(
+            series: series,
+            entry: LibraryEntry(
+              id: '1',
+              state: 'reading',
+              progressChapter: chapter,
+              series: series,
+            ),
+            library: library,
+          ),
+        ),
+      ),
+    );
+    await show(10);
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(find.text('11 / 100'), findsOneWidget);
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(library.sent, [11, 12]);
+
+    await show(12);
+    await show(60);
+    expect(find.text('60 / 100'), findsOneWidget);
   });
 }
