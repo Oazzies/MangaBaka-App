@@ -64,6 +64,31 @@ void main() {
     expect(controller.review!.year, 2026);
   });
 
+  test('a failed reload keeps the year on screen', () async {
+    final service = FakeYearInReview();
+    final controller = YearInReviewController(service, 2026);
+    addTearDown(controller.dispose);
+    await controller.load();
+    service.failure = NetworkException(message: 'offline');
+    await controller.load();
+    expect(controller.review!.year, 2026);
+    expect(controller.error, isNull);
+  });
+
+  test('loads until the newest answer is in', () async {
+    final service = _Slow();
+    final controller = YearInReviewController(service, 2028)..load();
+    addTearDown(controller.dispose);
+    final first = service.gates[2028]!;
+    controller.load();
+    first.complete();
+    await pumpEventQueue();
+    expect(controller.loading, isTrue);
+    service.gates[2028]!.complete();
+    await pumpEventQueue();
+    expect(controller.loading, isFalse);
+  });
+
   test('closing the page while it loads is safe', () async {
     final service = _Slow();
     final controller = YearInReviewController(service, 2026)..load();

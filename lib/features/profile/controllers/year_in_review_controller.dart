@@ -12,6 +12,7 @@ class YearInReviewController extends ChangeNotifier {
   int _year;
   YearInReview? _review;
   Object? _error;
+  bool _loading = false;
   bool _disposed = false;
 
   YearInReviewController(this._service, this._year);
@@ -22,6 +23,7 @@ class YearInReviewController extends ChangeNotifier {
   /// Null while the first year loads, and when [year] failed to.
   YearInReview? get review => _review;
   Object? get error => _error;
+  bool get loading => _loading;
 
   void select(int year) {
     if (year == _year) return;
@@ -32,6 +34,7 @@ class YearInReviewController extends ChangeNotifier {
   Future<void> load() async {
     final ticket = _request.begin();
     _error = null;
+    _loading = true;
     _notify();
     try {
       final review = await _service.load(_year);
@@ -40,9 +43,12 @@ class YearInReviewController extends ChangeNotifier {
     } catch (e, st) {
       LoggingService.logger.warning('Year in review failed to load', e, st);
       if (!_request.isCurrent(ticket)) return;
-      _review = null;
-      _error = e;
+      if (_review?.year != _year) {
+        _review = null;
+        _error = e;
+      }
     }
+    _loading = false;
     _notify();
   }
 

@@ -119,6 +119,12 @@ void main() {
     expect(_build([laterRight, later, slip]).chapters, 991);
   });
 
+  test('starting over much later leaves the year as it was', () {
+    final read = _step(DateTime(2026, 11, 5), from: 0, to: 200);
+    final again = _step(DateTime(2027, 6, 5), from: 200, to: 1);
+    expect(_build([again, read]).chapters, 200);
+  });
+
   test('a finish taken back within days was a slip', () {
     int finished(DateTime next, String state) => _build([
       _step(next, state: state),

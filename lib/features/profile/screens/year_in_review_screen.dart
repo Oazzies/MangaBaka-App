@@ -46,11 +46,12 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
 
   final ValueListenable<LibrarySyncStatus> _sync =
       getIt<LibraryService>().syncStatus;
-  late bool _syncing = _sync.value.isSyncing;
+  late bool _syncing;
 
   @override
   void initState() {
     super.initState();
+    _syncing = _sync.value.isSyncing;
     _sync.addListener(_onSync);
     _controller.load();
   }
@@ -83,7 +84,10 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
   /// Null while there is nothing to share.
   VoidCallback? get _share => switch (_controller.review) {
     final review?
-        when !_syncing && !review.isEmpty && review.year == _controller.year =>
+        when !_syncing &&
+            !_controller.loading &&
+            !review.isEmpty &&
+            review.year == _controller.year =>
       () => shareYearInReview(context, review),
     _ => null,
   };
