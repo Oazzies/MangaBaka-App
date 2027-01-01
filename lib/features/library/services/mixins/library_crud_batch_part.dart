@@ -101,6 +101,8 @@ Future<void> _rollbackProgressImpl(
   await self.database.libraryEntriesDao.restoreProgress(
     seriesId,
     snapshot.libraryEntry,
+    withChapter: wroteChapter != null,
+    withVolume: wroteVolume != null,
     withState: wroteState != null,
   );
 }

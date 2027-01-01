@@ -64,10 +64,12 @@ void main() {
     testWidgets('never mode stops plus button and clamps typed input at total',
         (tester) async {
       await SettingsManager().setProgressOverflow(ProgressOverflowMode.never);
-      final saved = await pumpDialog(tester, initial: 10, maxValue: '10');
+      final saved = await pumpDialog(tester, initial: 9, maxValue: '10');
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
-      await tester.pump();
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pump();
+      }
       expect(find.text('10'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '25');

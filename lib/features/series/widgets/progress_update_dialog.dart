@@ -88,7 +88,8 @@ class _ProgressUpdateDialogState extends State<ProgressUpdateDialog> {
       );
       if (!allowed || !mounted) return;
     }
-    widget.onUpdate(_currentValue);
+    // An entry at chapter 10.5 reads as 10 here, and saving that would take the half off.
+    if (_currentValue != widget.initialValue) widget.onUpdate(_currentValue);
     Navigator.pop(context);
   }
 

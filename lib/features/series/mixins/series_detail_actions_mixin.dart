@@ -58,23 +58,27 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
   }
 
   void showUpdateNoteDialog(LibraryEntry entry) {
+    var isOpen = true;
     showNoteEditorForm(
       context,
       initialNote: entry.note,
       onSave: (note) async {
         try {
           await libraryService.updateLibraryEntryNote(librarySeriesId, note);
+          return true;
         } catch (e) {
-          if (mounted) {
+          // An open editor shows it itself, and would cover this.
+          if (mounted && !isOpen) {
             AppSnackBar.show(
               context,
               LocalizationService().translate('failed_to_update'),
               isError: true,
             );
           }
+          return false;
         }
       },
-    );
+    ).whenComplete(() => isOpen = false);
   }
 
   void showUpdateProgressDialog(LibraryEntry entry, {bool isChapter = true}) {

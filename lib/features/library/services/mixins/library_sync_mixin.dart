@@ -151,9 +151,11 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         'Starting library sync (${cursor == null ? 'full scan' : 'from cursor'})',
       );
       if (seen != null) await prefs.setBool(_isIncompleteKey, true);
+      localEdits.startRun();
 
       while (true) {
         if (_isStale(generation)) return;
+        localEdits.askForPage();
         final page = await fetchChanges(cursor);
         if (_isStale(generation)) return;
 
@@ -194,7 +196,9 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         final previous = cursor;
         if (page.cursor != null) {
           cursor = page.cursor;
-          await prefs.setString(_cursorKey, page.cursor!);
+          if (!localEdits.overruledPage) {
+            await prefs.setString(_cursorKey, page.cursor!);
+          }
         }
         if (!page.more) break;
         // A feed that says "more" but gives nothing new would loop forever.
@@ -270,6 +274,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
     seenLists: seenLists,
     refreshSeries: refreshSeries,
     database: database,
+    localEdits: localEdits,
     logger: logger,
     fetchSeriesBatch: (ids) async {
       final lookup = await fetchSeriesBatch(
