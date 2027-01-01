@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/utils/latest_request.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
@@ -13,7 +14,14 @@ import 'package:mangabaka_app/features/stacks/widgets/stacks_grid.dart';
 class MyStacksEntryCard extends StatefulWidget {
   final StackService service;
 
-  const MyStacksEntryCard({super.key, required this.service});
+  /// Loads the stacks again each time this notifies.
+  final Listenable changes;
+
+  const MyStacksEntryCard({
+    super.key,
+    required this.service,
+    required this.changes,
+  });
 
   @override
   State<MyStacksEntryCard> createState() => _MyStacksEntryCardState();
@@ -23,17 +31,28 @@ class _MyStacksEntryCardState extends State<MyStacksEntryCard> {
   static const int _count = 12;
 
   List<StackSummary> _stacks = const [];
+  final LatestRequest _request = LatestRequest();
+  late final Listenable _changes = widget.changes;
 
   @override
   void initState() {
     super.initState();
+    _changes.addListener(_load);
     _load();
   }
 
+  @override
+  void dispose() {
+    _changes.removeListener(_load);
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    final ticket = _request.begin();
     try {
       final found = (await widget.service.mine(limit: _count)).items;
-      if (mounted) setState(() => _stacks = found);
+      if (!mounted || !_request.isCurrent(ticket)) return;
+      setState(() => _stacks = found);
     } catch (e) {
       LoggingService.logger.warning('Profile stacks rail failed: $e');
     }

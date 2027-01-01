@@ -12,7 +12,6 @@ import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_carousel.dart';
-import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_actions.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_recent_activity.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
@@ -24,6 +23,7 @@ import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper
 import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
+import 'package:mangabaka_app/features/profile/screens/my_stacks_owner.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
@@ -32,7 +32,6 @@ import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dar
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
-import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
@@ -51,7 +50,7 @@ class DesktopProfileScreen extends StatefulWidget {
 }
 
 class DesktopProfileScreenState extends State<DesktopProfileScreen>
-    with ProfileDataMixin, RecentActivityOwner
+    with ProfileDataMixin, RecentActivityOwner, MyStacksOwner
     implements DesktopRefreshable {
   static final _logger = LoggingService.logger;
 

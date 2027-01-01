@@ -13,7 +13,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       children: [
         _IdentityCard(this),
         const SizedBox(height: 16),
-        MyStacksEntryCard(service: getIt<StackService>()),
+        myStacks,
         DesktopRecentActivity(controller: recentActivity),
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),

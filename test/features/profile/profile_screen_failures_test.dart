@@ -15,6 +15,7 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/mb_login_button.dart';
 
+import '../../support/fake_backend.dart';
 import '../../support/fake_services.dart';
 import '../../support/test_app.dart';
 
@@ -45,7 +46,8 @@ class _OfflineAuth extends FakeAuth {
 
 void main() {
   setUpAll(loadAppFonts);
-  setUp(() => setUpEnvironment(const Environment()));
+  late FakeBackend backend;
+  setUp(() async => backend = await setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
 
   String t(String key) => LocalizationService().translate(key);
@@ -96,6 +98,21 @@ void main() {
       expect(find.byType(ProfileHeader), findsOneWidget);
       auth.hold!.complete();
       await settle(tester);
+      await disposeApp(tester);
+    });
+
+    testWidgets('a refresh loads the stacks row again', (tester) async {
+      await useAuth(_OfflineAuth());
+      await show(tester);
+      int loads() => backend.requests
+          .where((uri) => uri.path.endsWith('/my/stacks'))
+          .length;
+      final before = loads();
+      expect(before, greaterThan(0));
+
+      await pull(tester);
+      await settle(tester);
+      expect(loads(), before + 1);
       await disposeApp(tester);
     });
 
