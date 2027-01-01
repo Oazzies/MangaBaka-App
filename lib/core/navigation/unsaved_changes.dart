@@ -18,11 +18,14 @@ class UnsavedChanges extends StatefulWidget {
 
   static final List<_UnsavedChangesState> _open = [];
 
-  /// Runs [action] at once when nothing would be lost, otherwise only if the open pages agree.
-  static void askThen(VoidCallback action) {
+  /// Runs [action], which closes the pages of [closing], at once when nothing in them would be
+  /// lost, otherwise only if those pages agree.
+  static void askThen(NavigatorState? closing, VoidCallback action) {
     final pages = [
       for (final page in _open.reversed)
-        if (page.widget.confirmClose != null) page,
+        if (page.widget.confirmClose != null &&
+            Navigator.maybeOf(page.context) == closing)
+          page,
     ];
     if (pages.isEmpty) return action();
     if (pages.any((page) => page._asking)) return;

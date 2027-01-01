@@ -36,6 +36,16 @@ class MainScreen extends StatefulWidget {
   static void setTabIndex(int index) {
     final desktop = DesktopShell.current;
     if (desktop != null) {
+      desktop.switchTo(index);
+      return;
+    }
+    mainScreenKey.currentState?._openTab(index);
+  }
+
+  /// As a tap in the menu: pages with unsaved changes are asked first.
+  static void pickTab(int index) {
+    final desktop = DesktopShell.current;
+    if (desktop != null) {
       desktop.select(index);
       return;
     }
@@ -121,9 +131,10 @@ class MainScreenState extends State<MainScreen> {
     return ExcludeSemantics(child: browse);
   }
 
-  void _onItemTapped(int index) => UnsavedChanges.askThen(() {
-    if (mounted) _openTab(index);
-  });
+  void _onItemTapped(int index) =>
+      UnsavedChanges.askThen(_contentNavigatorKey.currentState, () {
+        if (mounted) _openTab(index);
+      });
 
   void _openTab(int index) {
     _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);

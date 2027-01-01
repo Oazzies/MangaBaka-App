@@ -150,13 +150,16 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen>
     }
   }
 
+  Future<bool>? _question;
+
+  /// Back and a tab switch can both ask while the question is open, and share its answer.
   Future<bool> _confirmClose() async {
     if (_c.saving) return false;
-    return !_c.dirty ||
-        await confirmDiscardProfileEdits(
-          context,
-          partlySaved: _c.written != null,
-        );
+    if (!_c.dirty) return true;
+    return _question ??= confirmDiscardProfileEdits(
+      context,
+      partlySaved: _c.written != null,
+    ).whenComplete(() => _question = null);
   }
 
   /// Whatever already reached the server goes back with the route, so the header shows it.

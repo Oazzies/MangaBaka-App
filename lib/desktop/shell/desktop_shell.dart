@@ -98,9 +98,15 @@ class DesktopShellState extends State<DesktopShell> {
     super.dispose();
   }
 
-  void select(int index) => UnsavedChanges.askThen(() {
-    if (mounted) _switchTo(index, record: true);
-  });
+  /// What the user picks: pages with unsaved changes are asked first.
+  void select(int index) => _askThen(() => switchTo(index));
+
+  void switchTo(int index) => _switchTo(index, record: true);
+
+  void _askThen(VoidCallback action) =>
+      UnsavedChanges.askThen(_contentNavigatorKey.currentState, () {
+        if (mounted) action();
+      });
 
   /// [record] is false for Back/Forward, so they don't rewrite the history they walk.
   void _switchTo(int index, {required bool record}) {
@@ -136,9 +142,8 @@ class DesktopShellState extends State<DesktopShell> {
       DesktopLibraryScreen.stateKey.currentState?.focusSearch();
       return;
     }
-    UnsavedChanges.askThen(() {
-      if (!mounted) return;
-      _switchTo(NavTabs.browse, record: true);
+    _askThen(() {
+      switchTo(NavTabs.browse);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         DesktopBrowseScreen.stateKey.currentState?.focusSearch();
       });

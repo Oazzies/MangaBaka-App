@@ -177,8 +177,17 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     }
   }
 
+  Future<bool>? _question;
+
+  /// Back and a tab switch can both ask while the question is open, and share its answer.
   Future<bool> _confirmDiscard() =>
-      confirmDiscardStackEditsDialog(context, _l10n);
+      _question ??= confirmDiscardStackEditsDialog(
+        context,
+        _l10n,
+      ).whenComplete(() => _question = null);
+
+  /// While saving the answer is no, or a save that fails would take the text with it.
+  Future<bool> _confirmSwitch() async => !_c.saving && await _confirmDiscard();
 
   void _toggleSeries(Series s) {
     final i = _c.entries.indexWhere((e) => e.seriesId == s.id);
@@ -269,7 +278,7 @@ class _StackEditorScreenState extends State<StackEditorScreen>
 
     final closes = !_c.dirty || _c.saving;
     return UnsavedChanges(
-      confirmClose: closes ? null : _confirmDiscard,
+      confirmClose: _c.dirty || _c.saving ? _confirmSwitch : null,
       child: PopScope(
         canPop: closes,
         onPopInvokedWithResult: (didPop, _) async {

@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
@@ -17,7 +20,11 @@ import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
 import 'package:mangabaka_app/features/news/screens/news_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
+import 'package:mangabaka_app/features/stacks/models/stack_detail.dart';
+import 'package:mangabaka_app/features/stacks/models/stack_draft.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
+import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
+import 'package:mangabaka_app/shared/widgets/app_shortcuts.dart';
 
 import '../../support/test_app.dart';
 
@@ -54,6 +61,13 @@ const List<_Layout> _layouts = [
   ),
 ];
 
+class _SlowStacks extends StackService {
+  late Completer<StackDetail> answer;
+
+  @override
+  Future<StackDetail> create(StackDraft draft) => (answer = Completer()).future;
+}
+
 void main() {
   setUpAll(loadAppFonts);
   setUp(() => setUpEnvironment(const Environment()));
@@ -84,6 +98,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.build(inkPalette, showTooltips: false),
+        builder: (context, child) => AppShortcuts(child: child!),
         home: MainScreen(),
       ),
     );
@@ -185,6 +200,58 @@ void main() {
     shell.goBack();
     await settle(tester);
     expect(shell.selectedIndex, NavTabs.profile);
+    await disposeApp(tester);
+  });
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(tester);
+  }
+
+  testWidgets('a shortcut asks too, with one question at a time', (
+    tester,
+  ) async {
+    await openEditor(tester, _layouts.first, const StackEditorScreen());
+    await write(tester, StackEditorScreen);
+
+    DesktopShell.current!.popContent();
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.digit4);
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    await tester.tap(_keep);
+    await settle(tester);
+    expect(find.text(_words), findsWidgets);
+
+    await press(tester, LogicalKeyboardKey.digit4);
+    await tester.tap(_discard);
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(DesktopNewsScreen).hitTestable(), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a stack that is being saved stays open', (tester) async {
+    final stacks = _SlowStacks();
+    await getIt.unregister<StackService>();
+    getIt.registerSingleton<StackService>(stacks);
+    final layout = _layouts.first;
+    await openEditor(tester, layout, const StackEditorScreen());
+    await write(tester, StackEditorScreen);
+    await tester.tap(find.text('SAVE'));
+    await settle(tester);
+
+    await tester.tap(menuItem(layout, NavTabs.news));
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text(_words), findsWidgets);
+
+    stacks.answer.completeError(NetworkException(message: 'offline'));
+    await settle(tester);
+    expect(find.text(_words), findsWidgets);
     await disposeApp(tester);
   });
 }

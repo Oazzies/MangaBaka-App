@@ -27,20 +27,20 @@ void main() {
 
   testWidgets('without changes it goes ahead at once', (tester) async {
     await tester.pumpWidget(page(changed: false));
-    UnsavedChanges.askThen(() => done++);
+    UnsavedChanges.askThen(null, () => done++);
     expect((asked, done), (0, 1));
   });
 
   testWidgets('goes ahead only after a yes', (tester) async {
     await tester.pumpWidget(page(changed: true));
-    UnsavedChanges.askThen(() => done++);
+    UnsavedChanges.askThen(null, () => done++);
     await tester.pump();
     expect((asked, done), (1, 0));
     answer.complete(false);
     await tester.pump();
     expect(done, 0);
 
-    UnsavedChanges.askThen(() => done++);
+    UnsavedChanges.askThen(null, () => done++);
     answer.complete(true);
     await tester.pump();
     expect((asked, done), (2, 1));
@@ -48,8 +48,8 @@ void main() {
 
   testWidgets('asks one question at a time', (tester) async {
     await tester.pumpWidget(page(changed: true));
-    UnsavedChanges.askThen(() => done++);
-    UnsavedChanges.askThen(() => done++);
+    UnsavedChanges.askThen(null, () => done++);
+    UnsavedChanges.askThen(null, () => done++);
     answer.complete(true);
     await tester.pump();
     expect((asked, done), (1, 1));
@@ -58,7 +58,34 @@ void main() {
   testWidgets('a closed page is not asked any more', (tester) async {
     await tester.pumpWidget(page(changed: true));
     await tester.pumpWidget(const SizedBox());
-    UnsavedChanges.askThen(() => done++);
+    UnsavedChanges.askThen(null, () => done++);
     expect((asked, done), (0, 1));
+  });
+
+  testWidgets('a page that stays open is not asked', (tester) async {
+    final inner = GlobalKey<NavigatorState>();
+    final outer = GlobalKey<NavigatorState>();
+    Route<void> route(Widget child) =>
+        PageRouteBuilder<void>(pageBuilder: (_, _, _) => child);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Navigator(
+          key: outer,
+          onGenerateRoute: (_) => route(
+            Navigator(
+              key: inner,
+              onGenerateRoute: (_) => route(const SizedBox()),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(outer.currentState!.push(route(page(changed: true))));
+    await tester.pumpAndSettle();
+    UnsavedChanges.askThen(inner.currentState, () => done++);
+    expect((asked, done), (0, 1));
+    UnsavedChanges.askThen(outer.currentState, () => done++);
+    expect((asked, done), (1, 1));
   });
 }
