@@ -207,12 +207,25 @@ void main() {
         [
           _card(DateTime(2026, 1, 9), chapter: (0, 100)),
           _card(DateTime(2026, 2, 9), chapter: (100, 110)),
-          _card(DateTime(2026, 3, 9), chapter: (110, 60)),
+          _card(DateTime(2026, 2, 20), chapter: (110, 60)),
         ],
         first: DateTime(2026),
-        last: DateTime(2026, 3),
+        last: DateTime(2026, 2),
       );
-      expect(chapters(months), [(1, 60), (2, 0), (3, 0)]);
+      expect(chapters(months), [(1, 60), (2, 0)]);
+    });
+
+    test('starting over months later leaves what was read alone', () {
+      final months = readingPerMonth(
+        [
+          _card(DateTime(2026, 5, 10), chapter: (0, 200)),
+          _card(DateTime(2026, 9, 10), chapter: (200, 1)),
+          _card(DateTime(2026, 9, 11), chapter: (1, 12)),
+        ],
+        first: DateTime(2026, 5),
+        last: DateTime(2026, 9),
+      );
+      expect(months.map((m) => m.chapters), [200, 0, 0, 0, 11]);
     });
 
     test('a slip that is put right later leaves its months as they were', () {
