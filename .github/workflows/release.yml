@@ -47,7 +47,7 @@ jobs:
         with:
           channel: 'stable'
           # Pinned so a release is built with the SDK its tests ran on.
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Create .env File
@@ -86,7 +86,7 @@ jobs:
         with:
           channel: 'stable'
           # Pinned so a release is built with the SDK its tests ran on.
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Create .env File
@@ -168,7 +168,7 @@ jobs:
         with:
           channel: 'stable'
           # Pinned so a release is built with the SDK its tests ran on.
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Create .env File
@@ -234,7 +234,7 @@ jobs:
   #       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
   #       with:
   #         channel: 'stable'
-  #         flutter-version: '3.44.3'
+  #         flutter-version: '3.50.4'
   #         cache: true
 
   #     - name: Install Dependencies
@@ -350,7 +350,7 @@ jobs:
   #       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
   #       with:
   #         channel: 'stable'
-  #         flutter-version: '3.44.3'
+  #         flutter-version: '3.50.4'
   #         cache: true
 
   #     - name: Install Dependencies
@@ -444,7 +444,7 @@ jobs:
   #       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
   #       with:
   #         channel: 'stable'
-  #         flutter-version: '3.44.3'
+  #         flutter-version: '3.50.4'
   #         cache: true
 
   #     - name: Install Dependencies
@@ -523,7 +523,7 @@ jobs:
   #       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
   #       with:
   #         channel: 'stable'
-  #         flutter-version: '3.44.3'
+  #         flutter-version: '3.50.4'
   #         cache: true
 
   #     - name: Install Linux Dependencies
