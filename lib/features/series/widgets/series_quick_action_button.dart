@@ -32,12 +32,22 @@ class SeriesQuickActionButton extends StatefulWidget {
 class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
   int? _optimisticProgress;
 
+  /// Taps whose write has no answer yet.
+  int _waiting = 0;
+
   @override
   void didUpdateWidget(covariant SeriesQuickActionButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.entry?.progressChapter != widget.entry?.progressChapter) {
+    // Writes go out one at a time, and each moves the local copy to its own, older number first.
+    if (_waiting == 0 &&
+        oldWidget.entry?.progressChapter != widget.entry?.progressChapter) {
       _optimisticProgress = null;
     }
+  }
+
+  void _onAnswered() {
+    _waiting--;
+    if (_waiting == 0 && mounted) setState(() => _optimisticProgress = null);
   }
 
   @override
@@ -116,14 +126,17 @@ class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
 
     setState(() {
       _optimisticProgress = newProgress;
+      _waiting++;
     });
     widget.onOptimisticProgressChanged?.call(newProgress);
 
     try {
-      await libraryService.updateLibraryEntryProgress(
-        widget.series.id,
-        progressChapter: newProgress,
-      );
+      await libraryService
+          .updateLibraryEntryProgress(
+            widget.series.id,
+            progressChapter: newProgress,
+          )
+          .whenComplete(_onAnswered);
       if (mounted) {
         await maybePromptCompleteSeries(
           context,
@@ -136,10 +149,7 @@ class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _optimisticProgress = null;
-        });
-        widget.onOptimisticProgressChanged?.call(null);
+        if (_waiting == 0) widget.onOptimisticProgressChanged?.call(null);
         AppSnackBar.show(
           context,
           LocalizationService().translate('an_error_occurred'),
