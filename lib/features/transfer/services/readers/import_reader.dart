@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
+import 'dart:math' show max;
 import 'dart:typed_data';
 
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 import 'package:mangabaka_app/features/transfer/models/import_entry.dart';
 import 'package:mangabaka_app/features/transfer/models/import_file.dart';
+import 'package:mangabaka_app/features/transfer/models/import_row.dart';
 import 'package:mangabaka_app/features/transfer/models/import_table.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/csv_text.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/mihon_backup.dart';
@@ -160,8 +163,36 @@ abstract final class ImportReader {
     }
     return [
       for (final rows in byKey.values)
-        rows.length == 1 ? rows.single : ImportEntry.merged(rows),
+        rows.length == 1 ? rows.single : _merged(rows),
     ];
+  }
+
+  /// One series its source lists more than once: as far as any of [rows] is, on all their lists,
+  /// and otherwise what the furthest says, with its gaps filled from the others.
+  static ImportEntry _merged(List<ImportEntry> rows) {
+    num chapter(ImportEntry row) => row.values.chapter ?? 0;
+    num volume(ImportEntry row) => row.values.volume ?? 0;
+    final furthest = rows.reduce((a, b) {
+      final level = chapter(a) == chapter(b) && volume(a) == volume(b);
+      final side = level ? null : Side.furthest(a.values, b.values);
+      return side == Side.imported ? b : a;
+    });
+    final ranked = [furthest, ...rows];
+    return ImportEntry(
+      rows.first.title,
+      seriesId: rows.first.seriesId,
+      ids: rows.first.ids,
+      values: EntryValues({
+        for (final field in EntryField.values)
+          field: ranked.map((row) => row.values[field]).nonNulls.firstOrNull,
+        EntryField.chapter: rows.map(chapter).reduce(max),
+        EntryField.volume: rows.map(volume).reduce(max),
+      }),
+      lists: {for (final row in rows) ...row.lists}.toList(),
+      ratingStep: ranked
+          .firstWhere((r) => r.values.rating != null, orElse: () => furthest)
+          .ratingStep,
+    );
   }
 
   static final _control = RegExp('[\x01-\x08\x0e-\x1f]');

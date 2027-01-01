@@ -86,11 +86,23 @@ void main() {
       expect(entry.state, 'paused');
     });
 
+    test('stays completed when only the other row has a chapter', () {
+      for (final rows in [
+        'A,,completed\nA,50,reading',
+        'A,50,reading\nA,,completed',
+      ]) {
+        final entry = only('title,chapter,status\n$rows\n');
+        expect((entry.state, entry.values.chapter), ('completed', 50));
+      }
+    });
+
     test('follows the first row when both are as far', () {
-      final entry = only(
-        'title,chapter,rating,status\nA,5,80,paused\nA,5,40,dropped\n',
-      );
-      expect((entry.state, entry.values.rating), ('paused', 80));
+      for (final other in ['dropped', 'completed']) {
+        final entry = only(
+          'title,chapter,rating,status\nA,5,80,paused\nA,5,40,$other\n',
+        );
+        expect((entry.state, entry.values.rating), ('paused', 80));
+      }
     });
 
     test('goes as far as its furthest copy in a Mihon backup', () {
