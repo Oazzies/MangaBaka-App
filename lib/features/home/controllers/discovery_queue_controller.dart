@@ -75,12 +75,13 @@ class DiscoveryQueueController extends ChangeNotifier {
   }
 
   void _onAuthChanged() {
-    if (_isSignedOut && _authService.isLoggedIn) loadQueue();
+    if (_queue.isEmpty && _isSignedOut == _authService.isLoggedIn) loadQueue();
   }
 
   Future<void> loadQueue({int limit = 20}) async {
     final generation = ++_loadGeneration;
     _isLoading = true;
+    _queue = const [];
     _errorMessage = null;
     _isCompleted = false;
     _isSignedOut = !_authService.isLoggedIn;
@@ -101,7 +102,6 @@ class DiscoveryQueueController extends ChangeNotifier {
       if (readiness != null && !readiness.isReady) {
         _isReady = false;
         _isLoading = false;
-        _queue = const [];
         _notify();
         return;
       }

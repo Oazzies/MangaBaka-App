@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
@@ -30,12 +32,20 @@ class _Auth extends ChangeNotifier with Fake implements ProfileAuthService {
     notifyListeners();
   }
 
+  void expire() {
+    _signedIn = false;
+    notifyListeners();
+  }
+
   void profileArrived() => notifyListeners();
+
+  bool get isWatched => hasListeners;
 }
 
 class _Home extends Fake implements HomeService {
   Object? error;
   int loads = 0;
+  Completer<ForYouReadiness?>? hold;
 
   @override
   Future<ForYouReadiness?> fetchForYouReadiness({
@@ -43,7 +53,7 @@ class _Home extends Fake implements HomeService {
   }) async {
     loads++;
     if (error != null) throw error!;
-    return null;
+    return hold?.future;
   }
 
   @override
@@ -82,16 +92,16 @@ void main() {
   final signIn = find.text('SIGN_IN');
   final skip = find.text('DISCOVERY_QUEUE_SKIP');
 
+  Widget screen() => MaterialApp(
+    home: DiscoveryQueueScreen(
+      controller: controller,
+      previewBuilder: (_, _) => const SizedBox.shrink(),
+    ),
+  );
+
   Future<void> open(WidgetTester tester) async {
     await controller.loadQueue();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DiscoveryQueueScreen(
-          controller: controller,
-          previewBuilder: (_, _) => const SizedBox.shrink(),
-        ),
-      ),
-    );
+    await tester.pumpWidget(screen());
     await tester.pump();
   }
 
@@ -167,6 +177,76 @@ void main() {
 
     expect(controller.currentIndex, 1);
     expect(home.loads, 1);
+  });
+
+  testWidgets('a session that expires while it loads asks to sign in again', (
+    tester,
+  ) async {
+    auth.signInElsewhere();
+    home.hold = Completer();
+    final load = controller.loadQueue();
+    auth.expire();
+    home.hold!.complete(null);
+    await load;
+    await tester.pumpWidget(screen());
+    await tester.pump();
+
+    expect(signIn, findsOneWidget);
+
+    home.hold = null;
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+
+    expect(skip, findsOneWidget);
+  });
+
+  testWidgets('a session that expires halfway leaves the queue on screen', (
+    tester,
+  ) async {
+    auth.signInElsewhere();
+    await open(tester);
+
+    auth.expire();
+    await tester.pumpAndSettle();
+
+    expect(skip, findsOneWidget);
+    expect(signIn, findsNothing);
+  });
+
+  testWidgets('another queue that fails after signing in again has a retry', (
+    tester,
+  ) async {
+    auth.signInElsewhere();
+    await open(tester);
+    for (var i = 0; i < 3; i++) {
+      controller.skip();
+    }
+    await tester.pump();
+    auth.expire();
+    home.error = Exception('offline');
+
+    await tester.tap(find.text('discovery_queue_start_another'));
+    await tester.pumpAndSettle();
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('retry'), findsOneWidget);
+    expect(find.text('discovery_queue_not_ready'), findsNothing);
+  });
+
+  test('closing the queue stops it from watching the account', () {
+    final own = _Auth();
+    addTearDown(own.dispose);
+    final queue = DiscoveryQueueController(
+      homeService: home,
+      libraryService: _Library(),
+      authService: own,
+    );
+    expect(own.isWatched, isTrue);
+
+    queue.dispose();
+
+    expect(own.isWatched, isFalse);
   });
 
   for (final size in sidewaysPhones) {
