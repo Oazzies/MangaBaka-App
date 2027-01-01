@@ -31,7 +31,7 @@ abstract final class LogRedactor {
 
   // What a failed statement was given: the text of a user's note, for one.
   static final RegExp _sqlParameters = RegExp(
-    r'(, parameters: )[\s\S]*?(?=\n(?:StackTrace: |#\d)|$)',
+    r'(, parameters: )[\s\S]*?(?=\n(?:StackTrace: |#\d+ {3,})|$)',
   );
 
   static String redact(String input) {

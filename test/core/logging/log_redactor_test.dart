@@ -58,7 +58,7 @@ void main() {
       'Failed to save\nDatabaseException: Failed to save\nOriginal: '
       'SqliteException(13): while executing, database or disk is full\n'
       '  Causing statement: INSERT INTO t VALUES (?, ?), parameters: 42, my\n'
-      'private note\n#0      main (file.dart:1)',
+      '#1 private note\n#0      main (file.dart:1)',
     );
     expect(out, isNot(contains('private note')));
     expect(out, contains('disk is full'));
