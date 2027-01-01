@@ -47,9 +47,10 @@ class YearInReview {
 
   YearHighlights get highlights => _highlights(series, genres: 5);
 
-  YearHighlights shareable(Set<String> privateIds) => _highlights([
+  /// [publicIds] are the series in the library that others may see right now.
+  YearHighlights shareable(Set<String> publicIds) => _highlights([
     for (final s in series)
-      if (s.forEveryone && !privateIds.contains(s.series.id)) s,
+      if (s.forEveryone && publicIds.contains(s.series.id)) s,
   ], genres: 3);
 
   static YearHighlights _highlights(

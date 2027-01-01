@@ -18,7 +18,7 @@ Versions are per endpoint. `AppConstants.baseApiUrl` is `/v1`, `baseApiUrlV2` is
 | Library | `my/library/{series_id}`, `my/library/batch` | `my/library/changes` (the sync), `my/library/bulk` and its `summary`, `my/library/lists` with `{id}` and `bulk`, `my/library/{series_id}/lists/{list_id}` |
 | Import | `source/{site}/{id}`, `series/batch`, `my/library/batch` | `series/match`, `my/library/lists`, `my/library/bulk` for undo |
 | Stacks | | `stacks`, `stacks/search`, `stacks/{id}`, `series/{id}/stacks`, `my/series/{id}/stacks`, `users/{username}/stacks`, `my/stacks` and everything below it |
-| Profile | `my/profile` (account and badges), `my/library` (the series strips) | `my/library` (only which series are private, to keep them off the shared year in review), `my/profile`, its `banner` and `blocks`, `users/{username}/profile`, `badges` |
+| Profile | `my/profile` (account and badges), `my/library` (the series strips), `my/library/batch` (which series are public, for the shared year in review) | `my/profile`, its `banner` and `blocks`, `users/{username}/profile`, `badges` |
 | Activity | | `my/activity`, `users/{username}/activity` |
 
 A link from AniList, MyAnimeList, MangaUpdates, Kitsu or Anime-Planet opens its series when it is pasted into the search or, on Android, shared to the app (`SourceLinkParser`). `mangabaka.org` and `mangabaka://` links open their page (`DeepLinkTarget`).

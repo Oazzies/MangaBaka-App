@@ -34,20 +34,16 @@ void main() {
   late List<Uri> requests;
   late http.Response Function(Uri uri) answer;
 
-  http.Response privatePage(List<int> ids, {bool more = false}) =>
-      http.Response(
-        jsonEncode({
-          'status': 200,
-          'pagination': {'next': more ? 'https://example.org/next' : null},
-          'data': [
-            for (final id in ids)
-              {
-                'entry': {'series_id': id, 'is_private': true},
-              },
-          ],
-        }),
-        200,
-      );
+  http.Response entries(Map<int, bool> private) => http.Response(
+    jsonEncode({
+      'status': 200,
+      'data': [
+        for (final MapEntry(key: id, :value) in private.entries)
+          {'series_id': id, 'is_private': value},
+      ],
+    }),
+    200,
+  );
 
   YearInReviewService service({DateTime? now}) => YearInReviewService(
     history: history,
@@ -77,7 +73,7 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     auth = _Auth();
     requests = [];
-    answer = (_) => privatePage([]);
+    answer = (_) => entries({});
     history = FakeReadingHistory([
       StatisticsFixtures.card(3, DateTime(2027, 1, 2), chapters: 9),
       StatisticsFixtures.card(2, DateTime(2026, 8, 2), chapters: 5),
@@ -152,20 +148,38 @@ void main() {
       return [for (final s in highlights.rated) s.series.title];
     }
 
-    test('every page of private entries is left out', () async {
-      answer = (uri) => uri.queryParameters['page'] == '1'
-          ? privatePage([44], more: true)
-          : privatePage([2]);
+    test('only what is public right now', () async {
+      answer = (_) => entries({1: false, 2: true});
       expect(await shared(), ['One']);
-      expect(requests, hasLength(2));
-      expect(requests.first.path, endsWith('/v2/my/library'));
-      expect(requests.first.queryParameters['is_private'], 'true');
+      expect(requests.single.path, endsWith('/v1/my/library/batch'));
+      expect(requests.single.queryParametersAll['series_id'], ['2', '1']);
+    });
+
+    test('not what was taken out of the library elsewhere', () async {
+      answer = (_) => entries({1: false});
+      expect(await shared(), ['One']);
+    });
+
+    test('a long year is asked for in parts', () async {
+      history.cards = [
+        for (var id = 1; id <= 130; id++)
+          StatisticsFixtures.card(id, DateTime(2026, 5), chapters: 5),
+      ];
+      answer = (uri) => entries({
+        for (final id in uri.queryParametersAll['series_id']!)
+          int.parse(id): false,
+      });
+      expect(await shared(), ['Two', 'One']);
+      expect(
+        [for (final r in requests) r.queryParametersAll['series_id']!.length],
+        [100, 30],
+      );
     });
 
     test('nothing is shared when that is unknown', () async {
       answer = (_) => http.Response('{}', 500);
       await expectLater(shared(), throwsA(isA<AppException>()));
-      answer = (_) => http.Response('{"data":[{"entry":{}}]}', 200);
+      answer = (_) => http.Response('{"data":[{"is_private":false}]}', 200);
       await expectLater(shared(), throwsA(isA<ParseException>()));
     });
 

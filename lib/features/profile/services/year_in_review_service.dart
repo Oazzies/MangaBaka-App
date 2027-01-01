@@ -17,7 +17,7 @@ class YearInReviewService {
   /// MangaBaka logs reading since August 2025, so 2026 is the first whole year.
   static const int firstYear = 2026;
   static const String _featuredKey = 'year_in_review_featured';
-  static const int _pageLimit = 100;
+  static const int _batchLimit = 100;
 
   final ReadingHistoryService _history;
   final AppDatabase _db;
@@ -82,14 +82,17 @@ class YearInReviewService {
     );
   }
 
-  /// What of [review] others may see. Asks the account what is private right now, and throws
+  /// What of [review] others may see. Asks the account what is public right now, and throws
   /// rather than guess when that fails.
   Future<YearHighlights> shareable(YearInReview review) async {
-    final private = await _privateIds();
+    final public = await _publicAmong([
+      for (final s in review.series)
+        if (s.forEveryone) s.series.id,
+    ]);
     if (_auth.cachedProfile?.id != review.owner) {
       throw SessionExpiredException();
     }
-    return review.shareable(private);
+    return review.shareable(public);
   }
 
   Future<Map<String, LibraryRead>> _library(Set<String> ids) async {
@@ -109,14 +112,14 @@ class YearInReviewService {
     };
   }
 
-  Future<Set<String>> _privateIds() async {
-    const operation = 'fetch private library entries';
-    final ids = <String>{};
-    for (var page = 1; ; page++) {
-      final uri = ApiClient.uri('${AppConstants.baseApiUrlV2}/my/library', {
-        'is_private': true,
-        'page': page,
-        'limit': _pageLimit,
+  /// The [ids] that are in the library and not private. The library on the device can't tell:
+  /// it may still hold a series that was made private or taken out elsewhere.
+  Future<Set<String>> _publicAmong(List<String> ids) async {
+    const operation = 'check which series are public';
+    final public = <String>{};
+    for (var i = 0; i < ids.length; i += _batchLimit) {
+      final uri = ApiClient.uri('${AppConstants.baseApiUrl}/my/library/batch', {
+        'series_id': ids.skip(i).take(_batchLimit),
       });
       final response = await _api.send(
         operation,
@@ -130,20 +133,18 @@ class YearInReviewService {
           operation: operation,
         );
       }
-      // Cast, not skipped: a row that can't be read must not pass as public.
-      final (found, more) = ApiClient.decode(
-        response.body,
-        operation: operation,
-        parse: (json) => (
-          [
-            for (final item in json['data'] as List)
-              (item['entry']['series_id'] as int).toString(),
+      public.addAll(
+        ApiClient.decode(
+          response.body,
+          operation: operation,
+          parse: (json) => [
+            for (final entry in json['data'] as List)
+              if (!(entry['is_private'] as bool))
+                '${entry['series_id'] as int}',
           ],
-          json['pagination']['next'] != null,
         ),
       );
-      ids.addAll(found);
-      if (!more || found.isEmpty) return ids;
     }
+    return public;
   }
 }

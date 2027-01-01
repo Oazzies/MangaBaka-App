@@ -103,6 +103,6 @@ class FakeYearInReview extends Fake implements YearInReviewService {
   @override
   Future<YearHighlights> shareable(YearInReview review) async {
     if (failure case final failure?) throw failure;
-    return review.shareable(const {});
+    return review.shareable({for (final s in review.series) s.series.id});
   }
 }
