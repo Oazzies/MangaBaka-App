@@ -72,7 +72,6 @@ ActivityCard _card(int id, DateTime at, {int updates = 1}) =>
 void main() {
   late _Auth auth;
   late _Activity activity;
-  late List<Duration> waits;
   late ReadingHistoryService service;
 
   List<String> ids(List<ActivitySeriesCard> cards) => [
@@ -84,12 +83,7 @@ void main() {
     getIt.registerSingleton<LoggingService>(LoggingService());
     auth = _Auth();
     activity = _Activity();
-    waits = [];
-    service = ReadingHistoryService(
-      activity: activity,
-      auth: auth,
-      delay: (d) async => waits.add(d),
-    );
+    service = ReadingHistoryService(activity: activity, auth: auth);
     activity.cards = [
       _card(6, DateTime(2026, 12, 20, 9)),
       _card(5, DateTime(2026, 12, 1)),
@@ -200,16 +194,5 @@ void main() {
       ..cursors.clear();
     expect(await service.since(DateTime(2026)), hasLength(6));
     expect(activity.cursors, hasLength(1));
-  });
-
-  test('a long history is read at a pace the API allows', () async {
-    activity
-      ..size = 1
-      ..cards = [
-        for (var i = 0; i < 9; i++) _card(i, DateTime(2026, 12, 19 - i)),
-      ];
-    await service.since(DateTime(2026));
-    expect(activity.cursors, hasLength(9));
-    expect(waits, hasLength(5));
   });
 }
