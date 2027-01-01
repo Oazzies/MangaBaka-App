@@ -17,7 +17,6 @@ void main() {
           body: LibraryStatusBanners(
             status: LibrarySyncStatus(),
             isIncomplete: true,
-            onRetrySync: () {},
             onDismissError: () {},
             onImportFullLibrary: () => imports++,
           ),

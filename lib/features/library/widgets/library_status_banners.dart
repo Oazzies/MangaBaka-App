@@ -10,7 +10,6 @@ class LibraryStatusBanners extends StatelessWidget {
 
   final bool isIncomplete;
 
-  final VoidCallback onRetrySync;
   final VoidCallback onDismissError;
   final VoidCallback onImportFullLibrary;
 
@@ -18,7 +17,6 @@ class LibraryStatusBanners extends StatelessWidget {
     super.key,
     required this.status,
     required this.isIncomplete,
-    required this.onRetrySync,
     required this.onDismissError,
     required this.onImportFullLibrary,
   });
