@@ -9,6 +9,7 @@ import 'package:mangabaka_app/features/library/services/library_series_client.da
 import 'package:mangabaka_app/features/library/services/mappers/library_entry_memo.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_crud_mixin.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -24,6 +25,8 @@ abstract class LibraryServiceBase {
   ProfileAuthService get auth;
   AuthorizedApi get authorizedApi;
   dynamic get logger;
+
+  final localEdits = LibraryLocalEdits();
 
   ValueNotifier<LibrarySyncStatus> get syncStatus;
   bool get isSyncCancelled;

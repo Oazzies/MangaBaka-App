@@ -10,6 +10,7 @@ import 'package:mangabaka_app/features/library/models/library_batch_add_result.d
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/library_batch_add.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 
 part 'library_crud_batch_part.dart';
@@ -38,6 +39,27 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   }
 
   Future<void> updateLibraryEntryState(
+    String seriesId,
+    String state, {
+    int? totalChapters,
+    int? totalVolumes,
+    bool? completeChapters,
+    bool? completeVolumes,
+  }) => localEdits.during(
+    seriesId,
+    // Completing can move the progress along.
+    state == 'completed' ? EntryEdit.progress : const {EntryEdit.state},
+    () => _updateState(
+      seriesId,
+      state,
+      totalChapters: totalChapters,
+      totalVolumes: totalVolumes,
+      completeChapters: completeChapters,
+      completeVolumes: completeVolumes,
+    ),
+  );
+
+  Future<void> _updateState(
     String seriesId,
     String state, {
     int? totalChapters,
@@ -121,10 +143,14 @@ mixin LibraryCrudMixin on LibraryServiceBase {
   }
 
   Future<void> updateLibraryEntryRating(String seriesId, int rating) =>
-      _updateLibraryEntryRatingImpl(this, seriesId, rating);
+      localEdits.during(seriesId, const {
+        EntryEdit.rating,
+      }, () => _updateLibraryEntryRatingImpl(this, seriesId, rating));
 
   Future<void> updateLibraryEntryNote(String seriesId, String? note) =>
-      _updateLibraryEntryNoteImpl(this, seriesId, note);
+      localEdits.during(seriesId, const {
+        EntryEdit.note,
+      }, () => _updateLibraryEntryNoteImpl(this, seriesId, note));
 
   /// Skipped once a later update (rapid +1 taps) has overwritten this one's write.
   Future<void> _rollbackProgress(
@@ -152,12 +178,24 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     int? progressVolume,
   }) {
     final previous = _progressWrites[seriesId] ?? Future<void>.value();
+    final canComplete =
+        SettingsManager().autoCompleteSeriesStatus ==
+        AutoCompleteProgressMode.always;
+    final edits = {
+      if (canComplete) ...EntryEdit.progress,
+      if (progressChapter != null) EntryEdit.chapter,
+      if (progressVolume != null) EntryEdit.volume,
+    };
     final run = previous.then(
-      (_) => _updateLibraryEntryProgressImpl(
-        this,
+      (_) => localEdits.during(
         seriesId,
-        progressChapter: progressChapter,
-        progressVolume: progressVolume,
+        edits,
+        () => _updateLibraryEntryProgressImpl(
+          this,
+          seriesId,
+          progressChapter: progressChapter,
+          progressVolume: progressVolume,
+        ),
       ),
     );
     final settled = run.then<void>((_) {}, onError: (Object _) {});
@@ -204,7 +242,11 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     }
   }
 
-  Future<void> deleteEntry(String seriesId) => _deleteEntryImpl(this, seriesId);
+  Future<void> deleteEntry(String seriesId) => localEdits.during(
+    seriesId,
+    const {EntryEdit.removal},
+    () => _deleteEntryImpl(this, seriesId),
+  );
 
   Future<void> clearLibrary() => _clearLibraryImpl(this);
 }
