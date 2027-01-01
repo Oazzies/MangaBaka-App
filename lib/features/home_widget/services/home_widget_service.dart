@@ -83,6 +83,7 @@ class HomeWidgetService {
   Future<void> _stop() async {
     await _auth.retire();
     await _library.database.close();
+    await LoggingService.flush();
   }
 
   void dispose() {
@@ -115,9 +116,8 @@ class HomeWidgetService {
   /// Throws when a tap could not be saved, and Android keeps them all: each names the number to
   /// end up at, so saving it twice does no harm.
   Future<void> sync(List<WidgetTap> taps) async {
-    for (final tap in taps) {
-      await _save(tap);
-    }
+    // At once: each is stored before its request, and one that hangs must not hold back the others.
+    await Future.wait(taps.map(_save));
     if (_isPlaced) await publish();
   }
 

@@ -21,14 +21,16 @@ internal class WidgetBridge private constructor(private val context: Context) {
         var isStopping = false
     }
 
+    /** A late answer to one that was given up says nothing about the next. */
+    private class Save(val host: Host)
+
     private val handler = Handler(Looper.getMainLooper())
     private val store = WidgetStore(context)
 
     private var app: Host? = null
     private var background: Host? = null
 
-    /** Who has the taps now. */
-    private var saving: Host? = null
+    private var saving: Save? = null
     private var isTappedAgain = false
     private var waiting = emptyList<(isDone: Boolean) -> Unit>()
     private var onStopped = emptyList<() -> Unit>()
@@ -36,9 +38,9 @@ internal class WidgetBridge private constructor(private val context: Context) {
 
     private val giveUp = Runnable {
         Log.w(TAG, "Saving took too long")
-        val host = saving
-        if (host != null) {
-            finish(host, isSaved = false)
+        val save = saving
+        if (save != null) {
+            finish(save, isSaved = false)
         } else {
             answer(false)
             stopBackground {}
@@ -54,7 +56,7 @@ internal class WidgetBridge private constructor(private val context: Context) {
         val host = app?.takeIf { it.engine === engine } ?: return
         app = null
         target = null
-        if (saving === host) finish(host, isSaved = false)
+        saving?.takeIf { it.host === host }?.let { finish(it, isSaved = false) }
         handler.post(::proceed)
     }
 
@@ -67,9 +69,12 @@ internal class WidgetBridge private constructor(private val context: Context) {
             }
             "ready" -> {
                 host.isReady = true
-                result.success(mapOf("isPlaced" to isPlaced, "target" to target))
-                target = null
-                if (host === app) flush()
+                val isApp = host === app
+                result.success(mapOf("isPlaced" to isPlaced, "target" to target.takeIf { isApp }))
+                if (isApp) {
+                    target = null
+                    flush()
+                }
                 proceed()
             }
             "publish" -> {
@@ -120,24 +125,27 @@ internal class WidgetBridge private constructor(private val context: Context) {
     }
 
     private fun save(host: Host) {
-        saving = host
+        val save = Save(host)
+        saving = save
         store.taps = store.taps.startSaving()
         WidgetViews.draw(context)
         val taps = store.taps.all.map {
             mapOf("id" to it.id, "account" to it.account, "isVolume" to it.isVolume, "value" to it.to)
         }
-        host.channel.invokeMethod("sync", taps, Answer { isSaved -> finish(host, isSaved) })
+        host.channel.invokeMethod("sync", taps, Answer { isSaved -> finish(save, isSaved) })
     }
 
-    private fun finish(host: Host, isSaved: Boolean) {
-        if (saving !== host) return
+    private fun finish(save: Save, isSaved: Boolean) {
+        if (saving !== save) return
         saving = null
-        store.taps = store.taps.endSaving(isSaved)
-        WidgetViews.draw(context)
+        if (isSaved) {
+            store.taps = store.taps.endSaving()
+            WidgetViews.draw(context)
+        }
         answer(isSaved)
         if (isTappedAgain) WidgetJob.schedule(context)
         isTappedAgain = false
-        if (host === background) stopBackground {}
+        if (save.host === background) stopBackground {}
     }
 
     private fun answer(isDone: Boolean) {
@@ -173,11 +181,7 @@ internal class WidgetBridge private constructor(private val context: Context) {
         if (background !== host) return
         background = null
         // What it was not done with goes to the app, or else to the next run.
-        if (saving === host) {
-            saving = null
-            store.taps = store.taps.endSaving(isSaved = false)
-            WidgetViews.draw(context)
-        }
+        if (saving?.host === host) saving = null
         host.engine.destroy()
         val all = onStopped
         onStopped = emptyList()

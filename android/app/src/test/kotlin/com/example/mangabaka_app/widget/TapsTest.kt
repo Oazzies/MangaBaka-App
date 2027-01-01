@@ -44,7 +44,7 @@ class TapsTest {
         val saving = taps(2).startSaving()
         assertFalse(saving.canUndo(row()))
         assertEquals(saving, saving.undo(row()))
-        assertEquals(Taps(), saving.endSaving(isSaved = true))
+        assertEquals(Taps(), saving.endSaving())
     }
 
     @Test
@@ -53,7 +53,7 @@ class TapsTest {
         assertTrue(during.canUndo(row()))
         // The app shows the saved number before it says that it is done.
         assertEquals(47, during.valueOf(row(value = 46)))
-        val after = during.endSaving(isSaved = true)
+        val after = during.endSaving()
         assertEquals(listOf(Tap("1", "me", false, from = 46, to = 47)), after.all)
     }
 
@@ -61,14 +61,25 @@ class TapsTest {
     fun `undone again while saving, only the saved one counts`() {
         val during = taps(1).startSaving().add(row(), "me").undo(row())
         assertEquals(46, during.valueOf(row()))
-        assertEquals(Taps(), during.endSaving(isSaved = true))
+        assertEquals(Taps(), during.endSaving())
     }
 
     @Test
-    fun `taps that could not be saved stay, and can be undone`() {
-        val failed = taps(2).startSaving().endSaving(isSaved = false)
-        assertEquals(taps(2), failed)
-        assertTrue(failed.canUndo(row()))
+    fun `taps that could not be saved stay for the next time`() {
+        val failed = taps(2).startSaving()
+        assertEquals(47, failed.valueOf(row()))
+        val later = failed.add(row(), "me").startSaving()
+        assertEquals(48, later.all.single().sent)
+        assertEquals(Taps(), later.endSaving())
+    }
+
+    @Test
+    fun `what was tried may be saved, so only newer taps can be undone`() {
+        val failed = taps(2).startSaving()
+        assertFalse(failed.canUndo(row()))
+        val again = failed.add(row(), "me")
+        assertTrue(again.canUndo(row()))
+        assertEquals(failed, again.undo(row()))
     }
 
     @Test

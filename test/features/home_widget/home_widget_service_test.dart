@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
@@ -82,6 +84,18 @@ void main() {
       ('42', '{"progress_chapter":12}'),
       ('43', '{"progress_volume":3}'),
     ]);
+  });
+
+  test('all of them are in the library before the first answer', () async {
+    await service.startInBackground();
+    h.server.arrival = Completer();
+    final run = sync([tapOn('42', value: 12), tapOn('43', value: 14)]);
+    await pumpEventQueue();
+    expect((await h.crud.entryFor('42'))?.progressChapter, 12);
+    expect((await h.crud.entryFor('43'))?.progressChapter, 14);
+    h.server.arrival!.complete();
+    await run;
+    expect(h.puts, hasLength(2));
   });
 
   test('without a connection it waits in the library', () async {

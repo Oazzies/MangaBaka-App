@@ -21,7 +21,7 @@ internal data class Tap(
     val isVolume: Boolean,
     val from: Int,
     val to: Int,
-    /** The number being saved right now. */
+    /** The number last handed over to be saved. It may be saved even when that seemed to fail. */
     val sent: Int? = null,
 ) {
     val canUndo get() = to > (sent ?: from)
@@ -52,7 +52,7 @@ internal data class Taps(val all: List<Tap> = emptyList()) {
         return Taps(all.filter { it != old } + tap)
     }
 
-    /** Takes back one tap. What is being saved already stays. */
+    /** Takes back one tap. What was handed over stays. */
     fun undo(row: Row): Taps {
         val old = of(row)?.takeIf { canUndo(row) } ?: return this
         val tap = old.copy(to = old.to - 1)
@@ -62,12 +62,11 @@ internal data class Taps(val all: List<Tap> = emptyList()) {
 
     fun startSaving() = Taps(all.map { it.copy(sent = it.to) })
 
-    fun endSaving(isSaved: Boolean) = Taps(
+    fun endSaving() = Taps(
         all.mapNotNull {
-            when {
-                it.sent == null -> it
-                !isSaved -> it.copy(sent = null)
-                it.to == it.sent -> null
+            when (it.sent) {
+                null -> it
+                it.to -> null
                 else -> it.copy(from = it.sent, sent = null)
             }
         },
