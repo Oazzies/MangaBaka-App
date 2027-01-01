@@ -102,6 +102,8 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}custom_themes';
   static const String dismissedRecommendations =
       '${AppConstants.prefixStorageKey}dismissed_recommendations';
+  static const String keptRemovedSeries =
+      '${AppConstants.prefixStorageKey}kept_removed_series';
   static const String homeSectionOrder =
       '${AppConstants.prefixStorageKey}home_section_order';
   static const String hiddenHomeSections =

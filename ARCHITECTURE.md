@@ -27,7 +27,7 @@ lib/
 ├── features/
 │   └── <feature>/     # activity, appearance, browse, collections, deeplinks, home, library,
 │       │              # lists, navigation, news, profile, publisher, reminders, series,
-│       │              # source_lookup, stacks, staff, transfer, updates
+│       │              # series_review, source_lookup, stacks, staff, transfer, updates
 │       ├── controllers/
 │       ├── models/
 │       ├── screens/

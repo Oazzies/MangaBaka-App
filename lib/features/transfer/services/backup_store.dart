@@ -148,11 +148,24 @@ class BackupStore {
   Future<DateTime> madeAt(String id) async =>
       _info(id, await _readMeta(await _folder(), id)).at;
 
-  /// What every import after the one of [id] wrote, unless it has been undone.
-  Future<List<PlannedWrite>> writtenSince(String id) async => [
-    for (final later in (await list()).takeWhile((b) => b.id != id))
-      if (later.canUndo) ...(await record(later.id))!.writes,
-  ];
+  Future<LaterChanges> since(String id) async {
+    final written = <PlannedWrite>[];
+    final merged = <int, int>{};
+    final undone = <int>{};
+    for (final later in (await list()).takeWhile((b) => b.id != id)) {
+      final done = await record(later.id);
+      if (done == null) continue;
+      if (later.canUndo) written.addAll(done.writes);
+      for (final MapEntry(key: old, value: into) in done.merged.entries) {
+        // Only the last try can have taken the old entry out.
+        if (merged.containsKey(old)) continue;
+        merged[old] = into;
+        final wrote = done.writes.any((w) => w.seriesId == into);
+        if (wrote && !later.canUndo) undone.add(old);
+      }
+    }
+    return (written: written, merged: merged, undone: undone);
+  }
 
   static ImportRecord? _record(Map<String, dynamic> meta) =>
       switch (meta['record']) {

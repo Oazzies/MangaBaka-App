@@ -30,6 +30,18 @@ abstract final class EntryComparison {
           FieldDifference(field, library: library[field], imported: value),
   ];
 
+  /// Whether [entry] says everything that [wanted] does.
+  static bool holds(EntryValues entry, EntryValues wanted) =>
+      wanted.fields.every((f) => same(f, entry[f], wanted[f]));
+
+  /// Whether the server can have filled in [date] at [at]. Its day can be the one before or after
+  /// the day here.
+  static bool isFilledAt(String date, DateTime at) =>
+      DateTime.parse(
+        '${date}T00:00Z',
+      ).difference(DateTime.utc(at.year, at.month, at.day)).inDays.abs() <=
+      1;
+
   static bool same(
     EntryField field,
     Object? a,

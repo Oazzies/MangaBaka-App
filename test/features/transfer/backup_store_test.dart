@@ -85,6 +85,44 @@ void main() {
     );
   });
 
+  test('of several tries to merge a series, the last one counts', () async {
+    const write = PlannedWrite(
+      seriesId: 3,
+      title: '',
+      isNew: false,
+      values: EntryValues.empty,
+    );
+    final import = await save();
+    final undone = await save(BackupReason.beforeReview);
+    await store.saveRecord(
+      undone.id,
+      const ImportRecord(writes: [write], merged: {1: 3, 2: 3}),
+    );
+    await store.markUndone(undone.id);
+    var since = await store.since(import.id);
+    expect(
+      [since.merged, since.undone],
+      [
+        {1: 3, 2: 3},
+        {1, 2},
+      ],
+    );
+
+    final last = await save(BackupReason.beforeReview);
+    await store.saveRecord(
+      last.id,
+      const ImportRecord(writes: [], merged: {1: 3, 2: 4}),
+    );
+    since = await store.since(import.id);
+    expect(
+      [since.merged, since.undone],
+      [
+        {1: 3, 2: 4},
+        isEmpty,
+      ],
+    );
+  });
+
   test('remembers what an import did until it is undone', () async {
     final info = await save();
     expect((await store.list()).single.canUndo, isFalse);
