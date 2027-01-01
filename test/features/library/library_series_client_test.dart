@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -184,5 +185,92 @@ void main() {
       },
     );
     expect(clients, 1);
+  });
+
+  group('a large batch', () {
+    final padding = 'x' * 300000;
+
+    /// Whether the app could do anything else between the answer and the result.
+    Future<bool> leavesRoomFor(http.Response answer) async {
+      var room = false;
+      await fetch(
+        ['1', '2'],
+        override: (r) async {
+          Timer.run(() => room = true);
+          return answer;
+        },
+      );
+      return room;
+    }
+
+    http.Response batch(String tags) => http.Response.bytes(
+      utf8.encode(
+        jsonEncode({
+          'data': [
+            {
+              ...series('1'),
+              'native_title': '進撃の巨人',
+              'tags': ['Action'],
+              'tags_v2': [
+                {'name': 'Action', 'description': tags},
+              ],
+              'relationships': {
+                'sequel': [2],
+              },
+              'relationships_v2': [
+                {'id': 2, 'note': tags},
+              ],
+            },
+            series('2'),
+          ],
+        }),
+      ),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+
+    test('is read without holding up the app, a small one at once', () async {
+      expect(await leavesRoomFor(batch('short')), isFalse);
+      expect(await leavesRoomFor(batch(padding)), isTrue);
+    });
+
+    test('gives the same series as a small one', () async {
+      final seen = <Map<String, Object?>>[];
+      for (final tags in ['short', padding]) {
+        expect(await fetch(['1', '2'], override: (_) async => batch(tags)), [
+          '1',
+          '2',
+        ]);
+        final first = last.series.first;
+        seen.add({
+          'title': first.title,
+          'native': first.nativeTitle,
+          'tags': first.tags,
+          'relationships': first.relationships,
+        });
+      }
+      expect(seen.last, seen.first);
+      expect(seen.last, {
+        'title': 'Series 1',
+        'native': '進撃の巨人',
+        'tags': ['Action'],
+        'relationships': {
+          'sequel': [2],
+        },
+      });
+    });
+
+    for (final body in [
+      '<html>$padding',
+      jsonEncode([padding]),
+    ]) {
+      test('that is not API JSON fails its ids: ${body[0]}', () async {
+        await fetch([
+          '1',
+          '2',
+        ], override: (_) async => http.Response(body, 200));
+        expect(last.failed, {'1', '2'});
+      });
+    }
   });
 }
