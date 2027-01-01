@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
-import 'package:mangabaka_app/core/theme/app_theme.dart';
-import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
@@ -25,6 +23,7 @@ void main() {
 
   setUpAll(() async {
     await loadAppFonts();
+    await loadSymbolFont();
   });
 
   setUp(() async {
@@ -56,7 +55,7 @@ void main() {
         key: boundaryKey,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(inkPalette, showTooltips: false),
+          theme: screenshotTheme(),
           home: MainScreen(),
         ),
       ),
@@ -64,9 +63,10 @@ void main() {
     await settle(tester);
 
     for (final (tab, file) in [
-      (NavTabs.library, '01_library.png'),
-      (NavTabs.browse, '02_browse.png'),
-      (NavTabs.news, '04_news.png'),
+      (NavTabs.home, '01_home.png'),
+      (NavTabs.library, '02_library.png'),
+      (NavTabs.browse, '04_browse.png'),
+      (NavTabs.news, '05_news.png'),
     ]) {
       MainScreen.setTabIndex(tab);
       await settle(tester);
@@ -86,7 +86,7 @@ void main() {
         key: boundaryKey,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(inkPalette, showTooltips: false),
+          theme: screenshotTheme(),
           home: SeriesDetailScreen(series: featuredSeries()),
         ),
       ),

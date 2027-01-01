@@ -8,10 +8,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 DEFAULT_INPUTS = (
-    "01_library.png",
-    "02_browse.png",
+    "01_home.png",
+    "02_library.png",
     "03_series_detail.png",
-    "04_news.png",
+    "04_browse.png",
+    "05_news.png",
 )
 
 
@@ -195,8 +196,8 @@ def _frame_phone(raw_path: Path, target_height: int) -> Image.Image:
 def build_composite(
     input_dir: Path,
     output_path: Path,
-    target_height: int = 2224,
-    gap: int = 72,
+    target_height: int = 1400,
+    gap: int = 46,
 ) -> Path:
     phones = [_frame_phone(input_dir / name, target_height) for name in DEFAULT_INPUTS]
     total_w = sum(p.width for p in phones) + gap * (len(phones) - 1)
@@ -218,7 +219,7 @@ def main() -> None:
         "--input-dir",
         type=Path,
         default=Path("build/readme-screenshots"),
-        help="Directory containing the raw 01..04 PNG screenshots.",
+        help="Directory containing the raw 01..05 PNG screenshots.",
     )
     parser.add_argument(
         "--output",
