@@ -7,7 +7,8 @@ import 'package:mangabaka_app/core/network/backend_health_service.dart';
 class RetryOnRecovery extends StatefulWidget {
   final ValueListenable<BackendHealthStatus> status;
 
-  /// Loads only what failed, and answers whether everything is there now.
+  /// Loads only what failed, and answers whether that brought anything back. True when nothing
+  /// had failed.
   final Future<bool> Function() retry;
   final Widget child;
 

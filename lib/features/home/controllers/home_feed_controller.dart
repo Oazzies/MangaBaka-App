@@ -170,7 +170,7 @@ class HomeFeedController extends ChangeNotifier {
 
   Future<void> refresh() => _load(_layout().visible.toSet());
 
-  /// Loads what failed and nothing else. Answers whether everything is there now.
+  /// Loads what failed and nothing else. False when it all failed again.
   Future<bool> retryFailed() => _retryFailed();
 
   /// Loads what the user just brought back; everything else is already here.

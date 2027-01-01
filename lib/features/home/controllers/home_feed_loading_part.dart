@@ -11,9 +11,10 @@ extension _HomeFeedLoading on HomeFeedController {
       _notify();
     }
     if (loadingRails) await _running;
+    final before = left();
     // A newer load has started in the meantime and covers them.
-    if (!_disposed && !loadingRails && left().isNotEmpty) await _load(left());
-    return left().isEmpty;
+    if (!_disposed && !loadingRails && before.isNotEmpty) await _load(before);
+    return before.isEmpty || left().length < before.length;
   }
 
   Future<void> _loadSections(Set<HomeSection> wanted) async {
