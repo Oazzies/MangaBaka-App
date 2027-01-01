@@ -11,7 +11,7 @@ void main() {
   setUp(() => setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
 
-  testWidgets('an app nobody touches stops drawing', (tester) async {
+  testWidgets('an app nobody touches only draws the banner', (tester) async {
     tester.view.physicalSize = const Size(411, 914);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

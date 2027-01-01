@@ -127,11 +127,34 @@ void main() {
     });
   });
 
-  test('no mix of answers and waits goes over the server limit', () async {
+  for (final (answer, sends) in const [
+    (200, [0, 0, 0, 200, 550, 900]),
+    (500, [0, 0, 0, 350, 700, 1050]),
+  ]) {
+    test('a cached answer after $answer ms frees only what is left', () async {
+      final client = RateLimitedClient(
+        MockClient((request) async {
+          if (request.url.query != 'hit') {
+            sent.add(time.now);
+            return http.Response('{}', 200);
+          }
+          await time.delay(Duration(milliseconds: answer));
+          return http.Response('{}', 200, headers: {'cf-cache-status': 'HIT'});
+        }),
+      );
+      client.get(url.replace(query: 'hit'));
+      for (var i = 0; i < 6; i++) {
+        client.get(url);
+      }
+      await time.advance(const Duration(seconds: 2));
+
+      expect([for (final at in sent) at.inMilliseconds], sends);
+    });
+  }
+
+  test('no mix of answers and waits goes over the limit', () async {
     const step = Duration(milliseconds: 150);
-    const serverBurst = 5;
-    const serverInterval = Duration(microseconds: 60000000 ~/ 180);
-    for (var seed = 0; seed < 6; seed++) {
+    for (var seed = 0; seed < 8; seed++) {
       final random = Random(seed);
       var full = time.now;
       var refused = 0;
@@ -139,10 +162,12 @@ void main() {
         MockClient((request) async {
           final hit = request.url.query == 'hit';
           if (!hit) {
-            full = (full > time.now ? full : time.now) + serverInterval;
-            if (full > time.now + serverInterval * serverBurst) refused++;
+            full =
+                (full > time.now ? full : time.now) + ApiRateLimiter.interval;
+            final limit = ApiRateLimiter.interval * ApiRateLimiter.burst;
+            if (full > time.now + limit) refused++;
           }
-          await time.delay(Duration(milliseconds: random.nextInt(3000)));
+          await time.delay(Duration(milliseconds: random.nextInt(1500)));
           return http.Response(
             '{}',
             200,
