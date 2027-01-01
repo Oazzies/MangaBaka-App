@@ -47,10 +47,15 @@ class PlannedWrite {
       ) &&
       (listIds == null || setEquals(entry.listIds, listIds));
 
-  /// Whether nobody touched [entry] since the import, which found it as [before] on the day [at].
+  /// Longer than an import takes, so an entry saved after it was saved by something else.
+  static const _longest = Duration(hours: 1);
+
+  /// Whether nobody touched [entry] since the import, which found it as [before] and began [at].
   bool isUntouched(AccountEntry entry, AccountEntry? before, DateTime at) {
     if (after != null) return entry.sameContent(after);
     // Nobody knows how the import left it, so what it can't have caused counts as touched.
+    final saved = DateTime.tryParse(entry.updatedAt ?? '');
+    if (saved != null && saved.isAfter(at.add(_longest))) return false;
     final old = before?.values ?? EntryValues.empty;
     final others = EntryField.values.where(
       (f) =>
@@ -125,13 +130,17 @@ class ImportRecord {
   final List<int> createdLists;
 
   /// What an undo does to the account as it is [now]. An entry touched since then is kept, and so
-  /// is one that may be the work of a later import, whose series are [writtenSince].
+  /// is one that holds what a later import wrote, all of which are in [writtenSince].
   UndoPlan undo({
     required AccountSnapshot before,
     required AccountSnapshot now,
     required DateTime at,
-    Set<int> writtenSince = const {},
+    Iterable<PlannedWrite> writtenSince = const [],
   }) {
+    final redone = {
+      for (final later in writtenSince)
+        if (later.isIn(now[later.seriesId])) later.seriesId,
+    };
     final remove = <int>[];
     final restore = <AccountEntry>[];
     var kept = 0;
@@ -143,7 +152,7 @@ class ImportRecord {
       } else if (!write.isUntouched(entry, old, at)) {
         // An import cut short leaves the entries it never reached exactly as they were.
         if (write.isNew || !entry.sameContent(old)) kept++;
-      } else if (write.after == null && writtenSince.contains(write.seriesId)) {
+      } else if (redone.contains(write.seriesId)) {
         kept++;
       } else if (write.isNew) {
         remove.add(write.seriesId);

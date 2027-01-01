@@ -145,12 +145,11 @@ class BackupStore {
   Future<DateTime> madeAt(String id) async =>
       _info(id, await _readMeta(await _folder(), id)).at;
 
-  /// The series of every import after the one of [id] that has not been undone.
-  Future<Set<int>> writtenSince(String id) async => {
+  /// What every import after the one of [id] wrote, unless it has been undone.
+  Future<List<PlannedWrite>> writtenSince(String id) async => [
     for (final later in (await list()).takeWhile((b) => b.id != id))
-      if (later.canUndo)
-        for (final write in (await record(later.id))!.writes) write.seriesId,
-  };
+      if (later.canUndo) ...(await record(later.id))!.writes,
+  ];
 
   static ImportRecord? _record(Map<String, dynamic> meta) =>
       switch (meta['record']) {
