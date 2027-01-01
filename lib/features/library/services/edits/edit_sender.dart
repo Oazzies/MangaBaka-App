@@ -34,17 +34,15 @@ class EditSender {
   /// Called for each edit that has to wait; [wasTried] when sending it failed just now.
   void Function({required bool wasTried})? onWaits;
 
-  /// Called when the server turned down an edit that had been waiting.
-  void Function(String seriesId)? onRefused;
+  /// Called with the series whose waiting edits the server turned down, once the others are sent.
+  void Function(List<String> seriesIds)? onRefused;
 
   final Map<String, Future<void>> _turns = {};
 
-  /// False when the server gave no verdict on the edit itself: offline, down, busy or signed out.
+  /// A verdict on the edit itself. Anything else, as a 403 of a firewall, says nothing of it.
   static bool isRefusal(Object error) =>
       error is ApiException &&
-      error.statusCode < 500 &&
-      error.statusCode != 408 &&
-      error.statusCode != 429;
+      const {400, 404, 409, 422}.contains(error.statusCode);
 
   /// Completes once the edit is accepted or waits, and throws only when the server refused it.
   /// [what] names the edit in the log and the error code.
@@ -62,7 +60,7 @@ class EditSender {
     try {
       final isHeldBack = await _inTurn(seriesId, () async {
         try {
-          await confirmAccount();
+          await _confirmAccount();
         } catch (_) {
           await unsent.wait(seriesId, saved.values.keys);
           rethrow;
@@ -85,6 +83,19 @@ class EditSender {
       if (e is AppException) rethrow;
       throw AppError(
         message: 'Failed to update entry $what',
+        originalError: e,
+        stackTrace: st,
+      );
+    }
+  }
+
+  Future<void> _confirmAccount() async {
+    try {
+      await confirmAccount();
+    } on ApiException catch (e, st) {
+      // The server's answer on the account, not on the edit.
+      throw AuthException(
+        message: 'The account could not be read',
         originalError: e,
         stackTrace: st,
       );
@@ -177,6 +188,7 @@ class EditSender {
       _sending ??= _sendWaiting().whenComplete(() => _sending = null);
 
   Future<void> _sendWaiting() async {
+    final refused = <String>[];
     try {
       final owner = await account();
       var unanswered = 0;
@@ -186,12 +198,13 @@ class EditSender {
           (r) => r.account == null || r.account == owner,
         );
         if (!isMine || !rows.any((r) => r.isWaiting)) continue;
+        if (unsent.isUncompared(seriesId)) continue;
         try {
           await _inTurn(seriesId, () => _sendWaitingOf(seriesId));
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
           if (isRefusal(e)) {
-            if (!_isGone(e)) onRefused?.call(seriesId);
+            if (!_isGone(e)) refused.add(seriesId);
           } else if (e is! ApiException || ++unanswered == 3) {
             return;
           }
@@ -199,6 +212,8 @@ class EditSender {
       }
     } catch (e, st) {
       _logger.severe('Sending the waiting edits failed', e, st);
+    } finally {
+      if (refused.isNotEmpty) onRefused?.call(refused);
     }
   }
 
@@ -208,7 +223,7 @@ class EditSender {
     var isSplit = false;
     Object? refusal;
     while (true) {
-      await confirmAccount();
+      await _confirmAccount();
       final values = await unsent.beginSendWaiting(seriesId, single: isSplit);
       if (values.isEmpty) break;
       try {

@@ -53,6 +53,11 @@ class WaitingEdits {
   /// The changes in [list] and those on their way right now.
   ValueListenable<int> get unsent => _unsent;
 
+  /// False also while only a change that was set back is left: what was sent before that may have
+  /// arrived.
+  bool get isSettled => _isSettled;
+  bool _isSettled = true;
+
   final StreamController<EditNotice> _notices = StreamController.broadcast();
   Stream<EditNotice> get notices => _notices.stream;
 
@@ -109,7 +114,11 @@ class WaitingEdits {
 
   void _onRows(List<UnsentEditRow> rows) {
     final bySeries = <String, WaitingEdit>{};
-    for (final row in rows.where((row) => row.edit.isWaiting)) {
+    var unsent = 0;
+    for (final row in rows) {
+      final isSetBack = row.edit.value == row.edit.base;
+      if (!isSetBack || !row.edit.isWaiting) unsent++;
+      if (isSetBack || !row.edit.isWaiting) continue;
       final field = EntryEdit.named(row.edit.field);
       if (field == null) continue;
       bySeries
@@ -126,7 +135,8 @@ class WaitingEdits {
     }
     final isFirst = _isLoaded && _list.value.isEmpty && bySeries.isNotEmpty;
     _list.value = bySeries.values.toList();
-    _unsent.value = rows.length;
+    _isSettled = rows.isEmpty;
+    _unsent.value = unsent;
     if (isFirst) {
       _notices.add(EditSavedOnDevice(isSignedIn: _auth.isLoggedIn));
     }
@@ -140,13 +150,12 @@ class WaitingEdits {
     wasTried ? _schedule() : _sendSoon();
   }
 
-  Future<void> _onRefused(String seriesId) async {
+  Future<void> _onRefused(List<String> seriesIds) async {
     final series = await (_database.select(
       _database.seriesTable,
-    )..where((t) => t.id.equals(seriesId))).getSingleOrNull();
-    if (series != null && !_notices.isClosed) {
-      _notices.add(EditRefused(DbToApiMapper.seriesFromDb(series)));
-    }
+    )..where((t) => t.id.isIn(seriesIds))).get();
+    if (series.isEmpty || _notices.isClosed) return;
+    _notices.add(EditRefused(series.map(DbToApiMapper.seriesFromDb).toList()));
   }
 
   void _onAuthChanged() {

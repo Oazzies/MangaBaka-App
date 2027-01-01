@@ -106,8 +106,8 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
     }),
   );
 
-  /// Edits of a session that ended before its account was known.
-  Future<void> removeUnclaimed() => _guard(
+  /// Edits of a session that ended before its account was known. Returns how many there were.
+  Future<int> removeUnclaimed() => _guard(
     'Failed to remove unsent edits',
     () => (delete(unsentEditsTable)..where((t) => t.account.isNull())).go(),
   );
@@ -125,17 +125,14 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
     ).write(const UnsentEditsTableCompanion(isWaiting: Value(true))),
   );
 
-  /// Without the edits that were set back to what the server holds, oldest first.
+  /// Oldest first.
   Stream<List<UnsentEditRow>> watchUnsent() {
-    final query =
-        select(unsentEditsTable).join([
-            innerJoin(
-              seriesTable,
-              seriesTable.id.equalsExp(unsentEditsTable.seriesId),
-            ),
-          ])
-          ..where(unsentEditsTable.value.equalsExp(unsentEditsTable.base).not())
-          ..orderBy([OrderingTerm.asc(unsentEditsTable.editedAtMs)]);
+    final query = select(unsentEditsTable).join([
+      innerJoin(
+        seriesTable,
+        seriesTable.id.equalsExp(unsentEditsTable.seriesId),
+      ),
+    ])..orderBy([OrderingTerm.asc(unsentEditsTable.editedAtMs)]);
     return query.watch().map(
       (rows) => [
         for (final row in rows)

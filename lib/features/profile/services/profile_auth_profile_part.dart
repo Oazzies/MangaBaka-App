@@ -45,9 +45,11 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     }
 
     self._logger.info('OAuth2 authorization successful. Persisting tokens...');
-    await self._owner.beginSignIn();
-    await _persistTokensImpl(self, response);
-    await _persistGrantedScopesImpl(self, response);
+    final granted = response;
+    await self._owner.signIn(() async {
+      await _persistTokensImpl(self, granted);
+      await _persistGrantedScopesImpl(self, granted);
+    });
     self._hasSessionCache = true;
   } on AuthCancelledException {
     self._logger.info('Login cancelled by user');
@@ -96,16 +98,6 @@ Future<void> _loginImpl(ProfileAuthService self) async {
   }
 }
 
-Future<void> _ensureLibraryOwnerImpl(ProfileAuthService self) async {
-  if (await self._owner.isSettled()) return;
-  await self._loadProfileShared();
-  if (await self._owner.isSettled()) return;
-  throw AuthException(
-    message: 'Local library may belong to another account',
-    code: 'LIBRARY_OWNER_UNVERIFIED',
-  );
-}
-
 extension on ProfileAuthService {
   /// Concurrent callers share one request; does not notify listeners.
   Future<MbProfile> _loadProfileShared() => _profileLoad ??= _loadProfileImpl(
@@ -114,10 +106,12 @@ extension on ProfileAuthService {
 }
 
 Future<MbProfile> _loadProfileImpl(ProfileAuthService self) async {
+  final session = self._owner.session;
   final profile = await self._network.fetchProfile(self.sendAuthorized);
+  if (session != self._owner.session) return _loadProfileImpl(self);
   self._cachedProfile = profile;
   await self._storage.cacheProfile(profile);
-  if (await self._owner.isUnverified()) await self._owner.reconcile(profile.id);
+  await self._owner.confirm(profile.id);
   return profile;
 }
 

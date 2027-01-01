@@ -69,6 +69,9 @@ class FakeWaitingEdits extends Fake implements WaitingEdits {
   final ValueNotifier<int> unsent = ValueNotifier(0);
 
   @override
+  bool isSettled = true;
+
+  @override
   Stream<EditNotice> notices = const Stream.empty();
 
   @override

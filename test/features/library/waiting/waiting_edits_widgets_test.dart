@@ -130,10 +130,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('waiting_edit_saved_signed_out'), findsOneWidget);
 
-    notices.add(EditRefused(series[0]));
+    notices.add(EditRefused(series));
     await tester.pumpAndSettle();
     expect(find.text('waiting_edit_saved'), findsNothing);
     expect(find.text('waiting_edit_refused'), findsOneWidget);
+  });
+
+  test('names a few series and counts the rest', () {
+    final many = [for (final e in Fixtures.library(5)) e.series];
+    final titles = [for (final s in many.take(3)) s.title];
+    expect(namesOf(many), '${titles.join(', ')}, +2');
+    expect(namesOf(many.sublist(0, 2)), titles.take(2).join(', '));
   });
 
   test('names every kind of change', () {

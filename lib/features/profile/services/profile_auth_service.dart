@@ -112,6 +112,7 @@ class ProfileAuthService extends ChangeNotifier {
         );
         _cachedProfile = await _storage.getCachedProfile();
         if (_cachedProfile != null) {
+          await _owner.adopt(_cachedProfile!.id);
           _logger.fine(
             'Loaded cached profile for: ${_cachedProfile!.preferredUsername ?? _cachedProfile!.id}',
           );
@@ -179,10 +180,14 @@ class ProfileAuthService extends ChangeNotifier {
 
   Future<void> logout() => _logoutImpl(this);
 
-  /// The account the local library belongs to, also after its session expired.
-  Future<String?> libraryOwnerId() async =>
-      await _owner.id() ?? _cachedProfile?.id;
+  /// The account an edit is made for, also after its session expired. Null while that of a new
+  /// session is not read yet.
+  Future<String?> libraryOwnerId() async {
+    final id = await _owner.id();
+    if (id == null && !await hasSession()) throw SessionExpiredException();
+    return id;
+  }
 
   /// Throws while the local library may still hold another account's entries.
-  Future<void> ensureLibraryOwner() => _ensureLibraryOwnerImpl(this);
+  Future<void> ensureLibraryOwner() => _owner.ensure(_loadProfileShared);
 }

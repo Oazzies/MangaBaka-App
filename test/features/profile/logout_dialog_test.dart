@@ -13,7 +13,7 @@ void main() {
   bool? answer;
 
   setUp(() {
-    edits = FakeWaitingEdits();
+    edits = FakeWaitingEdits()..isSettled = false;
     answer = null;
   });
 
@@ -43,6 +43,7 @@ void main() {
       tester.widget<FilledButton>(confirm).enabled;
 
   testWidgets('with nothing waiting it only asks', (tester) async {
+    edits.isSettled = true;
     await open(tester);
     expect(edits.sends, 0);
     expect(find.text('logout_sending'), findsNothing);
@@ -63,6 +64,8 @@ void main() {
     final height = tester.getSize(find.byType(AlertDialog)).height;
 
     edits.unsent.value = 0;
+    await tester.pump();
+    expect(find.text('logout_sending'), findsOneWidget);
     sent.complete();
     await tester.pumpAndSettle();
     expect(find.text('logout_sent'), findsOneWidget);

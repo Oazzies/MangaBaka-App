@@ -247,8 +247,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         justFetchedAll: fetchesAll,
         isStale: () => _isStale(generation),
       );
-      // An overruled page is compared with the edits only when the next sync reads it again.
-      if (!localEdits.overruledPage) _waitingRun = editSender.sendWaiting();
+      _waitingRun = editSender.sendWaiting();
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
       if (generation == _syncGeneration) {

@@ -1,5 +1,6 @@
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,12 +17,44 @@ class LibraryOwner {
 
   LibraryOwner(this._clearLibrary, this._edits);
 
-  /// Called before the tokens of a sign-in are stored: until its account is read, nothing of the
-  /// local library may be sent with them.
-  Future<void> beginSignIn() async {
+  Object _session = Object();
+
+  /// Another one after each sign-in and sign-out: an account read before that says nothing.
+  Object get session => _session;
+
+  /// Until the account behind the tokens that [storeTokens] stores is read, nothing of the local
+  /// library is sent with them.
+  Future<void> signIn(Future<void> Function() storeTokens) async {
     final prefs = await SharedPreferences.getInstance();
+    _session = Object();
     await prefs.setBool(unverifiedKey, true);
-    await _edits?.removeUnclaimed();
+    // Nobody knows whose these were, so the library that shows them goes too.
+    if ((await _edits?.removeUnclaimed() ?? 0) > 0) await _tryClear();
+    await storeTokens();
+    _session = Object();
+    // Again: a profile read just before may have settled the earlier account.
+    await prefs.setBool(unverifiedKey, true);
+  }
+
+  /// [id] as the server names it for this session.
+  Future<void> confirm(String id) async {
+    if (await isUnverified() || await this.id() == null) await reconcile(id);
+  }
+
+  /// [id] as the device remembers it, for a session from before owners were recorded.
+  Future<void> adopt(String id) async {
+    if (!await isUnverified() && await this.id() == null) await reconcile(id);
+  }
+
+  /// Throws while the library may hold another account's entries, also after [loadAccount].
+  Future<void> ensure(Future<void> Function() loadAccount) async {
+    if (await isSettled()) return;
+    await loadAccount();
+    if (await isSettled()) return;
+    throw AuthException(
+      message: 'Local library may belong to another account',
+      code: 'LIBRARY_OWNER_UNVERIFIED',
+    );
   }
 
   /// A null [id] means the account could not be read: the library is cleared rather than risk a
@@ -76,6 +109,7 @@ class LibraryOwner {
 
   /// Never throws: the session is gone already.
   Future<void> signOut() async {
+    _session = Object();
     try {
       await _edits?.clear();
     } catch (e, st) {

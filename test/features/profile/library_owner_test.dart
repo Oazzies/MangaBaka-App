@@ -69,13 +69,33 @@ void main() {
     await edit('1', 'a');
     await edit('2', null);
 
-    await owner.beginSignIn();
+    final session = owner.session;
+    await owner.signIn(() async {
+      expect(await owner.isSettled(), isFalse);
+      await owner.confirm('a');
+    });
     expect(await owner.isSettled(), isFalse);
+    expect(owner.session, isNot(session));
     expect(await edits(), {'1': 'a'});
+    expect(clears, 1, reason: 'the library showed an edit of nobody known');
 
     await owner.reconcile('a');
     expect(await owner.isSettled(), isTrue);
     expect(await edits(), {'1': 'a'});
+  });
+
+  test('a remembered account is taken only when none is recorded', () async {
+    SharedPreferences.setMockInitialValues({});
+    await owner.adopt('a');
+    expect(await owner.id(), 'a');
+    await owner.adopt('b');
+    expect(await owner.id(), 'a');
+
+    SharedPreferences.setMockInitialValues({LibraryOwner.unverifiedKey: true});
+    await owner.adopt('b');
+    expect(await owner.id(), isNull);
+    await owner.confirm('b');
+    expect(await owner.id(), 'b');
   });
 
   test('an unknown account does not cost the unsent edits', () async {

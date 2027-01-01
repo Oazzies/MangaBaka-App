@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_network_client.dart';
+import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/auth/library_owner.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,9 +18,9 @@ import 'offline_harness.dart';
 class _SlowProfile extends FakeAuthNetwork {
   Completer<String> id = Completer();
 
-  void fail() {
+  void fail([Object? error]) {
     id.future.ignore();
-    id.completeError(StateError('tunnel'));
+    id.completeError(error ?? StateError('tunnel'));
   }
 
   @override
@@ -28,13 +31,15 @@ class _SlowProfile extends FakeAuthNetwork {
 void main() {
   final h = OfflineHarness();
   late _SlowProfile network;
+  late MemoryAuthStorage storage;
   late ProfileAuthService auth;
 
   setUp(() async {
     await h.setUp();
     network = _SlowProfile();
+    storage = MemoryAuthStorage();
     auth = ProfileAuthService(
-      storage: MemoryAuthStorage(),
+      storage: storage,
       network: network,
       unsentEdits: h.db.unsentEditsDao,
       refresher: (_) async => tokens('new'),
@@ -110,4 +115,67 @@ void main() {
       expect(h.onServer['progress_chapter'], 11);
     },
   );
+
+  test(
+    'a session from before accounts were recorded keeps to its own',
+    () async {
+      seedSession(storage);
+      storage.values[AuthStorage.kProfileCache] = jsonEncode(
+        MbProfile(id: 'me', role: 'user', scopes: const []).toJson(),
+      );
+      network.fail();
+      await h.run(auth.init);
+      await wait();
+
+      await h.run(auth.login);
+      await h.run(() async {
+        await h.library.syncLibrary().catchError((Object _) {});
+        await h.library.waitingEditsDone;
+      });
+      expect(h.puts, isEmpty);
+
+      network.id = Completer()..complete('someone-else');
+      await h.reconnect();
+      expect(h.puts, isEmpty);
+      expect(await h.unsent(), isEmpty);
+    },
+  );
+
+  test('an account read with the tokens from before a sign-in does not '
+      'count', () async {
+    await ownedBy('me');
+    seedSession(storage);
+    await h.run(() async {
+      final before = network.id;
+      final load = auth.fetchProfile(forceRefresh: true);
+      await pumpEventQueue();
+      network.id = Completer()..complete('someone-else');
+      final login = auth.login();
+      await pumpEventQueue();
+      before.complete('me');
+      await Future.wait([load, login]);
+    });
+    expect(auth.cachedProfile?.id, 'someone-else');
+    expect(await auth.libraryOwnerId(), 'someone-else');
+  });
+
+  test('without a session or a known account an edit fails at once', () async {
+    await expectLater(
+      h.run(
+        () => h.library.updateLibraryEntryProgress('42', progressChapter: 11),
+      ),
+      throwsA(isA<SessionExpiredException>()),
+    );
+    expect(await h.unsent(), isEmpty);
+    expect((await h.shown())['progress_chapter'], 10);
+  });
+
+  test('an account that cannot be read is no verdict on an edit', () async {
+    await ownedBy('me');
+    await wait();
+    network.fail(ApiException(message: '', statusCode: 404));
+    await h.run(auth.login);
+    await h.run(() => h.library.updateLibraryEntryRating('43', 90));
+    expect(await h.unsent(), ['progress_chapter', 'rating']);
+  });
 }

@@ -139,6 +139,41 @@ void main() {
     await expectBoth({'progress_chapter': 20});
   });
 
+  test('an edit that starts to wait after its entry was read is compared '
+      'first', () async {
+    h.server.isPaged = true;
+    final secondPage = Completer<void>();
+    final secondAsked = Completer<void>();
+    var puts = 0;
+    await h.crud.withServer(
+      (r) async {
+        if (r.method == 'PUT') {
+          if (puts++ == 0) throw const SocketException('tunnel');
+          return h.server.call(r);
+        }
+        if (r.url.queryParameters['cursor'] == 'half') {
+          secondAsked.complete();
+          await secondPage.future;
+        }
+        return h.server.call(r);
+      },
+      () async {
+        final sync = h.library.syncLibrary(deep: true);
+        await secondAsked.future;
+        h.onWebsite({'progress_chapter': 20}, later: false);
+        await tap(h.library, 11);
+        secondPage.complete();
+        await sync;
+        await h.library.waitingEditsDone;
+      },
+    );
+    expect(puts, 1);
+
+    h.server.isPaged = false;
+    await h.reconnect();
+    await expectBoth({'progress_chapter': 20});
+  });
+
   test('a full refresh does not undo or repeat a waiting edit', () async {
     await h.offline(() => tap(h.library, 11));
     await h.run(() async {

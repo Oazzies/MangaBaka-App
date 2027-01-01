@@ -54,7 +54,7 @@ void main() {
     expect((await h.shown())['progress_chapter'], 10);
   });
 
-  for (final status in const [500, 503, 408]) {
+  for (final status in const [302, 403, 408, 500, 503]) {
     test('an edit waits while the server answers $status', () async {
       h.answers = (_) => http.Response('', status);
       await h.run(() => h.library.updateLibraryEntryRating('42', 90));
@@ -84,7 +84,7 @@ void main() {
 
   test('a waiting edit the server refuses later is undone and told', () async {
     final refused = <String>[];
-    h.library.editSender.onRefused = refused.add;
+    h.library.editSender.onRefused = refused.addAll;
     await h.offline(() => h.library.updateLibraryEntryRating('42', 90));
     h.answers = (_) => http.Response('', 400);
     await h.reconnect();
@@ -95,7 +95,7 @@ void main() {
 
   test('one refused value does not take the other changes with it', () async {
     final refused = <String>[];
-    h.library.editSender.onRefused = refused.add;
+    h.library.editSender.onRefused = refused.addAll;
     await h.offline(() async {
       await h.library.updateLibraryEntryProgress('42', progressChapter: 12000);
       await h.library.updateLibraryEntryNote('42', 'a long note');

@@ -58,7 +58,7 @@ class _LogoutDialogState extends State<LogoutDialog> {
   static const Duration _sendLimit = Duration(seconds: 10);
 
   final LocalizationService _l10n = LocalizationService();
-  late final bool _hadUnsent = (widget.waitingEdits?.unsent.value ?? 0) > 0;
+  late final bool _hadUnsent = !(widget.waitingEdits?.isSettled ?? true);
   late bool _isSending = _hadUnsent;
 
   @override
@@ -156,16 +156,16 @@ class _LogoutDialogState extends State<LogoutDialog> {
     return ValueListenableBuilder<int>(
       valueListenable: widget.waitingEdits!.unsent,
       builder: (context, count, _) {
-        if (count == 0) {
-          return _Notice(
-            mark: _Mark(icon: Icons.check_rounded, color: c.success),
-            text: _l10n.translate('logout_sent'),
-          );
-        }
         if (_isSending) {
           return _Notice(
             mark: const MbSpinner(size: 20, strokeWidth: 2),
             text: _l10n.translate('logout_sending'),
+          );
+        }
+        if (count == 0) {
+          return _Notice(
+            mark: _Mark(icon: Icons.check_rounded, color: c.success),
+            text: _l10n.translate('logout_sent'),
           );
         }
         return _Notice(

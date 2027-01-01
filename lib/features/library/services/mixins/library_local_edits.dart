@@ -36,7 +36,10 @@ class LibraryLocalEdits {
   /// Such a page is read again: it may hold what another device changed just before the edit.
   bool get overruledPage => _overruledPage;
 
-  void startRun() => _overruledPage = false;
+  void startRun() {
+    _overruledPage = false;
+    unsent.startRun();
+  }
 
   /// Only an edit answered before this is sure to be in the page asked for next.
   void askForPage() => _answered.clear();

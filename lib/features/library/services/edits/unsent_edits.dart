@@ -33,6 +33,14 @@ class UnsentEdits {
 
   UnsentEditsDao get _dao => _database.unsentEditsDao;
 
+  final Set<String> _uncompared = {};
+
+  void startRun() => _uncompared.clear();
+
+  /// Whether an edit of the series began to wait after the last sync started. That sync may have
+  /// read the entry before then, so only the next one can tell what changed on the website.
+  bool isUncompared(String seriesId) => _uncompared.contains(seriesId);
+
   Future<SavedEdit> save(
     String seriesId,
     EditResolver resolve, {
@@ -46,7 +54,9 @@ class UnsentEdits {
     }
     final entry = held.libraryEntry;
     final rows = await _rows(seriesId);
-    final isWaiting = isUnreachable || rows.values.any((r) => r.isWaiting);
+    final waited = rows.values.any((r) => r.isWaiting);
+    final isWaiting = isUnreachable || waited;
+    if (isWaiting && !waited) _uncompared.add(seriesId);
     final now = DateTime.now().millisecondsSinceEpoch;
     await _database.libraryEntriesDao.editEntry(
       seriesId,
@@ -132,11 +142,12 @@ class UnsentEdits {
     }
   }
 
-  Future<void> wait(String seriesId, Iterable<EntryEdit> fields) => _dao.change(
-    seriesId,
-    [for (final field in fields) ?field.feedName],
-    const UnsentEditsTableCompanion(isWaiting: Value(true)),
-  );
+  Future<void> wait(String seriesId, Iterable<EntryEdit> fields) {
+    _uncompared.add(seriesId);
+    return _dao.change(seriesId, [
+      for (final field in fields) ?field.feedName,
+    ], const UnsentEditsTableCompanion(isWaiting: Value(true)));
+  }
 
   /// A value edited again meanwhile stays unsent, now on top of the accepted one.
   Future<void> accept(String seriesId, EntryValues values) =>

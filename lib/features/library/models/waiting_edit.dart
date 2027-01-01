@@ -25,9 +25,9 @@ class EditSavedOnDevice extends EditNotice {
   const EditSavedOnDevice({required this.isSignedIn});
 }
 
-/// The server turned down a change that had been waiting, and its old value is back.
+/// The server turned down changes that had been waiting, and the old values are back.
 class EditRefused extends EditNotice {
-  final Series series;
+  final List<Series> series;
 
   const EditRefused(this.series);
 }

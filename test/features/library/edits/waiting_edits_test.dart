@@ -177,6 +177,7 @@ void main() {
       await start();
       h.isOffline = true;
       await rate(90);
+      await h.library.updateLibraryEntryRating('43', 90);
       await pumpEventQueue();
       h
         ..isOffline = false
@@ -184,8 +185,9 @@ void main() {
       await waiting.sendNow();
       await pumpEventQueue();
     });
-    expect(notices.whereType<EditRefused>().map((n) => n.series.title), [
+    expect(notices.whereType<EditRefused>().single.series.map((s) => s.title), [
       'Series 42',
+      'Series 43',
     ]);
     expect(waiting.list.value, isEmpty);
   });
@@ -226,4 +228,43 @@ void main() {
       expect(waiting.unsent.value, 0);
     },
   );
+
+  test('a value set back while it is on its way still counts', () async {
+    h.server.arrival = Completer();
+    await h.run(() async {
+      await start();
+      final edits = [rate(90), rate(50)];
+      await pumpEventQueue();
+      expect(waiting.unsent.value, 1);
+      h.server.arrival!.complete();
+      await Future.wait(edits);
+      await pumpEventQueue();
+    });
+    expect(h.onServer['rating'], 50);
+    expect(waiting.unsent.value, 0);
+  });
+
+  test('a value set back after its answer was lost is put right', () async {
+    h.answers = (_) {
+      h.server.entries[42]!['rating'] = 90;
+      return http.Response('', 500);
+    };
+    await h.run(() async {
+      await start();
+      await rate(90);
+      h.isOffline = true;
+      await rate(50);
+      await pumpEventQueue();
+      expect(waiting.unsent.value, 0);
+      expect(waiting.isSettled, isFalse);
+
+      h
+        ..isOffline = false
+        ..answers = null;
+      await waiting.sendAll();
+      await pumpEventQueue();
+    });
+    expect(h.onServer['rating'], 50);
+    expect(waiting.isSettled, isTrue);
+  });
 }
