@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/constants/library_constants.dart';
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/services/edits/edit_failure.dart';
 import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 
@@ -39,11 +40,6 @@ class EditSender {
 
   final Map<String, Future<void>> _turns = {};
 
-  /// A verdict on the edit itself. Anything else, as a 403 of a firewall, says nothing of it.
-  static bool isRefusal(Object error) =>
-      error is ApiException &&
-      const {400, 404, 409, 422}.contains(error.statusCode);
-
   /// Completes once the edit is accepted or waits, and throws only when the server refused it.
   /// [what] names the edit in the log and the error code.
   Future<void> edit(
@@ -74,7 +70,7 @@ class EditSender {
       });
       if (isHeldBack) onWaits?.call(wasTried: false);
     } catch (e, st) {
-      if (saved.isStored && !isRefusal(e)) {
+      if (saved.isStored && !EditFailure.isRefusal(e)) {
         _logger.warning('The $what of $seriesId waits to be sent: $e');
         onWaits?.call(wasTried: true);
         return;
@@ -144,7 +140,8 @@ class EditSender {
     String what, {
     bool keepsRefused = false,
   }) {
-    bool isFinal(Object e) => isRefusal(e) && (!keepsRefused || _isGone(e));
+    bool isFinal(Object e) =>
+        EditFailure.isRefusal(e) && (!keepsRefused || EditFailure.isGone(e));
     return localEdits.during(
       seriesId,
       values.keys.toSet(),
@@ -170,16 +167,17 @@ class EditSender {
         } catch (e) {
           isFinal(e)
               ? await unsent.refuse(seriesId, values)
-              : await unsent.wait(seriesId, values.keys);
+              : await unsent.wait(
+                  seriesId,
+                  values.keys,
+                  neverArrived: EditFailure.neverArrived(e),
+                );
           rethrow;
         }
         await unsent.accept(seriesId, values);
       },
     );
   }
-
-  /// The entry left the account, and the next sync takes it from the device.
-  static bool _isGone(Object e) => e is ApiException && e.statusCode == 404;
 
   Future<void>? _sending;
 
@@ -204,8 +202,8 @@ class EditSender {
           await _inTurn(seriesId, () => _sendWaitingOf(seriesId));
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
-          if (isRefusal(e)) {
-            if (!_isGone(e)) refused.add(seriesId);
+          if (EditFailure.isRefusal(e)) {
+            if (!EditFailure.isGone(e)) refused.add(seriesId);
           } else if (e is! ApiException || ++unanswered == 3) {
             return;
           }
@@ -240,21 +238,14 @@ class EditSender {
           keepsRefused: values.length > 1,
         );
       } catch (e) {
-        if (!_isTurnedDown(e) || _isGone(e)) rethrow;
+        if (!EditFailure.isTurnedDown(e) || EditFailure.isGone(e)) rethrow;
         if (values.length == 1) {
           failed.addAll(values.keys);
-          if (failure == null || isRefusal(e)) failure = e;
+          if (failure == null || EditFailure.isRefusal(e)) failure = e;
         }
         isSplit = true;
       }
     }
     if (failure != null) throw failure;
   }
-
-  /// By the server or something before it, and not for being busy.
-  static bool _isTurnedDown(Object e) =>
-      e is ApiException &&
-      e.statusCode < 500 &&
-      e.statusCode != 408 &&
-      e.statusCode != 429;
 }

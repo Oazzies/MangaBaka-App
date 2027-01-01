@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
+import 'package:mangabaka_app/features/library/services/edits/edit_failure.dart';
 
 import '../library_feed_fake.dart';
 import 'offline_harness.dart';
@@ -53,6 +54,37 @@ void main() {
     expect(await h.unsent(), isEmpty);
     expect((await h.shown())['progress_chapter'], 10);
   });
+
+  for (final (how, status) in const [
+    ('without a connection', null),
+    ('that was blocked', 403),
+    ('while the server was busy', 429),
+  ]) {
+    test('a tap taken back after a try $how never lowers the '
+        'website', () async {
+      h
+        ..isOffline = status == null
+        ..answers = (_) =>
+            http.Response('', status!, headers: {'retry-after': '60'});
+      for (final chapter in const [11, 10]) {
+        await h.run(
+          () => h.library.updateLibraryEntryProgress(
+            '42',
+            progressChapter: chapter,
+          ),
+        );
+      }
+      h
+        ..isOffline = false
+        ..answers = null
+        ..puts.clear()
+        ..onWebsite({'progress_chapter': 11}, later: false);
+      await h.reconnect();
+      expect(h.onServer['progress_chapter'], 11);
+      expect((await h.shown())['progress_chapter'], 11);
+      expect(h.puts, isEmpty);
+    });
+  }
 
   for (final status in const [302, 403, 408, 500, 503]) {
     test('an edit waits while the server answers $status', () async {
@@ -130,12 +162,27 @@ void main() {
   );
 
   test('only an answer of the server counts as a refusal', () {
-    expect(EditSender.isRefusal(DatabaseException(message: 'full')), isFalse);
-    expect(EditSender.isRefusal(StateError('bug')), isFalse);
+    expect(EditFailure.isRefusal(DatabaseException(message: 'full')), isFalse);
+    expect(EditFailure.isRefusal(StateError('bug')), isFalse);
     expect(
-      EditSender.isRefusal(ApiException(message: '', statusCode: 400)),
+      EditFailure.isRefusal(ApiException(message: '', statusCode: 400)),
       isTrue,
     );
+  });
+
+  test('an edit may have arrived unless the connection never came about', () {
+    NetworkException lost(Object cause) =>
+        NetworkException(message: '', originalError: cause);
+    for (final (error, neverArrived) in [
+      (lost(const SocketException('Failed host lookup: host')), true),
+      (lost(const SocketException('Connection failed')), true),
+      (lost(const SocketException('Connection reset by peer')), false),
+      (lost(http.ClientException('Connection closed')), false),
+      (NetworkException(message: '', code: 'TIMEOUT'), false),
+      (ApiException(message: '', statusCode: 502), false),
+    ]) {
+      expect(EditFailure.neverArrived(error), neverArrived, reason: '$error');
+    }
   });
 
   test('one refused series does not hold up the others', () async {

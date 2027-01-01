@@ -148,11 +148,21 @@ class UnsentEdits {
     }
   }
 
-  Future<void> wait(String seriesId, Iterable<EntryEdit> fields) {
+  /// With [neverArrived] the same value on the website is somebody else's doing.
+  Future<void> wait(
+    String seriesId,
+    Iterable<EntryEdit> fields, {
+    bool neverArrived = false,
+  }) {
     _waitsSince[seriesId] = _run;
-    return _dao.change(seriesId, [
-      for (final field in fields) ?field.feedName,
-    ], const UnsentEditsTableCompanion(isWaiting: Value(true)));
+    return _dao.change(
+      seriesId,
+      [for (final field in fields) ?field.feedName],
+      UnsentEditsTableCompanion(
+        isWaiting: const Value(true),
+        sent: neverArrived ? const Value(null) : const Value.absent(),
+      ),
+    );
   }
 
   /// A value edited again meanwhile stays unsent, now on top of the accepted one.
