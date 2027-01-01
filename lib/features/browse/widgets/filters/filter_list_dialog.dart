@@ -17,6 +17,9 @@ class FilterListDialog extends StatefulWidget {
   final List<String> initialExcludes;
   final Function(List<String>, List<String>) onApply;
 
+  /// Asked before each pick; false leaves everything as it was.
+  final bool Function(List<String>, List<String>)? accepts;
+
   /// Null hides the search field.
   final String? searchHint;
 
@@ -29,6 +32,7 @@ class FilterListDialog extends StatefulWidget {
     required this.initialIncludes,
     required this.initialExcludes,
     required this.onApply,
+    this.accepts,
     this.searchHint,
   });
 
@@ -54,13 +58,14 @@ class _FilterListDialogState extends State<FilterListDialog> {
       SearchFilterController.stateOf(value, _includes, _excludes);
 
   void _updateTriState(String value, TriState state) {
+    final (includes, excludes) = SearchFilterController.apply(
+      value,
+      state,
+      _includes,
+      _excludes,
+    );
+    if (widget.accepts?.call(includes, excludes) == false) return;
     setState(() {
-      final (includes, excludes) = SearchFilterController.apply(
-        value,
-        state,
-        _includes,
-        _excludes,
-      );
       _includes = includes;
       _excludes = excludes;
       widget.onApply(_includes, _excludes);
@@ -69,20 +74,16 @@ class _FilterListDialogState extends State<FilterListDialog> {
 
   List<Map<String, dynamic>> _visibleItems() {
     final preparedQuery = SearchUtils.prepare(_searchQuery);
-    final filteredItems = widget.items.where((t) {
-      final name = t[widget.nameKey]?.toString() ?? '';
-      return preparedQuery.isEmpty || preparedQuery.matches(name);
-    }).toList();
-
-    filteredItems.sort((a, b) {
-      final isSelectedA =
-          _getTriState(a[widget.idKey]?.toString() ?? '') != TriState.off;
-      final isSelectedB =
-          _getTriState(b[widget.idKey]?.toString() ?? '') != TriState.off;
-      if (isSelectedA == isSelectedB) return 0;
-      return isSelectedA ? -1 : 1;
-    });
-    return filteredItems;
+    final picked = <Map<String, dynamic>>[];
+    final others = <Map<String, dynamic>>[];
+    for (final item in widget.items) {
+      final name = item[widget.nameKey]?.toString() ?? '';
+      if (!preparedQuery.isEmpty && !preparedQuery.matches(name)) continue;
+      final state = _getTriState(item[widget.idKey]?.toString() ?? '');
+      (state == TriState.off ? others : picked).add(item);
+    }
+    // Not List.sort: it isn't stable, and shuffles the items of a long list that compare equal.
+    return [...picked, ...others];
   }
 
   @override

@@ -138,6 +138,7 @@ class _BrowseResultsScreenState extends State<BrowseResultsScreen> {
     initialFilters: _controller.filters,
     relevanceOnly: _controller.text.isNotEmpty,
     showPublisher: widget.publisher == null && widget.publisherId == null,
+    showLanguages: widget.source == null,
     onApply: _controller.setFilters,
   );
 
