@@ -657,6 +657,8 @@
     "priority_low": "Low",
     "priority_medium": "Medium",
     "priority_high": "High",
+    "priority_mark_low": "Low priority",
+    "priority_mark_high": "High priority",
     "external_ratings": "External Ratings",
     "combined_average": "Combined Average",
     "show_more": "Show More",
