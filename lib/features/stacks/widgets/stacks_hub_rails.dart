@@ -10,6 +10,7 @@ import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_grid.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_hub_newest_slivers.dart';
+import 'package:mangabaka_app/features/stacks/widgets/stacks_load_states.dart';
 
 class StacksHubFeeds {
   final Future<PagedList<StackSummary>> featured;
@@ -65,12 +66,12 @@ class StacksHubScroll extends StatelessWidget {
       ),
       child: future == null
           ? const SizedBox.shrink()
-          : FutureBuilder<PagedList<StackSummary>>(
+          : KeptStacksBuilder(
               future: future,
-              builder: (context, snap) => StacksRail(
+              builder: (context, stacks, load) => StacksRail(
                 title: title,
-                stacks: snap.data?.items ?? const [],
-                loading: snap.connectionState != ConnectionState.done,
+                stacks: stacks,
+                loading: load.connectionState != ConnectionState.done,
                 onViewAll: onViewAll,
                 showVisibility: showVisibility,
               ),

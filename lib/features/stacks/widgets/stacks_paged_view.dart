@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
@@ -12,11 +16,11 @@ import 'package:mangabaka_app/features/stacks/models/stacks_list_source.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_grid.dart';
+import 'package:mangabaka_app/features/stacks/widgets/stacks_load_states.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stacks_paged_filter_bar.dart';
 
 class StacksPagedView extends StatefulWidget {
   final StacksListSource source;
-
   final List<Widget> leading;
   final StackService service;
   final StackStatusController status;
@@ -39,12 +43,20 @@ class StacksPagedViewState extends State<StacksPagedView> {
   final LocalizationService _l10n = LocalizationService();
   final ScrollController _scroll = ScrollController();
 
-  final List<StackSummary> _items = [];
+  List<StackSummary> _items = const [];
   int _page = 0;
   bool _hasNext = true;
   bool _loading = false;
-  bool _replacing = false;
+  bool _retrying = false;
   Object? _error;
+
+  /// The next answer takes the place of the list instead of adding to it.
+  bool _replacing = false;
+  int _pagesToReplace = 1;
+
+  /// The list on screen belongs to another sort, filter or source.
+  bool _outdated = false;
+
   late StackSort _sort = widget.source.defaultSort;
   StackSpoilerFilter _spoilers = StackSpoilerFilter.exclude;
 
@@ -56,7 +68,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
     super.initState();
     _scroll.addListener(_maybeLoadMore);
     if (widget.source.personal) _revision.addListener(reload);
-    _loadMore();
+    _load();
   }
 
   /// Held from initState: the controller may be swapped before dispose runs.
@@ -74,7 +86,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
     if (!widget.source.sorts.contains(_sort)) {
       _sort = widget.source.defaultSort;
     }
-    reload();
+    _restart(otherList: true);
   }
 
   @override
@@ -84,67 +96,94 @@ class StacksPagedViewState extends State<StacksPagedView> {
     super.dispose();
   }
 
-  void reload() {
+  /// Loads as much again as was on screen, so the reader keeps their place.
+  void reload() => _restart(pages: _outdated ? 1 : math.max(1, _page));
+
+  Future<void> _restart({int pages = 1, bool otherList = false}) async {
     if (!mounted) return;
     setState(() {
       _generation++;
-      _page = 0;
-      _hasNext = true;
       _loading = false;
+      _retrying = false;
       _replacing = true;
-      _error = null;
+      _pagesToReplace = pages;
+      _outdated = _outdated || otherList;
     });
-    _loadMore();
+    await _load();
   }
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasNext) return;
+  Future<void> _load() async {
+    if (_loading || !(_replacing || _hasNext)) return;
     final generation = _generation;
     setState(() {
       _loading = true;
       _error = null;
     });
+    final stacks = <StackSummary>[if (!_replacing) ..._items];
+    var page = _replacing ? 0 : _page;
+    final last = _replacing ? _pagesToReplace : page + 1;
+    var hasNext = true;
     try {
-      final page = await widget.source.load(
-        widget.service,
-        _page + 1,
-        sort: _sort,
-        spoilers: _spoilers,
-      );
-      if (!mounted || generation != _generation) return;
-      setState(() {
-        _endReplace();
-        final seen = _items.map((s) => s.id).toSet();
-        _page++;
-        _items.addAll(page.items.where((s) => seen.add(s.id)));
-        _hasNext = page.hasNext;
-        _loading = false;
-      });
-      widget.status.request(page.items.map((s) => s.id));
+      while (hasNext && page < last) {
+        final next = await widget.source.load(
+          widget.service,
+          page + 1,
+          sort: _sort,
+          spoilers: _spoilers,
+        );
+        if (!mounted || generation != _generation) return;
+        final seen = stacks.map((s) => s.id).toSet();
+        stacks.addAll(next.items.where((s) => seen.add(s.id)));
+        widget.status.request(next.items.map((s) => s.id));
+        hasNext = next.hasNext;
+        page++;
+      }
+      setState(() => _show(stacks, page, hasNext: hasNext));
       WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadMore());
     } catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() {
-        _endReplace();
+        if (_outdated) _show(const [], 0, hasNext: true);
         _loading = false;
+        _retrying = false;
         _error = e;
       });
     }
   }
 
-  void _endReplace() {
-    if (_replacing && _scroll.hasClients) _scroll.jumpTo(0);
-    if (_replacing) _items.clear();
+  void _show(List<StackSummary> stacks, int page, {required bool hasNext}) {
+    if (_outdated && _scroll.hasClients) _scroll.jumpTo(0);
+    _items = stacks;
+    _page = page;
+    _hasNext = hasNext;
+    _loading = false;
+    _retrying = false;
     _replacing = false;
+    _outdated = false;
+  }
+
+  void _retry() {
+    _retrying = true;
+    _pagesToReplace = math.max(1, _page);
+    _load();
   }
 
   void _maybeLoadMore() {
     if (!mounted || !_scroll.hasClients || _error != null) return;
     final p = _scroll.position;
-    if (p.maxScrollExtent - p.pixels < _loadAhead) _loadMore();
+    if (p.maxScrollExtent - p.pixels < _loadAhead) _load();
   }
 
-  Future<void> _refresh() async => reload();
+  Future<void> _refresh() async => unawaited(
+    _restart().then((_) {
+      final error = _error;
+      if (!mounted || error == null || _items.isEmpty) return;
+      AppSnackBar.show(context, stackErrorMessage(error, _l10n), isError: true);
+    }),
+  );
+
+  /// Nothing is known yet about the list that was asked for.
+  bool get _waiting => _loading && _items.isEmpty && (_page == 0 || _outdated);
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +198,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
       onRefresh: _refresh,
       child: CustomScrollView(
         controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           ...widget.leading,
@@ -187,12 +227,12 @@ class StacksPagedViewState extends State<StacksPagedView> {
                   onSortChanged: (s) {
                     if (s == _sort) return;
                     _sort = s;
-                    reload();
+                    _restart(otherList: true);
                   },
                   onSpoilersChanged: (s) {
                     if (s == _spoilers) return;
                     _spoilers = s;
-                    reload();
+                    _restart(otherList: true);
                   },
                 ),
               ),
@@ -203,7 +243,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
               child: SizedBox(
                 height: 8,
                 child: Center(
-                  child: _replacing
+                  child: _loading && _replacing && !_waiting
                       ? LinearProgressIndicator(
                           minHeight: 2,
                           color: context.colors.accent,
@@ -234,62 +274,22 @@ class StacksPagedViewState extends State<StacksPagedView> {
   }
 
   Widget _content() {
-    final firstLoad = _loading && !_replacing && _items.isEmpty;
-    if (_items.isEmpty && !firstLoad && _error == null) {
+    if (_items.isEmpty && !_waiting && _error == null) {
       return SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 64),
-          child: Column(
-            children: [
-              Icon(
-                Icons.layers_rounded,
-                size: 44,
-                color: context.colors.textMuted,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _l10n.translate(widget.source.emptyKey),
-                textAlign: TextAlign.center,
-                style: AppTypography.sans(
-                  color: context.colors.textMuted,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: StacksEmpty(textKey: widget.source.emptyKey),
       );
     }
     return SliverStackGrid(
       stacks: _items,
-      loading: firstLoad,
+      loading: _waiting,
       showVisibility: widget.source.ownerView,
     );
   }
 
   Widget _footer() {
-    if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Text(
-              stackErrorMessage(_error!, _l10n),
-              textAlign: TextAlign.center,
-              style: AppTypography.sans(
-                color: context.colors.textMuted,
-                fontSize: 14,
-              ),
-            ),
-            TextButton(
-              onPressed: _loadMore,
-              child: Text(_l10n.translate('retry')),
-            ),
-          ],
-        ),
-      );
-    }
-    if (_loading && !_replacing && _items.isNotEmpty) {
+    final error = _error;
+    if (error != null) return StacksLoadError(error: error, onRetry: _retry);
+    if (_loading && _items.isNotEmpty && (!_replacing || _retrying)) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: MbSpinner()),
