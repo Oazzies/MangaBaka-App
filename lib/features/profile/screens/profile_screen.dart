@@ -18,6 +18,7 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dart';
+import 'package:mangabaka_app/features/profile/widgets/public/public_profile_body.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/profile_statistics_section.dart';
 import 'package:mangabaka_app/features/profile/widgets/snapshot/profile_snapshot_section.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
@@ -161,11 +162,14 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildBody(LocalizationService l10n) {
     if (loading) return const Center(child: MbSpinner());
-    if (error != null) return Center(child: Text(error!));
     if (profile == null) {
+      final error = this.error;
+      if (error != null && _auth.isLoggedIn) {
+        return PublicProfileMessage(message: error, onRetry: bootstrap);
+      }
       return MBLoginPrompt(
         onLogin: login,
-        message: l10n.translate('login_prompt_profile'),
+        message: error ?? l10n.translate('login_prompt_profile'),
       );
     }
 

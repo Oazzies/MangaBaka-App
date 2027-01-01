@@ -187,7 +187,7 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
                         message: error!,
                         action: DesktopPillButton(
                           label: l10n.translate('retry'),
-                          onPressed: login,
+                          onPressed: _auth.isLoggedIn ? bootstrap : login,
                         ),
                       )
                     : DesktopSignInPrompt(
