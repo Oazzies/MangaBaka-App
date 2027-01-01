@@ -7,18 +7,34 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_refresh_indicator.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
+import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 import 'package:mangabaka_app/features/activity/widgets/activity_card_list.dart';
 
 /// Pages [controller] as it scrolls and refreshes it on a pull; the owner starts the first load.
 class ActivityFeedView extends StatefulWidget {
   final ActivityFeedController controller;
   final double padding;
+  final String emptyKey;
+
+  /// Above the cards once the first page is in.
+  final WidgetBuilder? header;
+
+  /// Slivers, like what [cards] builds.
+  final Widget skeleton;
+  final Widget Function(List<ActivityCard> cards) cards;
 
   const ActivityFeedView({
     super.key,
     required this.controller,
     this.padding = AppConstants.horizontalPadding,
+    this.emptyKey = 'activity_empty',
+    this.header,
+    this.skeleton = const SliverActivitySkeletons(),
+    this.cards = _mixedFeed,
   });
+
+  static Widget _mixedFeed(List<ActivityCard> cards) =>
+      SliverActivityCards(cards: cards);
 
   @override
   State<ActivityFeedView> createState() => _ActivityFeedViewState();
@@ -106,6 +122,12 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
                 ),
               ),
             ),
+            if (widget.header case final header?
+                when !_controller.initialLoading)
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: pad),
+                sliver: SliverToBoxAdapter(child: header(context)),
+              ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
               sliver: _content(context),
@@ -120,17 +142,17 @@ class _ActivityFeedViewState extends State<ActivityFeedView> {
   Widget _content(BuildContext context) {
     final cards = _controller.cards;
     if (_controller.initialLoading) {
-      return const SliverActivitySkeletons();
+      return widget.skeleton;
     }
     if (cards.isEmpty && _controller.error == null) {
       return SliverToBoxAdapter(
         child: _Message(
-          text: LocalizationService().translate('activity_empty'),
+          text: LocalizationService().translate(widget.emptyKey),
           icon: Icons.history_rounded,
         ),
       );
     }
-    return SliverActivityCards(cards: cards);
+    return widget.cards(cards);
   }
 
   Widget _footer(BuildContext context) {
