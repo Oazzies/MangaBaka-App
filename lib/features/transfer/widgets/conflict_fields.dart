@@ -6,6 +6,7 @@ import 'package:mangabaka_app/features/transfer/controllers/import_review.dart';
 import 'package:mangabaka_app/features/transfer/models/entry_comparison.dart';
 import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 import 'package:mangabaka_app/features/transfer/models/import_row.dart';
+import 'package:mangabaka_app/features/transfer/widgets/conflict_value_cell.dart';
 import 'package:mangabaka_app/features/transfer/widgets/transfer_labels.dart';
 
 /// The library beside the import, field by field. Tapping a value keeps it, tapping a column's
@@ -98,7 +99,7 @@ class ConflictFields extends StatelessWidget {
     final chosen = row.sideOf(difference);
     final isState = difference.field == EntryField.state;
     return Expanded(
-      child: _ValueCell(
+      child: ConflictValueCell(
         key: ValueKey(
           'value_${row.index}_${difference.field.name}_${side.name}',
         ),
@@ -108,72 +109,6 @@ class ConflictFields extends StatelessWidget {
         isChosen: chosen == side,
         isPassedOver: chosen != null && chosen != side,
         onTap: () => review.choose(row, difference.field, side),
-      ),
-    );
-  }
-}
-
-class _ValueCell extends StatelessWidget {
-  final String text;
-  final Color fill;
-  final Color onFill;
-  final bool isChosen;
-  final bool isPassedOver;
-  final VoidCallback onTap;
-
-  const _ValueCell({
-    super.key,
-    required this.text,
-    required this.fill,
-    required this.onFill,
-    required this.isChosen,
-    required this.isPassedOver,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      button: true,
-      selected: isChosen,
-      child: MbTappable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          curve: AppMotion.emphasized,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-          decoration: BoxDecoration(
-            color: isChosen ? fill : c.surfaceRaised,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.sans(
-                    color: isChosen
-                        ? onFill
-                        : isPassedOver
-                        ? c.textMuted
-                        : c.text,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              AnimatedScale(
-                scale: isChosen ? 1 : 0,
-                duration: AppMotion.base,
-                curve: AppMotion.overshoot,
-                child: Icon(Icons.check_rounded, size: 16, color: onFill),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
