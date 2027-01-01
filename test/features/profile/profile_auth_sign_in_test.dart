@@ -139,6 +139,22 @@ void main() {
     expectTheirs(auth);
   });
 
+  for (final key in [AuthStorage.kRefreshToken, AuthStorage.kAccessToken]) {
+    test('leaves no tokens of two accounts when $key is not stored', () async {
+      seedSession(storage);
+      storage.failWrites.add(key);
+      final auth = signingIn((_) async => tokens('theirs-2'));
+      await expectLater(auth.login(), throwsA(isA<AuthException>()));
+      expect(storage.values, isEmpty);
+      expect(auth.isLoggedIn, isFalse);
+      await expectLater(
+        auth.getValidAccessToken(),
+        throwsA(isA<AuthException>()),
+      );
+      expect(refreshedWith, isEmpty);
+    });
+  }
+
   test('reads its own account when the one before could not be', () async {
     seedSession(storage);
     final network = _FailsOnce();

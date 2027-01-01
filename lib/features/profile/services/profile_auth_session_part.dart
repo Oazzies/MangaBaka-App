@@ -76,20 +76,19 @@ Future<void> _runRefreshImpl(
   );
 }
 
-const _authorizedContext = 'authorized';
-
 Future<http.Response> _sendAuthorizedImpl(
   ProfileAuthService self,
   Future<http.Response> Function(String token) send,
 ) async {
+  const context = 'authorized';
   final token = await self.getValidAccessToken();
   final session = self._owner.session;
-  final response = await sendReported(_authorizedContext, () => send(token));
+  final response = await sendReported(context, () => send(token));
   if (response.statusCode != 401) return response;
 
   self._logger.warning('Request rejected with 401; refreshing the session');
   final fresh = await _recoverFromUnauthorizedImpl(self, token);
-  final retried = await sendReported(_authorizedContext, () => send(fresh));
+  final retried = await sendReported(context, () => send(fresh));
   if (retried.statusCode != 401) return retried;
 
   self._logger.severe('Request rejected with 401 after a token refresh');
@@ -127,20 +126,20 @@ Future<void> _awaitRefreshQuietly(ProfileAuthService self) async {
 }
 
 Future<void> _clearSessionImpl(ProfileAuthService self, Object session) =>
-    self._owner.changeTokens(session, () async {
-      try {
-        await self._storage.deleteAll();
-      } catch (e) {
-        self._logger.warning(
-          'Failed to clear storage during session expiry: $e',
-        );
-      }
-      self._cachedProfile = null;
-      self._grantedScopes = null;
-      self._unsavedRefreshToken = null;
-      self._hasSessionCache = false;
-      self._notifyStateChanged();
-    });
+    self._owner.changeTokens(session, () => _dropTokens(self));
+
+Future<void> _dropTokens(ProfileAuthService self) async {
+  try {
+    await self._storage.deleteAll();
+  } catch (e) {
+    self._logger.warning('Failed to clear storage of an ended session: $e');
+  }
+  self._cachedProfile = null;
+  self._grantedScopes = null;
+  self._unsavedRefreshToken = null;
+  self._hasSessionCache = false;
+  self._notifyStateChanged();
+}
 
 Future<String> _getValidAccessTokenImpl(ProfileAuthService self) async {
   try {
@@ -150,11 +149,9 @@ Future<String> _getValidAccessTokenImpl(ProfileAuthService self) async {
       throw AuthException(message: 'Not logged in', code: 'NOT_LOGGED_IN');
     }
     return token;
-  } on AppException catch (e, st) {
-    self._logger.severe('Failed to get valid access token', e, st);
-    rethrow;
   } catch (e, st) {
     self._logger.severe('Failed to get valid access token', e, st);
+    if (e is AppException) rethrow;
     throw AuthException(
       message: 'Failed to get valid access token',
       originalError: e,

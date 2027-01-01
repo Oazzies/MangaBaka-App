@@ -47,7 +47,13 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     self._logger.info('OAuth2 authorization successful. Persisting tokens...');
     final granted = response;
     await self._owner.signIn(() async {
-      await _persistTokensImpl(self, granted);
+      try {
+        await _persistTokensImpl(self, granted);
+      } catch (_) {
+        // One of the two tokens can still be of an earlier account.
+        await _dropTokens(self);
+        rethrow;
+      }
       await _persistGrantedScopesImpl(self, granted);
     });
     self._hasSessionCache = true;
