@@ -72,6 +72,9 @@ class SeriesReviewWriter {
       );
     }
 
+    for (final item in writes.keys) {
+      item.wasSent = item.isIn(after[item.targetId]);
+    }
     final landed = [
       for (final item in ready)
         if (item.target == null || _isClean(item, after[item.targetId])) item,

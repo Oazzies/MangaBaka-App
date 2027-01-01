@@ -56,7 +56,7 @@ class ReviewItem {
   /// The entry of [target], when the library has one.
   final AccountEntry? current;
 
-  /// Whether a try may have put it on the new entry.
+  /// Whether a try put it on the new entry, or may have.
   bool wasSent = false;
 
   final EntryValues? _written;

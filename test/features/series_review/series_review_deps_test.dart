@@ -194,6 +194,21 @@ void main() {
       expect(server.entries[12], containsPair('progress_chapter', 150));
     });
 
+    test('a date of today that the user set in the meantime stays', () async {
+      server.refuse = (request) => request.startsWith('POST') ? 400 : null;
+      expect(await settle(2), (0, 1));
+      server
+        ..refuse = null
+        ..add(12, {
+          ...server.entries[2]!,
+          'series_id': 12,
+          'start_date': SimulatedServer.today,
+        });
+      expect(await settle(2), (0, 0));
+      expect(await settle(2), (1, 0));
+      expect(server.entries[12]!['start_date'], SimulatedServer.today);
+    });
+
     test('a date that another old entry brought since stays', () async {
       server
         ..add(1, {'progress_chapter': 10, 'start_date': SimulatedServer.today})
