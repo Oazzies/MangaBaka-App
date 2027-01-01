@@ -69,20 +69,16 @@ class _FilterListDialogState extends State<FilterListDialog> {
 
   List<Map<String, dynamic>> _visibleItems() {
     final preparedQuery = SearchUtils.prepare(_searchQuery);
-    final filteredItems = widget.items.where((t) {
-      final name = t[widget.nameKey]?.toString() ?? '';
-      return preparedQuery.isEmpty || preparedQuery.matches(name);
-    }).toList();
-
-    filteredItems.sort((a, b) {
-      final isSelectedA =
-          _getTriState(a[widget.idKey]?.toString() ?? '') != TriState.off;
-      final isSelectedB =
-          _getTriState(b[widget.idKey]?.toString() ?? '') != TriState.off;
-      if (isSelectedA == isSelectedB) return 0;
-      return isSelectedA ? -1 : 1;
-    });
-    return filteredItems;
+    final picked = <Map<String, dynamic>>[];
+    final others = <Map<String, dynamic>>[];
+    for (final item in widget.items) {
+      final name = item[widget.nameKey]?.toString() ?? '';
+      if (!preparedQuery.isEmpty && !preparedQuery.matches(name)) continue;
+      final state = _getTriState(item[widget.idKey]?.toString() ?? '');
+      (state == TriState.off ? others : picked).add(item);
+    }
+    // Not List.sort: it isn't stable, and shuffles the items of a long list that compare equal.
+    return [...picked, ...others];
   }
 
   @override
