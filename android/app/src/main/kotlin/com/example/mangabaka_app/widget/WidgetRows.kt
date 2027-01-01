@@ -6,7 +6,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import dev.oazzies.mangabaka_app.R
 
-/** Hands the launcher the rows of the list. */
+/** Hands the launcher the rows of the list before Android 12. */
 class WidgetRows : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
@@ -29,7 +29,6 @@ class WidgetRows : RemoteViewsService() {
         override fun getLoadingView() = RemoteViews(context.packageName, R.layout.widget_row_loading)
         override fun getViewTypeCount() = 2
         override fun hasStableIds() = true
-        override fun getItemId(position: Int) =
-            rowAt(position)?.id?.let { it.toLongOrNull() ?: it.hashCode().toLong() } ?: position.toLong()
+        override fun getItemId(position: Int) = rowAt(position)?.stableId ?: position.toLong()
     }
 }

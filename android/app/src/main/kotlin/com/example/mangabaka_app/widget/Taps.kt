@@ -12,7 +12,9 @@ internal data class Row(
     val last: Int?,
     val asksAtLast: Boolean,
     val progress: String,
-)
+) {
+    val stableId get() = id.toLongOrNull() ?: id.hashCode().toLong()
+}
 
 /** What was tapped on one series since the app last saved it. */
 internal data class Tap(

@@ -30,15 +30,24 @@ class ReadingWidget : AppWidgetProvider() {
         val after = before.change(row, snapshot.account)
         if (after == before) return
         store.taps = after
-        WidgetViews.draw(context)
+        draw(context)
         WidgetBridge.of(context).tapped()
     }
 
+    private fun draw(context: Context) {
+        val broadcast = goAsync()
+        WidgetViews.draw(context) { broadcast?.finish() }
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        WidgetViews.draw(context)
+        draw(context)
         val store = WidgetStore(context)
         // Also after an update of the app, which may have changed what a snapshot looks like.
-        if (store.snapshot == null) WidgetJob.schedule(context, delayMillis = 0)
+        if (store.snapshot == null) {
+            WidgetJob.schedule(context, delayMillis = 0)
+            // An app that was never opened is not allowed to run a job.
+            WidgetBridge.of(context).sync {}
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -46,7 +55,7 @@ class ReadingWidget : AppWidgetProvider() {
         manager: AppWidgetManager,
         id: Int,
         options: Bundle,
-    ) = WidgetViews.draw(context)
+    ) = draw(context)
 
     override fun onEnabled(context: Context) = WidgetBridge.of(context).placed(true)
 

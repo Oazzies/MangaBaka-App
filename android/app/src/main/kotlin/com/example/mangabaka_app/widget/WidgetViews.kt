@@ -8,10 +8,12 @@ import android.content.res.Configuration
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import dev.oazzies.mangabaka_app.R
+import java.util.concurrent.Executors
 
 /** Draws one state of the widget, in the colours the app has now. */
-@Suppress("DEPRECATION") // The newer calls for lists start at Android 12, these work on all.
+@Suppress("DEPRECATION") // Before Android 12 a list can only ask a service for its rows.
 internal class WidgetViews private constructor(private val context: Context, store: WidgetStore, val snapshot: Snapshot) {
     private val taps = store.taps
     val rows = store.rowsOf(snapshot)
@@ -21,10 +23,21 @@ internal class WidgetViews private constructor(private val context: Context, sto
         isNarrow -> single(rows.first())
         else -> views(R.layout.widget_list).apply {
             tint(R.id.surface) { it.surface }
-            setRemoteAdapter(R.id.rows, Intent(context, WidgetRows::class.java))
+            // A newer launcher that asks the service shows old covers next to new titles.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRemoteAdapter(R.id.rows, items())
+            } else {
+                setRemoteAdapter(R.id.rows, Intent(context, WidgetRows::class.java))
+            }
             setPendingIntentTemplate(R.id.rows, WidgetAction.template(context))
         }
     }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun items() = RemoteViews.RemoteCollectionItems.Builder()
+        .setHasStableIds(true)
+        .apply { rows.forEach { addItem(it.stableId, row(it)) } }
+        .build()
 
     private fun message() = views(R.layout.widget_message).apply {
         tint(R.id.surface) { it.surface }
@@ -119,16 +132,32 @@ internal class WidgetViews private constructor(private val context: Context, sto
         fun idsOf(context: Context): IntArray = AppWidgetManager.getInstance(context)
             .getAppWidgetIds(ComponentName(context, ReadingWidget::class.java))
 
-        fun draw(context: Context) {
+        private val drawing = Executors.newSingleThreadExecutor()
+
+        /** Not on the main thread, because it reads covers, and in turns, so that the last state stays. */
+        fun draw(context: Context, onDone: () -> Unit = {}) = drawing.execute {
+            drawNow(context)
+            onDone()
+        }
+
+        private fun loading(context: Context) =
+            RemoteViews(context.packageName, R.layout.widget_loading).apply {
+                setOnClickPendingIntent(android.R.id.background, WidgetAction.OPEN.pending(context))
+            }
+
+        private fun drawNow(context: Context) {
             val ids = idsOf(context)
             if (ids.isEmpty()) return
-            val views = read(context) ?: return
+            val views = read(context)
             val manager = AppWidgetManager.getInstance(context)
             for (id in ids) {
                 val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-                manager.updateAppWidget(id, views.widget(isNarrow = width in 1 until LIST_WIDTH_DP))
+                val isNarrow = width in 1 until LIST_WIDTH_DP
+                manager.updateAppWidget(id, views?.widget(isNarrow) ?: loading(context))
             }
-            manager.notifyAppWidgetViewDataChanged(ids, R.id.rows)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                manager.notifyAppWidgetViewDataChanged(ids, R.id.rows)
+            }
         }
     }
 }

@@ -8,20 +8,29 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
+import android.util.LruCache
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import kotlin.math.max
 
 /** Covers in the size they are shown in: all bitmaps of a widget share one limit. */
 internal object WidgetCovers {
+    /** All rows are drawn again for each tap. */
+    private val drawn = LruCache<String, Bitmap>(MAX_DRAWN)
+
     /** Null without a cover on the device. */
     fun read(context: Context, row: Row, widthDp: Int): Bitmap? {
         val path = row.cover ?: return null
+        val key = "$path $widthDp ${row.isBlurred}"
+        return drawn.get(key) ?: read(context, path, row.isBlurred, widthDp)?.also { drawn.put(key, it) }
+    }
+
+    private fun read(context: Context, path: String, isBlurred: Boolean, widthDp: Int): Bitmap? {
         val density = context.resources.displayMetrics.density
         val width = (widthDp * density).toInt()
         val height = width * 3 / 2
         val source = decode(path, width, height) ?: return null
-        val shown = if (row.isBlurred) blur(source) else source
+        val shown = if (isBlurred) blur(source) else source
         return fit(shown, width, height, radius = RADIUS_DP * density)
     }
 
@@ -58,6 +67,7 @@ internal object WidgetCovers {
         }
     }
 
+    private const val MAX_DRAWN = 24
     private const val RADIUS_DP = 8
     private const val BLUR_WIDTH = 6
 }

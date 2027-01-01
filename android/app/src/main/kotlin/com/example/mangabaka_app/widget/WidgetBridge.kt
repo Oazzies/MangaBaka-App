@@ -3,6 +3,7 @@ package dev.oazzies.mangabaka_app.widget
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,11 +34,13 @@ internal class WidgetBridge private constructor(private val context: Context) {
     private var background: Host? = null
 
     private var saving: Save? = null
-    private var isTappedAgain = false
+    /** When the undo of the last tap is over, in the time of [handler]. */
+    private var saveAt = 0L
     private var waiting = emptyList<(isDone: Boolean) -> Unit>()
     private var onStopped = emptyList<() -> Unit>()
     private var target: Map<String, Any?>? = null
 
+    private val next = Runnable { proceed() }
     private val giveUp = Runnable {
         Log.w(TAG, "Saving took too long")
         val save = saving
@@ -104,25 +107,41 @@ internal class WidgetBridge private constructor(private val context: Context) {
     }
 
     fun tapped() {
-        // Planning the job again would stop the one that is saving.
-        if (saving != null) isTappedAgain = true else WidgetJob.schedule(context)
+        saveAt = SystemClock.uptimeMillis() + WidgetJob.TAP_DELAY_MILLIS
+        if (!WidgetJob.isRunning) WidgetJob.schedule(context)
     }
 
     /** Saves right away when the app comes up, so that it shows what the widget shows. */
     fun flush() {
-        if (app?.isReady == true && store.taps.all.isNotEmpty()) sync {}
+        if (app?.isReady != true || store.taps.all.isEmpty()) return
+        saveAt = 0
+        sync {}
     }
 
     fun sync(onDone: (isDone: Boolean) -> Unit) {
-        if (store.taps.all.isEmpty() && (store.snapshot != null || !isPlaced)) return onDone(true)
         waiting += onDone
-        handler.removeCallbacks(giveUp)
-        handler.postDelayed(giveUp, SYNC_LIMIT_MILLIS)
         proceed()
+    }
+
+    /** Android stops the job of [onDone], and starts it again later. */
+    fun stopped(onDone: (isDone: Boolean) -> Unit) {
+        waiting -= onDone
+        if (waiting.isEmpty() && saving == null) stopBackground {}
     }
 
     private fun proceed() {
         if (waiting.isEmpty() || saving != null) return
+        handler.removeCallbacks(next)
+        handler.removeCallbacks(giveUp)
+        if (store.taps.all.isEmpty() && (store.snapshot != null || !isPlaced)) {
+            answer(true)
+            return stopBackground {}
+        }
+        if (SystemClock.uptimeMillis() < saveAt) {
+            handler.postAtTime(next, saveAt)
+            return
+        }
+        handler.postDelayed(giveUp, SYNC_LIMIT_MILLIS)
         val host = app ?: background ?: startBackground()
         if (host.isReady && !host.isStopping) save(host)
     }
@@ -145,9 +164,9 @@ internal class WidgetBridge private constructor(private val context: Context) {
             store.taps = store.taps.endSaving()
             WidgetViews.draw(context)
         }
+        // What was tapped in the meantime is saved in the same run.
+        if (isSaved && waiting.isNotEmpty() && store.taps.all.isNotEmpty()) return proceed()
         answer(isSaved)
-        if (isTappedAgain) WidgetJob.schedule(context)
-        isTappedAgain = false
         if (save.host === background) stopBackground {}
     }
 
