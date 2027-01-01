@@ -105,8 +105,10 @@ void main() {
       await pumpEventQueue();
       events.add('$who ends');
     });
-    await Future.wait([signIn('a'), signIn('b'), owner.signInDone]);
+    await Future.wait([signIn('a'), signIn('b')]);
     expect(events, ['a begins', 'a ends', 'b begins', 'b ends']);
+    await pumpEventQueue();
+    expect(owner.signInDone, isNull);
   });
 
   test('a library synced for an account nobody read goes with the next '

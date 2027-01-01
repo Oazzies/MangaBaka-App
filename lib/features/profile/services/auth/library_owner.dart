@@ -19,14 +19,14 @@ class LibraryOwner {
 
   /// Null while a sign-in replaces the tokens: one read then can be of either account.
   Object? _session = Object();
-  Future<void> _lastChange = Future.value();
+  Future<void>? _lastChange;
 
   /// Another one after each sign-in and sign-out: an account read before that says nothing. Never
   /// the same twice during a sign-in.
   Object get session => _session ?? Object();
 
-  /// Completes when no sign-in is replacing the tokens.
-  Future<void> get signInDone => _lastChange;
+  /// Completes when no sign-in is replacing the tokens. Null when none is.
+  Future<void>? get signInDone => _lastChange;
 
   /// Until the account behind the tokens that [storeTokens] stores is read, nothing of the local
   /// library is sent with them.
@@ -41,8 +41,12 @@ class LibraryOwner {
 
   /// Of two changes at once the storage would end up with tokens of both.
   Future<void> _inTurn(Future<void> Function() change) {
-    final run = _lastChange.then((_) => change());
-    _lastChange = run.then((_) {}, onError: (Object _) {});
+    final run = _lastChange?.then((_) => change()) ?? change();
+    late final Future<void> done;
+    done = run.then((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_lastChange, done)) _lastChange = null;
+    });
+    _lastChange = done;
     return run;
   }
 
