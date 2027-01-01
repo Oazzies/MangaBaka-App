@@ -45,23 +45,27 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     int? totalVolumes,
     bool? completeChapters,
     bool? completeVolumes,
-  }) => localEdits.during(
-    seriesId,
-    // Completing can move the progress along.
-    state == 'completed' ? EntryEdit.progress : const {EntryEdit.state},
-    () => _updateState(
+  }) {
+    final fields = {EntryEdit.state};
+    return localEdits.during(
       seriesId,
-      state,
-      totalChapters: totalChapters,
-      totalVolumes: totalVolumes,
-      completeChapters: completeChapters,
-      completeVolumes: completeVolumes,
-    ),
-  );
+      fields,
+      () => _updateState(
+        seriesId,
+        state,
+        fields,
+        totalChapters: totalChapters,
+        totalVolumes: totalVolumes,
+        completeChapters: completeChapters,
+        completeVolumes: completeVolumes,
+      ),
+    );
+  }
 
   Future<void> _updateState(
     String seriesId,
-    String state, {
+    String state,
+    Set<EntryEdit> fields, {
     int? totalChapters,
     int? totalVolumes,
     bool? completeChapters,
@@ -104,6 +108,8 @@ mixin LibraryCrudMixin on LibraryServiceBase {
         }
       }
     }
+    if (autoProgressChapter != null) fields.add(EntryEdit.chapter);
+    if (autoProgressVolume != null) fields.add(EntryEdit.volume);
 
     final url = Uri.parse('${LibraryConstants.baseUrl}/$seriesId');
     try {
@@ -178,21 +184,18 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     int? progressVolume,
   }) {
     final previous = _progressWrites[seriesId] ?? Future<void>.value();
-    final canComplete =
-        SettingsManager().autoCompleteSeriesStatus ==
-        AutoCompleteProgressMode.always;
-    final edits = {
-      if (canComplete) ...EntryEdit.progress,
+    final fields = {
       if (progressChapter != null) EntryEdit.chapter,
       if (progressVolume != null) EntryEdit.volume,
     };
     final run = previous.then(
       (_) => localEdits.during(
         seriesId,
-        edits,
+        fields,
         () => _updateLibraryEntryProgressImpl(
           this,
           seriesId,
+          fields,
           progressChapter: progressChapter,
           progressVolume: progressVolume,
         ),

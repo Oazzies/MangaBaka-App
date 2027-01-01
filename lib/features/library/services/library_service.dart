@@ -26,7 +26,16 @@ abstract class LibraryServiceBase {
   AuthorizedApi get authorizedApi;
   dynamic get logger;
 
-  final localEdits = LibraryLocalEdits();
+  late final localEdits = LibraryLocalEdits(
+    readAgain: () {
+      if (isSyncCancelled) return;
+      unawaited(
+        syncLibrary().catchError((Object e) {
+          logger.warning('Sync after a refused edit failed: $e');
+        }),
+      );
+    },
+  );
 
   ValueNotifier<LibrarySyncStatus> get syncStatus;
   bool get isSyncCancelled;

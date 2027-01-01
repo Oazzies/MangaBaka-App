@@ -1,90 +1,26 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/core/settings/settings_enums.dart';
+import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library_crud_test_harness.dart';
-
-/// A library on the server. A page of the feed holds it as it was when asked for, and arrives once
-/// [page] completes; a write lands at once, and is answered once [answer] completes.
-class _Server {
-  final entries = <int, Map<String, Object?>>{
-    for (final id in [42, 43])
-      id: {
-        'id': 'entry-$id',
-        'series_id': id,
-        'state': 'reading',
-        'progress_chapter': 10,
-        'progress_volume': 2,
-        'rating': 50,
-        'note': 'old',
-        'list_ids': <int>[],
-        'updated_at': '2026-01-01T00:00:00.000Z',
-      },
-  };
-  Completer<void>? page;
-  Completer<void>? answer;
-  Completer<void> asked = Completer();
-  bool refuses = false;
-  final cursors = <String?>[];
-
-  Future<http.Response> call(http.Request r) async {
-    if (r.url.path.endsWith('/series/batch')) {
-      final ids = r.url.queryParametersAll['id']!;
-      return _json({
-        'data': [
-          for (final id in ids) {'id': int.parse(id), 'title': 'Series $id'},
-        ],
-      });
-    }
-    if (r.url.path.endsWith('/changes')) return _changes(r);
-    final id = int.parse(r.url.pathSegments.last);
-    if (!refuses) {
-      r.method == 'DELETE'
-          ? entries.remove(id)
-          : entries[id]!.addAll((jsonDecode(r.body) as Map).cast());
-    }
-    await answer?.future;
-    return http.Response('{}', refuses ? 400 : 200);
-  }
-
-  Future<http.Response> _changes(http.Request r) async {
-    cursors.add(r.url.queryParameters['cursor']);
-    final answer = _json({
-      'data': [
-        for (final e in entries.values)
-          {'type': 'entry', 'action': 'upsert', 'revision': 1, 'current': e},
-      ],
-      'pagination': {
-        'limit': 1000,
-        'cursor': 'after-${cursors.length}',
-        'more': false,
-      },
-    });
-    if (!asked.isCompleted) asked.complete();
-    await page?.future;
-    return answer;
-  }
-
-  static http.Response _json(Object body) =>
-      http.Response(jsonEncode(body), 200);
-}
+import 'library_feed_fake.dart';
 
 typedef _Edit = Future<void> Function(LibraryService library);
 
 void main() {
   final h = LibraryCrudTestHarness();
-  late _Server server;
+  late LibraryFeedFake server;
 
   setUp(() async {
     await h.setUp();
-    server = _Server();
+    server = LibraryFeedFake();
     SharedPreferences.setMockInitialValues({
       AppConstants.lastSyncKey: '2026-01-01T00:00:00.000Z',
       AppConstants.libraryCursorKey: 'saved',
@@ -243,14 +179,99 @@ void main() {
     expect(await savedCursor(), isNot(before));
   });
 
-  test('a refused edit ends at what the server holds', () async {
-    server.entries[42]!['progress_chapter'] = 12;
-    server.refuses = true;
+  test('an edit that reaches the server after the page stays', () async {
+    server.arrival = Completer();
     await h.withServer(server.call, () async {
-      final edit = edits['progress_chapter']!.$2;
-      await during((l) => edit(l).catchError((Object _) {}), deep: false);
+      final write = edits['progress_chapter']!.$2(h.service);
+      final sync = h.service.syncLibrary();
+      await server.asked.future;
+      server.page!.complete();
+      await sync;
+      server.arrival!.complete();
+      await write;
+    });
+    expect((await h.entryFor('42'))!.progressChapter, 50);
+  });
+
+  test('pages after the one that was not taken whole come again too', () async {
+    server.isPaged = true;
+    final before = await savedCursor();
+    await h.withServer(server.call, () async {
+      await during(edits['progress_chapter']!.$2, deep: false);
+      expect(server.cursors.skip(1), [before, 'half']);
+      expect(await savedCursor(), before);
       await h.service.syncLibrary();
     });
-    expect((await h.entryFor('42'))!.progressChapter, 12);
+    expect(server.cursors.skip(3), [before, 'half']);
+    expect(await savedCursor(), isNot(before));
+  });
+
+  test('reaching the last chapter keeps the completed entry', () async {
+    await SettingsManager().init();
+    await SettingsManager().setAutoCompleteSeriesStatus(
+      AutoCompleteProgressMode.always,
+    );
+    await h.withServer(
+      server.call,
+      () => during(
+        (l) => l.updateLibraryEntryProgress('42', progressChapter: 99),
+        deep: false,
+      ),
+    );
+    final entry = (await h.entryFor('42'))!;
+    expect(
+      (entry.state, entry.progressChapter, entry.progressVolume),
+      ('completed', 99, 9),
+    );
+  });
+
+  test('completing alone takes the progress from the page', () async {
+    server.entries[42]!['progress_chapter'] = 50;
+    await h.withServer(
+      server.call,
+      () => during(
+        (l) => l.updateLibraryEntryState('42', 'completed'),
+        deep: false,
+      ),
+    );
+    final entry = (await h.entryFor('42'))!;
+    expect((entry.state, entry.progressChapter), ('completed', 50));
+  });
+
+  group('refused,', () {
+    setUp(() {
+      server.entries[42]!.addAll({'progress_chapter': 12, 'rating': 80});
+      server.refuses = true;
+    });
+
+    for (final MapEntry(key: field, value: (_, edit)) in edits.entries) {
+      for (final late in [false, true]) {
+        final moment = late ? 'after' : 'before';
+        test('$field takes the page it came $moment', () async {
+          if (late) server.answer = Completer();
+          await h.withServer(server.call, () async {
+            await during(
+              (l) => edit(l).catchError((Object _) {}),
+              deep: false,
+              awaited: !late,
+            );
+            await pumpEventQueue(times: 200);
+          });
+          final entry = (await h.entryFor('42'))!;
+          expect((entry.progressChapter, entry.rating), (12, 80));
+        });
+      }
+    }
+
+    test('a deletion leaves the entry as the page has it', () async {
+      await h.withServer(
+        server.call,
+        () => during(
+          (l) => l.deleteEntry('42').catchError((Object _) {}),
+          deep: false,
+        ),
+      );
+      expect((await h.entryFor('42'))!.progressChapter, 12);
+    });
   });
 }
