@@ -54,7 +54,7 @@ abstract final class LibraryExporter {
     return LibraryExport(text: titles.join('\n'), count: titles.length);
   }
 
-  static const _columns = [
+  static const csvColumns = [
     'title',
     'mangabaka_id',
     'anilist_id',
@@ -79,7 +79,7 @@ abstract final class LibraryExporter {
     AccountSnapshot account,
     Map<int, Series> series,
   ) {
-    final out = StringBuffer('${_columns.join(',')}\n');
+    final out = StringBuffer('${csvColumns.join(',')}\n');
     for (final e in entries) {
       final s = series[e.seriesId];
       final v = e.values;

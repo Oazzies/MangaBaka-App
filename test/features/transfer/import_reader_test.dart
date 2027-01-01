@@ -58,6 +58,71 @@ void main() {
     ]);
   });
 
+  group('a series listed twice', () {
+    ImportEntry only(String csv) => ImportReader.text(csv).entries.single;
+
+    test('goes as far as the furthest row, in either order', () {
+      for (final rows in [
+        'Frieren,3,12,dropped\nFrieren,120,1,reading',
+        'Frieren,120,1,reading\nfrieren,3,12,dropped',
+      ]) {
+        final entry = only('title,chapter,volume,status\n$rows\n');
+        expect(entry.values.chapter, 120);
+        expect(entry.values.volume, 12);
+        expect(entry.state, 'reading');
+      }
+    });
+
+    test('is on all its lists and keeps what only one row says', () {
+      final entry = only(
+        'title,chapter,rating,note,status,lists\n'
+        'A,3,80,good,paused,"Cozy, Shared"\n'
+        'A,9,,,,"Shared, New"\n',
+      );
+      expect(entry.lists, ['Cozy', 'Shared', 'New']);
+      expect(entry.values.chapter, 9);
+      expect(entry.values.rating, 80);
+      expect(entry.values.note, 'good');
+      expect(entry.state, 'paused');
+    });
+
+    test('stays completed when only the other row has a chapter', () {
+      for (final rows in [
+        'A,,completed\nA,50,reading',
+        'A,50,reading\nA,,completed',
+      ]) {
+        final entry = only('title,chapter,status\n$rows\n');
+        expect((entry.state, entry.values.chapter), ('completed', 50));
+      }
+    });
+
+    test('follows the first row when both are as far', () {
+      for (final other in ['dropped', 'completed']) {
+        final entry = only(
+          'title,chapter,rating,status\nA,5,80,paused\nA,5,40,$other\n',
+        );
+        expect((entry.state, entry.values.rating), ('paused', 80));
+      }
+    });
+
+    test('goes as far as its furthest copy in a Mihon backup', () {
+      final backup = ProtoWriter();
+      for (final chapter in [3.0, 120.0]) {
+        final read = ProtoWriter()
+          ..string(1, '/c')
+          ..varint(4, 1)
+          ..float(9, chapter);
+        final manga = ProtoWriter()
+          ..string(2, '/m')
+          ..string(3, 'Frieren')
+          ..bytes(16, read.take());
+        backup.bytes(1, manga.take());
+      }
+      final file = ImportReader.bytes(backup.take());
+      expect(file.entries.single.values.chapter, 120);
+    });
+  });
+
   test('a long list is never cut short', () {
     final text = List.generate(3000, (i) => 'Title $i').join('\n');
     expect(ImportReader.text(text).entries, hasLength(3000));
