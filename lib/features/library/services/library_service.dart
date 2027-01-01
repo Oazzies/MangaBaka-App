@@ -27,6 +27,7 @@ abstract class LibraryServiceBase {
   dynamic get logger;
 
   late final localEdits = LibraryLocalEdits(
+    database: database,
     readAgain: () {
       if (isSyncCancelled) return;
       unawaited(

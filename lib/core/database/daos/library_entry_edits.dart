@@ -46,13 +46,19 @@ extension LibraryEntryEdits on LibraryEntriesDao {
   Future<void> restoreProgress(
     String seriesId,
     LibraryEntriesTableData from, {
+    required bool withChapter,
+    required bool withVolume,
     required bool withState,
   }) => editEntry(
     seriesId,
     LibraryEntriesTableCompanion(
       state: withState ? Value(from.state) : const Value.absent(),
-      progressChapter: Value(from.progressChapter),
-      progressVolume: Value(from.progressVolume),
+      progressChapter: withChapter
+          ? Value(from.progressChapter)
+          : const Value.absent(),
+      progressVolume: withVolume
+          ? Value(from.progressVolume)
+          : const Value.absent(),
       updatedAtMs: Value(from.updatedAtMs),
     ),
   );

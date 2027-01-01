@@ -70,10 +70,7 @@ Future<int?> applyLibraryFeedChanges({
         'is not in the catalog.',
       );
     }
-    final current = await localEdits.applyTo(
-      writable,
-      database.libraryEntriesDao,
-    );
+    final current = await localEdits.applyTo(writable);
     await database.libraryEntriesDao.applyFeedChanges(
       upserts: current,
       deletedSeriesIds: deletes,

@@ -2,10 +2,63 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'library_crud_test_harness.dart';
+
+typedef LibraryEdit = Future<void> Function(LibraryService library);
+
+/// What each edit leaves under the field's name in the feed.
+final libraryEdits = <String, (Object, LibraryEdit)>{
+  'progress_chapter': (
+    50,
+    (l) => l.updateLibraryEntryProgress('42', progressChapter: 50),
+  ),
+  'progress_volume': (
+    7,
+    (l) => l.updateLibraryEntryProgress('42', progressVolume: 7),
+  ),
+  'rating': (90, (l) => l.updateLibraryEntryRating('42', 90)),
+  'note': ('new', (l) => l.updateLibraryEntryNote('42', 'new')),
+  'state': ('dropped', (l) => l.updateLibraryEntryState('42', 'dropped')),
+};
+
+Object? heldField(LibraryEntriesTableData? entry, String field) =>
+    switch (field) {
+      'state' => entry?.state,
+      'progress_chapter' => entry?.progressChapter,
+      'progress_volume' => entry?.progressVolume,
+      'rating' => entry?.rating,
+      _ => entry?.note,
+    };
 
 /// A library on the server. A page of the feed holds it as it was when asked for, and arrives once
 /// [page] completes; a write lands once [arrival] completes, and is answered once [answer] does.
 class LibraryFeedFake {
+  LibraryFeedFake(this._harness);
+
+  /// A harness that holds the whole library already, and the next page waiting.
+  static Future<LibraryFeedFake> synced(LibraryCrudTestHarness h) async {
+    await h.setUp();
+    final server = LibraryFeedFake(h);
+    SharedPreferences.setMockInitialValues({
+      AppConstants.lastSyncKey: '2026-01-01T00:00:00.000Z',
+      AppConstants.libraryCursorKey: 'saved',
+      librarySeriesDataKey: librarySeriesDataVersion,
+      libraryFeedDataKey: libraryFeedDataVersion,
+    });
+    await h.withServer(server.call, () => h.service.syncLibrary(deep: true));
+    server
+      ..asked = Completer()
+      ..page = Completer();
+    return server;
+  }
+
+  final LibraryCrudTestHarness _harness;
   final entries = <int, Map<String, Object?>>{
     for (final id in [42, 43])
       id: {
@@ -84,4 +137,26 @@ class LibraryFeedFake {
 
   static http.Response _json(Object body) =>
       http.Response(jsonEncode(body), 200);
+
+  static Future<String?> savedCursor() async =>
+      (await SharedPreferences.getInstance()).getString(
+        AppConstants.libraryCursorKey,
+      );
+
+  /// Runs [edit] while a page asked for before it is on its way.
+  Future<void> during(
+    LibraryEdit edit, {
+    required bool deep,
+    bool awaited = true,
+  }) async {
+    final sync = _harness.service.syncLibrary(deep: deep);
+    await asked.future;
+    final write = edit(_harness.service);
+    if (awaited) await write;
+    if (!page!.isCompleted) page!.complete();
+    await sync;
+    if (answer?.isCompleted == false) answer!.complete();
+    await write.catchError((Object _) {});
+    page = null;
+  }
 }

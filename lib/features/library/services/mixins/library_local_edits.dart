@@ -1,4 +1,6 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/features/library/models/library_entry.dart';
 
 /// What a user can change on an entry, and under which name the change feed carries it.
 enum EntryEdit {
@@ -19,12 +21,19 @@ class _UnderWay {
 
   final String seriesId;
   final Set<EntryEdit> fields;
-  bool overruledPage = false;
+
+  /// The entry on the last page this edit overruled.
+  Map<String, dynamic>? page;
+
+  /// What an accepted edit had overruled on that page already.
+  Set<EntryEdit> accepted = const {};
 }
 
 /// The edits a page of the change feed may not know of, made after the server read that page.
 class LibraryLocalEdits {
-  LibraryLocalEdits({required this.readAgain});
+  LibraryLocalEdits({required this.database, required this.readAgain});
+
+  final AppDatabase database;
 
   /// Called when an edit fails after it overruled a page: that page was right after all.
   final void Function() readAgain;
@@ -52,38 +61,72 @@ class LibraryLocalEdits {
       await write();
       _answered.putIfAbsent(seriesId, () => {}).addAll(fields);
     } catch (_) {
-      if (edit.overruledPage) readAgain();
+      if (edit.page != null) {
+        readAgain();
+        await _takeFromPage(edit);
+      }
       rethrow;
     } finally {
       _underWay.remove(edit);
     }
   }
 
-  Set<EntryEdit> _overruling(String seriesId) {
-    final fields = {...?_answered[seriesId]};
-    for (final edit in _underWay.where((e) => e.seriesId == seriesId)) {
-      fields.addAll(edit.fields);
-      edit.overruledPage = true;
-    }
-    return fields;
-  }
+  Set<EntryEdit> _fields(String seriesId) => {
+    ...?_answered[seriesId],
+    for (final edit in _underWay)
+      if (edit.seriesId == seriesId) ...edit.fields,
+  };
+
+  /// Removes [edit] inside the transaction, so a newer page comes either before or after it whole.
+  Future<void> _takeFromPage(_UnderWay edit) => database.transaction(() async {
+    _underWay.remove(edit);
+    final page = edit.page!;
+    final fields = edit.fields.contains(EntryEdit.removal)
+        ? EntryEdit.values.toSet()
+        : {...edit.fields};
+    fields
+      ..removeAll(edit.accepted)
+      ..removeAll(_fields(edit.seriesId));
+    Value<T> take<T>(EntryEdit field, T value) =>
+        fields.contains(field) ? Value(value) : const Value.absent();
+    const asInt = LibraryEntry.asInt;
+    await database.libraryEntriesDao.editEntry(
+      edit.seriesId,
+      LibraryEntriesTableCompanion(
+        state: take(EntryEdit.state, page['state']?.toString() ?? ''),
+        progressChapter: take(
+          EntryEdit.chapter,
+          asInt(page['progress_chapter']),
+        ),
+        progressVolume: take(EntryEdit.volume, asInt(page['progress_volume'])),
+        rating: take(EntryEdit.rating, asInt(page['rating'])),
+        note: take(EntryEdit.note, page['note']?.toString()),
+      ),
+    );
+  });
 
   /// Runs in the transaction that stores [entries], so no edit slips in between.
   Future<List<Map<String, dynamic>>> applyTo(
     List<Map<String, dynamic>> entries,
-    LibraryEntriesDao dao,
   ) async {
     final out = <Map<String, dynamic>>[];
     for (final entry in entries) {
       final seriesId = entry['series_id'].toString();
-      final edits = _overruling(seriesId);
+      final edits = _fields(seriesId);
       if (edits.isEmpty) {
         out.add(entry);
         continue;
       }
+      for (final edit in _underWay.where((e) => e.seriesId == seriesId)) {
+        edit
+          ..page = entry
+          ..accepted = {...?_answered[seriesId]};
+      }
       _overruledPage = true;
       if (edits.contains(EntryEdit.removal)) continue;
-      final own = (await dao.getEntryBySeriesId(seriesId))?.libraryEntry;
+      final own = (await database.libraryEntriesDao.getEntryBySeriesId(
+        seriesId,
+      ))?.libraryEntry;
       out.add(own == null ? entry : {...entry, ..._kept(own, edits)});
     }
     return out;
