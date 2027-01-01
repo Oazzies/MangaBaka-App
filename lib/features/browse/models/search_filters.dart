@@ -139,32 +139,29 @@ class SearchFilters {
     );
   }
 
-  SearchFilters copyWithSortBy(String? sortBy) => SearchFilters(
-    type: type,
-    typeNot: typeNot,
-    status: status,
-    statusNot: statusNot,
-    genre: genre,
-    genreNot: genreNot,
-    tag: tag,
-    tagNot: tagNot,
-    staff: staff,
-    publisher: publisher,
-    contentRating: contentRating,
-    contentRatingNot: contentRatingNot,
-    sortBy: sortBy,
-    ratingLower: ratingLower,
-    ratingUpper: ratingUpper,
-    publishedYearLower: publishedYearLower,
-    publishedYearUpper: publishedYearUpper,
-    isLicensed: isLicensed,
-    hasAnime: hasAnime,
-    tagMode: tagMode,
-  );
+  SearchFilters copyWithSortBy(String? sortBy) => _replace(sortBy: () => sortBy);
 
   SearchFilters copyWithYear({
     int? publishedYearLower,
     int? publishedYearUpper,
+  }) => _replace(
+    publishedYearLower: () => publishedYearLower,
+    publishedYearUpper: () => publishedYearUpper,
+  );
+
+  SearchFilters copyWithIsLicensed(bool? isLicensed) =>
+      _replace(isLicensed: () => isLicensed);
+
+  SearchFilters copyWithHasAnime(bool? hasAnime) =>
+      _replace(hasAnime: () => hasAnime);
+
+  /// For the fields [copyWith] cannot set back to null.
+  SearchFilters _replace({
+    String? Function()? sortBy,
+    int? Function()? publishedYearLower,
+    int? Function()? publishedYearUpper,
+    bool? Function()? isLicensed,
+    bool? Function()? hasAnime,
   }) => SearchFilters(
     type: type,
     typeNot: typeNot,
@@ -178,59 +175,17 @@ class SearchFilters {
     publisher: publisher,
     contentRating: contentRating,
     contentRatingNot: contentRatingNot,
-    sortBy: sortBy,
+    sortBy: sortBy == null ? this.sortBy : sortBy(),
     ratingLower: ratingLower,
     ratingUpper: ratingUpper,
-    publishedYearLower: publishedYearLower,
-    publishedYearUpper: publishedYearUpper,
-    isLicensed: isLicensed,
-    hasAnime: hasAnime,
-    tagMode: tagMode,
-  );
-
-  SearchFilters copyWithIsLicensed(bool? isLicensed) => SearchFilters(
-    type: type,
-    typeNot: typeNot,
-    status: status,
-    statusNot: statusNot,
-    genre: genre,
-    genreNot: genreNot,
-    tag: tag,
-    tagNot: tagNot,
-    staff: staff,
-    publisher: publisher,
-    contentRating: contentRating,
-    contentRatingNot: contentRatingNot,
-    sortBy: sortBy,
-    ratingLower: ratingLower,
-    ratingUpper: ratingUpper,
-    publishedYearLower: publishedYearLower,
-    publishedYearUpper: publishedYearUpper,
-    isLicensed: isLicensed,
-    hasAnime: hasAnime,
-    tagMode: tagMode,
-  );
-
-  SearchFilters copyWithHasAnime(bool? hasAnime) => SearchFilters(
-    type: type,
-    typeNot: typeNot,
-    status: status,
-    statusNot: statusNot,
-    genre: genre,
-    genreNot: genreNot,
-    tag: tag,
-    tagNot: tagNot,
-    staff: staff,
-    publisher: publisher,
-    contentRating: contentRating,
-    contentRatingNot: contentRatingNot,
-    sortBy: sortBy,
-    ratingLower: ratingLower,
-    ratingUpper: ratingUpper,
-    publishedYearLower: publishedYearLower,
-    publishedYearUpper: publishedYearUpper,
-    isLicensed: isLicensed,
-    hasAnime: hasAnime,
+    publishedYearLower: publishedYearLower == null
+        ? this.publishedYearLower
+        : publishedYearLower(),
+    publishedYearUpper: publishedYearUpper == null
+        ? this.publishedYearUpper
+        : publishedYearUpper(),
+    isLicensed: isLicensed == null ? this.isLicensed : isLicensed(),
+    hasAnime: hasAnime == null ? this.hasAnime : hasAnime(),
     tagMode: tagMode,
   );
 
