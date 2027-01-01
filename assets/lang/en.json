@@ -179,6 +179,8 @@
     "popularity_least_first": "Least popular first",
     "my_rating_asc": "My Score (Low to High)",
     "my_rating_desc": "My Score (High to Low)",
+    "priority_asc": "Priority (Low to High)",
+    "priority_desc": "Priority (High to Low)",
     "rating_asc": "Community Rating (Low to High)",
     "rating_desc": "Community Rating (High to Low)",
     "chapters_asc": "Total Chapters (Low to High)",

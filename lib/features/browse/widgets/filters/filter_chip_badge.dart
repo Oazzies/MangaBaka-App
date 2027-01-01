@@ -62,6 +62,10 @@ String filterSortLabel(String sortBy, LocalizationService l10n) {
       return l10n.translate('my_rating_desc');
     case 'my_score_asc':
       return l10n.translate('my_rating_asc');
+    case 'priority_desc':
+      return l10n.translate('priority_desc');
+    case 'priority_asc':
+      return l10n.translate('priority_asc');
     case 'score_desc':
       return l10n.translate('rating_desc');
     case 'score_asc':
