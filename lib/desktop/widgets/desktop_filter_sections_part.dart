@@ -58,6 +58,16 @@ extension _DesktopFilterSections on _DesktopFilterPanelState {
         title: l10n.translate('tags'),
         child: _tagSection(l10n),
       ),
+      if (widget.showLanguages) ...[
+        _Section(
+          title: l10n.translate('available_in'),
+          child: DesktopLanguageChips.available(_f, onChanged: _emit),
+        ),
+        _Section(
+          title: l10n.translate('originally_published_in'),
+          child: DesktopLanguageChips.original(_f, onChanged: _emit),
+        ),
+      ],
       _Section(
         title: l10n.translate('rating_range'),
         trailing: _rangeLabel(

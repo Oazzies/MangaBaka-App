@@ -7,7 +7,9 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_badge.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_language_chips.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
+import 'package:mangabaka_app/desktop/widgets/desktop_text_action.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
 import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
@@ -34,6 +36,9 @@ class DesktopFilterPanel extends StatefulWidget {
   /// The library filters locally by tag name; the search API takes ids.
   final bool tagsByName;
 
+  /// Only the search API filters on language; the library stores none.
+  final bool showLanguages;
+
   final Widget? header;
 
   final bool enabled;
@@ -46,6 +51,7 @@ class DesktopFilterPanel extends StatefulWidget {
     required this.searchService,
     required this.metadata,
     this.tagsByName = false,
+    this.showLanguages = false,
     this.header,
     this.enabled = true,
     this.disabledMessage,
@@ -138,7 +144,7 @@ class _DesktopFilterPanelState extends State<DesktopFilterPanel> {
             ],
             const Spacer(),
             if (filterCount > 0 && widget.enabled)
-              _TextAction(
+              DesktopTextAction(
                 label: l10n.translate('clear_all'),
                 onTap: () => _emit(SearchFilters(sortBy: _f.sortBy)),
               ),

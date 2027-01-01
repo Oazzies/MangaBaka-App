@@ -33,8 +33,9 @@ void main() {
     WidgetTester tester,
     SearchFilters initial, {
     List<Map<String, dynamic>> genres = const [],
+    bool showLanguages = false,
   }) async {
-    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.physicalSize = const Size(1000, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -50,6 +51,7 @@ void main() {
                 onChanged: (f) => setState(() => filters = f),
                 searchService: _FakeSearchService(genres),
                 metadata: _FakeMetadata(),
+                showLanguages: showLanguages,
               ),
             ),
           ),
@@ -110,5 +112,72 @@ void main() {
     expect(filters.genreNot, isEmpty);
     expect(chip, findsOneWidget);
     expect(tester.getTopLeft(chip), shown);
+  });
+
+  testWidgets('languages are offered only where they can be searched', (
+    tester,
+  ) async {
+    await pumpPanel(tester, SearchFilters());
+    expect(find.text('AVAILABLE_IN'), findsNothing);
+    expect(find.text('ORIGINALLY_PUBLISHED_IN'), findsNothing);
+
+    await pumpPanel(tester, SearchFilters(), showLanguages: true);
+    expect(find.text('AVAILABLE_IN'), findsOneWidget);
+    expect(find.text('ORIGINALLY_PUBLISHED_IN'), findsOneWidget);
+  });
+
+  testWidgets('a language chip includes, excludes and keeps its place', (
+    tester,
+  ) async {
+    await pumpPanel(
+      tester,
+      SearchFilters(availableLanguageNot: const ['nl']),
+      showLanguages: true,
+    );
+    final english = find.widgetWithText(DesktopTriChip, 'language_en');
+    final dutch = find.widgetWithText(DesktopTriChip, 'language_nl');
+    expect(english, findsNWidgets(2));
+    expect(dutch, findsOneWidget);
+
+    await tester.tap(english.first);
+    await tester.pump();
+    expect(filters.availableLanguage, ['en']);
+    expect(filters.originalLanguage, isEmpty);
+
+    final shown = tester.getTopLeft(dutch);
+    await tester.tap(dutch);
+    await tester.pump();
+    expect(filters.availableLanguageNot, isEmpty);
+    expect(tester.getTopLeft(dutch), shown);
+  });
+
+  testWidgets('show all opens the rest of one language list', (tester) async {
+    await pumpPanel(tester, SearchFilters(), showLanguages: true);
+    expect(find.text('language_nl'), findsNothing);
+
+    await tester.tap(find.textContaining('SHOW_ALL').first);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('language_nl'), findsOneWidget);
+  });
+
+  testWidgets('an opened language list stays open when scrolled away', (
+    tester,
+  ) async {
+    await pumpPanel(tester, SearchFilters(), showLanguages: true);
+    await tester.tap(find.textContaining('SHOW_ALL').first);
+    await tester.pump(const Duration(seconds: 1));
+    tester.view.physicalSize = const Size(1000, 300);
+    await tester.pump();
+
+    final list = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    list.position.jumpTo(list.position.maxScrollExtent);
+    await tester.pump();
+    list.position.jumpTo(0);
+    await tester.pump();
+
+    expect(find.text('language_nl', skipOffstage: false), findsOneWidget);
   });
 }
