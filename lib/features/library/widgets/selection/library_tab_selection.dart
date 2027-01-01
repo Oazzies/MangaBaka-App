@@ -87,14 +87,18 @@ class LibraryTabSelection {
     required Widget child,
   }) => ListenableBuilder(
     listenable: controller,
-    builder: (context, child) => PopScope(
-      canPop: canPop && !controller.isSelecting,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        controller.isSelecting ? controller.clear() : onPop();
-      },
-      child: child!,
-    ),
+    builder: (context, child) {
+      // The tabs share one route, so back on another tab arrives here too.
+      final isOpenTab = Visibility.of(context);
+      return PopScope(
+        canPop: !isOpenTab || canPop && !controller.isSelecting,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop || !isOpenTab) return;
+          controller.isSelecting ? controller.clear() : onPop();
+        },
+        child: child!,
+      );
+    },
     child: child,
   );
 
