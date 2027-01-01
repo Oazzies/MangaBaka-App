@@ -107,4 +107,20 @@ void main() {
     expect(isServerErrorStatus(500), isTrue);
     expect(isServerErrorStatus(530), isTrue);
   });
+
+  test('a check tells whether the server answers, without raising the outage '
+      'banner', () async {
+    var code = 530;
+    final health = build(
+      failureThreshold: 1,
+      client: MockClient((_) async => http.Response('', code)),
+    );
+    expect(await health.checkNow(), isFalse);
+    expect(health.status.value, BackendHealthStatus.unknown);
+
+    code = 404;
+    expect(await health.checkNow(), isTrue);
+    expect(health.status.value, BackendHealthStatus.healthy);
+    health.dispose();
+  });
 }

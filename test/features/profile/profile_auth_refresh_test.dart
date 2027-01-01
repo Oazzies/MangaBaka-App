@@ -13,45 +13,14 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 
 import 'auth_test_helpers.dart';
 
-/// Holds reads of one key until released, to open the gaps a real platform channel has.
-class _GatedStorage extends MemoryAuthStorage {
-  final Map<String, Completer<void>> _gates = {};
-  final Map<String, Completer<void>> _reached = {};
-  final Set<String> failWrites = {};
-
-  Future<void> hold(String key) {
-    _gates[key] = Completer<void>();
-    return (_reached[key] = Completer<void>()).future;
-  }
-
-  void release(String key) => _gates.remove(key)?.complete();
-
-  @override
-  Future<String?> read(String key) async {
-    final gate = _gates[key];
-    if (gate != null) {
-      final reached = _reached[key];
-      if (reached != null && !reached.isCompleted) reached.complete();
-      await gate.future;
-    }
-    return super.read(key);
-  }
-
-  @override
-  Future<void> write(String key, String? value) async {
-    if (failWrites.contains(key)) throw const FileSystemException('locked');
-    return super.write(key, value);
-  }
-}
-
 void main() {
-  late _GatedStorage storage;
+  late GatedStorage storage;
   late List<String> refreshedWith;
 
   setUp(() async {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
-    storage = _GatedStorage();
+    storage = GatedStorage();
     refreshedWith = [];
   });
 

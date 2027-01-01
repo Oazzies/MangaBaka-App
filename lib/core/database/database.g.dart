@@ -2783,6 +2783,586 @@ class LibraryListEntriesTableCompanion
   }
 }
 
+class $UnsentEditsTableTable extends UnsentEditsTable
+    with TableInfo<$UnsentEditsTableTable, UnsentEditsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UnsentEditsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
+    'seriesId',
+  );
+  @override
+  late final GeneratedColumn<String> seriesId = GeneratedColumn<String>(
+    'series_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+    'field',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseMeta = const VerificationMeta('base');
+  @override
+  late final GeneratedColumn<String> base = GeneratedColumn<String>(
+    'base',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sentMeta = const VerificationMeta('sent');
+  @override
+  late final GeneratedColumn<String> sent = GeneratedColumn<String>(
+    'sent',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _editedAtMsMeta = const VerificationMeta(
+    'editedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> editedAtMs = GeneratedColumn<int>(
+    'edited_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseUpdatedAtMsMeta = const VerificationMeta(
+    'baseUpdatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> baseUpdatedAtMs = GeneratedColumn<int>(
+    'base_updated_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isWaitingMeta = const VerificationMeta(
+    'isWaiting',
+  );
+  @override
+  late final GeneratedColumn<bool> isWaiting = GeneratedColumn<bool>(
+    'is_waiting',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_waiting" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    seriesId,
+    field,
+    value,
+    base,
+    sent,
+    editedAtMs,
+    baseUpdatedAtMs,
+    isWaiting,
+    account,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'unsent_edits_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UnsentEditsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('series_id')) {
+      context.handle(
+        _seriesIdMeta,
+        seriesId.isAcceptableOrUnknown(data['series_id']!, _seriesIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesIdMeta);
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+        _fieldMeta,
+        field.isAcceptableOrUnknown(data['field']!, _fieldMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('base')) {
+      context.handle(
+        _baseMeta,
+        base.isAcceptableOrUnknown(data['base']!, _baseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseMeta);
+    }
+    if (data.containsKey('sent')) {
+      context.handle(
+        _sentMeta,
+        sent.isAcceptableOrUnknown(data['sent']!, _sentMeta),
+      );
+    }
+    if (data.containsKey('edited_at_ms')) {
+      context.handle(
+        _editedAtMsMeta,
+        editedAtMs.isAcceptableOrUnknown(
+          data['edited_at_ms']!,
+          _editedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMsMeta);
+    }
+    if (data.containsKey('base_updated_at_ms')) {
+      context.handle(
+        _baseUpdatedAtMsMeta,
+        baseUpdatedAtMs.isAcceptableOrUnknown(
+          data['base_updated_at_ms']!,
+          _baseUpdatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_waiting')) {
+      context.handle(
+        _isWaitingMeta,
+        isWaiting.isAcceptableOrUnknown(data['is_waiting']!, _isWaitingMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seriesId, field};
+  @override
+  UnsentEditsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UnsentEditsTableData(
+      seriesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_id'],
+      )!,
+      field: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+      base: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base'],
+      )!,
+      sent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sent'],
+      ),
+      editedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}edited_at_ms'],
+      )!,
+      baseUpdatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_updated_at_ms'],
+      ),
+      isWaiting: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_waiting'],
+      )!,
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      ),
+    );
+  }
+
+  @override
+  $UnsentEditsTableTable createAlias(String alias) {
+    return $UnsentEditsTableTable(attachedDatabase, alias);
+  }
+}
+
+class UnsentEditsTableData extends DataClass
+    implements Insertable<UnsentEditsTableData> {
+  final String seriesId;
+  final String field;
+  final String value;
+
+  /// What the server was last known to hold.
+  final String base;
+
+  /// The last value sent, which may have arrived although no answer came back.
+  final String? sent;
+  final int editedAtMs;
+
+  /// The entry's updated_at from before the edit.
+  final int? baseUpdatedAtMs;
+
+  /// False while the edit is on its way for the first time.
+  final bool isWaiting;
+  final String? account;
+  const UnsentEditsTableData({
+    required this.seriesId,
+    required this.field,
+    required this.value,
+    required this.base,
+    this.sent,
+    required this.editedAtMs,
+    this.baseUpdatedAtMs,
+    required this.isWaiting,
+    this.account,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['series_id'] = Variable<String>(seriesId);
+    map['field'] = Variable<String>(field);
+    map['value'] = Variable<String>(value);
+    map['base'] = Variable<String>(base);
+    if (!nullToAbsent || sent != null) {
+      map['sent'] = Variable<String>(sent);
+    }
+    map['edited_at_ms'] = Variable<int>(editedAtMs);
+    if (!nullToAbsent || baseUpdatedAtMs != null) {
+      map['base_updated_at_ms'] = Variable<int>(baseUpdatedAtMs);
+    }
+    map['is_waiting'] = Variable<bool>(isWaiting);
+    if (!nullToAbsent || account != null) {
+      map['account'] = Variable<String>(account);
+    }
+    return map;
+  }
+
+  UnsentEditsTableCompanion toCompanion(bool nullToAbsent) {
+    return UnsentEditsTableCompanion(
+      seriesId: Value(seriesId),
+      field: Value(field),
+      value: Value(value),
+      base: Value(base),
+      sent: sent == null && nullToAbsent ? const Value.absent() : Value(sent),
+      editedAtMs: Value(editedAtMs),
+      baseUpdatedAtMs: baseUpdatedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseUpdatedAtMs),
+      isWaiting: Value(isWaiting),
+      account: account == null && nullToAbsent
+          ? const Value.absent()
+          : Value(account),
+    );
+  }
+
+  factory UnsentEditsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UnsentEditsTableData(
+      seriesId: serializer.fromJson<String>(json['seriesId']),
+      field: serializer.fromJson<String>(json['field']),
+      value: serializer.fromJson<String>(json['value']),
+      base: serializer.fromJson<String>(json['base']),
+      sent: serializer.fromJson<String?>(json['sent']),
+      editedAtMs: serializer.fromJson<int>(json['editedAtMs']),
+      baseUpdatedAtMs: serializer.fromJson<int?>(json['baseUpdatedAtMs']),
+      isWaiting: serializer.fromJson<bool>(json['isWaiting']),
+      account: serializer.fromJson<String?>(json['account']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seriesId': serializer.toJson<String>(seriesId),
+      'field': serializer.toJson<String>(field),
+      'value': serializer.toJson<String>(value),
+      'base': serializer.toJson<String>(base),
+      'sent': serializer.toJson<String?>(sent),
+      'editedAtMs': serializer.toJson<int>(editedAtMs),
+      'baseUpdatedAtMs': serializer.toJson<int?>(baseUpdatedAtMs),
+      'isWaiting': serializer.toJson<bool>(isWaiting),
+      'account': serializer.toJson<String?>(account),
+    };
+  }
+
+  UnsentEditsTableData copyWith({
+    String? seriesId,
+    String? field,
+    String? value,
+    String? base,
+    Value<String?> sent = const Value.absent(),
+    int? editedAtMs,
+    Value<int?> baseUpdatedAtMs = const Value.absent(),
+    bool? isWaiting,
+    Value<String?> account = const Value.absent(),
+  }) => UnsentEditsTableData(
+    seriesId: seriesId ?? this.seriesId,
+    field: field ?? this.field,
+    value: value ?? this.value,
+    base: base ?? this.base,
+    sent: sent.present ? sent.value : this.sent,
+    editedAtMs: editedAtMs ?? this.editedAtMs,
+    baseUpdatedAtMs: baseUpdatedAtMs.present
+        ? baseUpdatedAtMs.value
+        : this.baseUpdatedAtMs,
+    isWaiting: isWaiting ?? this.isWaiting,
+    account: account.present ? account.value : this.account,
+  );
+  UnsentEditsTableData copyWithCompanion(UnsentEditsTableCompanion data) {
+    return UnsentEditsTableData(
+      seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
+      field: data.field.present ? data.field.value : this.field,
+      value: data.value.present ? data.value.value : this.value,
+      base: data.base.present ? data.base.value : this.base,
+      sent: data.sent.present ? data.sent.value : this.sent,
+      editedAtMs: data.editedAtMs.present
+          ? data.editedAtMs.value
+          : this.editedAtMs,
+      baseUpdatedAtMs: data.baseUpdatedAtMs.present
+          ? data.baseUpdatedAtMs.value
+          : this.baseUpdatedAtMs,
+      isWaiting: data.isWaiting.present ? data.isWaiting.value : this.isWaiting,
+      account: data.account.present ? data.account.value : this.account,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UnsentEditsTableData(')
+          ..write('seriesId: $seriesId, ')
+          ..write('field: $field, ')
+          ..write('value: $value, ')
+          ..write('base: $base, ')
+          ..write('sent: $sent, ')
+          ..write('editedAtMs: $editedAtMs, ')
+          ..write('baseUpdatedAtMs: $baseUpdatedAtMs, ')
+          ..write('isWaiting: $isWaiting, ')
+          ..write('account: $account')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    seriesId,
+    field,
+    value,
+    base,
+    sent,
+    editedAtMs,
+    baseUpdatedAtMs,
+    isWaiting,
+    account,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UnsentEditsTableData &&
+          other.seriesId == this.seriesId &&
+          other.field == this.field &&
+          other.value == this.value &&
+          other.base == this.base &&
+          other.sent == this.sent &&
+          other.editedAtMs == this.editedAtMs &&
+          other.baseUpdatedAtMs == this.baseUpdatedAtMs &&
+          other.isWaiting == this.isWaiting &&
+          other.account == this.account);
+}
+
+class UnsentEditsTableCompanion extends UpdateCompanion<UnsentEditsTableData> {
+  final Value<String> seriesId;
+  final Value<String> field;
+  final Value<String> value;
+  final Value<String> base;
+  final Value<String?> sent;
+  final Value<int> editedAtMs;
+  final Value<int?> baseUpdatedAtMs;
+  final Value<bool> isWaiting;
+  final Value<String?> account;
+  final Value<int> rowid;
+  const UnsentEditsTableCompanion({
+    this.seriesId = const Value.absent(),
+    this.field = const Value.absent(),
+    this.value = const Value.absent(),
+    this.base = const Value.absent(),
+    this.sent = const Value.absent(),
+    this.editedAtMs = const Value.absent(),
+    this.baseUpdatedAtMs = const Value.absent(),
+    this.isWaiting = const Value.absent(),
+    this.account = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UnsentEditsTableCompanion.insert({
+    required String seriesId,
+    required String field,
+    required String value,
+    required String base,
+    this.sent = const Value.absent(),
+    required int editedAtMs,
+    this.baseUpdatedAtMs = const Value.absent(),
+    this.isWaiting = const Value.absent(),
+    this.account = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : seriesId = Value(seriesId),
+       field = Value(field),
+       value = Value(value),
+       base = Value(base),
+       editedAtMs = Value(editedAtMs);
+  static Insertable<UnsentEditsTableData> custom({
+    Expression<String>? seriesId,
+    Expression<String>? field,
+    Expression<String>? value,
+    Expression<String>? base,
+    Expression<String>? sent,
+    Expression<int>? editedAtMs,
+    Expression<int>? baseUpdatedAtMs,
+    Expression<bool>? isWaiting,
+    Expression<String>? account,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (seriesId != null) 'series_id': seriesId,
+      if (field != null) 'field': field,
+      if (value != null) 'value': value,
+      if (base != null) 'base': base,
+      if (sent != null) 'sent': sent,
+      if (editedAtMs != null) 'edited_at_ms': editedAtMs,
+      if (baseUpdatedAtMs != null) 'base_updated_at_ms': baseUpdatedAtMs,
+      if (isWaiting != null) 'is_waiting': isWaiting,
+      if (account != null) 'account': account,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UnsentEditsTableCompanion copyWith({
+    Value<String>? seriesId,
+    Value<String>? field,
+    Value<String>? value,
+    Value<String>? base,
+    Value<String?>? sent,
+    Value<int>? editedAtMs,
+    Value<int?>? baseUpdatedAtMs,
+    Value<bool>? isWaiting,
+    Value<String?>? account,
+    Value<int>? rowid,
+  }) {
+    return UnsentEditsTableCompanion(
+      seriesId: seriesId ?? this.seriesId,
+      field: field ?? this.field,
+      value: value ?? this.value,
+      base: base ?? this.base,
+      sent: sent ?? this.sent,
+      editedAtMs: editedAtMs ?? this.editedAtMs,
+      baseUpdatedAtMs: baseUpdatedAtMs ?? this.baseUpdatedAtMs,
+      isWaiting: isWaiting ?? this.isWaiting,
+      account: account ?? this.account,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seriesId.present) {
+      map['series_id'] = Variable<String>(seriesId.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (base.present) {
+      map['base'] = Variable<String>(base.value);
+    }
+    if (sent.present) {
+      map['sent'] = Variable<String>(sent.value);
+    }
+    if (editedAtMs.present) {
+      map['edited_at_ms'] = Variable<int>(editedAtMs.value);
+    }
+    if (baseUpdatedAtMs.present) {
+      map['base_updated_at_ms'] = Variable<int>(baseUpdatedAtMs.value);
+    }
+    if (isWaiting.present) {
+      map['is_waiting'] = Variable<bool>(isWaiting.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UnsentEditsTableCompanion(')
+          ..write('seriesId: $seriesId, ')
+          ..write('field: $field, ')
+          ..write('value: $value, ')
+          ..write('base: $base, ')
+          ..write('sent: $sent, ')
+          ..write('editedAtMs: $editedAtMs, ')
+          ..write('baseUpdatedAtMs: $baseUpdatedAtMs, ')
+          ..write('isWaiting: $isWaiting, ')
+          ..write('account: $account, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2793,11 +3373,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $LibraryListsTableTable(this);
   late final $LibraryListEntriesTableTable libraryListEntriesTable =
       $LibraryListEntriesTableTable(this);
+  late final $UnsentEditsTableTable unsentEditsTable = $UnsentEditsTableTable(
+    this,
+  );
   late final SeriesDao seriesDao = SeriesDao(this as AppDatabase);
   late final LibraryEntriesDao libraryEntriesDao = LibraryEntriesDao(
     this as AppDatabase,
   );
   late final LibraryListsDao libraryListsDao = LibraryListsDao(
+    this as AppDatabase,
+  );
+  late final UnsentEditsDao unsentEditsDao = UnsentEditsDao(
     this as AppDatabase,
   );
   @override
@@ -2809,6 +3395,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     libraryEntriesTable,
     libraryListsTable,
     libraryListEntriesTable,
+    unsentEditsTable,
   ];
 }
 
@@ -4439,6 +5026,307 @@ typedef $$LibraryListEntriesTableTableProcessedTableManager =
       LibraryListEntriesTableData,
       PrefetchHooks Function()
     >;
+typedef $$UnsentEditsTableTableCreateCompanionBuilder =
+    UnsentEditsTableCompanion Function({
+      required String seriesId,
+      required String field,
+      required String value,
+      required String base,
+      Value<String?> sent,
+      required int editedAtMs,
+      Value<int?> baseUpdatedAtMs,
+      Value<bool> isWaiting,
+      Value<String?> account,
+      Value<int> rowid,
+    });
+typedef $$UnsentEditsTableTableUpdateCompanionBuilder =
+    UnsentEditsTableCompanion Function({
+      Value<String> seriesId,
+      Value<String> field,
+      Value<String> value,
+      Value<String> base,
+      Value<String?> sent,
+      Value<int> editedAtMs,
+      Value<int?> baseUpdatedAtMs,
+      Value<bool> isWaiting,
+      Value<String?> account,
+      Value<int> rowid,
+    });
+
+class $$UnsentEditsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $UnsentEditsTableTable> {
+  $$UnsentEditsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get seriesId => $composableBuilder(
+    column: $table.seriesId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sent => $composableBuilder(
+    column: $table.sent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get editedAtMs => $composableBuilder(
+    column: $table.editedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseUpdatedAtMs => $composableBuilder(
+    column: $table.baseUpdatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isWaiting => $composableBuilder(
+    column: $table.isWaiting,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UnsentEditsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $UnsentEditsTableTable> {
+  $$UnsentEditsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get seriesId => $composableBuilder(
+    column: $table.seriesId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sent => $composableBuilder(
+    column: $table.sent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get editedAtMs => $composableBuilder(
+    column: $table.editedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseUpdatedAtMs => $composableBuilder(
+    column: $table.baseUpdatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isWaiting => $composableBuilder(
+    column: $table.isWaiting,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UnsentEditsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UnsentEditsTableTable> {
+  $$UnsentEditsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get seriesId =>
+      $composableBuilder(column: $table.seriesId, builder: (column) => column);
+
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get base =>
+      $composableBuilder(column: $table.base, builder: (column) => column);
+
+  GeneratedColumn<String> get sent =>
+      $composableBuilder(column: $table.sent, builder: (column) => column);
+
+  GeneratedColumn<int> get editedAtMs => $composableBuilder(
+    column: $table.editedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get baseUpdatedAtMs => $composableBuilder(
+    column: $table.baseUpdatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isWaiting =>
+      $composableBuilder(column: $table.isWaiting, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+}
+
+class $$UnsentEditsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UnsentEditsTableTable,
+          UnsentEditsTableData,
+          $$UnsentEditsTableTableFilterComposer,
+          $$UnsentEditsTableTableOrderingComposer,
+          $$UnsentEditsTableTableAnnotationComposer,
+          $$UnsentEditsTableTableCreateCompanionBuilder,
+          $$UnsentEditsTableTableUpdateCompanionBuilder,
+          (
+            UnsentEditsTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $UnsentEditsTableTable,
+              UnsentEditsTableData
+            >,
+          ),
+          UnsentEditsTableData,
+          PrefetchHooks Function()
+        > {
+  $$UnsentEditsTableTableTableManager(
+    _$AppDatabase db,
+    $UnsentEditsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UnsentEditsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UnsentEditsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UnsentEditsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> seriesId = const Value.absent(),
+                Value<String> field = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<String> base = const Value.absent(),
+                Value<String?> sent = const Value.absent(),
+                Value<int> editedAtMs = const Value.absent(),
+                Value<int?> baseUpdatedAtMs = const Value.absent(),
+                Value<bool> isWaiting = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UnsentEditsTableCompanion(
+                seriesId: seriesId,
+                field: field,
+                value: value,
+                base: base,
+                sent: sent,
+                editedAtMs: editedAtMs,
+                baseUpdatedAtMs: baseUpdatedAtMs,
+                isWaiting: isWaiting,
+                account: account,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String seriesId,
+                required String field,
+                required String value,
+                required String base,
+                Value<String?> sent = const Value.absent(),
+                required int editedAtMs,
+                Value<int?> baseUpdatedAtMs = const Value.absent(),
+                Value<bool> isWaiting = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UnsentEditsTableCompanion.insert(
+                seriesId: seriesId,
+                field: field,
+                value: value,
+                base: base,
+                sent: sent,
+                editedAtMs: editedAtMs,
+                baseUpdatedAtMs: baseUpdatedAtMs,
+                isWaiting: isWaiting,
+                account: account,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UnsentEditsTableTable, UnsentEditsTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UnsentEditsTableTable,
+                    UnsentEditsTableData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UnsentEditsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UnsentEditsTableTable,
+      UnsentEditsTableData,
+      $$UnsentEditsTableTableFilterComposer,
+      $$UnsentEditsTableTableOrderingComposer,
+      $$UnsentEditsTableTableAnnotationComposer,
+      $$UnsentEditsTableTableCreateCompanionBuilder,
+      $$UnsentEditsTableTableUpdateCompanionBuilder,
+      (
+        UnsentEditsTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $UnsentEditsTableTable,
+          UnsentEditsTableData
+        >,
+      ),
+      UnsentEditsTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4454,6 +5342,8 @@ class $AppDatabaseManager {
         _db,
         _db.libraryListEntriesTable,
       );
+  $$UnsentEditsTableTableTableManager get unsentEditsTable =>
+      $$UnsentEditsTableTableTableManager(_db, _db.unsentEditsTable);
 }
 
 mixin _$SeriesDaoMixin on DatabaseAccessor<AppDatabase> {

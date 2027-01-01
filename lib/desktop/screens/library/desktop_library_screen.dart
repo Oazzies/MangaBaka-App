@@ -11,6 +11,7 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_lists_section.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_selection.dart';
 import 'package:mangabaka_app/desktop/screens/library/desktop_library_status_list.dart';
+import 'package:mangabaka_app/desktop/screens/library/desktop_waiting_edits_button.dart';
 import 'package:mangabaka_app/desktop/screens/lists/desktop_lists_page.dart';
 import 'package:mangabaka_app/desktop/shell/desktop_shell.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_filter_panel.dart';

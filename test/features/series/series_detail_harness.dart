@@ -172,7 +172,11 @@ class MockProfileAuthService extends ChangeNotifier
   @override
   Future<void> logout() async {}
   @override
+  final Object session = Object();
+  @override
   Future<void> ensureLibraryOwner() async {}
+  @override
+  Future<String?> libraryOwnerId() async => null;
   @override
   Future<bool> hasSession() async => _isLoggedIn;
   @override

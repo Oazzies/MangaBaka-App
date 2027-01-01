@@ -1,6 +1,7 @@
 ﻿import 'dart:io';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/developer/developer_tools.dart';
 import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:flutter/services.dart';
@@ -28,7 +29,6 @@ import 'package:mangabaka_app/features/updates/widgets/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 

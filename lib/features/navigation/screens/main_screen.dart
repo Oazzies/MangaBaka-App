@@ -19,6 +19,7 @@ import 'package:mangabaka_app/features/home/screens/home_screen.dart';
 import 'package:mangabaka_app/features/library/screens/library_screen.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/widgets/sync_progress_overlay.dart';
+import 'package:mangabaka_app/features/library/widgets/waiting/edit_notices.dart';
 import 'package:mangabaka_app/features/navigation/models/nav_destinations.dart';
 import 'package:mangabaka_app/features/navigation/widgets/main_nav_rail.dart';
 import 'package:mangabaka_app/features/navigation/widgets/nav_rail_scope.dart';
@@ -154,12 +155,15 @@ class MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: LocalizationService(),
-      builder: (context, _) => SelectorBuilder(
-        listenable: SettingsManager(),
-        select: () => SettingsManager().landscapeAppBarPosition,
-        builder: (context, position) => _layout(context, position),
+    return EditNotices(
+      edits: getIt<LibraryService>().waitingEdits,
+      child: ListenableBuilder(
+        listenable: LocalizationService(),
+        builder: (context, _) => SelectorBuilder(
+          listenable: SettingsManager(),
+          select: () => SettingsManager().landscapeAppBarPosition,
+          builder: (context, position) => _layout(context, position),
+        ),
       ),
     );
   }

@@ -39,7 +39,7 @@ class BackendHealthService {
   int _consecutiveFailures = 0;
   Timer? _probeTimer;
   int _probeAttempt = 0;
-  bool _probing = false;
+  Future<bool>? _probe;
   bool _disposed = false;
 
   bool get isDown => status.value == BackendHealthStatus.down;
@@ -97,9 +97,10 @@ class BackendHealthService {
     }
   }
 
-  Future<void> checkNow() async {
-    _logger.info('Backend health: manual recovery check requested');
-    await _probeOnce();
+  /// Whether the server answers. A failure here does not count towards an outage.
+  Future<bool> checkNow() {
+    _logger.info('Backend health: check requested');
+    return _probeOnce();
   }
 
   void _startProbe() {
@@ -112,9 +113,10 @@ class BackendHealthService {
     _probeTimer = null;
   }
 
-  Future<void> _probeOnce() async {
-    if (_probing) return;
-    _probing = true;
+  Future<bool> _probeOnce() =>
+      _probe ??= _runProbe().whenComplete(() => _probe = null);
+
+  Future<bool> _runProbe() async {
     _probeAttempt++;
     try {
       // Any status under 500, even 404, means the origin behind Cloudflare is up.
@@ -127,23 +129,20 @@ class BackendHealthService {
 
       if (response.statusCode < 500) {
         _logger.info(
-          'Backend health: DOWN → OK — recovery probe #$_probeAttempt '
-          'succeeded (HTTP ${response.statusCode})',
-        );
-        reportSuccess();
-      } else {
-        _logger.info(
-          'Backend health: recovery probe #$_probeAttempt — still down '
+          'Backend health: probe #$_probeAttempt succeeded '
           '(HTTP ${response.statusCode})',
         );
+        reportSuccess();
+        return true;
       }
-    } catch (e) {
       _logger.info(
-        'Backend health: recovery probe #$_probeAttempt — still down ($e)',
+        'Backend health: probe #$_probeAttempt — down '
+        '(HTTP ${response.statusCode})',
       );
-    } finally {
-      _probing = false;
+    } catch (e) {
+      _logger.info('Backend health: probe #$_probeAttempt — down ($e)');
     }
+    return false;
   }
 
   void dispose() {

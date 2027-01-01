@@ -53,7 +53,9 @@ void setupServiceLocator() {
 
   getIt.registerSingleton<AppDatabase>(AppDatabase());
 
-  getIt.registerSingleton<ProfileAuthService>(ProfileAuthService());
+  getIt.registerSingleton<ProfileAuthService>(
+    ProfileAuthService(unsentEdits: getIt<AppDatabase>().unsentEditsDao),
+  );
 
   getIt.registerSingleton<MetadataService>(MetadataService());
 
@@ -69,7 +71,11 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<SeriesSearchService>(() => SeriesSearchService());
 
   getIt.registerSingleton<LibraryService>(
-    LibraryService(auth: getIt<ProfileAuthService>()),
+    LibraryService(
+      auth: getIt<ProfileAuthService>(),
+      health: getIt<BackendHealthService>(),
+    ),
+    dispose: (service) => service.waitingEdits.dispose(),
   );
   getIt.registerLazySingleton<LibraryListsService>(
     () => LibraryListsService(database: getIt<AppDatabase>()),

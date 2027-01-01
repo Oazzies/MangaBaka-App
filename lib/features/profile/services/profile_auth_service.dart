@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +10,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_health.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
@@ -32,7 +32,6 @@ class ProfileAuthService extends ChangeNotifier {
   final AuthNetworkClient _network;
 
   final Future<TokenResponse?> Function(String refreshToken)? _refresher;
-  final Future<void> Function() _clearLibrary;
   final LibraryOwner _owner;
   final Future<TokenResponse?> Function()? _authorizer;
 
@@ -42,12 +41,15 @@ class ProfileAuthService extends ChangeNotifier {
     @visibleForTesting
     Future<TokenResponse?> Function(String refreshToken)? refresher,
     @visibleForTesting Future<void> Function()? clearLibrary,
+    UnsentEditsDao? unsentEdits,
     @visibleForTesting Future<TokenResponse?> Function()? authorizer,
   }) : _storage = storage ?? AuthStorage(),
        _network = network ?? AuthNetworkClient(),
        _refresher = refresher,
-       _clearLibrary = clearLibrary ?? _clearLibraryFromLocator,
-       _owner = LibraryOwner(clearLibrary ?? _clearLibraryFromLocator),
+       _owner = LibraryOwner(
+         clearLibrary ?? _clearLibraryFromLocator,
+         unsentEdits,
+       ),
        _authorizer = authorizer;
 
   static Future<void> _clearLibraryFromLocator() =>
@@ -109,6 +111,7 @@ class ProfileAuthService extends ChangeNotifier {
         );
         _cachedProfile = await _storage.getCachedProfile();
         if (_cachedProfile != null) {
+          await _owner.adopt(_cachedProfile!.id);
           _logger.fine(
             'Loaded cached profile for: ${_cachedProfile!.preferredUsername ?? _cachedProfile!.id}',
           );
@@ -176,6 +179,16 @@ class ProfileAuthService extends ChangeNotifier {
 
   Future<void> logout() => _logoutImpl(this);
 
+  /// The account an edit is made for, also after its session expired. Null while that of a new
+  /// session is not read yet.
+  Future<String?> libraryOwnerId() async {
+    final id = await _owner.id();
+    if (id == null && !await hasSession()) throw SessionExpiredException();
+    return id;
+  }
+
+  Object get session => _owner.session;
+
   /// Throws while the local library may still hold another account's entries.
-  Future<void> ensureLibraryOwner() => _ensureLibraryOwnerImpl(this);
+  Future<void> ensureLibraryOwner() => _owner.ensure(_loadProfileShared);
 }

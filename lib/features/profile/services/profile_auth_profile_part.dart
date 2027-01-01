@@ -45,8 +45,17 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     }
 
     self._logger.info('OAuth2 authorization successful. Persisting tokens...');
-    await _persistTokensImpl(self, response);
-    await _persistGrantedScopesImpl(self, response);
+    final granted = response;
+    await self._owner.signIn(() async {
+      try {
+        await _persistTokensImpl(self, granted);
+      } catch (_) {
+        // One of the two tokens can still be of an earlier account.
+        await _dropTokens(self);
+        rethrow;
+      }
+      await _persistGrantedScopesImpl(self, granted);
+    });
     self._hasSessionCache = true;
   } on AuthCancelledException {
     self._logger.info('Login cancelled by user');
@@ -54,16 +63,9 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     rethrow;
   } catch (e, st) {
     self.awaitingBrowser.value = false;
-    if (e is PlatformException &&
-        (e.code == 'authorize_and_exchange_code_failed' ||
-            e.code == 'user_cancelled')) {
-      final msg = e.message?.toLowerCase() ?? '';
-      if (msg.contains('cancelled') ||
-          msg.contains('canceled') ||
-          msg.contains('user')) {
-        self._logger.info('Login cancelled by user');
-        throw AuthCancelledException();
-      }
+    if (isCancelledSignIn(e)) {
+      self._logger.info('Login cancelled by user');
+      throw AuthCancelledException();
     }
     self._logger.severe('Login flow failed', e, st);
     if (e is AppException) rethrow;
@@ -95,16 +97,6 @@ Future<void> _loginImpl(ProfileAuthService self) async {
   }
 }
 
-Future<void> _ensureLibraryOwnerImpl(ProfileAuthService self) async {
-  if (await self._owner.isSettled()) return;
-  await self._loadProfileShared();
-  if (await self._owner.isSettled()) return;
-  throw AuthException(
-    message: 'Local library may belong to another account',
-    code: 'LIBRARY_OWNER_UNVERIFIED',
-  );
-}
-
 extension on ProfileAuthService {
   /// Concurrent callers share one request; does not notify listeners.
   Future<MbProfile> _loadProfileShared() => _profileLoad ??= _loadProfileImpl(
@@ -113,13 +105,20 @@ extension on ProfileAuthService {
 }
 
 Future<MbProfile> _loadProfileImpl(ProfileAuthService self) async {
-  final profile = await self._network.fetchProfile(self.sendAuthorized);
-  self._cachedProfile = profile;
-  await self._storage.cacheProfile(profile);
-  if (await self._owner.isUnverified()) {
-    await self._owner.reconcile(profile.id);
+  final session = self._owner.session;
+  try {
+    final profile = await self._network.fetchProfile(self.sendAuthorized);
+    if (session == self._owner.session) {
+      self._cachedProfile = profile;
+      await self._storage.cacheProfile(profile);
+      await self._owner.confirm(profile.id, session);
+      if (session == self._owner.session) return profile;
+    }
+  } catch (_) {
+    if (session == self._owner.session) rethrow;
   }
-  return profile;
+  await self._owner.signInDone;
+  return _loadProfileImpl(self);
 }
 
 Future<MbProfile> _fetchProfileImpl(
@@ -171,14 +170,7 @@ Future<void> _logoutImpl(ProfileAuthService self) async {
     self._grantedScopes = null;
     self._unsavedRefreshToken = null;
     self._hasSessionCache = false;
-
-    try {
-      await self._clearLibrary();
-      await self._owner.forget();
-    } catch (e) {
-      self._logger.warning('Failed to clear library on logout: $e');
-    }
-
+    await self._owner.signOut();
     self._notifyStateChanged();
   } catch (e, st) {
     self._logger.severe('Failed to logout', e, st);

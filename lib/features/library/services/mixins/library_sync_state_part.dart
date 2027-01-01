@@ -42,6 +42,21 @@ Future<bool> _noStoredSeries(AppDatabase database) async {
   return await query.getSingleOrNull() == null;
 }
 
+/// A bootstrap replays every entry and list, so whatever it did not name is gone.
+Future<void> _prune(
+  AppDatabase database,
+  Set<String>? seen,
+  Set<int>? seenLists,
+) => database.transaction(() async {
+  if (seen != null && seen.isNotEmpty) {
+    await database.libraryEntriesDao.deleteEntriesNotIn(seen.toList());
+  }
+  if (seenLists != null) {
+    await database.libraryListsDao.pruneListsNotIn(seenLists);
+    await database.libraryListsDao.pruneMembershipsWithoutEntry();
+  }
+});
+
 extension on LibrarySyncMixin {
   /// Settling the owner may clear the library, which cancels any run in flight,
   /// so it happens before this run claims the sync.

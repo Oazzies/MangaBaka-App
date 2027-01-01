@@ -107,7 +107,7 @@ void main() {
       expect(updated.progressVolume, 10);
     });
 
-    test('rolls back state, chapter, and volume when server fails', () async {
+    test('rolls back state, chapter, and volume when the server refuses', () async {
       await SettingsManager().init();
       await SettingsManager().setAutoCompleteSeriesStatus(
         AutoCompleteProgressMode.always,
@@ -123,7 +123,7 @@ void main() {
 
       await expectLater(
         h.withServer(
-          (_) async => http.Response('boom', 500),
+          (_) async => http.Response('boom', 400),
           () => h.service.updateLibraryEntryProgress('42', progressChapter: 83),
         ),
         throwsA(isA<ApiException>()),
