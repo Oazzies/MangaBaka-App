@@ -32,18 +32,8 @@ class SeriesQuickActionButton extends StatefulWidget {
 class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
   int? _optimisticProgress;
 
-  /// Taps whose write has no answer yet.
+  /// Until the last tap is answered, each queued write shows its own, older number in the entry.
   int _waiting = 0;
-
-  @override
-  void didUpdateWidget(covariant SeriesQuickActionButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Writes go out one at a time, and each moves the local copy to its own, older number first.
-    if (_waiting == 0 &&
-        oldWidget.entry?.progressChapter != widget.entry?.progressChapter) {
-      _optimisticProgress = null;
-    }
-  }
 
   void _onAnswered() {
     _waiting--;
