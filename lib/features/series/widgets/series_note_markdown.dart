@@ -7,6 +7,8 @@ import 'package:mangabaka_app/core/navigation/external_links.dart';
 class SeriesNoteMarkdown extends StatelessWidget {
   final String data;
   final bool selectable;
+
+  /// How images draw; by default those from the web load and any other shows its alt text.
   final MarkdownImageBuilder? imageBuilder;
 
   const SeriesNoteMarkdown({
@@ -29,7 +31,16 @@ class SeriesNoteMarkdown extends StatelessWidget {
       data: data,
       selectable: selectable,
       softLineBreak: true,
-      imageBuilder: imageBuilder,
+      imageBuilder:
+          imageBuilder ??
+          (uri, title, alt) => ExternalLinks.isAllowed(uri)
+              ? Image.network(
+                  uri.toString(),
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                )
+              : alt == null || alt.trim().isEmpty
+              ? const SizedBox.shrink()
+              : Text(alt, style: bodyStyle.copyWith(color: c.textMuted)),
       onTapLink: (text, href, title) {
         final uri = ExternalLinks.parse(href);
         if (uri != null) ExternalLinks.open(uri);
