@@ -51,6 +51,7 @@ abstract class LibraryServiceBase {
     api: authorizedApi,
     account: () => auth.libraryOwnerId(),
     confirmAccount: () => auth.ensureLibraryOwner(),
+    session: () => auth.session,
     isUnreachable: () => health?.isDown ?? false,
   );
 

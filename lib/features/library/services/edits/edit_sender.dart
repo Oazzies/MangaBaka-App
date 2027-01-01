@@ -18,6 +18,7 @@ class EditSender {
     required this.api,
     required this.account,
     required this.confirmAccount,
+    required this.session,
     required this.isUnreachable,
   });
 
@@ -28,6 +29,9 @@ class EditSender {
 
   /// Throws while the session may belong to another account than the library.
   final Future<void> Function() confirmAccount;
+
+  /// Another object after each sign-in and sign-out.
+  final Object Function() session;
   final bool Function() isUnreachable;
 
   static final _logger = LoggingService.logger;
@@ -55,8 +59,9 @@ class EditSender {
     }
     try {
       final isHeldBack = await _inTurn(seriesId, () async {
+        final Object session;
         try {
-          await _confirmAccount();
+          session = await _confirmAccount();
         } catch (_) {
           await unsent.wait(seriesId, saved.values.keys);
           rethrow;
@@ -65,7 +70,7 @@ class EditSender {
             ? await unsent.beginSend(seriesId, saved.values)
             : saved.values;
         if (values == null) return true;
-        if (values.isNotEmpty) await _put(seriesId, values, what);
+        if (values.isNotEmpty) await _put(seriesId, values, what, session);
         return false;
       });
       if (isHeldBack) onWaits?.call(wasTried: false);
@@ -85,9 +90,12 @@ class EditSender {
     }
   }
 
-  Future<void> _confirmAccount() async {
+  /// The session the account was confirmed for.
+  Future<Object> _confirmAccount() async {
+    final session = this.session();
     try {
       await confirmAccount();
+      return session;
     } on ApiException catch (e, st) {
       // The server's answer on the account, not on the edit.
       throw AuthException(
@@ -137,7 +145,8 @@ class EditSender {
   Future<void> _put(
     String seriesId,
     EntryValues values,
-    String what, {
+    String what,
+    Object session, {
     bool keepsRefused = false,
   }) {
     bool isFinal(Object e) =>
@@ -148,14 +157,20 @@ class EditSender {
       isRefusal: isFinal,
       () async {
         try {
-          final response = await api.send(
-            'Update $what',
-            (client, headers) => client.put(
+          final response = await api.send('Update $what', (client, headers) {
+            // Also asked for each repeat after a 401 or 429, which takes the newest token.
+            if (!identical(session, this.session())) {
+              throw AuthException(
+                message: 'Another session began meanwhile',
+                code: 'SESSION_CHANGED',
+              );
+            }
+            return client.put(
               Uri.parse('${LibraryConstants.baseUrl}/$seriesId'),
               headers: headers,
               body: jsonEncode(values.toRequest()),
-            ),
-          );
+            );
+          });
           if (response.statusCode != 200) {
             throw ApiException(
               message: 'Failed to update entry $what',
@@ -223,7 +238,7 @@ class EditSender {
     var isSplit = false;
     Object? failure;
     while (true) {
-      await _confirmAccount();
+      final session = await _confirmAccount();
       final values = await unsent.beginSendWaiting(
         seriesId,
         single: isSplit,
@@ -235,6 +250,7 @@ class EditSender {
           seriesId,
           values,
           'waiting',
+          session,
           keepsRefused: values.length > 1,
         );
       } catch (e) {

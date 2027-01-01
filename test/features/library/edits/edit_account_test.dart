@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
@@ -85,6 +86,63 @@ void main() {
       expect(await h.unsent(), isEmpty);
     });
   }
+
+  for (final (status, signsOut) in const [
+    (401, true),
+    (401, false),
+    (429, true),
+    (429, false),
+  ]) {
+    test('an edit answered $status is not repeated for who signed in '
+        'meanwhile, after a sign-out: $signsOut', () async {
+      await ownedBy('me');
+      seedSession(storage, access: 'mine');
+      final answer = Completer<http.Response>();
+      final senders = <String?>[];
+      await h.crud.withServer(
+        (r) async {
+          if (r.method != 'PUT') return h.server.call(r);
+          senders.add(r.headers['Authorization']);
+          return senders.length == 1 ? answer.future : h.server.call(r);
+        },
+        () async {
+          final edit = h.library.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 11,
+          );
+          await pumpEventQueue();
+          expect(senders, ['Bearer mine']);
+          if (signsOut) await auth.logout();
+          network.id.complete('someone-else');
+          await auth.login();
+          answer.complete(
+            http.Response('', status, headers: {'retry-after': '0'}),
+          );
+          await edit;
+        },
+      );
+      expect(senders, ['Bearer mine']);
+      expect(h.onServer['progress_chapter'], 10);
+    });
+  }
+
+  test('a tap taken back while signed out never lowers the website', () async {
+    await ownedBy('me');
+    for (final chapter in const [11, 10]) {
+      await h.run(
+        () => h.library.updateLibraryEntryProgress(
+          '42',
+          progressChapter: chapter,
+        ),
+      );
+    }
+    h.onWebsite({'progress_chapter': 11}, later: false);
+    network.id.complete('me');
+    await h.run(auth.login);
+    await h.reconnect();
+    expect(h.onServer['progress_chapter'], 11);
+    expect(h.puts, isEmpty);
+  });
 
   test('a sign-in whose profile cannot be read keeps what waits', () async {
     await ownedBy('me');

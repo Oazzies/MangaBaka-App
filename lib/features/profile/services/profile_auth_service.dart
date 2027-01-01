@@ -188,6 +188,9 @@ class ProfileAuthService extends ChangeNotifier {
     return id;
   }
 
+  /// Another object after each sign-in and sign-out.
+  Object get session => _owner.session;
+
   /// Throws while the local library may still hold another account's entries.
   Future<void> ensureLibraryOwner() => _owner.ensure(_loadProfileShared);
 }
