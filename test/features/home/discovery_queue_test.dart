@@ -125,7 +125,8 @@ void main() {
       await controller.loadQueue();
 
       expect(controller.isReady, isFalse);
-      expect(controller.errorMessage, 'discovery_queue_sign_in');
+      expect(controller.isSignedOut, isTrue);
+      expect(controller.errorMessage, isNull);
       expect(controller.queue, isEmpty);
     });
 

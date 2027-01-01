@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_icons.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -12,6 +13,7 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/home/controllers/discovery_queue_controller.dart';
 import 'package:mangabaka_app/features/home/widgets/discovery_queue_controls.dart';
 import 'package:mangabaka_app/features/home/widgets/discovery_queue_states.dart';
+import 'package:mangabaka_app/features/lists/widgets/sign_in_prompt.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 
@@ -132,7 +134,14 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
       return const Center(child: MbSpinner());
     }
 
-    // Signed out also reads as not ready; its message says why.
+    if (_controller.isSignedOut) {
+      return SignInPrompt(
+        auth: _controller.auth,
+        icon: MbIcons.compass,
+        messageKey: 'discovery_queue_sign_in',
+      );
+    }
+
     if (_controller.errorMessage != null && _controller.queue.isEmpty) {
       return DiscoveryQueueErrorState(
         l10n: l10n,
