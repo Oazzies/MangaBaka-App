@@ -46,7 +46,7 @@ List<Widget> buildStackDetailEntrySlivers(
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.only(top: 48),
-          child: snapshot.hasError
+          child: snapshot.hasFailed
               ? StackErrorState(error: snapshot.error!, onRetry: onRetry)
               : const Center(child: MbSpinner()),
         ),

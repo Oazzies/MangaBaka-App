@@ -5,6 +5,11 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_detail.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
 
+extension FinishedLoad<T> on AsyncSnapshot<T> {
+  /// Unlike [hasError], false while it is tried again: FutureBuilder holds on to the old error.
+  bool get hasFailed => hasError && connectionState == ConnectionState.done;
+}
+
 Future<bool> confirmStackDelete(BuildContext context, String title) async {
   final l10n = LocalizationService();
   final ok = await showDialog<bool>(

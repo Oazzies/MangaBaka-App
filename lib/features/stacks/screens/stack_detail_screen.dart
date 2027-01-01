@@ -195,7 +195,7 @@ class _StackDetailScreenState extends State<StackDetailScreen> {
       future: _detail,
       builder: (context, snapshot) {
         final summary = _summary;
-        if (summary == null && snapshot.hasError) {
+        if (summary == null && snapshot.hasFailed) {
           return StackErrorState(error: snapshot.error!, onRetry: _retry);
         }
         if (summary == null) return const Center(child: MbSpinner());
