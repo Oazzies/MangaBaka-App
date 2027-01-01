@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_bar_shell.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_suggestions_panel.dart';
@@ -65,6 +66,19 @@ void main() {
     final box = tester.getRect(field);
     expect(tester.getRect(panel).topLeft, box.bottomLeft + const Offset(0, 6));
     expect(tester.getRect(panel).width, box.width);
+    await finish(tester);
+  });
+
+  testWidgets('their shadow has the corners of the panel', (tester) async {
+    await open(tester);
+    final shadow = tester.widget<Material>(
+      find.ancestor(of: panel, matching: find.byType(Material)).first,
+    );
+    expect(shadow.elevation, greaterThan(0));
+    expect(
+      shadow.borderRadius,
+      BorderRadius.circular(AppConstants.largeRadius),
+    );
     await finish(tester);
   });
 

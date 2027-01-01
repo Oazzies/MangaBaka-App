@@ -24,7 +24,11 @@ void main() {
     await SettingsManager().init();
   });
 
-  Widget harness({required List<Series> series, required bool loading}) {
+  Widget harness({
+    required List<Series> series,
+    required bool loading,
+    VoidCallback? onRetry,
+  }) {
     return MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
@@ -35,6 +39,7 @@ void main() {
             window: 7,
             onTypeChanged: (_) {},
             onWindowChanged: (_) {},
+            onRetry: onRetry,
           ),
         ),
       ),
@@ -125,5 +130,24 @@ void main() {
     await tester.pump();
     expect(find.text('no_results'), findsOneWidget);
     expect(tester.getSize(find.byType(HomeTrendingSection)), filled);
+  });
+
+  testWidgets('a failed load has a Retry and keeps the banner height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(harness(series: [_series(1)], loading: false));
+    await tester.pump(const Duration(seconds: 1));
+    final filled = tester.getSize(find.byType(HomeTrendingSection));
+
+    var retries = 0;
+    await tester.pumpWidget(
+      harness(series: const [], loading: false, onRetry: () => retries++),
+    );
+    await tester.pump();
+    expect(find.text('no_results'), findsNothing);
+    expect(find.text('failed_to_load'), findsOneWidget);
+    expect(tester.getSize(find.byType(HomeTrendingSection)), filled);
+    await tester.tap(find.text('RETRY'));
+    expect(retries, 1);
   });
 }

@@ -242,12 +242,12 @@ class _Track {
   String? finish;
   bool isPrivate = false;
 
-  /// Mihon keeps a local midnight.
-  static String? _day(int? millis) => millis == null || millis <= 0
-      ? null
-      : DateTime.fromMillisecondsSinceEpoch(
-          millis,
-        ).toIso8601String().substring(0, 10);
+  /// Mihon keeps a local midnight. No [DateTime] can be later than 8640000000000000.
+  static String? _day(int? millis) {
+    if (millis == null || millis <= 0 || millis > 8640000000000000) return null;
+    final day = DateTime.fromMillisecondsSinceEpoch(millis);
+    return day.toIso8601String().substring(0, 10);
+  }
 
   (TrackerSite, String)? get siteId {
     final id = mediaId;

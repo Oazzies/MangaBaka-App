@@ -26,13 +26,16 @@ class ProfileStatisticsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              l10n.translate('at_a_glance').toUpperCase(),
-              style: AppTypography.display(
-                color: context.colors.text,
-                fontSize: 20,
+            Expanded(
+              child: Text(
+                l10n.translate('at_a_glance').toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.display(
+                  color: context.colors.text,
+                  fontSize: 20,
+                ),
               ),
             ),
             TextButton(

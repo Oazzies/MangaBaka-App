@@ -9,6 +9,9 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+  errors:
+    # Flutter 3.50 deprecates its built-in Material library. Goes once the app uses material_ui.
+    deprecated_member_use: ignore
 
 linter:
   rules:

@@ -106,7 +106,11 @@ class LibraryImporter {
     return _check(backup.id, account, writes, sent, created, movedOn, error);
   }
 
-  Future<BackupInfo> _save(AccountSnapshot account, BackupReason reason) async {
+  Future<BackupInfo> _save(
+    AccountSnapshot account,
+    BackupReason reason, {
+    String? undoing,
+  }) async {
     var series = const <int, Series>{};
     try {
       series = await _knownSeries?.call() ?? series;
@@ -114,7 +118,12 @@ class LibraryImporter {
       // Titles only make the file readable; the ids are what a restore uses.
       _logger.warning('A backup is saved without titles', e, st);
     }
-    return _backups.save(account, reason: reason, series: series);
+    return _backups.save(
+      account,
+      reason: reason,
+      series: series,
+      undoing: undoing,
+    );
   }
 
   Future<Map<String, int>> _listIds(
@@ -223,27 +232,17 @@ class LibraryImporter {
     final record = await _backups.record(backupId);
     if (record == null) throw const TransferException('import_undo_failed');
     final before = await _backups.read(backupId);
+    final at = await _backups.madeAt(backupId);
+    final writtenSince = await _backups.writtenSince(backupId);
     final now = await _reader.read();
-    await _save(now, BackupReason.beforeUndo);
+    await _save(now, BackupReason.beforeUndo, undoing: backupId);
 
-    final remove = <int>[];
-    final restore = <AccountEntry>[];
-    var kept = 0;
-    for (final write in record.writes) {
-      final entry = now[write.seriesId];
-      final old = before[write.seriesId];
-      if (entry == null) {
-        if (!write.isNew) kept++;
-      } else if (!write.isUntouched(entry)) {
-        // An import cut short leaves the entries it never reached exactly as they were.
-        if (write.isNew || !entry.sameContent(old)) kept++;
-      } else if (write.isNew) {
-        remove.add(write.seriesId);
-      } else if (old != null) {
-        restore.add(old);
-      }
-    }
-
+    final (:remove, :restore, :kept) = record.undo(
+      before: before,
+      now: now,
+      at: at,
+      writtenSince: writtenSince,
+    );
     if (remove.isNotEmpty) await _actions.deleteEntries(remove);
     await _writer.run([
       for (final old in restore)

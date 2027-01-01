@@ -28,7 +28,10 @@ void main() {
           home: Scaffold(
             body: NoteEditorDialog(
               initialNote: '# Arc 1\n**Great** start',
-              onSave: (value) => savedNote = value,
+              onSave: (value) async {
+                savedNote = value;
+                return true;
+              },
             ),
           ),
         ),
@@ -60,7 +63,7 @@ void main() {
           home: Scaffold(
             body: NoteEditorDialog(
               initialNote: 'hello',
-              onSave: (_) {},
+              onSave: (_) async => true,
             ),
           ),
         ),
@@ -86,7 +89,10 @@ void main() {
           home: Scaffold(
             body: NoteEditorDialog(
               initialNote: 'Old note',
-              onSave: (value) => savedNote = value,
+              onSave: (value) async {
+                savedNote = value;
+                return true;
+              },
             ),
           ),
         ),
@@ -107,7 +113,7 @@ void main() {
           home: Scaffold(
             body: NoteEditorDialog(
               initialNote: 'hello world',
-              onSave: (_) {},
+              onSave: (_) async => true,
             ),
           ),
         ),

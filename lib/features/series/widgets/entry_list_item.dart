@@ -191,6 +191,7 @@ class _EntryListItemState extends State<EntryListItem> {
                   : null,
               trailing: settings.showQuickProgress
                   ? SeriesQuickActionButton(
+                      key: ValueKey(widget.series.id),
                       series: widget.series,
                       entry: entry,
                       library: widget.deps.library,
@@ -250,6 +251,7 @@ class _EntryListItemState extends State<EntryListItem> {
                 bottom: style == AppListStyle.comfortable ? 12 : 8,
                 right: style == AppListStyle.comfortable ? 12 : 10,
                 child: SeriesQuickActionButton(
+                  key: ValueKey(widget.series.id),
                   series: widget.series,
                   entry: entry,
                   library: widget.deps.library,

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
 /// Returns entries written, or null once [isStale] turns true mid-page.
@@ -11,6 +12,7 @@ Future<int?> applyLibraryFeedChanges({
   Set<int>? seenLists,
   required bool refreshSeries,
   required AppDatabase database,
+  required LibraryLocalEdits localEdits,
   required Logger logger,
   required Future<List<Series>> Function(List<String> ids) fetchSeriesBatch,
   required bool Function() isStale,
@@ -68,11 +70,12 @@ Future<int?> applyLibraryFeedChanges({
         'is not in the catalog.',
       );
     }
+    final current = await localEdits.applyTo(writable);
     await database.libraryEntriesDao.applyFeedChanges(
-      upserts: writable,
+      upserts: current,
       deletedSeriesIds: deletes,
     );
-    await lists.apply(database.libraryListsDao, writable, deletes);
+    await lists.apply(database.libraryListsDao, current, deletes);
     seenLists?.addAll(lists.upserts.keys);
     written = writable.length;
     if (seen != null) {

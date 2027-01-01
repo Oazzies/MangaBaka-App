@@ -41,7 +41,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  Widget harness(double width, {bool loading = false, List<Series>? series}) {
+  Widget harness(
+    double width, {
+    bool loading = false,
+    List<Series>? series,
+    VoidCallback? onRetry,
+  }) {
     return MaterialApp(
       home: Scaffold(
         body: Align(
@@ -58,6 +63,7 @@ void main() {
                 onWindowChanged: (_) {},
                 onViewAll: () {},
                 metadata: getIt<MetadataService>(),
+                onRetry: onRetry,
               ),
             ),
           ),
@@ -91,6 +97,19 @@ void main() {
         await tester.pumpWidget(harness(width, loading: true));
         await tester.pump();
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('failed at width=$width', (tester) async {
+        useWideSurface(tester);
+        var retries = 0;
+        await tester.pumpWidget(
+          harness(width, series: const [], onRetry: () => retries++),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.text('no_results'), findsNothing);
+        await tester.tap(find.text('RETRY'));
+        expect(retries, 1);
       });
 
       testWidgets('empty at width=$width', (tester) async {

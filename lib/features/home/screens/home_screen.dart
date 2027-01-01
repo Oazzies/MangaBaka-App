@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/network/backend_health_service.dart';
+import 'package:mangabaka_app/core/network/retry_on_recovery.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
@@ -74,36 +75,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        LocalizationService(),
-        SettingsManager(),
-        _feed,
-      ]),
-      builder: (context, _) {
-        final visible = HomeLayout.stored().visible;
-        return Scaffold(
-          backgroundColor: context.colors.background,
-          appBar: HomeAppBar(onCustomize: _go.customize),
-          body: MbRefreshIndicator(
-            color: context.colors.accent,
-            backgroundColor: context.colors.surface,
-            onRefresh: _feed.refresh,
-            child: WidgetUtils.responsiveConstraint(
-              ListView(
-                padding: const EdgeInsets.only(top: 8, bottom: 24),
-                // The next sections are built, and load their covers, before they are reached.
-                scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-                children: [
-                  if (!visible.any(_feed.isAvailable))
-                    HomeEmptyState(onCustomize: _go.customize),
-                  for (final section in visible) ..._section(section),
-                ],
+    return RetryOnRecovery(
+      status: getIt<BackendHealthService>().status,
+      retry: _feed.retryFailed,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          LocalizationService(),
+          SettingsManager(),
+          _feed,
+        ]),
+        builder: (context, _) {
+          final visible = HomeLayout.stored().visible;
+          return Scaffold(
+            backgroundColor: context.colors.background,
+            appBar: HomeAppBar(onCustomize: _go.customize),
+            body: MbRefreshIndicator(
+              color: context.colors.accent,
+              backgroundColor: context.colors.surface,
+              onRefresh: _feed.refresh,
+              child: WidgetUtils.responsiveConstraint(
+                ListView(
+                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  // The next sections are built, and load their covers, before they are reached.
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                  children: [
+                    if (!visible.any(_feed.isAvailable))
+                      HomeEmptyState(onCustomize: _go.customize),
+                    for (final section in visible) ..._section(section),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -134,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onTypeChanged: feed.setTrendingType,
           onWindowChanged: feed.setTrendingWindow,
           onViewAll: _go.trending,
+          onRetry: feed.hasFailed(section) ? feed.retryFailed : null,
         ),
       ],
       HomeSection.upcoming => [
@@ -141,7 +147,8 @@ class _HomeScreenState extends State<HomeScreen> {
           data: feed.upcoming,
           loading: waiting,
           onOpenCalendar: _go.calendar,
-          onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+          onOpenRelease: (r) =>
+              openUpcomingSeries(context, feed.upcoming, r.work),
         ),
       ],
       HomeSection.yourWeek => [
@@ -150,7 +157,8 @@ class _HomeScreenState extends State<HomeScreen> {
           releases: feed.yourWeek,
           loading: waiting,
           onOpenCalendar: () => _go.calendar(onlyLibrary: true),
-          onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+          onOpenRelease: (r) =>
+              openUpcomingSeries(context, feed.upcoming, r.work),
         ),
       ],
       HomeSection.forYou => [rail(feed.forYou, onViewAll: _go.forYou)],

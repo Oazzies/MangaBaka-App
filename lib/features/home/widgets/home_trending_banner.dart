@@ -14,6 +14,7 @@ import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_cover.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
+import 'package:mangabaka_app/features/home/widgets/home_load_failed.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
 import 'package:mangabaka_app/features/series/utils/series_labels.dart';
@@ -26,10 +27,14 @@ class HomeTrendingBanner extends StatefulWidget {
   final List<Series> series;
   final bool loading;
 
+  /// Given when the last load failed.
+  final VoidCallback? onRetry;
+
   const HomeTrendingBanner({
     super.key,
     required this.series,
     required this.loading,
+    this.onRetry,
   });
 
   static const int count = 10;
@@ -132,6 +137,13 @@ class _HomeTrendingBannerState extends State<HomeTrendingBanner> {
   Widget build(BuildContext context) {
     final height = HomeTrendingBanner.heightOf(context);
     if (_shown.isEmpty && !widget.loading) {
+      final onRetry = widget.onRetry;
+      if (onRetry != null) {
+        return SizedBox(
+          height: height,
+          child: HomeLoadFailed(onRetry: onRetry),
+        );
+      }
       return SizedBox(
         height: height,
         child: Center(

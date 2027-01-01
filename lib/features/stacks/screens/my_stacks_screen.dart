@@ -126,6 +126,15 @@ class _MyStacksScreenState extends State<MyStacksScreen> {
               ),
             ),
         ],
+        trailing: [
+          if (!desktop)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                // The height of the New stack button and the space around it.
+                height: 88 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+            ),
+        ],
       );
     }
 

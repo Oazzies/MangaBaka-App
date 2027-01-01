@@ -1,6 +1,6 @@
 <!--
 Title: [type] lowercase summary
-Types: feat, fix, perf, refactor, chore, docs. The title becomes the squash commit.
+Types: feat, fix, perf, refactor, chore, docs.
 -->
 
 ## What

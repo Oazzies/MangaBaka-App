@@ -2,7 +2,8 @@ part of 'library_crud_mixin.dart';
 
 Future<void> _updateLibraryEntryProgressImpl(
   LibraryCrudMixin self,
-  String seriesId, {
+  String seriesId,
+  Set<EntryEdit> fields, {
   int? progressChapter,
   int? progressVolume,
 }) async {
@@ -50,6 +51,11 @@ Future<void> _updateLibraryEntryProgressImpl(
           prevChapter < totalChapters) {
         progressChapter = totalChapters;
       }
+      fields.addAll({
+        EntryEdit.state,
+        if (progressChapter != null) EntryEdit.chapter,
+        if (progressVolume != null) EntryEdit.volume,
+      });
     }
   }
 

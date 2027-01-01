@@ -5,7 +5,8 @@ plugins {
 
 android {
     namespace = "dev.oazzies.mangabaka_app"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android needs 37, one above Flutter's own default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

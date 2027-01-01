@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/library/controllers/library_session.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
@@ -15,6 +16,11 @@ class _Auth extends ChangeNotifier with Fake implements ProfileAuthService {
 class _Library extends Fake implements LibraryService {
   bool incomplete = true;
   bool importFails = false;
+
+  @override
+  final ValueNotifier<LibrarySyncStatus> syncStatus = ValueNotifier(
+    const LibrarySyncStatus(),
+  );
 
   @override
   Stream<List<LibraryEntry>> watchEntriesFromDb() => const Stream.empty();
@@ -78,5 +84,14 @@ void main() {
     await session.importFullLibrary();
 
     expect(session.isIncomplete, isTrue);
+  });
+
+  test('a sync started on another screen clears the banner', () async {
+    library.syncStatus.value = const LibrarySyncStatus(isSyncing: true);
+    library.incomplete = false;
+    library.syncStatus.value = const LibrarySyncStatus();
+    await pumpEventQueue();
+
+    expect(session.isIncomplete, isFalse);
   });
 }

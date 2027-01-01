@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/constants/mock_series_data.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/network/backend_health_banner.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/settings/settings_enums.dart';
@@ -33,6 +34,16 @@ class MainScreen extends StatefulWidget {
   MainScreen({Key? key}) : super(key: key ?? mainScreenKey);
 
   static void setTabIndex(int index) {
+    final desktop = DesktopShell.current;
+    if (desktop != null) {
+      desktop.switchTo(index);
+      return;
+    }
+    mainScreenKey.currentState?._openTab(index);
+  }
+
+  /// As a tap in the menu: pages with unsaved changes are asked first.
+  static void pickTab(int index) {
     final desktop = DesktopShell.current;
     if (desktop != null) {
       desktop.select(index);
@@ -120,7 +131,12 @@ class MainScreenState extends State<MainScreen> {
     return ExcludeSemantics(child: browse);
   }
 
-  void _onItemTapped(int index) {
+  void _onItemTapped(int index) =>
+      UnsavedChanges.askThen(_contentNavigatorKey.currentState, () {
+        if (mounted) _openTab(index);
+      });
+
+  void _openTab(int index) {
     _contentNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     if (_selectedIndex == index) return;
     _logger.info('Tab switched to: $index');
@@ -234,12 +250,6 @@ class MainScreenState extends State<MainScreen> {
     );
   }
 
-  Widget _withHealthBanner(Widget child) {
-    return Column(
-      children: [
-        BackendHealthBanner(health: getIt<BackendHealthService>()),
-        Expanded(child: child),
-      ],
-    );
-  }
+  Widget _withHealthBanner(Widget child) =>
+      BelowHealthBanner(health: getIt<BackendHealthService>(), child: child);
 }

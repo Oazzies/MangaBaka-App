@@ -1,11 +1,32 @@
 part of 'home_feed_controller.dart';
 
 extension _HomeFeedLoading on HomeFeedController {
-  Future<void> _load(Set<HomeSection> wanted) async {
+  Future<void> _load(Set<HomeSection> wanted) =>
+      _running = _loadSections(wanted);
+
+  Future<bool> _retryFailed() async {
+    Set<HomeSection> left() => _failed.intersection(_layout().visible.toSet());
+    if (left().contains(HomeSection.trending) && trending.isEmpty) {
+      loadingTrending = true;
+      _notify();
+    }
+    if (loadingRails) await _running;
+    final before = left();
+    // A newer load has started in the meantime and covers them.
+    if (!_disposed && !loadingRails && before.isNotEmpty) await _load(before);
+    return before.isEmpty || left().length < before.length;
+  }
+
+  Future<void> _loadSections(Set<HomeSection> wanted) async {
     final ticket = _rails.begin();
     loadingRails = true;
-    Future<T?> only<T>(HomeSection section, Future<T?> Function() load) =>
-        wanted.contains(section) ? load() : Future.value();
+    final failed = <HomeSection>{};
+    Future<T?> only<T>(HomeSection section, Future<T?> Function() load) async {
+      if (!wanted.contains(section)) return null;
+      final answer = await load();
+      if (answer == null) failed.add(section);
+      return answer;
+    }
 
     final wantsTrending = wanted.contains(HomeSection.trending);
     final trendingTicket = wantsTrending ? _trendingRequest.begin() : null;
@@ -56,7 +77,7 @@ extension _HomeFeedLoading on HomeFeedController {
     final gemsList = await gemsAnswer ?? hiddenGems;
     final newList = await newAnswer ?? newReleases;
     final genres = await genresAnswer ?? genreRails;
-    final upcomingData = await upcomingAnswer ?? upcoming;
+    final upcomingData = await upcomingAnswer;
     final publisherList = await publishersAnswer ?? publishers;
     final stackList = await stacksAnswer;
     final followed = await followedAnswer ?? followedStacks;
@@ -75,7 +96,15 @@ extension _HomeFeedLoading on HomeFeedController {
     followedStacks = followed;
     news = newsList;
     because = becauseRail;
-    _setUpcoming(upcomingData);
+    _setUpcoming(upcomingData ?? upcoming);
+    if (upcomingData == null) {
+      failed.addAll(const [HomeSection.upcoming, HomeSection.yourWeek]);
+    }
+    // Trending can have moved on to another choice by now, so it keeps its own.
+    final settled = wanted.difference(const {HomeSection.trending});
+    _failed
+      ..removeAll(settled)
+      ..addAll(settled.intersection(failed).where(isAvailable));
     if (trendingTicket != null && _trendingRequest.isCurrent(trendingTicket)) {
       _setTrending(trendingList);
     }

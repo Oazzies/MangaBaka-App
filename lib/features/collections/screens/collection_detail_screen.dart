@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/widgets/design/mb_screen_header.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/collections/services/collection_service.dart';
 import 'package:mangabaka_app/features/collections/widgets/collection_card.dart';
+import 'package:mangabaka_app/features/collections/widgets/collection_work_tile.dart';
 import 'package:mangabaka_app/features/collections/widgets/work_tap_target.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
@@ -177,17 +178,14 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 156,
-                    mainAxisSpacing: 18,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.5,
+                  gridDelegate: CollectionWorkGridDelegate(
+                    textHeight: CollectionWorkTile.textHeight(context),
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => WorkTapTarget(
                       work: _works[i],
                       originCollectionId: widget.collection.id,
-                      child: _WorkTile(work: _works[i]),
+                      child: CollectionWorkTile(work: _works[i]),
                     ),
                     childCount: _works.length,
                   ),
@@ -206,75 +204,6 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _WorkTile extends StatelessWidget {
-  final SeriesWork work;
-
-  const _WorkTile({required this.work});
-
-  @override
-  Widget build(BuildContext context) {
-    final label = work.sequenceString.isNotEmpty
-        ? '${LocalizationService().translate('abbr_volume')} ${work.sequenceString}'
-        : (work.subTitle.isNotEmpty ? work.subTitle : work.countType);
-    final cover = work.imageUrl;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AspectRatio(
-          aspectRatio: 2 / 3,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: cover != null && cover.isNotEmpty
-                ? WidgetUtils.networkImage(
-                    url: cover,
-                    fit: BoxFit.cover,
-                    memCacheWidth: 300,
-                  )
-                : ColoredBox(
-                    color: context.colors.surfaceRaised,
-                    child: Icon(
-                      Icons.book_outlined,
-                      color: context.colors.textMuted,
-                    ),
-                  ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.display(
-            color: context.colors.text,
-            fontSize: 13,
-          ),
-        ),
-        if (work.releaseDate.isNotEmpty)
-          Text(
-            work.releaseDate,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.sans(
-              color: context.colors.textMuted,
-              fontSize: 12,
-            ),
-          ),
-        if (work.priceString != null)
-          Text(
-            work.priceString!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.sans(
-              color: context.colors.textMuted,
-              fontSize: 12,
-            ),
-          ),
-      ],
     );
   }
 }

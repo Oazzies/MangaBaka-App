@@ -1,5 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/features/transfer/models/account_snapshot.dart';
+import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 import 'package:mangabaka_app/features/transfer/models/import_table.dart';
+import 'package:mangabaka_app/features/transfer/models/library_export.dart';
+import 'package:mangabaka_app/features/transfer/services/library_exporter.dart';
+import 'package:mangabaka_app/features/transfer/services/readers/import_reader.dart';
 import 'package:mangabaka_app/features/transfer/services/readers/table_columns.dart';
 
 void main() {
@@ -60,6 +65,40 @@ void main() {
         ],
       ).last,
       TableField.links,
+    );
+  });
+
+  test('the ratings of its own export are out of 100, however low', () {
+    final account = AccountSnapshot(
+      entries: {
+        for (final (id, rating) in const [(1, 5), (2, 3)])
+          id: AccountEntry(
+            seriesId: id,
+            values: EntryValues({
+              EntryField.state: 'reading',
+              EntryField.rating: rating,
+            }),
+          ),
+      },
+      lists: const {},
+    );
+    final text = LibraryExporter.build(
+      ExportFormat.csv,
+      account,
+      series: const {},
+      at: DateTime(2027),
+    ).text;
+    expect(
+      [for (final e in ImportReader.text(text).entries) e.values.rating],
+      [5, 3],
+    );
+    const old =
+        'title,state,progress_chapter,progress_volume,rating,note\n'
+        'A,reading,1,,4,\n';
+    expect(ImportReader.text(old).entries.single.values.rating, 4);
+    expect(
+      ImportReader.text('title,rating\nA,4\n').entries.single.values.rating,
+      80,
     );
   });
 

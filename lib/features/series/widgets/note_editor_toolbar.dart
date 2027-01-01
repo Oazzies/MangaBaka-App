@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 
 class NoteEditorModeSwitch extends StatelessWidget {
   final bool previewMode;
@@ -202,6 +203,7 @@ class NoteEditorActionsRow extends StatelessWidget {
   final VoidCallback onCleared;
   final VoidCallback onCancel;
   final VoidCallback onSave;
+  final bool isSaving;
 
   const NoteEditorActionsRow({
     super.key,
@@ -211,6 +213,7 @@ class NoteEditorActionsRow extends StatelessWidget {
     required this.onCleared,
     required this.onCancel,
     required this.onSave,
+    this.isSaving = false,
   });
 
   @override
@@ -257,9 +260,10 @@ class NoteEditorActionsRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         FilledButton(
-          onPressed: onSave,
+          onPressed: isSaving ? null : onSave,
           style: FilledButton.styleFrom(
             backgroundColor: c.accent,
+            disabledBackgroundColor: c.accent.withValues(alpha: 0.35),
             foregroundColor: c.onAccent,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             shape: RoundedRectangleBorder(
@@ -267,9 +271,20 @@ class NoteEditorActionsRow extends StatelessWidget {
             ),
             elevation: 0,
           ),
-          child: Text(
-            l10n.translate('save'),
-            style: AppTypography.sans(fontWeight: FontWeight.bold),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: isSaving ? 0 : 1,
+                alwaysIncludeSemantics: true,
+                child: Text(
+                  l10n.translate('save'),
+                  style: AppTypography.sans(fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (isSaving)
+                MbSpinner(size: 16, strokeWidth: 2, color: c.onAccent),
+            ],
           ),
         ),
       ],

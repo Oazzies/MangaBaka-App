@@ -125,31 +125,11 @@ class CollectionsMobileScaffold extends StatelessWidget {
                 overlayColor: WidgetStateProperty.all(Colors.transparent),
                 splashFactory: NoSplash.splashFactory,
                 tabs: [
-                  Tab(
-                    height: 36,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.collections_bookmark_rounded,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(l10n.translate('tab_collections').toUpperCase()),
-                      ],
-                    ),
+                  _tab(
+                    Icons.collections_bookmark_rounded,
+                    l10n.translate('tab_collections'),
                   ),
-                  Tab(
-                    height: 36,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.auto_stories_rounded, size: 16),
-                        const SizedBox(width: 8),
-                        Text(l10n.translate('editions').toUpperCase()),
-                      ],
-                    ),
-                  ),
+                  _tab(Icons.auto_stories_rounded, l10n.translate('editions')),
                 ],
               ),
             ),
@@ -162,4 +142,22 @@ class CollectionsMobileScaffold extends StatelessWidget {
       ),
     );
   }
+
+  Widget _tab(IconData icon, String label) => Tab(
+    height: 36,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 16),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
+  );
 }

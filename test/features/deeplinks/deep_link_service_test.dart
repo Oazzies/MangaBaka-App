@@ -76,4 +76,22 @@ void main() {
 
     expect(handled, ['mangabaka://series/2', 'mangabaka://series/145']);
   });
+
+  test('a link with a broken escape counts as one the app has no screen for',
+      () async {
+    final unsupported = <String>[];
+    final sub = Logger.root.onRecord.listen((r) {
+      if (r.message.contains('no handler for link')) unsupported.add(r.message);
+    });
+    addTearDown(sub.cancel);
+    final level = Logger.root.level;
+    Logger.root.level = Level.ALL;
+    addTearDown(() => Logger.root.level = level);
+
+    await service.listen();
+    links.later.add(Uri.parse('https://mangabaka.org/u/%FF'));
+    await pumpEventQueue();
+
+    expect(unsupported, hasLength(1));
+  });
 }

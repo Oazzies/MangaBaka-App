@@ -108,6 +108,7 @@ class _PhonePill<T> extends StatelessWidget {
                 ),
               ),
             Flexible(
+              fit: expand ? FlexFit.tight : FlexFit.loose,
               child: Text(
                 valueLabel,
                 maxLines: 1,
@@ -119,7 +120,7 @@ class _PhonePill<T> extends StatelessWidget {
                 ),
               ),
             ),
-            if (expand) const Spacer() else const SizedBox(width: 4),
+            const SizedBox(width: 4),
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 18,

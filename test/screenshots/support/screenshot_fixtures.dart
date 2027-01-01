@@ -3,7 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/theme/app_theme.dart';
+import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
@@ -13,12 +16,79 @@ const phoneLogicalSize = Size(430, 932);
 const phoneDpr = 2.5;
 const _coverAsset = 'assets/series_222_cover.jpg';
 
+const _symbolFamily = 'ScreenshotSymbols';
+const _symbolFonts = [
+  'C:/Windows/Fonts/seguisym.ttf',
+  '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+  '/System/Library/Fonts/Apple Symbols.ttf',
+];
+
+const _titles = [
+  'Solo Leveling',
+  'Frieren: Beyond Journey\'s End',
+  'The Apothecary Diaries',
+  'Nano Machine',
+  'The Novel\'s Extra',
+  'Alya Sometimes Hides Her Feelings',
+  'Vagabond',
+  'One Punch-Man',
+  'Kaguya-sama: Love Is War',
+  'Oyasumi Punpun',
+  'Chainsaw Man',
+  'Dandadan',
+];
+
+Future<void> loadSymbolFont() async {
+  final file = _symbolFonts.map(File.new).where((f) => f.existsSync());
+  if (file.isEmpty) return;
+  final bytes = ByteData.sublistView(file.first.readAsBytesSync());
+  await (FontLoader(_symbolFamily)..addFont(Future.value(bytes))).load();
+}
+
+ThemeData screenshotTheme() {
+  final theme = AppTheme.build(inkPalette, showTooltips: false);
+  return theme.copyWith(
+    textTheme: theme.textTheme.apply(fontFamilyFallback: [_symbolFamily]),
+  );
+}
+
 class ScreenshotBackend extends FakeBackend {
   @override
   (int, Object?) respond(Uri uri) {
     final path = uri.path;
     if (path.endsWith('/series/3397')) {
       return (200, {'data': _featuredSeriesPayload()});
+    }
+    final isSearch = path.endsWith('/series/search');
+    if (isSearch || path.endsWith('/recommendations')) {
+      final series = [
+        for (final (i, title) in _titles.indexed) _seriesPayload(i, title),
+      ];
+      return (
+        200,
+        {isSearch ? 'data' : 'results': series, 'total': series.length},
+      );
+    }
+    if (path.endsWith('/v2/series/batch')) {
+      final ids = uri.queryParametersAll['id'] ?? const [];
+      return (
+        200,
+        {
+          'data': [
+            for (final i in ids.map((id) => int.parse(id) - 2000))
+              if (i >= 0 && i < _titles.length) _seriesPayload(i, _titles[i]),
+          ],
+        },
+      );
+    }
+    if (path.endsWith('/works/upcoming')) {
+      return (
+        200,
+        {
+          'data': [for (var i = 0; i < 6; i++) _upcomingWork(i)],
+          'total': 6,
+        },
+      );
     }
     if (path.endsWith('/news')) {
       final page = int.tryParse(uri.queryParameters['page'] ?? '1') ?? 1;
@@ -32,8 +102,8 @@ class ScreenshotBackend extends FakeBackend {
               'title':
                   'Dead Rock Manga Goes on Short Hiatus, Returns Next Month',
               'url': 'https://example.com/news/1',
-              'author': 'Rafael Antonio Pineda',
-              'source_name': 'Anime News Network',
+              'author': 'Sam Rivers',
+              'source_name': 'MangaBaka News',
               'published_at': '2026-10-18T12:00:00Z',
               'series': [_seriesPayload(0, 'DEAD ROCK')],
             },
@@ -42,8 +112,8 @@ class ScreenshotBackend extends FakeBackend {
               'title':
                   'Frieren: Beyond Journey\'s End Resumes Serialization This Fall',
               'url': 'https://example.com/news/2',
-              'author': 'Crystalyn Hodgkins',
-              'source_name': 'Anime News Network',
+              'author': 'Robin Hale',
+              'source_name': 'MangaBaka News',
               'published_at': '2026-10-15T09:30:00Z',
               'series': [_seriesPayload(1, 'Frieren: Beyond Journey\'s End')],
             },
@@ -65,6 +135,22 @@ class ScreenshotBackend extends FakeBackend {
   }
 }
 
+Map<String, dynamic> _upcomingWork(int i) => {
+  'id': 'w$i',
+  'series_id': 2000 + i,
+  'sub_title': 'Volume ${i + 8}',
+  'count_type': 'volume',
+  'release_date': '2026-10-${20 + i ~/ 2}',
+  'sequence_string': '${i + 8}',
+  'collections': [
+    {
+      'title': _titles[i],
+      'medium': 'paperback',
+      'publisher': {'name': 'Yen Press'},
+    },
+  ],
+};
+
 Map<String, dynamic> _seriesPayload(int index, String title) => {
   'id': '${2000 + index}',
   'state': 'active',
@@ -73,7 +159,7 @@ Map<String, dynamic> _seriesPayload(int index, String title) => {
     {'title': title, 'language': 'en', 'is_primary': true},
   ],
   'native_title': '',
-  'type': index.isEven ? 'manga' : 'manhwa',
+  'type': const {0, 3, 4}.contains(index) ? 'manhwa' : 'manga',
   'status': index % 3 == 0 ? 'releasing' : 'completed',
   'is_licensed': true,
   'has_anime': index % 2 == 0,
@@ -108,22 +194,8 @@ Map<String, dynamic> _seriesPayload(int index, String title) => {
 };
 
 List<LibraryEntry> sampleLibrary() {
-  const titles = [
-    'Solo Leveling',
-    'Frieren: Beyond Journey\'s End',
-    'The Apothecary Diaries',
-    'Nano Machine',
-    'The Novel\'s Extra',
-    'Alya Sometimes Hides Her Feelings',
-    'Vagabond',
-    'One Punch-Man',
-    'Kaguya-sama: Love Is War',
-    'Oyasumi Punpun',
-    'Chainsaw Man',
-    'Dandadan',
-  ];
   return [
-    for (var i = 0; i < titles.length; i++)
+    for (var i = 0; i < _titles.length; i++)
       LibraryEntry(
         id: 'lib-$i',
         state: 'reading',
@@ -132,7 +204,7 @@ List<LibraryEntry> sampleLibrary() {
         rating: 85 + (i % 14),
         updatedAt: DateTime.utc(2026, 10, 20, 12),
         createdAt: DateTime.utc(2025, 4, 1, 12),
-        series: Series.fromJson(_seriesPayload(i, titles[i])),
+        series: Series.fromJson(_seriesPayload(i, _titles[i])),
       ),
   ];
 }

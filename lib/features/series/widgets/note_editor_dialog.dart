@@ -9,10 +9,11 @@ import 'package:mangabaka_app/features/series/widgets/note_editor_toolbar.dart';
 import 'package:mangabaka_app/features/series/widgets/note_markdown_helpers.dart';
 import 'package:mangabaka_app/features/series/widgets/series_note_markdown.dart';
 
+/// [onSave] answers whether the note was saved; until then the editor keeps its text.
 Future<void> showNoteEditorForm(
   BuildContext context, {
   String? initialNote,
-  required ValueChanged<String> onSave,
+  required Future<bool> Function(String note) onSave,
 }) {
   final hasNote = initialNote != null && initialNote.trim().isNotEmpty;
   return showAdaptiveForm<void>(
@@ -26,7 +27,7 @@ Future<void> showNoteEditorForm(
 
 class NoteEditorDialog extends StatefulWidget {
   final String? initialNote;
-  final ValueChanged<String> onSave;
+  final Future<bool> Function(String note) onSave;
 
   const NoteEditorDialog({super.key, this.initialNote, required this.onSave});
 
@@ -38,6 +39,8 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
   bool _previewMode = false;
+  bool _isSaving = false;
+  bool _hasFailed = false;
 
   @override
   void initState() {
@@ -53,9 +56,24 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
     super.dispose();
   }
 
-  void _handleSave() {
-    widget.onSave(_controller.text);
-    Navigator.of(context).pop();
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+    setState(() {
+      _isSaving = true;
+      _hasFailed = false;
+    });
+    final text = _controller.text;
+    final isSaved = await widget.onSave(text);
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+      _hasFailed = !isSaved;
+    });
+    // Cancelled meanwhile, it is still mounted on its way out, and a pop would close the page below.
+    final isOpen = ModalRoute.of(context)?.isCurrent ?? false;
+    if (isSaved && isOpen && _controller.text == text) {
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _header(LocalizationService l10n, bool hasInitial, bool isPage) {
@@ -238,6 +256,13 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
                     ),
             ),
           ],
+          if (_hasFailed) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.translate('failed_to_update'),
+              style: AppTypography.sans(color: c.error, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 20),
           NoteEditorActionsRow(
             controller: _controller,
@@ -251,6 +276,7 @@ class _NoteEditorDialogState extends State<NoteEditorDialog> {
             },
             onCancel: () => Navigator.of(context).pop(),
             onSave: _handleSave,
+            isSaving: _isSaving,
           ),
         ],
       ),

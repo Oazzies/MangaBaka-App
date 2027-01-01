@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/home/desktop_featured_layout.dart';
+import 'package:mangabaka_app/desktop/screens/home/desktop_trending_empty.dart';
 import 'package:mangabaka_app/desktop/screens/home/desktop_trending_skeleton.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_cover_card.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
@@ -27,6 +28,7 @@ class DesktopTrendingBoard extends StatelessWidget {
   final ValueChanged<String?> onTypeChanged;
   final ValueChanged<int> onWindowChanged;
   final VoidCallback onViewAll;
+  final VoidCallback? onRetry;
   final MetadataService metadata;
 
   static const int _rankedCount = 8;
@@ -54,6 +56,7 @@ class DesktopTrendingBoard extends StatelessWidget {
     required this.onWindowChanged,
     required this.onViewAll,
     required this.metadata,
+    this.onRetry,
   });
 
   static const List<({String? value, String labelKey})> _types = [
@@ -110,10 +113,7 @@ class DesktopTrendingBoard extends StatelessWidget {
               }
               return SizedBox(
                 height: _cardHeight * grow,
-                child: DesktopEmptyState(
-                  icon: Icons.trending_up_rounded,
-                  message: l10n.translate('no_results'),
-                ),
+                child: DesktopTrendingEmpty(onRetry: onRetry),
               );
             }
             if (stacked) {

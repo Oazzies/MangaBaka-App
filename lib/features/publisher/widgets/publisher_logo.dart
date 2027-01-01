@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/features/publisher/models/publisher.dart';
 
-/// Logos vary in aspect ratio and are often transparent: contain them on a raised surface.
+/// Logos vary in aspect ratio, and some are dark on transparent: contain them on a white plate.
 class PublisherLogoView extends StatelessWidget {
   final Publisher publisher;
   final double size;
@@ -21,7 +22,9 @@ class PublisherLogoView extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: context.colors.surfaceRaised,
+        color: url == null
+            ? context.colors.surfaceRaised
+            : FixedColors.logoPlate,
         borderRadius: radius,
       ),
       clipBehavior: Clip.antiAlias,
@@ -33,10 +36,16 @@ class PublisherLogoView extends StatelessWidget {
   Widget _image(BuildContext context, String url) {
     final inner = size - 8;
     // Sized to the box: error and placeholder widgets otherwise lay out at the top-left.
-    Widget fill(Widget child) => SizedBox(
-      width: inner,
-      height: inner,
-      child: Center(child: child),
+    // They cover the plate up to its edge, so only a logo that loaded has one.
+    Widget cover(Widget? child) => SizedBox.square(
+      dimension: inner,
+      child: OverflowBox(
+        minWidth: size,
+        maxWidth: size,
+        minHeight: size,
+        maxHeight: size,
+        child: ColoredBox(color: context.colors.surfaceRaised, child: child),
+      ),
     );
 
     return Padding(
@@ -47,8 +56,8 @@ class PublisherLogoView extends StatelessWidget {
         height: inner,
         fit: BoxFit.contain,
         memCacheWidth: WidgetUtils.decodeWidth(context, inner),
-        placeholder: const SizedBox.shrink(),
-        errorWidget: fill(_initial(context)),
+        placeholder: cover(null),
+        errorWidget: cover(_initial(context)),
       ),
     );
   }

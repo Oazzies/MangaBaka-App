@@ -44,9 +44,18 @@ sealed class DeepLinkTarget {
         _webHosts.contains(uri.host.toLowerCase());
   }
 
-  /// In the custom scheme the host is the first segment: mangabaka://manga/123.
+  /// Null for a page the app has no screen for and for a link with a broken percent-escape.
   static DeepLinkTarget? parse(Uri uri) {
     if (!isOurs(uri)) return null;
+    try {
+      return _read(uri);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// In the custom scheme the host is the first segment: mangabaka://manga/123.
+  static DeepLinkTarget? _read(Uri uri) {
     final segments = [
       if (uri.scheme == 'mangabaka' && uri.host.isNotEmpty) uri.host,
       ...uri.pathSegments.where((s) => s.isNotEmpty),

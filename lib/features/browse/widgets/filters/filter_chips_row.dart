@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
+import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/active_filter_chips.dart';
@@ -61,8 +64,7 @@ class FilterChipsRow extends StatelessWidget {
         children: [
           ?leading,
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: _FadingScroll(
               child: Row(
                 children: [
                   for (var i = 0; i < chips.length; i++) ...[
@@ -74,6 +76,65 @@ class FilterChipsRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Fades out at an edge with more behind it, and only there.
+class _FadingScroll extends StatefulWidget {
+  final Widget child;
+
+  const _FadingScroll({required this.child});
+
+  @override
+  State<_FadingScroll> createState() => _FadingScrollState();
+}
+
+class _FadingScrollState extends State<_FadingScroll> {
+  static const double _fadeWidth = 28;
+
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Shader _fade(Rect bounds, TextDirection direction) {
+    final position = _scroll.position;
+    double edge(double hidden) =>
+        math.min(0.5, math.min(hidden, _fadeWidth) / math.max(1, bounds.width));
+    final hidden = FixedColors.onImage.withValues(alpha: 0);
+    return LinearGradient(
+      begin: AlignmentDirectional.centerStart,
+      end: AlignmentDirectional.centerEnd,
+      colors: [hidden, FixedColors.onImage, FixedColors.onImage, hidden],
+      stops: [
+        0,
+        edge(position.extentBefore),
+        1 - edge(position.extentAfter),
+        1,
+      ],
+    ).createShader(bounds, textDirection: direction);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.of(context);
+    return ListenableBuilder(
+      listenable: _scroll,
+      // A new closure each time: the mask only repaints when its callback changes.
+      builder: (context, child) => ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => _fade(bounds, direction),
+        child: child,
+      ),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        child: widget.child,
       ),
     );
   }

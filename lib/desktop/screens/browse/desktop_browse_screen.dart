@@ -14,7 +14,6 @@ import 'package:mangabaka_app/desktop/widgets/desktop_list_controls.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_controller.dart';
 import 'package:mangabaka_app/features/browse/models/browse_type.dart';
-import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_results_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/mix_screen.dart';
 import 'package:mangabaka_app/features/home/screens/discovery_queue_screen.dart';
@@ -121,13 +120,6 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
   void _onResultSelected(AutocompleteSeriesResult result) =>
       _openDetail(BrowseHelpers.convertAutocompleteToSeries(result));
 
-  void _clearSearch() {
-    _controller.searchController.clear();
-    _controller.updateSearchQuery('');
-    _controller.updateFilters(SearchFilters());
-    _controller.resetSearchState();
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -188,11 +180,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
   Widget _main(LocalizationService l10n) {
     final c = _controller;
     final searching = c.isSearchMode;
-    final hasAnswer =
-        c.currentType != BrowseType.series ||
-        c.searchResults.isNotEmpty ||
-        c.isLoading ||
-        c.error != null;
+    final asked = c.currentType != BrowseType.series || !c.isIdle;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,7 +191,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
           l10n: l10n,
           searching: searching,
           onResultSelected: _onResultSelected,
-          onClearSearch: _clearSearch,
+          onClearSearch: c.exitSearch,
           onSubmit: _submitSearch,
           prefetch: _listDeps.prefetch,
           genreLabel: getIt<MetadataService>().getGenreLabel,
@@ -213,7 +201,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
           l10n: l10n,
           searching: searching,
         ),
-        if (!searching || !hasAnswer)
+        if (!searching || !asked)
           Expanded(
             child: DesktopBrowseLanding(
               onNavigate: _openResults,

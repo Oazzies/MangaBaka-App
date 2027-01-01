@@ -163,6 +163,17 @@ void main() {
       expect(DeepLinkTarget.isOurs(Uri.parse('mangabaka://manga/1')), isTrue);
     });
 
+    test('a link with a broken escape is no target', () {
+      for (final link in [
+        'mangabaka://u/%FF',
+        'https://mangabaka.org/u/%FF/x',
+        'mangabaka://search?q=%FF',
+        'https://mangabaka.org/manga/%E0%A4%A',
+      ]) {
+        expect(parse(link), isNull, reason: link);
+      }
+    });
+
     test('a publisher id must be a number', () {
       expect(parse('mangabaka://publisher/..%2F..%2Fv1%2Fmy%2Flibrary'),
           isA<PublisherListTarget>());

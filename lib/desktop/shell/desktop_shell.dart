@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/network/backend_health_banner.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
@@ -97,7 +98,15 @@ class DesktopShellState extends State<DesktopShell> {
     super.dispose();
   }
 
-  void select(int index) => _switchTo(index, record: true);
+  /// What the user picks: pages with unsaved changes are asked first.
+  void select(int index) => _askThen(() => switchTo(index));
+
+  void switchTo(int index) => _switchTo(index, record: true);
+
+  void _askThen(VoidCallback action) =>
+      UnsavedChanges.askThen(_contentNavigatorKey.currentState, () {
+        if (mounted) action();
+      });
 
   /// [record] is false for Back/Forward, so they don't rewrite the history they walk.
   void _switchTo(int index, {required bool record}) {
@@ -133,9 +142,11 @@ class DesktopShellState extends State<DesktopShell> {
       DesktopLibraryScreen.stateKey.currentState?.focusSearch();
       return;
     }
-    select(NavTabs.browse);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      DesktopBrowseScreen.stateKey.currentState?.focusSearch();
+    _askThen(() {
+      switchTo(NavTabs.browse);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        DesktopBrowseScreen.stateKey.currentState?.focusSearch();
+      });
     });
   }
 
