@@ -51,30 +51,60 @@ List<ReadingMonth> readingPerMonth(
 class _Tally {
   final List<num> months;
 
-  /// Marked for a reread that has not moved the progress yet.
+  /// Marked for a reread that has not started over yet.
   bool _restarting = false;
+
+  /// The level before the last step down, and what that step took from which month.
+  ({num level, Map<int, num> taken})? _stepDown;
 
   _Tally(int count) : months = List.filled(count, 0);
 
   void add(int month, ActivityChange<num>? change, {required String? state}) {
     if (state != null) _restarting = state == 'rereading';
     if (change == null) return;
-    final restarting = _restarting;
-    _restarting = false;
     final to = change.to ?? 0;
     final from = change.from ?? 0;
-    // Cleared progress says nothing about what was read.
-    if (to == 0 || month < 0 || month >= months.length) return;
-    if (to >= from || restarting) {
-      months[month] += to >= from ? to - from : to;
+    final stepDown = _stepDown;
+    _stepDown = null;
+
+    if (to < from) {
+      if (_restarting) {
+        _count(month, to);
+      } else {
+        // Cleared progress says nothing about what was read; any other step down corrects it.
+        final taken = to == 0 ? <int, num>{} : _takeBack(from - to, month);
+        _stepDown = (level: from, taken: taken);
+      }
+      _restarting = false;
       return;
     }
-    // Any other step down is a correction: it takes back what was counted, newest first.
-    num left = from - to;
-    for (var i = month; i >= 0 && left > 0; i--) {
-      final taken = math.min(left, months[i]);
-      months[i] -= taken;
-      left -= taken;
+
+    // Finishing and marking the reread share one card; that reread still has to start over.
+    _restarting = _restarting && state != null && from > 0;
+    if (stepDown != null && to >= stepDown.level) {
+      // Back where it was, so the step down was the mistake.
+      stepDown.taken.forEach(_count);
+      _count(month, to - stepDown.level);
+    } else {
+      _count(month, to - from);
     }
+  }
+
+  void _count(int month, num amount) {
+    if (month >= 0 && month < months.length) months[month] += amount;
+  }
+
+  /// Newest month first, and never more than was counted.
+  Map<int, num> _takeBack(num amount, int month) {
+    final taken = <int, num>{};
+    var left = amount;
+    for (var i = math.min(month, months.length - 1); i >= 0 && left > 0; i--) {
+      final part = math.min(left, months[i]);
+      if (part <= 0) continue;
+      months[i] -= part;
+      taken[i] = part;
+      left -= part;
+    }
+    return taken;
   }
 }
