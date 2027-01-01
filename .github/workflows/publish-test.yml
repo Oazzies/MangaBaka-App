@@ -160,7 +160,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Create .env File
@@ -212,7 +212,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Set up Ruby & Fastlane
@@ -313,7 +313,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Import iOS Certificates
@@ -433,7 +433,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Import Mac App Store Application Certificate
@@ -537,7 +537,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
-          flutter-version: '3.44.3'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Create .env File

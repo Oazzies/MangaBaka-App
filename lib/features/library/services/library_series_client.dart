@@ -221,7 +221,7 @@ class LibrarySeriesClient {
         '$label got $status; retrying in ${wait}s (attempt ${attempt + 1}).',
       );
       await _pause(Duration(seconds: wait.clamp(1, 60)));
-      return _get(client, uri, label, attempt: attempt + 1);
+      return await _get(client, uri, label, attempt: attempt + 1);
     } on TimeoutException catch (e, st) {
       throw NetworkException(
         message: 'Request timed out.',

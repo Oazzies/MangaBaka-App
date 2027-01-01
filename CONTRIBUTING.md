@@ -16,7 +16,7 @@ Thanks for your interest in contributing to the MangaBaka app!
 
 ## Setup
 
-- Flutter **3.44.3** stable, the version CI uses.
+- Flutter **3.50.4** stable, the version CI uses.
 - An emulator or a phone with developer options, or a desktop OS for the desktop layout.
 - The app bundles a `.env` file as an asset, but the file itself is gitignored. Create it on a fresh clone; the example is enough unless you need OAuth login:
 

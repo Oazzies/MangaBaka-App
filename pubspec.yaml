@@ -7,7 +7,7 @@ version: 0.4.4+19
 environment:
   sdk: ^3.9.2
   # Keep it equal to flutter-version in .github/workflows.
-  flutter: 3.44.3
+  flutter: 3.50.4
 
 
 dependencies:
