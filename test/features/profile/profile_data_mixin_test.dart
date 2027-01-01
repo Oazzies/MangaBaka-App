@@ -69,7 +69,9 @@ class _FakeStats extends Fake implements StatisticsService {
       ),
       highestRated: null,
       mostReread: null,
-      topPublishers: const <PublisherCount>[],
+      topPublishers: const <NameCount>[],
+      topGenres: const <NameCount>[],
+      scoreSpread: const <int>[],
     );
   }
 }

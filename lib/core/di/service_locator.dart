@@ -36,6 +36,10 @@ import 'package:mangabaka_app/features/reminders/services/release_reminder_servi
 import 'package:mangabaka_app/features/reminders/services/reminder_library.dart';
 // import-direction-ok: moves to lib/app with the composition root
 import 'package:mangabaka_app/features/reminders/services/reminder_notifications.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -89,6 +93,20 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<StackStatusController>(
     () => StackStatusController(),
     dispose: (c) => c.dispose(),
+  );
+  getIt.registerLazySingleton<ReadingHistoryService>(
+    () => ReadingHistoryService(
+      activity: getIt<ActivityService>(),
+      auth: getIt<ProfileAuthService>(),
+    ),
+    dispose: (s) => s.dispose(),
+  );
+  getIt.registerLazySingleton<YearInReviewService>(
+    () => YearInReviewService(
+      history: getIt<ReadingHistoryService>(),
+      database: getIt<AppDatabase>(),
+      auth: getIt<ProfileAuthService>(),
+    ),
   );
   getIt.registerLazySingleton<ActivityService>(
     () => ActivityService(auth: getIt<ProfileAuthService>()),

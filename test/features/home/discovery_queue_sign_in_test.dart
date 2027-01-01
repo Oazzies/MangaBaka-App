@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/home/controllers/discovery_queue_controller.dart';
@@ -120,6 +121,22 @@ void main() {
     expect(skip, findsOneWidget);
     expect(controller.totalCount, 3);
   });
+
+  for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+    testWidgets('you can sign in with Tab and ${key.debugName}', (
+      tester,
+    ) async {
+      await open(tester);
+
+      // The back arrow comes first.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+
+      expect(skip, findsOneWidget);
+    });
+  }
 
   testWidgets('signing in somewhere else fills the queue too', (tester) async {
     await open(tester);

@@ -12,7 +12,18 @@ import 'package:mangabaka_app/features/profile/services/statistics_service.dart'
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
+import 'package:mangabaka_app/features/profile/controllers/reading_history_controller.dart';
+import 'package:mangabaka_app/features/profile/screens/year_in_review_screen.dart';
+import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/reading_per_month_chart.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/score_spread_chart.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/statistics_section.dart';
+import 'package:mangabaka_app/features/profile/widgets/year_in_review/year_in_review_tile.dart';
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
+import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -23,10 +34,23 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen>
     with StatisticsDataMixin {
+  /// Null while signed out: only an account has a reading history.
+  ReadingHistoryController? _history;
+
   @override
   void initState() {
     super.initState();
     initStatistics(getIt<StatisticsService>());
+    if (getIt<ProfileAuthService>().isLoggedIn) {
+      _history = ReadingHistoryController(getIt<ReadingHistoryService>())
+        ..load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _history?.dispose();
+    super.dispose();
   }
 
   void _openSeriesDetail(LibraryEntryWithSeries entry) {
@@ -71,126 +95,172 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.translate('reading_stats').toUpperCase(),
-                          style: AppTypography.display(
-                            color: context.colors.text,
-                            fontSize: 20,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _buildStatRow([
-                          _StatData(
-                            Icons.book,
-                            l10n.translate('total_series'),
-                            '${totals.totalSeries}',
-                          ),
-                          _StatData(
-                            Icons.article,
-                            l10n.translate('chapters_read'),
-                            '${totals.chaptersRead}',
-                          ),
-                        ]),
-                        const SizedBox(height: 16),
-                        _buildStatRow([
-                          _StatData(
-                            Icons.library_books,
-                            l10n.translate('volumes_read'),
-                            '${totals.volumesRead}',
-                          ),
-                          _StatData(
-                            Icons.check_circle,
-                            l10n.translate('completion'),
-                            '${totals.completionRate.toStringAsFixed(1)}%',
-                          ),
-                        ]),
-                        const SizedBox(height: 16),
-                        _buildStatRow([
-                          _StatData(
-                            Icons.replay_rounded,
-                            l10n.translate('total_rereads'),
-                            '${totals.totalRereads}',
-                          ),
-                          _StatData(
-                            Icons.star,
-                            l10n.translate('mean_score'),
-                            totals.meanScore.toStringAsFixed(1),
-                          ),
-                        ]),
-                        const SizedBox(height: 16),
-                        _buildStatRow([
-                          _StatData(
-                            Icons.flag,
-                            l10n.translate('finish_rate'),
-                            '${totals.finishRate.toStringAsFixed(1)}%',
-                          ),
-                        ]),
-                        const SizedBox(height: 32),
-                        Text(
-                          l10n.translate('standout_picks').toUpperCase(),
-                          style: AppTypography.display(
-                            color: context.colors.text,
-                            fontSize: 20,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (statistics.highestRated != null)
-                          StandoutPickCard(
-                            icon: Icons.star_rounded,
-                            label: l10n.translate('highest_rated'),
-                            title: statistics.highestRated!.series.title,
-                            value:
-                                '${l10n.translate('score')}: ${statistics.highestRated!.libraryEntry.rating ?? 0}',
-                            onTap: () =>
-                                _openSeriesDetail(statistics.highestRated!),
-                          ),
-                        if (statistics.mostReread != null) ...[
-                          const SizedBox(height: 16),
-                          StandoutPickCard(
-                            icon: Icons.replay_rounded,
-                            label: l10n.translate('most_reread'),
-                            title: statistics.mostReread!.series.title,
-                            value:
-                                '${statistics.mostReread!.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
-                            onTap: () =>
-                                _openSeriesDetail(statistics.mostReread!),
-                          ),
-                        ],
-                        if (statistics.topPublishers.isNotEmpty) ...[
-                          const SizedBox(height: 32),
-                          Text(
-                            l10n
-                                .translate('library_your_publishers')
-                                .toUpperCase(),
-                            style: AppTypography.display(
-                              color: context.colors.text,
-                              fontSize: 20,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          for (final p in statistics.topPublishers)
-                            _PublisherStatRow(
-                              name: p.name,
-                              count: p.count,
-                              max: statistics.topPublishers.first.count,
-                              label: l10n
-                                  .translate('library_publishers_series')
-                                  .replaceAll('{count}', '${p.count}'),
-                              onTap: () => openPublisherByName(context, p.name),
-                            ),
-                        ],
-                        const SizedBox(height: 32),
-                      ],
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _sections(l10n),
                     ),
                   ),
           ),
         );
       },
+    );
+  }
+
+  List<Widget> _sections(LocalizationService l10n) {
+    final history = _history;
+    final reviewYear = getIt<YearInReviewService>().years.firstOrNull;
+    final sections = [
+      StatisticsSection(
+        title: l10n.translate('reading_stats'),
+        child: _overview(l10n),
+      ),
+      if (history != null && reviewYear != null)
+        YearInReviewTile(
+          year: reviewYear,
+          onTap: () => YearInReviewScreen.open(context, reviewYear),
+        ),
+      if (history != null)
+        StatisticsSection(
+          title: l10n.translate('reading_per_month'),
+          card: true,
+          child: ReadingPerMonthChart(
+            controller: history,
+            switchBuilder: ReadingMetricPills.new,
+          ),
+        ),
+      if (statistics.scoreSpread.isNotEmpty)
+        StatisticsSection(
+          title: l10n.translate('score_spread'),
+          card: true,
+          child: ScoreSpreadChart(scores: statistics.scoreSpread),
+        ),
+      if (statistics.topGenres.isNotEmpty)
+        StatisticsSection(
+          title: l10n.translate('genres'),
+          child: _counts(
+            l10n,
+            statistics.topGenres,
+            nameOf: getIt<MetadataService>().getGenreLabel,
+            onTap: (genre) => BrowseNavigation.searchByGenre(context, genre),
+          ),
+        ),
+      if (statistics.highestRated != null || statistics.mostReread != null)
+        StatisticsSection(
+          title: l10n.translate('standout_picks'),
+          child: _standouts(l10n),
+        ),
+      if (statistics.topPublishers.isNotEmpty)
+        StatisticsSection(
+          title: l10n.translate('library_your_publishers'),
+          child: _counts(
+            l10n,
+            statistics.topPublishers,
+            onTap: (name) => openPublisherByName(context, name),
+          ),
+        ),
+    ];
+    return [
+      for (final section in sections) ...[
+        section,
+        const SizedBox(height: 32),
+      ],
+    ];
+  }
+
+  Widget _overview(LocalizationService l10n) => Column(
+    children: [
+      _buildStatRow([
+        _StatData(
+          Icons.book,
+          l10n.translate('total_series'),
+          '${totals.totalSeries}',
+        ),
+        _StatData(
+          Icons.article,
+          l10n.translate('chapters_read'),
+          '${totals.chaptersRead}',
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _buildStatRow([
+        _StatData(
+          Icons.library_books,
+          l10n.translate('volumes_read'),
+          '${totals.volumesRead}',
+        ),
+        _StatData(
+          Icons.check_circle,
+          l10n.translate('completion'),
+          '${totals.completionRate.toStringAsFixed(1)}%',
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _buildStatRow([
+        _StatData(
+          Icons.replay_rounded,
+          l10n.translate('total_rereads'),
+          '${totals.totalRereads}',
+        ),
+        _StatData(
+          Icons.star,
+          l10n.translate('mean_score'),
+          totals.meanScore.toStringAsFixed(1),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _buildStatRow([
+        _StatData(
+          Icons.flag,
+          l10n.translate('finish_rate'),
+          '${totals.finishRate.toStringAsFixed(1)}%',
+        ),
+      ]),
+    ],
+  );
+
+  Widget _counts(
+    LocalizationService l10n,
+    List<NameCount> counts, {
+    String Function(String name)? nameOf,
+    required ValueChanged<String> onTap,
+  }) => Column(
+    children: [
+      for (final c in counts)
+        StatisticBarRow(
+          name: nameOf?.call(c.name) ?? c.name,
+          label: l10n
+              .translate('library_publishers_series')
+              .replaceAll('{count}', '${c.count}'),
+          share: c.count / counts.first.count,
+          onTap: () => onTap(c.name),
+        ),
+    ],
+  );
+
+  Widget _standouts(LocalizationService l10n) {
+    final rated = statistics.highestRated;
+    final reread = statistics.mostReread;
+    return Column(
+      children: [
+        if (rated != null)
+          StandoutPickCard(
+            icon: Icons.star_rounded,
+            label: l10n.translate('highest_rated'),
+            title: rated.series.title,
+            value:
+                '${l10n.translate('score')}: ${rated.libraryEntry.rating ?? 0}',
+            onTap: () => _openSeriesDetail(rated),
+          ),
+        if (rated != null && reread != null) const SizedBox(height: 16),
+        if (reread != null)
+          StandoutPickCard(
+            icon: Icons.replay_rounded,
+            label: l10n.translate('most_reread'),
+            title: reread.series.title,
+            value:
+                '${reread.libraryEntry.numberOfRereads} ${l10n.translate('rereads')}',
+            onTap: () => _openSeriesDetail(reread),
+          ),
+      ],
     );
   }
 
@@ -219,69 +289,4 @@ class _StatData {
   final String value;
 
   const _StatData(this.icon, this.label, this.value);
-}
-
-class _PublisherStatRow extends StatelessWidget {
-  final String name;
-  final int count;
-  final int max;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PublisherStatRow({
-    required this.name,
-    required this.count,
-    required this.max,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sans(
-                      color: context.colors.text,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: AppTypography.sans(
-                    color: context.colors.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: max == 0 ? 0 : count / max,
-                minHeight: 6,
-                backgroundColor: context.colors.surfaceRaised,
-                valueColor: AlwaysStoppedAnimation(context.colors.accent),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

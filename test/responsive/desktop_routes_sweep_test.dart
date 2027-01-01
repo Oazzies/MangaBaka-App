@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
 import 'package:mangabaka_app/features/activity/screens/series_history_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/year_in_review_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
@@ -69,6 +70,7 @@ void main() {
     'public profile': () => const PublicProfileScreen(username: 'Jippi'),
     'your public profile': () => const PublicProfileScreen.mine(),
     'profile editor': () => const ProfileEditorScreen(),
+    'year in review': () => const YearInReviewScreen(year: 2026),
     'lists manager': () => const _ListsPageHost(),
     'work detail': () => const WorkDetailScreen(workId: WorkFixtures.fullId),
     'work detail (sparse)': () =>

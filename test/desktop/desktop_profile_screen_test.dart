@@ -24,7 +24,13 @@ void main() {
   tearDown(tearDownEnvironment);
 
   int activityCalls() =>
-      backend.requests.where((u) => u.path == '/v2/my/activity').length;
+      backend.requests
+          .where(
+            (u) =>
+                u.path == '/v2/my/activity' &&
+                !u.queryParameters.containsKey('event_type'),
+          )
+          .length;
 
   Future<void> pumpProfile(WidgetTester tester, Size size) async {
     DesktopLayout.debugOverride = true;

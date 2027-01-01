@@ -5,6 +5,7 @@ import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -13,6 +14,8 @@ import 'package:mangabaka_app/features/series/services/series_search_service.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+
+import '../../support/year_in_review_fixtures.dart';
 
 class MockProfileAuthService extends Fake implements ProfileAuthService {
   @override
@@ -38,6 +41,7 @@ void main() {
     getIt.registerSingleton<ProfileApi>(ProfileApi(auth: getIt<ProfileAuthService>()));
     getIt.registerLazySingleton<StatisticsService>(() => StatisticsService(getIt<AppDatabase>()));
     getIt.registerLazySingleton<SeriesSearchService>(() => SeriesSearchService());
+    getIt.registerSingleton<YearInReviewService>(FakeYearInReview());
     getIt.registerSingleton<LibraryService>(LibraryService(auth: getIt<ProfileAuthService>()));
   });
 
