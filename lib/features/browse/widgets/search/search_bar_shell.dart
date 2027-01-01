@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/widgets/search/ghost_text_editing_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
@@ -207,6 +208,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
             child: Material(
               elevation: 8,
               color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppConstants.largeRadius),
               child: above || empty != null ? _fit(context, panel) : panel,
             ),
           ),
