@@ -68,6 +68,8 @@ mixin _TransferActions on State<TransferScreen> {
   );
 
   Future<void> startImport() async {
+    // The review still takes a key press while it fades out.
+    if (import.phase != ImportPhase.review) return;
     final open = import.review!.unresolved;
     if (open > 0) {
       final ok = await confirmListAction(

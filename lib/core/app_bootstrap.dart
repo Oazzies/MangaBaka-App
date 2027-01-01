@@ -19,6 +19,8 @@ import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:window_manager/window_manager.dart';
 // import-direction-ok: moves to lib/app with the composition root
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/screens/reminder_navigation.dart';
 
 /// Order matters: error handlers go in before anything that can throw.
 class AppBootstrap {
@@ -76,6 +78,7 @@ class AppBootstrap {
 
     // Last: deep links need settings (for the toggle) and services (to fetch series).
     await getIt<DeepLinkService>().init();
+    ReminderNavigation.listen();
   }
 
   static Future<void> _configureDesktopWindow() async {

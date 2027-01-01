@@ -37,8 +37,14 @@ class SettingsKeys {
       '${AppConstants.prefixStorageKey}stacks_list_style';
   static const String stacksGridColumnCount =
       '${AppConstants.prefixStorageKey}stacks_grid_column_count';
-  static const String pushNotifications =
-      '${AppConstants.prefixStorageKey}push_notifications';
+  static const String releaseReminders =
+      '${AppConstants.prefixStorageKey}release_reminders';
+  static const String releaseRemindersPlanned =
+      '${AppConstants.prefixStorageKey}release_reminders_planned';
+  static const String releaseReminderSeriesOn =
+      '${AppConstants.prefixStorageKey}release_reminder_series_on';
+  static const String releaseReminderSeriesOff =
+      '${AppConstants.prefixStorageKey}release_reminder_series_off';
   static const String developerMode =
       '${AppConstants.prefixStorageKey}developer_mode';
   static const String autoSuggestBrowse =

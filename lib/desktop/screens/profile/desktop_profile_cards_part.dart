@@ -31,51 +31,6 @@ class _IdentityCard extends StatelessWidget {
   }
 }
 
-class _OverviewRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _OverviewRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: context.colors.textMuted),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.displayLabel(
-                color: context.colors.textMuted,
-                fontSize: 11.5,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            value,
-            maxLines: 1,
-            style: AppTypography.display(
-              color: context.colors.text,
-              fontSize: 22,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _StandoutCard extends StatelessWidget {
   final LibraryEntryWithSeries entry;
   final String label;

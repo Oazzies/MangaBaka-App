@@ -10,6 +10,9 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
+
+import '../../support/fake_reminders.dart';
 
 class MockProfileAuthService extends Fake implements ProfileAuthService {
   @override
@@ -27,6 +30,9 @@ void main() {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
     getIt.registerSingleton<ProfileAuthService>(MockProfileAuthService());
+    getIt.registerSingleton<ReleaseReminderService>(
+      fakeReminders(auth: getIt<ProfileAuthService>()),
+    );
     
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

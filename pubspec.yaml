@@ -44,6 +44,8 @@ dependencies:
   flutter_markdown_plus: ^1.0.12
   cryptography: ^2.9.0
   flutter_svg: ^2.5.1
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -110,4 +112,9 @@ msix_config:
   identity_name: dev.oazzies.mangabaka
   publisher: "CN=MangaBaka Organization"
   logo_path: assets/mangabaka512.png
+  # The same GUID as in reminder_notifications.dart: Windows starts the app by it on a tap.
+  toast_activator:
+    clsid: 06c85aaa-277d-42da-97ed-e729b0a1c723
+    arguments: "----AppNotificationActivated:"
+    display_name: MangaBaka
   capabilities: internetClient
