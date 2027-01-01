@@ -12,7 +12,13 @@ abstract final class DesktopAuthRedirect {
     required String state,
   }) {
     if (!uri.toString().startsWith(redirectUri)) return null;
-    final params = uri.queryParameters;
+    final Map<String, String> params;
+    try {
+      params = uri.queryParameters;
+    } on FormatException {
+      LoggingService.logger.warning('OAuth redirect is unreadable; ignoring it');
+      return null;
+    }
     if (params['state'] != state) {
       LoggingService.logger.warning(
         'State mismatch on OAuth redirect; ignoring it',
