@@ -1,0 +1,190 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
+import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
+
+import '../../profile/auth_test_helpers.dart';
+import 'account_harness.dart';
+
+void main() {
+  final h = AccountHarness();
+  setUp(h.setUp);
+  tearDown(h.tearDown);
+
+  for (final (who, chapter) in [('someone-else', 10), ('me', 11)]) {
+    test('while $who signs in nothing goes out before the account is '
+        'known', () async {
+      await h.ownedBy('me');
+      await h.wait();
+      await h.run(() async {
+        final login = h.auth.login();
+        await pumpEventQueue();
+        final sync = h.library.syncLibrary().catchError((Object _) {});
+        await pumpEventQueue();
+        expect(h.puts, isEmpty);
+
+        h.network.id.complete(who);
+        await login;
+        await sync;
+        await h.library.syncLibrary();
+        await h.library.waitingEditsDone;
+      });
+      expect(h.onServer['progress_chapter'], chapter);
+      expect(await h.unsent(), isEmpty);
+    });
+  }
+
+  for (final (status, signsOut) in const [
+    (401, true),
+    (401, false),
+    (429, true),
+    (429, false),
+  ]) {
+    test('an edit answered $status is not repeated for who signed in '
+        'meanwhile, after a sign-out: $signsOut', () async {
+      await h.ownedBy('me');
+      seedSession(h.storage, access: 'mine');
+      final answer = Completer<http.Response>();
+      final senders = <String?>[];
+      await h.crud.withServer(
+        (r) async {
+          if (r.method != 'PUT') return h.server.call(r);
+          senders.add(r.headers['Authorization']);
+          return senders.length == 1 ? answer.future : h.server.call(r);
+        },
+        () async {
+          final edit = h.library.updateLibraryEntryProgress(
+            '42',
+            progressChapter: 11,
+          );
+          await pumpEventQueue();
+          expect(senders, ['Bearer mine']);
+          if (signsOut) await h.auth.logout();
+          h.network.id.complete('someone-else');
+          await h.auth.login();
+          answer.complete(
+            http.Response('', status, headers: {'retry-after': '0'}),
+          );
+          await edit;
+        },
+      );
+      expect(senders, ['Bearer mine']);
+      expect(h.onServer['progress_chapter'], 10);
+    });
+  }
+
+  test('a tap taken back while signed out never lowers the website', () async {
+    await h.ownedBy('me');
+    for (final chapter in const [11, 10]) {
+      await h.run(
+        () => h.library.updateLibraryEntryProgress(
+          '42',
+          progressChapter: chapter,
+        ),
+      );
+    }
+    h.onWebsite({'progress_chapter': 11}, later: false);
+    h.network.id.complete('me');
+    await h.run(h.auth.login);
+    await h.reconnect();
+    expect(h.onServer['progress_chapter'], 11);
+    expect(h.puts, isEmpty);
+  });
+
+  test('a sign-in whose profile cannot be read keeps what waits', () async {
+    await h.ownedBy('me');
+    await h.wait();
+    h.network.fail();
+    await h.run(h.auth.login);
+    expect(await h.unsent(), ['progress_chapter']);
+    await h.run(() => h.library.syncLibrary().catchError((Object _) {}));
+    expect(h.puts, isEmpty);
+
+    h.network.id = Completer()..complete('me');
+    await h.reconnect();
+    expect(h.onServer['progress_chapter'], 11);
+  });
+
+  test(
+    'an edit from before the account was known is sent once it is',
+    () async {
+      h.network.fail();
+      await h.run(h.auth.login);
+      await h.reconnect();
+      await h.wait();
+
+      h.network.id = Completer()..complete('me');
+      await h.run(() => h.auth.fetchProfile(forceRefresh: true));
+      expect(await h.unsent(), ['progress_chapter']);
+      await h.reconnect();
+      expect(h.onServer['progress_chapter'], 11);
+    },
+  );
+
+  test(
+    'a session from before accounts were recorded keeps to its own',
+    () async {
+      seedSession(h.storage);
+      h.storage.values[AuthStorage.kProfileCache] = jsonEncode(
+        MbProfile(id: 'me', role: 'user', scopes: const []).toJson(),
+      );
+      h.network.fail();
+      await h.run(h.auth.init);
+      await h.wait();
+
+      await h.run(h.auth.login);
+      await h.run(() async {
+        await h.library.syncLibrary().catchError((Object _) {});
+        await h.library.waitingEditsDone;
+      });
+      expect(h.puts, isEmpty);
+
+      h.network.id = Completer()..complete('someone-else');
+      await h.reconnect();
+      expect(h.puts, isEmpty);
+      expect(await h.unsent(), isEmpty);
+    },
+  );
+
+  test('an account read with the tokens from before a sign-in does not '
+      'count', () async {
+    await h.ownedBy('me');
+    seedSession(h.storage);
+    await h.run(() async {
+      final before = h.network.id;
+      final load = h.auth.fetchProfile(forceRefresh: true);
+      await pumpEventQueue();
+      h.network.id = Completer()..complete('someone-else');
+      final login = h.auth.login();
+      await pumpEventQueue();
+      before.complete('me');
+      await Future.wait([load, login]);
+    });
+    expect(h.auth.cachedProfile?.id, 'someone-else');
+    expect(await h.auth.libraryOwnerId(), 'someone-else');
+  });
+
+  test('without a session or a known account an edit fails at once', () async {
+    await expectLater(
+      h.run(
+        () => h.library.updateLibraryEntryProgress('42', progressChapter: 11),
+      ),
+      throwsA(isA<SessionExpiredException>()),
+    );
+    expect(await h.unsent(), isEmpty);
+    expect((await h.shown())['progress_chapter'], 10);
+  });
+
+  test('an account that cannot be read is no verdict on an edit', () async {
+    await h.ownedBy('me');
+    await h.wait();
+    h.network.fail(ApiException(message: '', statusCode: 404));
+    await h.run(h.auth.login);
+    await h.run(() => h.library.updateLibraryEntryRating('43', 90));
+    expect(await h.unsent(), ['progress_chapter', 'rating']);
+  });
+}

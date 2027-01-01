@@ -1,112 +1,5 @@
 part of 'library_crud_mixin.dart';
 
-Future<void> _updateLibraryEntryRatingImpl(
-  LibraryCrudMixin self,
-  String seriesId,
-  int rating,
-) async {
-  self.logger.info('Updating library entry rating for $seriesId to: $rating');
-  final url = Uri.parse('${LibraryConstants.baseUrl}/$seriesId');
-  try {
-    final response = await self._sendAuthorized(
-      'Update rating',
-      (client, headers) => client.put(
-        url,
-        headers: headers,
-        body: jsonEncode({'rating': rating}),
-      ),
-    );
-
-    if (response.statusCode != 200) {
-      self.logger.severe(
-        'Failed to update entry rating for $seriesId. Status: ${response.statusCode}',
-      );
-      throw ApiException(
-        message: 'Failed to update entry rating',
-        statusCode: response.statusCode,
-        responseBody: response.body,
-        code: 'UPDATE_RATING_FAILED',
-      );
-    }
-
-    await self.database.libraryEntriesDao.updateEntryRating(seriesId, rating);
-    self.logger.info(
-      'Successfully updated rating for $seriesId to $rating in DB',
-    );
-  } catch (e, st) {
-    self._rethrowAsAppException(e, st, seriesId, 'update entry rating');
-  }
-}
-
-Future<void> _updateLibraryEntryNoteImpl(
-  LibraryCrudMixin self,
-  String seriesId,
-  String? note,
-) async {
-  final normalized = (note == null || note.trim().isEmpty) ? null : note.trim();
-  self.logger.info('Updating library entry note for $seriesId');
-  final url = Uri.parse('${LibraryConstants.baseUrl}/$seriesId');
-  try {
-    final response = await self._sendAuthorized(
-      'Update note',
-      (client, headers) => client.put(
-        url,
-        headers: headers,
-        body: jsonEncode({'note': normalized}),
-      ),
-    );
-
-    if (response.statusCode != 200) {
-      self.logger.severe(
-        'Failed to update entry note for $seriesId. Status: ${response.statusCode}',
-      );
-      throw ApiException(
-        message: 'Failed to update entry note',
-        statusCode: response.statusCode,
-        responseBody: response.body,
-        code: 'UPDATE_NOTE_FAILED',
-      );
-    }
-
-    await self.database.libraryEntriesDao.updateEntryNote(seriesId, normalized);
-    self.logger.info('Successfully updated note for $seriesId in DB');
-  } catch (e, st) {
-    self._rethrowAsAppException(e, st, seriesId, 'update entry note');
-  }
-}
-
-Future<void> _rollbackProgressImpl(
-  LibraryCrudMixin self,
-  String seriesId,
-  db.LibraryEntryWithSeries? snapshot, {
-  int? wroteChapter,
-  int? wroteVolume,
-  String? wroteState,
-}) async {
-  if (snapshot == null) return;
-  final current = await self.database.libraryEntriesDao.getEntryBySeriesId(
-    seriesId,
-  );
-  if (current == null) return;
-  if ((wroteChapter != null &&
-          current.libraryEntry.progressChapter != wroteChapter) ||
-      (wroteVolume != null &&
-          current.libraryEntry.progressVolume != wroteVolume) ||
-      (wroteState != null && current.libraryEntry.state != wroteState)) {
-    self.logger.info(
-      'Skipping progress rollback for $seriesId: superseded by a newer update',
-    );
-    return;
-  }
-  await self.database.libraryEntriesDao.restoreProgress(
-    seriesId,
-    snapshot.libraryEntry,
-    withChapter: wroteChapter != null,
-    withVolume: wroteVolume != null,
-    withState: wroteState != null,
-  );
-}
-
 Future<void> _createLibraryEntryImpl(
   LibraryCrudMixin self,
   String seriesId,
@@ -167,6 +60,7 @@ Future<void> _deleteEntryImpl(LibraryCrudMixin self, String seriesId) async {
       await self.database.transaction(() async {
         await self.database.libraryEntriesDao.deleteEntry(seriesId);
         await self.database.libraryListsDao.removeSeries([seriesId]);
+        await self.database.unsentEditsDao.removeSeries([seriesId]);
       });
     } else {
       self.logger.severe(

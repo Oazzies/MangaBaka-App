@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/widgets/series_detail_fab.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
@@ -35,9 +36,12 @@ class SeriesDetailWideLayout extends StatelessWidget {
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
+  final VoidCallback? onOpenHistory;
+  final ReleaseReminderService? reminders;
   final Function(String)? onAuthorTap;
   final Function(String)? onPublisherTap;
 
+  /// Stays while the series loads, so its buttons keep the keyboard.
   final Widget? rightRail;
 
   final Widget Function(
@@ -67,6 +71,8 @@ class SeriesDetailWideLayout extends StatelessWidget {
     required this.onUpdateNote,
     this.listsService,
     this.onEditLists,
+    this.onOpenHistory,
+    this.reminders,
     this.onAuthorTap,
     this.onPublisherTap,
     this.rightRail,
@@ -79,7 +85,8 @@ class SeriesDetailWideLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
+    final rail = rightRail;
+    final page = AnimatedSwitcher(
       duration: const Duration(milliseconds: 350),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
@@ -93,6 +100,17 @@ class SeriesDetailWideLayout extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: _hPadding),
               child: const SeriesDetailSkeleton(isWide: true),
             ),
+    );
+    if (rail == null) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: page),
+        // The page already ends with its own padding.
+        const SizedBox(width: _columnGap - _hPadding),
+        SizedBox(width: _sidebarWidth, child: rail),
+        const SizedBox(width: _hPadding),
+      ],
     );
   }
 
@@ -125,6 +143,8 @@ class SeriesDetailWideLayout extends StatelessWidget {
                             onUpdateNote: onUpdateNote,
                             listsService: listsService,
                             onEditLists: onEditLists,
+                            onOpenHistory: onOpenHistory,
+                            reminders: reminders,
                           ),
                         ),
                 ),
@@ -167,10 +187,6 @@ class SeriesDetailWideLayout extends StatelessWidget {
               ],
             ),
           ),
-          if (rightRail != null) ...[
-            const SizedBox(width: _columnGap),
-            SizedBox(width: _sidebarWidth, child: rightRail),
-          ],
         ],
       ),
     );

@@ -23,6 +23,31 @@ void reportAuthError(String context, Object error) {
   reportApiOutcome(ok: false, context: context, error: error);
 }
 
+Future<http.Response> sendReported(
+  String context,
+  Future<http.Response> Function() send,
+) async {
+  try {
+    final response = await send();
+    reportAuthResponse(context, response.statusCode);
+    return response;
+  } catch (e) {
+    reportAuthError(context, e);
+    rethrow;
+  }
+}
+
+/// On a phone, where the sign-in window reports it as a failure.
+bool isCancelledSignIn(Object e) {
+  if (e is! PlatformException) return false;
+  if (e.code != 'authorize_and_exchange_code_failed' &&
+      e.code != 'user_cancelled') {
+    return false;
+  }
+  final message = e.message?.toLowerCase() ?? '';
+  return ['cancelled', 'canceled', 'user'].any(message.contains);
+}
+
 /// invalid_grant (HTTP 400/401) means the refresh token is dead; anything else stays retryable.
 bool isInvalidGrantError(Object e) {
   if (e is ApiException) {

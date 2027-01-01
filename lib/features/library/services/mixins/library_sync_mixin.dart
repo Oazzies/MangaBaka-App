@@ -32,6 +32,11 @@ mixin LibrarySyncMixin on LibraryServiceBase {
   @visibleForTesting
   Future<void> get seriesRefreshDone => _seriesRefreshRun;
 
+  Future<void> _waitingRun = Future.value();
+
+  /// Completes when the edits that waited for the last sync are sent, or still wait.
+  Future<void> get waitingEditsDone => _waitingRun;
+
   bool _isStale(int generation) =>
       isSyncCancelled || generation != _syncGeneration;
 
@@ -211,16 +216,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       }
 
       if (_isStale(generation)) return;
-      // A bootstrap replays every entry and list, so whatever it did not name is gone.
-      await database.transaction(() async {
-        if (seen != null && seen.isNotEmpty) {
-          await database.libraryEntriesDao.deleteEntriesNotIn(seen.toList());
-        }
-        if (seenLists != null) {
-          await database.libraryListsDao.pruneListsNotIn(seenLists);
-          await database.libraryListsDao.pruneMembershipsWithoutEntry();
-        }
-      });
+      await _prune(database, seen, seenLists);
       if (seenLists != null) {
         await prefs.setInt(libraryFeedDataKey, libraryFeedDataVersion);
       }
@@ -229,6 +225,8 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       // is missing, and only a scan from the start sends that entry again.
       final stale = await database.seriesDao.existingIds(failed);
       final missing = failed.difference(stale);
+      // An entry still missing may come back, and its edits are waiting for it.
+      await database.unsentEditsDao.removeWithoutEntry(except: missing);
       if (failed.isNotEmpty) {
         logger.warning('${failed.length} series could not be fetched.');
       }
@@ -249,6 +247,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
         justFetchedAll: fetchesAll,
         isStale: () => _isStale(generation),
       );
+      _waitingRun = editSender.sendWaiting();
     } catch (e, st) {
       logger.severe('Library sync failed', e, st);
       if (generation == _syncGeneration) {

@@ -112,7 +112,19 @@ class SettingsRegistry {
     SettingsKeys.onboardingCompleted,
     false,
   );
-  final pushNotifications = BoolSetting(SettingsKeys.pushNotifications, false);
+  final releaseReminders = BoolSetting(SettingsKeys.releaseReminders, false);
+  final releaseRemindersPlanned = BoolSetting(
+    SettingsKeys.releaseRemindersPlanned,
+    false,
+  );
+  final releaseReminderSeriesOn = StringListSetting(
+    SettingsKeys.releaseReminderSeriesOn,
+    const [],
+  );
+  final releaseReminderSeriesOff = StringListSetting(
+    SettingsKeys.releaseReminderSeriesOff,
+    const [],
+  );
   final autoSuggestBrowse = BoolSetting(SettingsKeys.autoSuggestBrowse, true);
   final developerMode = BoolSetting(SettingsKeys.developerMode, false);
   final autoFocusBrowseSearch = BoolSetting(
@@ -195,6 +207,10 @@ class SettingsRegistry {
     SettingsKeys.dismissedRecommendations,
     const [],
   );
+  final keptRemovedSeries = StringListSetting(
+    SettingsKeys.keptRemovedSeries,
+    const [],
+  );
   final homeSectionOrder = StringListSetting(
     SettingsKeys.homeSectionOrder,
     const [],
@@ -238,7 +254,10 @@ class SettingsRegistry {
     separateGridColumnCounts,
     hideLibrarySeriesInBrowse,
     hasCompletedOnboarding,
-    pushNotifications,
+    releaseReminders,
+    releaseRemindersPlanned,
+    releaseReminderSeriesOn,
+    releaseReminderSeriesOff,
     autoSuggestBrowse,
     developerMode,
     autoFocusBrowseSearch,
@@ -265,6 +284,7 @@ class SettingsRegistry {
     contentPreferences,
     blurredContentRatings,
     dismissedRecommendations,
+    keptRemovedSeries,
     homeSectionOrder,
     hiddenHomeSections,
     filledHomeSections,

@@ -26,7 +26,9 @@ import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 
+import '../../support/fake_reminders.dart';
 import '../lists/lists_fakes.dart';
 
 class NoStacks extends Fake implements StackService {}
@@ -170,7 +172,11 @@ class MockProfileAuthService extends ChangeNotifier
   @override
   Future<void> logout() async {}
   @override
+  final Object session = Object();
+  @override
   Future<void> ensureLibraryOwner() async {}
+  @override
+  Future<String?> libraryOwnerId() async => null;
   @override
   Future<bool> hasSession() async => _isLoggedIn;
   @override
@@ -212,6 +218,9 @@ Future<SeriesDetailFakes> registerSeriesDetailFakes() async {
   final stacks = NoStacks();
   getIt.registerSingleton<StackService>(stacks);
   getIt.registerSingleton<LibraryListsService>(FakeListsService());
+  getIt.registerSingleton<ReleaseReminderService>(
+    fakeReminders(auth: fakes.auth),
+  );
   getIt.registerSingleton<StackStatusController>(
     StackStatusController(service: stacks, auth: fakes.auth),
   );

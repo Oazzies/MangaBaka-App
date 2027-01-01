@@ -5,8 +5,10 @@ import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
+import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 import 'package:mangabaka_app/features/library/widgets/library_content_width.dart';
 import 'package:mangabaka_app/features/library/widgets/library_search_row.dart';
+import 'package:mangabaka_app/features/library/widgets/waiting/waiting_edits_button.dart';
 import 'package:mangabaka_app/features/navigation/widgets/settings_app_bar_button.dart';
 
 /// Above the tabs, the search field takes the title's place in landscape, so the entries keep their
@@ -26,6 +28,9 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onOpenLists;
   final VoidCallback onOpenTransfer;
 
+  /// Null while signed out.
+  final WaitingEdits? waitingEdits;
+
   final PreferredSizeWidget tabs;
 
   static const double _maxSearchWidth = 800;
@@ -40,6 +45,7 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.tabsOnly = false,
     required this.onOpenLists,
     required this.onOpenTransfer,
+    required this.waitingEdits,
     required this.tabs,
   });
 
@@ -59,6 +65,7 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
     final settings = SettingsManager();
     final style = settings.resolvedLibraryListStyle;
     final search = this.search;
+    final waitingEdits = this.waitingEdits;
 
     if (tabsOnly) {
       return AppBar(
@@ -98,14 +105,18 @@ class LibraryAppBar extends StatelessWidget implements PreferredSizeWidget {
               constraints: const BoxConstraints(maxWidth: _maxSearchWidth),
               child: search,
             )
-          : Text(
-              l10n.translate('library').toUpperCase(),
-              style: AppTypography.display(
-                color: context.colors.text,
-                fontSize: 20,
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                l10n.translate('library').toUpperCase(),
+                style: AppTypography.display(
+                  color: context.colors.text,
+                  fontSize: 20,
+                ),
               ),
             ),
       actions: [
+        if (waitingEdits != null) WaitingEditsButton(edits: waitingEdits),
         if (isLandscape)
           WidgetUtils.tooltip(
             message: l10n.translate('toggle_layout'),

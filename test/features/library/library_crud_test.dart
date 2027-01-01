@@ -37,18 +37,18 @@ void main() {
       },
     );
 
-    test('a server error leaves the local entry alone', () async {
+    test('a refused state leaves the local entry alone', () async {
       await h.seedEntry('42');
 
       await expectLater(
         h.withServer(
-          (_) async => http.Response('boom', 500),
+          (_) async => http.Response('boom', 400),
           () => h.service.updateLibraryEntryState('42', 'completed'),
         ),
         throwsA(
           isA<ApiException>()
               .having((e) => e.code, 'code', 'UPDATE_STATE_FAILED')
-              .having((e) => e.statusCode, 'statusCode', 500),
+              .having((e) => e.statusCode, 'statusCode', 400),
         ),
       );
       expect((await h.entryFor('42'))!.state, 'reading');
@@ -70,7 +70,7 @@ void main() {
       expect((await h.entryFor('42'))!.state, 'dropped');
     });
 
-    test('a dead session surfaces as SessionExpiredException', () async {
+    test('an edit outlives a session that ended by itself', () async {
       await h.seedEntry('42');
       h.auth = ProfileAuthService(
         storage: h.storage,
@@ -80,15 +80,13 @@ void main() {
       );
       h.service = LibraryService(auth: h.auth, database: h.db);
 
-      await expectLater(
-        h.withServer(
-          (_) async => http.Response('', 401),
-          () => h.service.updateLibraryEntryState('42', 'dropped'),
-        ),
-        throwsA(isA<SessionExpiredException>()),
+      await h.withServer(
+        (_) async => http.Response('', 401),
+        () => h.service.updateLibraryEntryState('42', 'dropped'),
       );
       expect(h.storage.values[AuthStorage.kAccessToken], isNull);
-      expect((await h.entryFor('42'))!.state, 'reading');
+      expect((await h.entryFor('42'))!.state, 'dropped');
+      expect((await h.db.unsentEditsDao.all()).single.isWaiting, isTrue);
     });
 
     test(
@@ -175,7 +173,7 @@ void main() {
 
         await expectLater(
           h.withServer(
-            (_) async => http.Response('boom', 500),
+            (_) async => http.Response('boom', 400),
             () => h.service.updateLibraryEntryState('42', 'completed'),
           ),
           throwsA(isA<ApiException>()),

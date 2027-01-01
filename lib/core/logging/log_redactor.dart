@@ -29,6 +29,11 @@ abstract final class LogRedactor {
     r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}',
   );
 
+  // What a failed statement was given: the text of a user's note, for one.
+  static final RegExp _sqlParameters = RegExp(
+    r'(, parameters: )[\s\S]*?(?=\n(?:StackTrace: |#\d+ {3,})|$)',
+  );
+
   static String redact(String input) {
     if (!_mightContainSecret(input)) return input;
     return input
@@ -36,6 +41,7 @@ abstract final class LogRedactor {
         .replaceAll(_jwt, mask)
         .replaceAllMapped(_keyedSecret, (m) => '${m[1]}$mask')
         .replaceAllMapped(_oauthCode, (m) => '${m[1]}$mask')
+        .replaceAllMapped(_sqlParameters, (m) => '${m[1]}$mask')
         .replaceAll(_email, mask);
   }
 
@@ -52,6 +58,7 @@ abstract final class LogRedactor {
         lower.contains('api-key') ||
         lower.contains('apikey') ||
         lower.contains('code=') ||
-        lower.contains('verifier');
+        lower.contains('verifier') ||
+        s.contains(', parameters: ');
   }
 }

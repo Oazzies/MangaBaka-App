@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/database/database.dart';
@@ -99,11 +100,11 @@ void main() {
         await expectLater(
           h.withServer(
             (_) async {
-              await h.db.libraryEntriesDao.updateEntryProgress(
+              await h.db.libraryEntriesDao.editEntry(
                 '42',
-                progressChapter: 7,
+                const LibraryEntriesTableCompanion(progressChapter: Value(7)),
               );
-              return http.Response('bad', 500);
+              return http.Response('bad', 400);
             },
             () => h.service.updateLibraryEntryProgress('42', progressChapter: 6),
           ),
@@ -191,7 +192,10 @@ void main() {
       'normalizes blank note to null and clears the local entry',
       () async {
         await h.seedEntry('42');
-        await h.db.libraryEntriesDao.updateEntryNote('42', 'Existing note');
+        await h.db.libraryEntriesDao.editEntry(
+          '42',
+          const LibraryEntriesTableCompanion(note: Value('Existing note')),
+        );
 
         await h.withServer(
           (_) async => http.Response('{}', 200),
@@ -203,13 +207,16 @@ void main() {
       },
     );
 
-    test('a server error leaves the local note untouched', () async {
+    test('a refused note leaves the local one untouched', () async {
       await h.seedEntry('42');
-      await h.db.libraryEntriesDao.updateEntryNote('42', 'Keep me');
+      await h.db.libraryEntriesDao.editEntry(
+          '42',
+          const LibraryEntriesTableCompanion(note: Value('Keep me')),
+        );
 
       await expectLater(
         h.withServer(
-          (_) async => http.Response('boom', 500),
+          (_) async => http.Response('boom', 400),
           () => h.service.updateLibraryEntryNote('42', 'New note'),
         ),
         throwsA(isA<ApiException>()),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/features/activity/widgets/series_history_row.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_row.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
+import 'package:mangabaka_app/features/reminders/widgets/series_reminder_row.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/mb_card.dart';
 import 'package:mangabaka_app/features/series/widgets/series_my_list_rows.dart';
@@ -21,6 +24,8 @@ class SeriesMyListCard extends StatelessWidget {
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
+  final VoidCallback? onOpenHistory;
+  final ReleaseReminderService? reminders;
 
   const SeriesMyListCard({
     super.key,
@@ -34,6 +39,8 @@ class SeriesMyListCard extends StatelessWidget {
     required this.onUpdateNote,
     this.listsService,
     this.onEditLists,
+    this.onOpenHistory,
+    this.reminders,
   });
 
   int? _parseTotal(String raw) {
@@ -58,6 +65,8 @@ class SeriesMyListCard extends StatelessWidget {
 
     return MbCard(
       label: l10n.translate('library'),
+      // The history row brings its own room below, as part of what can be tapped.
+      padding: EdgeInsets.fromLTRB(16, 16, 16, onOpenHistory == null ? 16 : 2),
       trailing: pct != null
           ? Text(
               '${(pct * 100).round()}%',
@@ -110,6 +119,12 @@ class SeriesMyListCard extends StatelessWidget {
               onTap: onEditLists!,
             ),
           ],
+          if (reminders != null)
+            SeriesReminderRow(
+              service: reminders!,
+              seriesId: series.id,
+              state: entry.state,
+            ),
           const SizedBox(height: 16),
           SeriesNoteRow(
             label: l10n.translate('notes'),
@@ -117,6 +132,10 @@ class SeriesMyListCard extends StatelessWidget {
             l10n: l10n,
             onTap: onUpdateNote,
           ),
+          if (onOpenHistory != null) ...[
+            const SizedBox(height: 16),
+            SeriesHistoryRow(onTap: onOpenHistory!),
+          ],
         ],
       ),
     );

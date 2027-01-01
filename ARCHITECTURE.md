@@ -26,8 +26,8 @@ lib/
 │   └── widgets/       # Design-system primitives (Mb*, adaptive sheet and form, layout primitives)
 ├── features/
 │   └── <feature>/     # activity, appearance, browse, collections, deeplinks, home, library,
-│       │              # lists, navigation, news, profile, publisher, series, source_lookup,
-│       │              # stacks, staff, transfer, updates
+│       │              # lists, navigation, news, profile, publisher, reminders, series,
+│       │              # series_review, source_lookup, stacks, staff, transfer, updates
 │       ├── controllers/
 │       ├── models/
 │       ├── screens/
@@ -121,4 +121,5 @@ Unit, widget, guard and smoke tests, the shared fake harness, and the screenshot
 
 - A schema change is a `schemaVersion` bump plus an `onUpgrade` step, verified by opening a database created with the previous schema.
 - A write that spans several rows runs in one transaction.
+- A change to a library entry goes through `LibraryService.updateLibraryEntry…`. It is saved in `library_entries_table` and, field by field, in `unsent_edits_table` before it is sent, so it survives a closed app. The call completes when the server has it or when it has to wait, and throws only when the server refused it. A new field needs a value in `EntryEdit`. `EditSender` sends, `UnsentEdits` settles with the changes feed, and `WaitingEdits` decides when to try again.
 - A persisted key (settings, secure storage, file names) never changes without a migration.

@@ -6,6 +6,8 @@ import 'package:mangabaka_app/core/settings/settings_keys.dart';
 import 'package:mangabaka_app/core/settings/settings_registry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+part 'settings_manager_reminders_part.dart';
+part 'settings_manager_review_part.dart';
 part 'settings_manager_search_part.dart';
 
 class SettingsManager extends ChangeNotifier {
@@ -250,10 +252,6 @@ class SettingsManager extends ChangeNotifier {
       _s.landscapeAppBarPosition.value;
   Future<void> setLandscapeAppBarPosition(LandscapeAppBarPosition position) =>
       _apply(_s.landscapeAppBarPosition, position);
-
-  bool get pushNotifications => _s.pushNotifications.value;
-  Future<void> setPushNotifications(bool value) =>
-      _apply(_s.pushNotifications, value);
 
   bool get openLinksInApp => _s.openLinksInApp.value;
   Future<void> setOpenLinksInApp(bool value) =>

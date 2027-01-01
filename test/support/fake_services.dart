@@ -7,6 +7,8 @@ import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
+import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
@@ -56,10 +58,36 @@ class FakeAuth extends ChangeNotifier with Fake implements ProfileAuthService {
   Future<void> logout() async {}
 }
 
+class FakeWaitingEdits extends Fake implements WaitingEdits {
+  Future<void> Function() onSend = () async {};
+  int sends = 0;
+
+  @override
+  final ValueNotifier<List<WaitingEdit>> list = ValueNotifier(const []);
+
+  @override
+  final ValueNotifier<int> unsent = ValueNotifier(0);
+
+  @override
+  Stream<EditNotice> notices = const Stream.empty();
+
+  @override
+  Future<void> sendNow() {
+    sends++;
+    return onSend();
+  }
+
+  @override
+  Future<void> sendAll() => sendNow();
+}
+
 class FakeLibrary extends Fake implements LibraryService {
   final List<LibraryEntry> entries;
 
   FakeLibrary(this.entries);
+
+  @override
+  final FakeWaitingEdits waitingEdits = FakeWaitingEdits();
 
   @override
   AppDatabase get database => getIt<AppDatabase>();

@@ -26,6 +26,20 @@ import 'package:mangabaka_app/features/source_lookup/services/source_lookup_serv
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/home/services/home_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/release_feed.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/reminder_library.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/reminder_notifications.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -39,7 +53,9 @@ void setupServiceLocator() {
 
   getIt.registerSingleton<AppDatabase>(AppDatabase());
 
-  getIt.registerSingleton<ProfileAuthService>(ProfileAuthService());
+  getIt.registerSingleton<ProfileAuthService>(
+    ProfileAuthService(unsentEdits: getIt<AppDatabase>().unsentEditsDao),
+  );
 
   getIt.registerSingleton<MetadataService>(MetadataService());
 
@@ -55,7 +71,11 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<SeriesSearchService>(() => SeriesSearchService());
 
   getIt.registerSingleton<LibraryService>(
-    LibraryService(auth: getIt<ProfileAuthService>()),
+    LibraryService(
+      auth: getIt<ProfileAuthService>(),
+      health: getIt<BackendHealthService>(),
+    ),
+    dispose: (service) => service.waitingEdits.dispose(),
   );
   getIt.registerLazySingleton<LibraryListsService>(
     () => LibraryListsService(database: getIt<AppDatabase>()),
@@ -80,6 +100,20 @@ void setupServiceLocator() {
     () => StackStatusController(),
     dispose: (c) => c.dispose(),
   );
+  getIt.registerLazySingleton<ReadingHistoryService>(
+    () => ReadingHistoryService(
+      activity: getIt<ActivityService>(),
+      auth: getIt<ProfileAuthService>(),
+    ),
+    dispose: (s) => s.dispose(),
+  );
+  getIt.registerLazySingleton<YearInReviewService>(
+    () => YearInReviewService(
+      history: getIt<ReadingHistoryService>(),
+      database: getIt<AppDatabase>(),
+      auth: getIt<ProfileAuthService>(),
+    ),
+  );
   getIt.registerLazySingleton<ActivityService>(
     () => ActivityService(auth: getIt<ProfileAuthService>()),
     dispose: (s) => s.dispose(),
@@ -89,6 +123,16 @@ void setupServiceLocator() {
 
   getIt.registerSingleton<DeepLinkService>(
     DeepLinkService(sourceLookup: getIt<SourceLookupService>()),
+    dispose: (service) => service.dispose(),
+  );
+
+  getIt.registerLazySingleton<ReleaseReminderService>(
+    () => ReleaseReminderService(
+      notifications: SystemReminderNotifications(),
+      feed: ReleaseFeed(home: HomeService()),
+      library: ReminderLibrary(getIt<AppDatabase>()),
+      auth: getIt<ProfileAuthService>(),
+    ),
     dispose: (service) => service.dispose(),
   );
 }

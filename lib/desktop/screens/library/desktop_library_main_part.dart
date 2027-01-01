@@ -42,28 +42,30 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
                       if (scoped?.isPrivate ?? false)
                         l10n.translate('lists_private'),
                     ].join(' · '),
-              actions: scoped != null
-                  ? scopedHeaderActions(l10n, scoped, status, _session.refresh)
-                  : [
-                      DesktopPillButton(
-                        label: l10n.translate('import_export_title'),
-                        icon: Icons.import_export_rounded,
-                        onPressed: () => TransferScreen.open(context),
-                      ),
-                      selection.selectButton(l10n),
-                      DesktopPillButton(
-                        label: l10n.translate(
-                          status.isSyncing ? 'syncing' : 'sync_now',
-                        ),
-                        icon: Icons.sync_rounded,
-                        onPressed: status.isSyncing ? null : _session.refresh,
-                      ),
-                    ],
+              actions: [
+                DesktopWaitingEditsButton(edits: _libraryService.waitingEdits),
+                if (scoped != null)
+                  ...scopedHeaderActions(l10n, scoped)
+                else
+                  DesktopPillButton(
+                    label: l10n.translate('import_export_title'),
+                    icon: Icons.import_export_rounded,
+                    onPressed: () => TransferScreen.open(context),
+                  ),
+                selection.selectButton(l10n),
+                DesktopPillButton(
+                  label: l10n.translate(
+                    status.isSyncing ? 'syncing' : 'sync_now',
+                  ),
+                  icon: Icons.sync_rounded,
+                  onPressed: status.isSyncing ? null : _session.refresh,
+                ),
+              ],
             ),
             LibraryStatusBanners(
               status: status,
               isIncomplete: _session.isIncomplete,
-              onRetrySync: _session.refresh,
+              entries: _session.entriesStream,
               onDismissError: () => _libraryService.syncStatus.value =
                   _libraryService.syncStatus.value.copyWith(clearError: true),
               onImportFullLibrary: _session.importFullLibrary,

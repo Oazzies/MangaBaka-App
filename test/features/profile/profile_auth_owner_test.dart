@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -42,6 +45,7 @@ void main() {
   late _ScriptedNetwork network;
   late List<String> events;
   late bool clearFails;
+  late AppDatabase db;
 
   setUp(() async {
     await resetServiceLocator();
@@ -50,7 +54,20 @@ void main() {
     network = _ScriptedNetwork();
     events = [];
     clearFails = false;
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
   });
+
+  Future<void> leaveEdit() => db.unsentEditsDao.save(
+    UnsentEditsTableCompanion.insert(
+      seriesId: '1',
+      field: 'rating',
+      value: '80',
+      base: '70',
+      editedAtMs: 1,
+      account: const Value('user-1'),
+    ),
+  );
 
   ProfileAuthService service() {
     final auth = ProfileAuthService(
@@ -62,6 +79,7 @@ void main() {
         events.add('clear');
         if (clearFails) throw StateError('disk full');
       },
+      unsentEdits: db.unsentEditsDao,
     );
     auth.addListener(() => events.add('notify'));
     return auth;
@@ -147,11 +165,13 @@ void main() {
 
     test('the same account keeps its library', () async {
       SharedPreferences.setMockInitialValues({_ownerKey: 'user-1'});
+      await leaveEdit();
       final auth = service();
 
       await auth.login();
 
       expect(events, ['notify']);
+      expect(await db.unsentEditsDao.all(), hasLength(1));
     });
   });
 
@@ -191,6 +211,7 @@ void main() {
 
     test('revokes the refresh token and clears the session', () async {
       SharedPreferences.setMockInitialValues({_ownerKey: 'user-1'});
+      await leaveEdit();
       seedSession(storage);
       final auth = service();
 
@@ -199,6 +220,7 @@ void main() {
       expect(network.revoked, ['refresh-1']);
       expect(storage.values, isEmpty);
       expect(auth.isLoggedIn, isFalse);
+      expect(await db.unsentEditsDao.all(), isEmpty);
     });
 
     test('does not wait for the revocation', () async {

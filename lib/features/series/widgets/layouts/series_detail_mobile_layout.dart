@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -32,6 +33,8 @@ class SeriesDetailMobileLayout extends StatelessWidget {
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
+  final VoidCallback? onOpenHistory;
+  final ReleaseReminderService? reminders;
   final Function(String)? onAuthorTap;
   final Function(String)? onPublisherTap;
   final Widget Function(double hPadding) buildTabContent;
@@ -53,6 +56,8 @@ class SeriesDetailMobileLayout extends StatelessWidget {
     required this.onUpdateNote,
     this.listsService,
     this.onEditLists,
+    this.onOpenHistory,
+    this.reminders,
     this.onAuthorTap,
     this.onPublisherTap,
     required this.buildTabContent,
@@ -128,6 +133,8 @@ class SeriesDetailMobileLayout extends StatelessWidget {
                       onUpdateNote: onUpdateNote,
                       listsService: listsService,
                       onEditLists: onEditLists,
+                      onOpenHistory: onOpenHistory,
+                      reminders: reminders,
                     ),
                   ),
           ),

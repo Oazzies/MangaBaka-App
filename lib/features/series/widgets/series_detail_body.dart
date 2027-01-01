@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/features/activity/screens/series_history_screen.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_sheet.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
@@ -158,6 +159,8 @@ class SeriesDetailBody extends StatelessWidget {
       library: library,
       series: series,
     );
+    void openHistory() =>
+        SeriesHistoryScreen.open(context, seriesId: id, seriesTitle: title);
 
     Widget tabContent({
       required double hPadding,
@@ -212,6 +215,8 @@ class SeriesDetailBody extends StatelessWidget {
         onUpdateNote: updateNote,
         listsService: state.listsService,
         onEditLists: editLists,
+        onOpenHistory: openHistory,
+        reminders: state.reminders,
         rightRail: rightRail,
         buildTabContent:
             (hPadding, {isWide = false, wideRightPaddingOnly = false}) =>
@@ -239,6 +244,8 @@ class SeriesDetailBody extends StatelessWidget {
       onUpdateNote: updateNote,
       listsService: state.listsService,
       onEditLists: editLists,
+      onOpenHistory: openHistory,
+      reminders: state.reminders,
       onAuthorTap: onAuthorTap,
       onPublisherTap: onPublisherTap,
       buildTabContent: (hPadding) => tabContent(hPadding: hPadding),

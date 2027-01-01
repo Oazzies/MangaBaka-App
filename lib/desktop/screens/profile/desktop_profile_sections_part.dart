@@ -12,17 +12,25 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       ),
       children: [
         _IdentityCard(this),
+        featuredYearInReview,
         const SizedBox(height: 16),
         myStacks,
         DesktopRecentActivity(controller: recentActivity),
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
-          _overview(l10n, twoColumns: true),
-          if (statistics.topPublishers.isNotEmpty) ...[
-            const SizedBox(height: DesktopTokens.sectionGap),
-            _publishersCard(l10n),
-          ],
+          _overview(twoColumns: true),
         ],
+        const SizedBox(height: DesktopTokens.sectionGap),
+        DesktopProfileCharts(
+          key: const ValueKey('charts'),
+          history: readingHistory,
+          scores: statistics.scoreSpread,
+        ),
+        if (inline)
+          for (final card in _countCards(l10n)) ...[
+            const SizedBox(height: DesktopTokens.sectionGap),
+            card,
+          ],
         if (statistics.highestRated != null ||
             statistics.mostReread != null) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
@@ -50,150 +58,28 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
     );
   }
 
-  Widget _overview(LocalizationService l10n, {bool twoColumns = false}) {
-    final rows = [
-      (
-        Icons.book_rounded,
-        l10n.translate('total_series'),
-        NumberUtils.formatCount(totals.totalSeries),
-      ),
-      (
-        Icons.article_rounded,
-        l10n.translate('chapters_read'),
-        NumberUtils.formatCount(totals.chaptersRead),
-      ),
-      (
-        Icons.library_books_rounded,
-        l10n.translate('volumes_read'),
-        NumberUtils.formatCount(totals.volumesRead),
-      ),
-      (
-        Icons.star_rounded,
-        l10n.translate('mean_score'),
-        totals.meanScore.toStringAsFixed(1),
-      ),
-      (
-        Icons.check_circle_rounded,
-        l10n.translate('completion'),
-        '${totals.completionRate.toStringAsFixed(1)}%',
-      ),
-      (
-        Icons.flag_rounded,
-        l10n.translate('finish_rate'),
-        '${totals.finishRate.toStringAsFixed(1)}%',
-      ),
-      (
-        Icons.replay_rounded,
-        l10n.translate('total_rereads'),
-        NumberUtils.formatCount(totals.totalRereads),
-      ),
-    ];
+  Widget _overview({bool twoColumns = false}) => DesktopReadingOverview(
+    totals: totals,
+    twoColumns: twoColumns,
+    reviewYear: getIt<YearInReviewService>().years.firstOrNull,
+    onReview: (year) => YearInReviewScreen.open(context, year),
+  );
 
-    Widget column(List<(IconData, String, String)> items) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: context.colors.border),
-          _OverviewRow(
-            icon: items[i].$1,
-            label: items[i].$2,
-            value: items[i].$3,
-          ),
-        ],
-      ],
-    );
-
-    final split = (rows.length + 1) ~/ 2;
-
-    return DesktopCard(
-      showBorder: false,
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DesktopSectionTitle(
-            title: l10n.translate('reading_stats'),
-            padding: const EdgeInsets.only(bottom: 6),
-          ),
-          if (twoColumns)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: column(rows.sublist(0, split))),
-                const SizedBox(width: 40),
-                Expanded(child: column(rows.sublist(split))),
-              ],
-            )
-          else
-            column(rows),
-        ],
+  List<Widget> _countCards(LocalizationService l10n) => [
+    if (statistics.topGenres.isNotEmpty)
+      DesktopCountsCard(
+        title: l10n.translate('genres'),
+        counts: statistics.topGenres,
+        nameOf: getIt<MetadataService>().getGenreLabel,
+        onTap: (genre) => BrowseNavigation.searchByGenre(context, genre),
       ),
-    );
-  }
-
-  Widget _publishersCard(LocalizationService l10n) {
-    final max = statistics.topPublishers.first.count;
-    return DesktopCard(
-      showBorder: false,
-      padding: const EdgeInsets.fromLTRB(14, 20, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DesktopSectionTitle(
-            title: l10n.translate('library_your_publishers'),
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          ),
-          for (final p in statistics.topPublishers)
-            DesktopHoverSurface(
-              onTap: () => openPublisherByName(context, p.name),
-              borderRadius: BorderRadius.circular(10),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sans(
-                            color: context.colors.text,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        l10n
-                            .translate('library_publishers_series')
-                            .replaceAll('{count}', '${p.count}'),
-                        style: AppTypography.displayLabel(
-                          color: context.colors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: max == 0 ? 0 : p.count / max,
-                      minHeight: 5,
-                      backgroundColor: context.colors.surfaceRaised,
-                      valueColor: AlwaysStoppedAnimation(context.colors.accent),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+    if (statistics.topPublishers.isNotEmpty)
+      DesktopCountsCard(
+        title: l10n.translate('library_your_publishers'),
+        counts: statistics.topPublishers,
+        onTap: (name) => openPublisherByName(context, name),
       ),
-    );
-  }
+  ];
 
   Widget _standouts(LocalizationService l10n) {
     final cards = <Widget>[

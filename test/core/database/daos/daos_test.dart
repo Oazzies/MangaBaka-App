@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart' as ft;
 import 'package:mangabaka_app/core/database/database.dart';
@@ -89,7 +90,7 @@ void main() {
       ft.expect(result.series.id, 's1');
     });
 
-    ft.test('updateEntryState updates correct entry', () async {
+    ft.test('editEntry updates correct entry', () async {
       await db.into(db.seriesTable).insert(
         SeriesTableCompanion.insert(
           id: 's1',
@@ -106,7 +107,7 @@ void main() {
         ),
       );
 
-      await db.libraryEntriesDao.updateEntryState('s1', 'completed');
+      await db.libraryEntriesDao.editEntry('s1', const LibraryEntriesTableCompanion(state: Value('completed')));
       
       final entry = await (db.select(db.libraryEntriesTable)..where((t) => t.seriesId.equals('s1'))).getSingle();
       ft.expect(entry.state, 'completed');

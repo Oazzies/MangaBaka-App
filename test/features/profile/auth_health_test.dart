@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/di/service_locator.dart';
@@ -40,5 +41,16 @@ void main() {
     expect(isTransportError(const SocketException('x')), isTrue);
     expect(isTransportError(http.ClientException('x')), isTrue);
     expect(isTransportError(StateError('x')), isFalse);
+  });
+
+  test('a sign-in the user closed is no failure', () {
+    PlatformException failed(String code, String? message) =>
+        PlatformException(code: code, message: message);
+    const code = 'authorize_and_exchange_code_failed';
+    expect(isCancelledSignIn(failed(code, 'User cancelled flow')), isTrue);
+    expect(isCancelledSignIn(failed('user_cancelled', 'Canceled')), isTrue);
+    expect(isCancelledSignIn(failed(code, 'Network error')), isFalse);
+    expect(isCancelledSignIn(failed('other', 'User cancelled')), isFalse);
+    expect(isCancelledSignIn(StateError('cancelled')), isFalse);
   });
 }

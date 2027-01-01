@@ -75,6 +75,7 @@ Future<int?> applyLibraryFeedChanges({
       upserts: current,
       deletedSeriesIds: deletes,
     );
+    await database.unsentEditsDao.removeSeries(deletes);
     await lists.apply(database.libraryListsDao, current, deletes);
     seenLists?.addAll(lists.upserts.keys);
     written = writable.length;

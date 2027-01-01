@@ -43,30 +43,34 @@ class TransferDeps {
   final LibraryListsService _lists;
 
   final SeriesFinder _finder = SeriesFinder();
-  late final AccountReader _reader = AccountReader(_library.fetchChanges);
+  late final AccountReader reader = AccountReader(_library.fetchChanges);
   late final LibraryBulkApi _bulk = LibraryBulkApi(auth: () => auth);
 
-  late final BackupStore _backups = BackupStore(
+  late final BackupStore backups = BackupStore(
     root: () => AppDataLocation.directoryFor(AppDataLocation.databaseFiles),
     owner: () async => (await auth.fetchProfile()).id,
   );
 
+  late final AccountWriter writer = AccountWriter(
+    LibraryWriteApi(_library.authorizedApi).send,
+  );
+
   late final LibraryImporter _importer = LibraryImporter(
-    reader: _reader,
-    backups: _backups,
-    writer: AccountWriter(LibraryWriteApi(_library.authorizedApi).send),
+    reader: reader,
+    backups: backups,
+    writer: writer,
     actions: AccountActions(
       createList: (name, {required isPrivate}) async =>
           (await _lists.create(name, isPrivate: isPrivate)).id,
       deleteList: _lists.delete,
       deleteEntries: _delete,
     ),
-    knownSeries: _knownSeries,
+    knownSeries: knownSeries,
   );
 
   ImportController importController() => ImportController(
-    readAccount: _reader.read,
-    knownSeries: _knownSeries,
+    readAccount: reader.read,
+    knownSeries: knownSeries,
     matcher: (known) => SeriesMatcher(
       known: known,
       byId: _library.fetchSeriesBatch,
@@ -80,18 +84,18 @@ class TransferDeps {
   );
 
   ExportController exportController() => ExportController(
-    readAccount: _reader.read,
-    knownSeries: _knownSeries,
+    readAccount: reader.read,
+    knownSeries: knownSeries,
     fetchSeries: _library.fetchSeriesBatch,
   );
 
   BackupsController backupsController() => BackupsController(
-    store: _backups,
+    store: backups,
     importer: _importer,
     afterWrite: _library.syncLibrary,
   );
 
-  Future<Map<int, Series>> _knownSeries() async => {
+  Future<Map<int, Series>> knownSeries() async => {
     for (final entry in await _library.watchEntriesFromDb().first)
       ?int.tryParse(entry.series.id): entry.series,
   };

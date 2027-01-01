@@ -72,8 +72,12 @@ void main() {
     await settle(tester);
   }
 
-  Iterable<Uri> activityCalls() =>
-      backend.requests.where((u) => u.path == '/v2/my/activity');
+  /// Without the profile asking in January and February whether there is a year to look back on.
+  Iterable<Uri> activityCalls() => backend.requests.where(
+    (u) =>
+        u.path == '/v2/my/activity' &&
+        !u.queryParameters.containsKey('event_type'),
+  );
 
   testWidgets('the feed pages by scrolling and keeps what it showed', (
     tester,

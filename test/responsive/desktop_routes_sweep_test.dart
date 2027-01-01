@@ -4,8 +4,10 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/activity/screens/series_history_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/year_in_review_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
@@ -28,6 +30,7 @@ import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart'
 import 'package:mangabaka_app/features/transfer/screens/resolve_conflicts_screen.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
+import '../features/series_review/support/fake_series_review.dart';
 import '../features/transfer/support/sample_review.dart';
 import '../support/fixtures.dart';
 import '../support/layout_sweep.dart';
@@ -49,6 +52,7 @@ void main() {
     'import and export': () => const TransferScreen(),
     'resolve conflicts': () =>
         ResolveConflictsScreen(review: sampleReview(), sourceName: 'AniList'),
+    'series to review': sampleSeriesReview,
     'stacks hub': () => const StacksHubScreen(),
     'stack detail': () => const StackDetailScreen(stackId: 501),
     'stack detail (owner)': () =>
@@ -61,9 +65,14 @@ void main() {
     'stack editor (edit)': () => const StackEditorScreen(stackId: 503),
     'activity': () => const ActivityScreen(),
     'activity of a user': () => const ActivityScreen(username: 'Jippi'),
+    'history of a series': () => const SeriesHistoryScreen(
+      seriesId: '1002',
+      seriesTitle: 'A Long Series Title',
+    ),
     'public profile': () => const PublicProfileScreen(username: 'Jippi'),
     'your public profile': () => const PublicProfileScreen.mine(),
     'profile editor': () => const ProfileEditorScreen(),
+    'year in review': () => const YearInReviewScreen(year: 2026),
     'lists manager': () => const _ListsPageHost(),
     'work detail': () => const WorkDetailScreen(workId: WorkFixtures.fullId),
     'work detail (sparse)': () =>

@@ -5,6 +5,9 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
+import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
+import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/mappers/library_entry_memo.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
@@ -15,6 +18,7 @@ import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixi
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 
@@ -26,8 +30,11 @@ abstract class LibraryServiceBase {
   AuthorizedApi get authorizedApi;
   dynamic get logger;
 
+  late final unsentEdits = UnsentEdits(database);
+
   late final localEdits = LibraryLocalEdits(
     database: database,
+    unsent: unsentEdits,
     readAgain: () {
       if (isSyncCancelled) return;
       unawaited(
@@ -38,6 +45,17 @@ abstract class LibraryServiceBase {
     },
   );
 
+  late final editSender = EditSender(
+    unsent: unsentEdits,
+    localEdits: localEdits,
+    api: authorizedApi,
+    account: () => auth.libraryOwnerId(),
+    confirmAccount: () => auth.ensureLibraryOwner(),
+    session: () => auth.session,
+    isUnreachable: () => health?.isDown ?? false,
+  );
+
+  BackendHealthService? get health;
   ValueNotifier<LibrarySyncStatus> get syncStatus;
   bool get isSyncCancelled;
   void setIsSyncCancelled(bool val);
@@ -58,6 +76,9 @@ class LibraryService extends LibraryServiceBase
   late final _seriesClient = LibrarySeriesClient(logger: _logger);
   final ProfileAuthService _auth;
   final db.AppDatabase _db;
+
+  @override
+  final BackendHealthService? health;
 
   @override
   db.AppDatabase get database => _db;
@@ -93,6 +114,17 @@ class LibraryService extends LibraryServiceBase
     bool Function()? isStale,
   }) => _seriesClient.fetch(ids, isStale: isStale);
 
+  late final WaitingEdits waitingEdits = WaitingEdits(
+    database: _db,
+    sender: editSender,
+    auth: _auth,
+    health: health,
+    sync: () async {
+      await syncLibrary();
+      await waitingEditsDone;
+    },
+  );
+
   final ValueNotifier<LibrarySyncStatus> _syncStatus = ValueNotifier(
     LibrarySyncStatus(),
   );
@@ -109,9 +141,12 @@ class LibraryService extends LibraryServiceBase
     );
   }
 
-  LibraryService({required ProfileAuthService auth, db.AppDatabase? database})
-    : _auth = auth,
-      _db = database ?? getIt<db.AppDatabase>();
+  LibraryService({
+    required ProfileAuthService auth,
+    db.AppDatabase? database,
+    this.health,
+  }) : _auth = auth,
+       _db = database ?? getIt<db.AppDatabase>();
 
   /// A view on the shared library watch: no query of its own, and it emits only when this
   /// entry's mapped object changes, which [LibraryEntryMemo] limits to real row changes.

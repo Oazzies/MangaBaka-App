@@ -12,6 +12,7 @@ import 'package:mangabaka_app/core/theme/theme_controller.dart';
 import 'package:mangabaka_app/core/widgets/selector_builder.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_window_frame.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/navigation/screens/animated_splash_screen.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
 import 'package:mangabaka_app/features/navigation/screens/onboarding_screen.dart';
@@ -24,6 +25,7 @@ import 'package:window_manager/window_manager.dart';
 
 Future<void> main() async {
   await AppBootstrap.run();
+  await getIt<LibraryService>().waitingEdits.start();
   // The default 100-image cache is smaller than one screen of covers; scrolling back re-decoded them.
   PaintingBinding.instance.imageCache
     ..maximumSize = 1200

@@ -42,7 +42,7 @@ void main() {
 
     await expectLater(
       h.withServer(
-        (_) async => http.Response('boom', 500),
+        (_) async => http.Response('boom', 400),
         () => h.service.updateLibraryEntryProgress('42', progressChapter: 6),
       ),
       throwsA(isA<ApiException>()),

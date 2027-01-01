@@ -1,10 +1,10 @@
+import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/navigation/external_links.dart';
 import 'package:flutter/material.dart';
-import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
-import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/navigation/screens/onboarding_screen.dart';
 import 'package:mangabaka_app/features/profile/developer/developer_tools.dart';
 import 'package:mangabaka_app/features/profile/screens/logs_screen.dart';
@@ -58,24 +58,12 @@ class SettingsAccountAdvanced {
     BuildContext context,
     ProfileAuthService auth,
   ) async {
-    final confirmed = await LogoutDialog.showLogoutConfirmationDialog(context);
-    if (confirmed != true) return;
-
-    try {
-      await auth.logout();
-    } on AppException {
-      // logout() logs the cause and wraps every failure in AuthException.
-      if (context.mounted) {
-        AppSnackBar.show(
-          context,
-          LocalizationService().translate('logout_failed'),
-          isError: true,
-        );
-      }
-      return;
-    }
-
-    if (!context.mounted) return;
+    final isSignedOut = await confirmAndLogOut(
+      context,
+      auth: auth,
+      waitingEdits: getIt<LibraryService>().waitingEdits,
+    );
+    if (!isSignedOut || !context.mounted) return;
     if (InlineSettingsHost.maybeOf(context) != null) return;
     // Inside the settings dialog one pop closes all of settings; a second would pop the page below.
     final inDialog = ModalRoute.of(context) is PopupRoute;

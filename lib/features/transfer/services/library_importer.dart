@@ -8,6 +8,7 @@ import 'package:mangabaka_app/features/transfer/models/import_record.dart';
 import 'package:mangabaka_app/features/transfer/services/account_reader.dart';
 import 'package:mangabaka_app/features/transfer/services/account_writer.dart';
 import 'package:mangabaka_app/features/transfer/services/backup_store.dart';
+import 'package:mangabaka_app/features/transfer/services/filled_dates.dart';
 
 /// The lists and deletes an import needs besides writing entries.
 class AccountActions {
@@ -44,6 +45,7 @@ class LibraryImporter {
   final AccountReader _reader;
   final BackupStore _backups;
   final AccountWriter _writer;
+  late final FilledDates _dates = FilledDates(_reader.read, _writer);
   final AccountActions _actions;
   final Future<Map<int, Series>> Function()? _knownSeries;
 
@@ -233,33 +235,33 @@ class LibraryImporter {
     if (record == null) throw const TransferException('import_undo_failed');
     final before = await _backups.read(backupId);
     final at = await _backups.madeAt(backupId);
-    final writtenSince = await _backups.writtenSince(backupId);
+    final since = await _backups.since(backupId);
     final now = await _reader.read();
     await _save(now, BackupReason.beforeUndo, undoing: backupId);
 
-    final (:remove, :restore, :kept) = record.undo(
+    final (:remove, restore: earlier, :kept) = record.undo(
       before: before,
       now: now,
       at: at,
-      writtenSince: writtenSince,
+      since: since,
     );
+    final restore = [for (final old in earlier) old.withListsIn(now.lists)];
     if (remove.isNotEmpty) await _actions.deleteEntries(remove);
     await _writer.run([
       for (final old in restore)
         {
           'series_id': old.seriesId,
           ...old.values.toApi(only: EntryField.values),
-          'lists': [
-            for (final id in old.listIds)
-              if (now.lists.containsKey(id)) id,
-          ],
+          'lists': [...old.listIds],
         },
     ], insertOnly: false);
 
-    final after = await _reader.read();
+    final (after, _) = await _dates.clear(await _reader.read(), {
+      for (final old in restore) old.seriesId: old.values,
+    });
     final failedRemovals = remove.where((id) => after[id] != null).length;
     final failedRestores = restore
-        .where((old) => after[old.seriesId]?.values != old.values)
+        .where((old) => !old.sameContent(after[old.seriesId]))
         .length;
     await _dropEmptyLists(record.createdLists, after);
     final failed = failedRemovals + failedRestores;

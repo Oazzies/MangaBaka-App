@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_test_helpers.dart';
 
@@ -14,6 +15,7 @@ void main() {
   setUp(() async {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
+    SharedPreferences.setMockInitialValues({});
     storage = MemoryAuthStorage();
   });
 
