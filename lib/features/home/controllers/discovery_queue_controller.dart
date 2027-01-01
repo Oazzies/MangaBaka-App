@@ -24,6 +24,7 @@ class DiscoveryQueueController extends ChangeNotifier {
   bool _isActionInProgress = false;
   bool _isReady = true;
   bool _isCompleted = false;
+  bool _isSignedOut = false;
   String? _errorMessage;
 
   DiscoveryQueueController({
@@ -32,7 +33,11 @@ class DiscoveryQueueController extends ChangeNotifier {
     ProfileAuthService? authService,
   }) : _homeService = homeService ?? HomeService(),
        _libraryService = libraryService ?? getIt<LibraryService>(),
-       _authService = authService ?? getIt<ProfileAuthService>();
+       _authService = authService ?? getIt<ProfileAuthService>() {
+    _authService.addListener(_onAuthChanged);
+  }
+
+  ProfileAuthService get auth => _authService;
 
   List<Series> get queue => _queue;
   int get currentIndex => _currentIndex;
@@ -43,6 +48,7 @@ class DiscoveryQueueController extends ChangeNotifier {
   bool get isActionInProgress => _isActionInProgress;
   bool get isReady => _isReady;
   bool get isCompleted => _isCompleted;
+  bool get isSignedOut => _isSignedOut;
   String? get errorMessage => _errorMessage;
 
   Series? get currentSeries =>
@@ -68,17 +74,21 @@ class DiscoveryQueueController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  void _onAuthChanged() {
+    if (_isSignedOut && _authService.isLoggedIn) loadQueue();
+  }
+
   Future<void> loadQueue({int limit = 20}) async {
     final generation = ++_loadGeneration;
     _isLoading = true;
     _errorMessage = null;
     _isCompleted = false;
+    _isSignedOut = !_authService.isLoggedIn;
     _notify();
 
-    if (!_authService.isLoggedIn) {
+    if (_isSignedOut) {
       _isLoading = false;
       _isReady = false;
-      _errorMessage = 'discovery_queue_sign_in';
       _notify();
       return;
     }
@@ -181,6 +191,7 @@ class DiscoveryQueueController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _authService.removeListener(_onAuthChanged);
     _homeService.dispose();
     super.dispose();
   }
