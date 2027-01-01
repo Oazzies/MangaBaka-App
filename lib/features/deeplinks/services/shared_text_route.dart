@@ -11,7 +11,7 @@ sealed class SharedTextRoute {
     if (whole != null) return SharedSourceLink(whole);
     for (final uri in SourceLinkParser.urlsIn(text)) {
       if (DeepLinkTarget.isOurs(uri)) {
-        final target = _targetOf(uri);
+        final target = DeepLinkTarget.parse(uri);
         if (target != null) return SharedDeepLink(target);
         continue;
       }
@@ -19,15 +19,6 @@ sealed class SharedTextRoute {
       if (link != null) return SharedSourceLink(link);
     }
     return const SharedNothing();
-  }
-
-  /// `pathSegments` throws on a malformed percent-escape; that link is skipped.
-  static DeepLinkTarget? _targetOf(Uri uri) {
-    try {
-      return DeepLinkTarget.parse(uri);
-    } on FormatException {
-      return null;
-    }
   }
 }
 

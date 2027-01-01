@@ -24,6 +24,11 @@ void main() {
     expect(read('app://cb?code=abc&state=old'), isNull);
   });
 
+  test('ignores a redirect with a broken escape', () {
+    expect(read('app://cb?code=abc&state=%FF'), isNull);
+    expect(read('app://cb?code=%E0%A4%A&state=s'), isNull);
+  });
+
   test('refuses a redirect from another issuer', () {
     final outcome = read('app://cb?code=abc&state=s&iss=https://evil.example');
 
