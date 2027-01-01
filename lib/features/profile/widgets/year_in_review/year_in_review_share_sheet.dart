@@ -117,7 +117,8 @@ class _YearInReviewShareSheetState extends State<YearInReviewShareSheet> {
     } catch (e, st) {
       LoggingService.logger.warning('Year in review was not shared', e, st);
       if (!mounted) return;
-      AppSnackBar.show(context, ErrorMessages.describe(e), isError: true);
+      _shown = null;
+      _error = e;
     }
     setState(() => _busy = false);
   }

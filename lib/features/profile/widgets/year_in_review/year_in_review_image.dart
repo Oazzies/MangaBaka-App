@@ -60,11 +60,7 @@ class YearInReviewImage extends StatelessWidget {
               ),
             ),
             _line(
-              l10n
-                  .translate('year_in_review')
-                  .replaceAll('{year}', '')
-                  .trim()
-                  .toUpperCase(),
+              l10n.translate('in_review').toUpperCase(),
               AppTypography.display(color: c.text, fontSize: 26),
             ),
             const Spacer(),
@@ -274,6 +270,8 @@ class _Cover extends StatelessWidget {
             height: height,
             fit: BoxFit.cover,
             filterQuality: FilterQuality.medium,
+            frameBuilder: (_, image, frame, _) =>
+                frame == null ? titled() : image,
             errorBuilder: (_, _, _) => titled(),
           );
     if (WidgetUtils.isRatingBlurred(series.contentRating)) {

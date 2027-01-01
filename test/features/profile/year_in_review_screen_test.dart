@@ -4,6 +4,8 @@ import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/year_in_review.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
@@ -123,6 +125,20 @@ void main() {
     await tester.tap(find.text('Retry'));
     await settle(tester);
     expect(find.text('1052'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('reads again once the library has come in', (tester) async {
+    final sync = getIt<LibraryService>().syncStatus;
+    sync.value = LibrarySyncStatus(isSyncing: true);
+    await pump(tester);
+    expect(find.text('1052'), findsOneWidget);
+    expect(share(tester).onPressed, isNull);
+
+    sync.value = const LibrarySyncStatus();
+    await settle(tester);
+    expect(reviews.loaded, [2026, 2026]);
+    expect(share(tester).onPressed, isNotNull);
     await disposeApp(tester);
   });
 

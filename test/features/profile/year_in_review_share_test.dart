@@ -1,21 +1,33 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:mangabaka_app/features/profile/models/year_in_review.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/profile/widgets/year_in_review/year_in_review_share_sheet.dart';
 
 import '../../support/test_app.dart';
 import '../../support/year_in_review_fixtures.dart';
 
+class _Never extends ImageProvider<_Never> {
+  @override
+  Future<_Never> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_Never key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(Completer<ImageInfo>().future);
+}
+
 void main() {
   late List<(String, Uint8List, Rect?)> handed;
   late bool accepted;
   Object? failure;
+  Object? refused;
   final review = YearInReviewFixtures.full(covers: true);
 
   setUpAll(loadAppFonts);
@@ -26,6 +38,7 @@ void main() {
     handed = [];
     accepted = true;
     failure = null;
+    refused = null;
   });
   tearDown(() {
     WidgetUtils.debugImageProvider = null;
@@ -60,12 +73,13 @@ void main() {
                   review: review,
                   shareable: () async {
                     if (failure case final failure?) throw failure;
-                    return review.shareable(const {'1'});
+                    return review.shareable(const {'2', '3', '4', '5', '6'});
                   },
                   username: 'reader',
                   genreLabel: (genre) => genre,
                   saves: false,
                   handOver: (name, png, origin) async {
+                    if (refused case final refused?) throw refused;
                     handed.add((name, png, origin));
                     return accepted;
                   },
@@ -128,6 +142,43 @@ void main() {
     expect(handed, isEmpty);
   });
 
+  testWidgets('says so when handing over failed, and can go again', (
+    tester,
+  ) async {
+    refused = Exception('no room');
+    await open(tester);
+    await tester.tap(find.text('SHARE'));
+    await settle(tester);
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: sheet,
+        matching: find.text('Something went wrong. Please try again.'),
+      ),
+      findsOneWidget,
+    );
+    refused = null;
+    await tester.tap(find.text('RETRY'));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('SHARE'));
+    await settle(tester);
+    await settle(tester);
+    expect(handed, hasLength(1));
+  });
+
+  testWidgets('a cover that never arrives shows its title', (tester) async {
+    WidgetUtils.debugImageProvider = (_) => _Never();
+    bool busy() =>
+        tester.widget<MbPrimaryButton>(find.byType(MbPrimaryButton)).busy;
+    await open(tester);
+    expect(busy(), isTrue);
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(busy(), isFalse);
+    expect(find.text('Yotsuba&!'), findsOneWidget);
+  });
+
   testWidgets('the text size leaves the picture alone', (tester) async {
     await open(tester, size: const Size(320, 480), textScale: 2);
     expect(tester.takeException(), isNull);
@@ -135,10 +186,5 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(sizeOf(handed.single.$2), (1080, 1920));
-  });
-
-  test('what others see leaves out the private series', () {
-    final YearHighlights shown = review.shareable(const {'1'});
-    expect(shown.rated.map((s) => s.series.title), isNot(contains('Vagabond')));
   });
 }

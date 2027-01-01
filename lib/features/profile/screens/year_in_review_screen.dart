@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/error_messages.dart';
@@ -11,6 +12,8 @@ import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_statistics.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
+import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/controllers/year_in_review_controller.dart';
 import 'package:mangabaka_app/features/profile/screens/year_in_review_share.dart';
 import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
@@ -41,14 +44,29 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
     widget.year,
   );
 
+  final ValueListenable<LibrarySyncStatus> _sync =
+      getIt<LibraryService>().syncStatus;
+  late bool _syncing = _sync.value.isSyncing;
+
   @override
   void initState() {
     super.initState();
+    _sync.addListener(_onSync);
     _controller.load();
+  }
+
+  /// Covers, scores and genres come from the library, so a year read while that was still
+  /// coming in misses some.
+  void _onSync() {
+    final syncing = _sync.value.isSyncing;
+    if (syncing == _syncing) return;
+    setState(() => _syncing = syncing);
+    if (!syncing) _controller.load();
   }
 
   @override
   void dispose() {
+    _sync.removeListener(_onSync);
     _controller.dispose();
     super.dispose();
   }
@@ -64,17 +82,20 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
 
   /// Null while there is nothing to share.
   VoidCallback? get _share => switch (_controller.review) {
-    final review? when !review.isEmpty && review.year == _controller.year =>
+    final review?
+        when !_syncing && !review.isEmpty && review.year == _controller.year =>
       () => shareYearInReview(context, review),
     _ => null,
   };
+
+  int get _shownYear => _controller.review?.year ?? _controller.year;
 
   Widget _phone() {
     final l10n = LocalizationService();
     return Scaffold(
       backgroundColor: context.colors.background,
       appBar: mbScreenAppBar(
-        title: yearInReviewTitle(_controller.year),
+        title: yearInReviewTitle(_shownYear),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_rounded),
@@ -106,7 +127,7 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                     onPressed: navigator.maybePop,
                   )
                 : null,
-            title: yearInReviewTitle(_controller.year),
+            title: yearInReviewTitle(_shownYear),
             actions: [
               DesktopPillButton(
                 label: LocalizationService().translate('share'),
