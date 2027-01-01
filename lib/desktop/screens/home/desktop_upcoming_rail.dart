@@ -5,6 +5,7 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/browse/widgets/results/load_more_footer.dart';
 import 'package:mangabaka_app/features/home/models/upcoming_data.dart';
 import 'package:mangabaka_app/features/home/models/upcoming_release.dart';
+import 'package:mangabaka_app/features/home/widgets/home_load_failed.dart';
 import 'package:mangabaka_app/features/home/widgets/upcoming_cover.dart';
 import 'package:mangabaka_app/features/home/widgets/upcoming_day_label.dart';
 import 'package:mangabaka_app/features/series/utils/series_labels.dart';
@@ -24,6 +25,9 @@ class DesktopUpcomingRail extends StatelessWidget {
   final bool loadMoreFailed;
   final VoidCallback onLoadMore;
 
+  /// Given when the last load failed.
+  final VoidCallback? onRetry;
+
   final VoidCallback onOpenCalendar;
   final ValueChanged<UpcomingRelease> onOpenRelease;
 
@@ -37,6 +41,7 @@ class DesktopUpcomingRail extends StatelessWidget {
     required this.loadingMore,
     required this.loadMoreFailed,
     required this.onLoadMore,
+    this.onRetry,
     required this.onOpenCalendar,
     required this.onOpenRelease,
     required this.view,
@@ -209,6 +214,8 @@ class _DesktopUpcomingRailBody extends StatelessWidget {
         Expanded(
           child: rail.loading && _data.works.isEmpty
               ? const _UpcomingSkeleton()
+              : _data.works.isEmpty && rail.onRetry != null
+              ? HomeLoadFailed(onRetry: rail.onRetry!)
               : releases.isEmpty
               ? Center(
                   child: Padding(

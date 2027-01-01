@@ -89,6 +89,12 @@ class HomeFeedController extends ChangeNotifier {
   /// load brings appears together.
   final Set<HomeSection> _answered = {};
 
+  /// The sections whose last load failed.
+  final Set<HomeSection> _failed = {};
+  bool hasFailed(HomeSection section) => _failed.contains(section);
+
+  Future<void>? _running;
+
   bool isWaiting(HomeSection section) =>
       loadingRails &&
       !_answered.contains(section) &&
@@ -159,9 +165,13 @@ class HomeFeedController extends ChangeNotifier {
     because = (seed: null, series: const []);
     yourWeek = const [];
     _answered.removeWhere((s) => s.needsAccount);
+    _failed.removeWhere((s) => s.needsAccount);
   }
 
   Future<void> refresh() => _load(_layout().visible.toSet());
+
+  /// Loads what failed and nothing else. False when it all failed again.
+  Future<bool> retryFailed() => _retryFailed();
 
   /// Loads what the user just brought back; everything else is already here.
   Future<void> layoutChanged() async {
@@ -212,6 +222,9 @@ class HomeFeedController extends ChangeNotifier {
     }
     _trendingShown = _trendingPicked;
     loadingTrending = false;
+    list == null
+        ? _failed.add(HomeSection.trending)
+        : _failed.remove(HomeSection.trending);
   }
 
   Future<List<Series>?> _fetchTrending() =>

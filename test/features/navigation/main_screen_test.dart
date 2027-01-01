@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/navigation/screens/main_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_screen.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_nav.dart';
@@ -53,6 +54,33 @@ void main() {
     final navBar = tester.widget<MbBottomNav>(find.byType(MbBottomNav));
     expect(navBar.selectedIndex, 2);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a page gives the status bar inset to the warning bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(top: 24);
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: MainScreen()));
+    await tester.pumpAndSettle();
+    double inset() =>
+        MediaQuery.paddingOf(tester.element(find.byType(BrowseScreen))).top;
+    expect(inset(), 24);
+
+    final health = getIt<BackendHealthService>();
+    for (var i = 0; i < 3; i++) {
+      health.reportServerFailure(context: 'x', statusCode: 530);
+    }
+    await tester.pumpAndSettle();
+    expect(health.isDown, isTrue);
+    expect(inset(), 0);
+
+    health.reportSuccess();
+    await tester.pumpAndSettle();
+    expect(inset(), 24);
     await disposeApp(tester);
   });
 

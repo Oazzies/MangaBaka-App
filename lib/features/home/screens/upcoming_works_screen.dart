@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
-import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/section_search_app_bar.dart';
@@ -18,36 +16,18 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/models/series_work.dart';
 import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart';
-import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
-bool _openingSeries = false;
-
-Future<void> openUpcomingSeries(BuildContext context, SeriesWork work) async {
-  if (work.seriesId == null || _openingSeries) return;
-  _openingSeries = true;
-  try {
-    final series = await getIt<SeriesService>().fetchSeries('${work.seriesId}');
-    if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).push(AppTransitions.slideUp(SeriesDetailScreen(series: series)));
-  } catch (e, st) {
-    LoggingService.logger.warning(
-      'Opening series ${work.seriesId} failed',
-      e,
-      st,
-    );
-    if (context.mounted) {
-      AppSnackBar.show(
-        context,
-        LocalizationService().translate('open_series_failed'),
-        isError: true,
-      );
-    }
-  } finally {
-    _openingSeries = false;
-  }
+/// Opens at once with what [data] knows; the page loads the rest itself.
+void openUpcomingSeries(
+  BuildContext context,
+  UpcomingData data,
+  SeriesWork work,
+) {
+  if (work.seriesId == null) return;
+  Navigator.of(context).push(
+    AppTransitions.slideUp(SeriesDetailScreen(series: data.stubSeries(work))),
+  );
 }
 
 /// The release calendar: every volume with a date, by day.
@@ -187,7 +167,8 @@ class _UpcomingWorksScreenState extends State<UpcomingWorksScreen> {
                 controller: _controller,
                 initialDay: widget.day,
                 libraryToggle: _libraryToggle(l10n),
-                onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+                onOpenRelease: (r) =>
+                    openUpcomingSeries(context, _controller.data, r.work),
                 onOpenWork: (w) =>
                     WorkDetailScreen.open(context, id: w.id, initial: w),
               ),

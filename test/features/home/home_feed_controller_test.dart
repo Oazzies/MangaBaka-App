@@ -180,6 +180,74 @@ void main() {
     feed.dispose();
   });
 
+  test('trying again loads only what failed', () async {
+    final extras = FeedExtras()..fail = true;
+    home.failRails = true;
+    final feed = HomeFeedController(auth: auth, home: home, extras: extras)
+      ..start();
+    await settle();
+    expect(feed.hasFailed(HomeSection.trending), isTrue);
+    expect(feed.hasFailed(HomeSection.publishers), isTrue);
+    expect(feed.hasFailed(HomeSection.upcoming), isFalse);
+    final pages = home.upcomingCalls;
+
+    home.failRails = false;
+    extras.fail = false;
+    expect(await feed.retryFailed(), isTrue);
+    expect(feed.trending, isNotEmpty);
+    expect(feed.rising, isNotEmpty);
+    expect(feed.publishers, isNotEmpty);
+    expect(feed.hasFailed(HomeSection.trending), isFalse);
+    expect(home.upcomingCalls, pages);
+
+    expect(await feed.retryFailed(), isTrue);
+    expect(home.risingCalls, 2);
+    feed.dispose();
+  });
+
+  test('trying again waits for the load that is still running', () async {
+    home
+      ..failRails = true
+      ..upcomingHold = Completer();
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+
+    home.failRails = false;
+    final retried = feed.retryFailed();
+    await settle();
+    expect(home.risingCalls, 1);
+    home.upcomingHold!.complete();
+    expect(await retried, isTrue);
+    expect(home.risingCalls, 2);
+    expect(feed.trending, isNotEmpty);
+    feed.dispose();
+  });
+
+  test('trying again that fails again says so', () async {
+    home.failUpcoming = true;
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    expect(await feed.retryFailed(), isFalse);
+    expect(feed.hasFailed(HomeSection.upcoming), isTrue);
+    expect(feed.hasFailed(HomeSection.yourWeek), isFalse, reason: 'signed out');
+    feed.dispose();
+  });
+
+  test('a filter that failed is no longer failed once one loads', () async {
+    final feed = HomeFeedController(auth: auth, home: home)..start();
+    await settle();
+    home.failRails = true;
+    feed.setTrendingType('novel');
+    await settle();
+    expect(feed.hasFailed(HomeSection.trending), isTrue);
+
+    home.failRails = false;
+    feed.setTrendingType('manga');
+    await settle();
+    expect(feed.hasFailed(HomeSection.trending), isFalse);
+    feed.dispose();
+  });
+
   test('disposing closes the service only when it created it', () {
     HomeFeedController(auth: auth, home: home).dispose();
     expect(home.disposed, isFalse);

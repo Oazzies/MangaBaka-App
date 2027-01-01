@@ -65,4 +65,47 @@ void main() {
     expect(probeCount, greaterThan(0));
     expect(health.status.value, BackendHealthStatus.healthy);
   });
+
+  testWidgets('the page below slides down without a jump or a gap', (tester) async {
+    final health = register();
+    final page = GlobalKey();
+    var inset = 0.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            padding: EdgeInsets.only(top: 24),
+            viewPadding: EdgeInsets.only(top: 24),
+          ),
+          child: BelowHealthBanner(
+            health: health,
+            child: Builder(
+              key: page,
+              builder: (context) {
+                inset = MediaQuery.paddingOf(context).top;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    double contentTop() => tester.getTopLeft(find.byKey(page)).dy + inset;
+    expect(contentTop(), 24);
+
+    health.reportServerFailure(context: 'x', statusCode: 530);
+    var last = contentTop();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(contentTop(), greaterThanOrEqualTo(last - 0.01));
+      last = contentTop();
+    }
+
+    final barBottom = tester.getBottomLeft(find.byType(BackendHealthBanner)).dy;
+    expect(contentTop(), barBottom);
+
+    health.reportSuccess();
+    await tester.pumpAndSettle();
+    expect(contentTop(), 24);
+  });
 }

@@ -121,7 +121,7 @@ class AppShortcuts extends StatelessWidget {
           ),
           TabIntent: CallbackAction<TabIntent>(
             onInvoke: (intent) {
-              MainScreen.setTabIndex(intent.index);
+              MainScreen.pickTab(intent.index);
               return null;
             },
           ),

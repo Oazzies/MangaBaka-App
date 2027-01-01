@@ -1,5 +1,3 @@
-import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
-import 'package:mangabaka_app/features/stacks/widgets/my_stacks_entry_card.dart';
 import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
 import 'package:mangabaka_app/features/profile/models/profile_details.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
@@ -18,9 +16,11 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/mb_login_prompt.dart';
+import 'package:mangabaka_app/features/profile/widgets/public/public_profile_body.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/profile_statistics_section.dart';
 import 'package:mangabaka_app/features/profile/widgets/snapshot/profile_snapshot_section.dart';
 import 'package:mangabaka_app/features/profile/mixins/profile_data_mixin.dart';
+import 'package:mangabaka_app/features/profile/screens/my_stacks_owner.dart';
 import 'package:mangabaka_app/features/profile/screens/recent_activity_owner.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
@@ -37,7 +37,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen>
-    with ProfileDataMixin, RecentActivityOwner {
+    with ProfileDataMixin, RecentActivityOwner, MyStacksOwner {
   static final _logger = LoggingService.logger;
   late final ProfileAuthService _auth;
   late final LibraryService _libraryService;
@@ -102,6 +102,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       bootstrap();
       return;
     }
+    // It can arrive after initState, which then still counted it as missing.
+    if (loading) setState(() => loading = false);
     loadProfileData();
     _auth
         .fetchProfile(forceRefresh: true)
@@ -161,11 +163,14 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildBody(LocalizationService l10n) {
     if (loading) return const Center(child: MbSpinner());
-    if (error != null) return Center(child: Text(error!));
     if (profile == null) {
+      final error = this.error;
+      if (error != null && _auth.isLoggedIn) {
+        return PublicProfileMessage(message: error, onRetry: bootstrap);
+      }
       return MBLoginPrompt(
         onLogin: login,
-        message: l10n.translate('login_prompt_profile'),
+        message: error ?? l10n.translate('login_prompt_profile'),
       );
     }
 
@@ -209,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               meanScore: totals.meanScore,
             ),
             const SizedBox(height: 16),
-            MyStacksEntryCard(service: getIt<StackService>()),
+            myStacks,
             const SizedBox(height: 24),
             RecentActivitySection(controller: recentActivity),
             const SizedBox(height: 24),

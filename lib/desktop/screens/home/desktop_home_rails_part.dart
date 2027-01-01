@@ -13,14 +13,17 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
 
   Widget _upcomingRail({double topPadding = 56}) => DesktopUpcomingRail(
     data: _feed.upcoming,
-    loading: _feed.isWaiting(HomeSection.upcoming),
+    loading:
+        _feed.isWaiting(HomeSection.upcoming) ||
+        (_feed.loadingRails && _feed.hasFailed(HomeSection.upcoming)),
     loadingMore: _feed.loadingMoreUpcoming,
     loadMoreFailed: _feed.upcomingLoadMoreFailed,
     onLoadMore: _feed.loadMoreUpcoming,
+    onRetry: _feed.hasFailed(HomeSection.upcoming) ? _feed.retryFailed : null,
     view: _upcomingView,
     topPadding: topPadding,
     onOpenCalendar: _go.calendar,
-    onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+    onOpenRelease: (r) => openUpcomingSeries(context, _feed.upcoming, r.work),
   );
 
   Widget _padded(Widget child) => Padding(
@@ -68,6 +71,7 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
             onTypeChanged: feed.setTrendingType,
             onWindowChanged: feed.setTrendingWindow,
             onViewAll: _go.trending,
+            onRetry: feed.hasFailed(section) ? feed.retryFailed : null,
             metadata: getIt<MetadataService>(),
           ),
         ),
@@ -81,7 +85,8 @@ extension _DesktopHomeRails on DesktopHomeScreenState {
               data: feed.upcoming,
               releases: feed.yourWeek,
               onOpenCalendar: () => _go.calendar(onlyLibrary: true),
-              onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+              onOpenRelease: (r) =>
+                  openUpcomingSeries(context, feed.upcoming, r.work),
               prefetch: getIt<SeriesService>().prefetchSeries,
             ),
           ),

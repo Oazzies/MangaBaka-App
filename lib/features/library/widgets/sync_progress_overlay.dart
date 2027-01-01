@@ -96,7 +96,7 @@ class SyncProgressOverlay extends StatelessWidget {
       status: status,
       isDesktop: isDesktop,
       onStop: libraryService.cancelSync,
-      onTap: () => MainScreen.setTabIndex(1), // Library is index 1
+      onTap: () => MainScreen.pickTab(1), // Library is index 1
     );
   }
 }

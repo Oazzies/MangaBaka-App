@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/navigation/unsaved_changes.dart';
 import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -8,6 +9,7 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
 import 'package:mangabaka_app/features/stacks/controllers/stack_editor_controller.dart';
+import 'package:mangabaka_app/features/stacks/controllers/stack_status_controller.dart';
 import 'package:mangabaka_app/features/stacks/models/stack_enums.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_detail_screen.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
@@ -162,6 +164,7 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     if (!await confirmStackDelete(context, _c.title.text)) return;
     try {
       await getIt<StackService>().delete(id);
+      getIt<StackStatusController>().markListsChanged();
       if (!mounted) return;
       AppSnackBar.show(context, _l10n.translate('stacks_deleted'));
       final nav = Navigator.of(context);
@@ -174,10 +177,17 @@ class _StackEditorScreenState extends State<StackEditorScreen>
     }
   }
 
-  Future<bool> _confirmDiscard() async {
-    if (!_c.dirty) return true;
-    return confirmDiscardStackEditsDialog(context, _l10n);
-  }
+  Future<bool>? _question;
+
+  /// Back and a tab switch can both ask while the question is open, and share its answer.
+  Future<bool> _confirmDiscard() =>
+      _question ??= confirmDiscardStackEditsDialog(
+        context,
+        _l10n,
+      ).whenComplete(() => _question = null);
+
+  /// While saving the answer is no, or a save that fails would take the text with it.
+  Future<bool> _confirmSwitch() async => !_c.saving && await _confirmDiscard();
 
   void _toggleSeries(Series s) {
     final i = _c.entries.indexWhere((e) => e.seriesId == s.id);
@@ -266,15 +276,19 @@ class _StackEditorScreenState extends State<StackEditorScreen>
             onSave: _save,
           );
 
-    return PopScope(
-      canPop: !_c.dirty || _c.saving,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (await _confirmDiscard() && context.mounted) {
-          Navigator.of(context).pop(false);
-        }
-      },
-      child: scaffold,
+    final closes = !_c.dirty || _c.saving;
+    return UnsavedChanges(
+      confirmClose: _c.dirty || _c.saving ? _confirmSwitch : null,
+      child: PopScope(
+        canPop: closes,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (await _confirmDiscard() && context.mounted) {
+            Navigator.of(context).pop(false);
+          }
+        },
+        child: scaffold,
+      ),
     );
   }
 }

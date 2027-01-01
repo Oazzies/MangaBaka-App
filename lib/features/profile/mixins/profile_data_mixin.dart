@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/latest_request.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/controllers/profile_header_controller.dart';
@@ -126,9 +127,10 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
     loading = false;
   }
 
+  /// A profile already on screen stays there, also when this fails.
   Future<void> bootstrap() async {
     setState(() {
-      loading = true;
+      loading = loading || profile == null;
       error = null;
     });
 
@@ -152,12 +154,14 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
       );
     } catch (e, st) {
       LoggingService.logger.severe('Failed to load profile', e, st);
-      if (mounted) {
-        setState(() {
-          error = ErrorMessages.describe(e);
-          loading = false;
-        });
-      }
+      if (!mounted) return;
+      final message = ErrorMessages.describe(e);
+      final kept = profile != null;
+      if (kept) AppSnackBar.show(context, message, isError: true);
+      setState(() {
+        error = kept ? null : message;
+        loading = false;
+      });
     }
   }
 

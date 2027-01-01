@@ -24,6 +24,8 @@ class LibrarySession extends ChangeNotifier {
        _library = library ?? getIt<LibraryService>() {
     _loggedIn = _auth.isLoggedIn;
     _auth.addListener(_onAuthStateChanged);
+    _wasSyncing = _library.syncStatus.value.isSyncing;
+    _library.syncStatus.addListener(_onSyncStatusChanged);
     _logger.fine('Library bootstrap: loggedIn=$_loggedIn');
     if (_loggedIn) _open();
   }
@@ -39,12 +41,15 @@ class LibrarySession extends ChangeNotifier {
   bool _isIncomplete = false;
   bool get isIncomplete => _isIncomplete;
 
+  bool _wasSyncing = false;
+
   bool _disposed = false;
 
   @override
   void dispose() {
     _disposed = true;
     _auth.removeListener(_onAuthStateChanged);
+    _library.syncStatus.removeListener(_onSyncStatusChanged);
     _subscription?.cancel();
     super.dispose();
   }
@@ -93,6 +98,12 @@ class LibrarySession extends ChangeNotifier {
       _logger.severe('Initial sync task failed', e, st);
     }
     await _readIncomplete();
+  }
+
+  void _onSyncStatusChanged() {
+    final isSyncing = _library.syncStatus.value.isSyncing;
+    if (_wasSyncing && !isSyncing && _loggedIn) _readIncomplete();
+    _wasSyncing = isSyncing;
   }
 
   /// Any scan can finish or leave the library partial, so the banner follows each one.

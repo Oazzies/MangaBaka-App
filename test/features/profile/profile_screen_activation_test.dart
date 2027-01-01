@@ -10,6 +10,7 @@ import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_screen.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/header/profile_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_backend.dart';
@@ -22,6 +23,15 @@ class _CountingAuth extends FakeAuth {
   _CountingAuth() : super(signedIn: true);
 
   int profileFetches = 0;
+  bool profileHere = true;
+
+  @override
+  MbProfile? get cachedProfile => profileHere ? super.cachedProfile : null;
+
+  void profileArrives() {
+    profileHere = true;
+    notifyListeners();
+  }
 
   @override
   Future<MbProfile> fetchProfile({bool forceRefresh = false}) {
@@ -74,7 +84,7 @@ void main() {
   int headerFetches() =>
       backend.requests.where((u) => u.path == '/v2/my/profile').length;
 
-  testWidgets('loads nothing while hidden in the tab stack', (tester) async {
+  Future<void> pumpTabs(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: ValueListenableBuilder<int>(
@@ -87,6 +97,10 @@ void main() {
       ),
     );
     await settle(tester);
+  }
+
+  testWidgets('loads nothing while hidden in the tab stack', (tester) async {
+    await pumpTabs(tester);
 
     expect(auth.profileFetches, 0);
     expect(snapshots.fetches, 0);
@@ -106,6 +120,21 @@ void main() {
 
     expect(auth.profileFetches, 1);
     expect(snapshots.fetches, 2);
+    await disposeApp(tester);
+  });
+
+  testWidgets('a profile that arrived before the tab opened is shown', (
+    tester,
+  ) async {
+    auth.profileHere = false;
+    await pumpTabs(tester);
+    auth.profileArrives();
+    await settle(tester);
+
+    tab.value = 1;
+    await settle(tester);
+
+    expect(find.byType(ProfileHeader), findsOneWidget);
     await disposeApp(tester);
   });
 }

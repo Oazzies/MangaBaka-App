@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/network/backend_health_service.dart';
+import 'package:mangabaka_app/core/network/retry_on_recovery.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -90,80 +92,84 @@ class DesktopHomeScreenState extends State<DesktopHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        LocalizationService(),
-        SettingsManager(),
-        _feed,
-      ]),
-      builder: (context, _) {
-        final l10n = LocalizationService();
-        final upcoming = HomeLayout.stored().shows(HomeSection.upcoming);
+    return RetryOnRecovery(
+      status: getIt<BackendHealthService>().status,
+      retry: _feed.retryFailed,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          LocalizationService(),
+          SettingsManager(),
+          _feed,
+        ]),
+        builder: (context, _) {
+          final l10n = LocalizationService();
+          final upcoming = HomeLayout.stored().shows(HomeSection.upcoming);
 
-        return DerivedLayoutBuilder<bool>(
-          derive: (constraints) =>
-              upcoming && constraints.maxWidth >= _railMinWidth,
-          // The feed keeps one tree position either side of the breakpoint, so
-          // crossing it never rebuilds the rails or loses the scroll offset.
-          builder: (context, showRail) => Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DesktopPageHeader(
-                      title: l10n.translate('home'),
-                      // With the rail shown, the window controls float over it, not over this header.
-                      reserveWindowControls: !showRail,
-                      actions: [
-                        if (upcoming && !showRail)
+          return DerivedLayoutBuilder<bool>(
+            derive: (constraints) =>
+                upcoming && constraints.maxWidth >= _railMinWidth,
+            // The feed keeps one tree position either side of the breakpoint, so
+            // crossing it never rebuilds the rails or loses the scroll offset.
+            builder: (context, showRail) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DesktopPageHeader(
+                        title: l10n.translate('home'),
+                        // With the rail shown, the window controls float over it, not over this header.
+                        reserveWindowControls: !showRail,
+                        actions: [
+                          if (upcoming && !showRail)
+                            DesktopIconButton(
+                              icon: Icons.event_note_rounded,
+                              filled: _upcomingOpen,
+                              tooltip: l10n.translate('upcoming_releases'),
+                              onPressed: () => setState(() {
+                                _upcomingOpen = !_upcomingOpen;
+                                _upcomingBuilt = true;
+                              }),
+                            ),
                           DesktopIconButton(
-                            icon: Icons.event_note_rounded,
-                            filled: _upcomingOpen,
-                            tooltip: l10n.translate('upcoming_releases'),
-                            onPressed: () => setState(() {
-                              _upcomingOpen = !_upcomingOpen;
-                              _upcomingBuilt = true;
-                            }),
+                            icon: Icons.tune_rounded,
+                            filled: true,
+                            tooltip: l10n.translate('home_customize'),
+                            onPressed: _go.customize,
                           ),
-                        DesktopIconButton(
-                          icon: Icons.tune_rounded,
-                          filled: true,
-                          tooltip: l10n.translate('home_customize'),
-                          onPressed: _go.customize,
+                          DesktopIconButton(
+                            icon: Icons.refresh_rounded,
+                            filled: true,
+                            tooltip: '${l10n.translate('refresh')}  (Ctrl+R)',
+                            onPressed: refresh,
+                          ),
+                        ],
+                      ),
+                      Expanded(
+                        child: _withUpcomingOverlay(
+                          _feedList(),
+                          docked: showRail || !upcoming,
                         ),
-                        DesktopIconButton(
-                          icon: Icons.refresh_rounded,
-                          filled: true,
-                          tooltip: '${l10n.translate('refresh')}  (Ctrl+R)',
-                          onPressed: refresh,
-                        ),
-                      ],
-                    ),
-                    Expanded(
-                      child: _withUpcomingOverlay(
-                        _feedList(),
-                        docked: showRail || !upcoming,
+                      ),
+                    ],
+                  ),
+                ),
+                if (showRail)
+                  Container(
+                    width: _railWidth,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(color: context.colors.border),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (showRail)
-                Container(
-                  width: _railWidth,
-                  decoration: BoxDecoration(
-                    border: Border(
-                      left: BorderSide(color: context.colors.border),
-                    ),
+                    child: _upcomingRail(),
                   ),
-                  child: _upcomingRail(),
-                ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
