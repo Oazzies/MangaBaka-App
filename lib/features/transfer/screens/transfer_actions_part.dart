@@ -109,9 +109,14 @@ mixin _TransferActions on State<TransferScreen> {
       _say(TransferLabels.tr(backups.errorKey!), isError: true);
       return;
     }
+    final done = TransferLabels.tr(
+      isReview ? 'review_undone' : 'transfer_undone',
+    );
+    final rest = _undoDetail(outcome);
+    final didNothing = outcome.restored + outcome.removed == 0;
     _say(
-      TransferLabels.tr(isReview ? 'review_undone' : 'transfer_undone'),
-      detail: _undoDetail(outcome),
+      didNothing ? rest ?? done : done,
+      detail: didNothing ? null : rest,
       isError: outcome.failed > 0,
     );
     if (import.phase == ImportPhase.done) import.back();

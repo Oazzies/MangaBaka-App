@@ -71,7 +71,12 @@ void main() {
     });
   });
 
-  testWidgets('the backup list says what it undoes', (tester) async {
+  /// Combines 1 into 3 and takes that back in the list, after [meanwhile]. Waits for [said].
+  Future<void> undoInList(
+    WidgetTester tester, {
+    required String said,
+    void Function()? meanwhile,
+  }) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = const Size(420, 1600);
@@ -80,6 +85,7 @@ void main() {
       final item = await reviewItem(account, 1, into: 3);
       await writer.settle([item..choose(EntryField.note, ReviewSide.old)]);
     });
+    meanwhile?.call();
     final deps = FakeTransferDeps(account: account, folder: folder);
     await tester.pumpWidget(
       MaterialApp(
@@ -97,13 +103,29 @@ void main() {
     expect(find.text('UNDO COMBINING?'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('list_confirm_action')));
-    final said = find.text('Combining undone');
-    for (var i = 0; i < 20 && said.evaluate().isEmpty; i++) {
+    for (var i = 0; i < 20 && find.text(said).evaluate().isEmpty; i++) {
       await settle(tester);
     }
-    expect(said, findsOneWidget);
+    expect(find.text(said), findsOneWidget);
+  }
+
+  testWidgets('the backup list says what it undoes', (tester) async {
+    await undoInList(tester, said: 'Combining undone');
     expect(account.entries[3]!['note'], 'other');
     expect(account.entries, isNot(contains(1)));
+    await disposeApp(tester);
+  });
+
+  testWidgets('the backup list never claims an undo that did nothing', (
+    tester,
+  ) async {
+    await undoInList(
+      tester,
+      said: '1 changed since and was left alone',
+      meanwhile: () => account.entries[3]!['progress_chapter'] = 99,
+    );
+    expect(find.text('Combining undone'), findsNothing);
+    expect(account.entries[3]!['progress_chapter'], 99);
     await disposeApp(tester);
   });
 }
