@@ -37,6 +37,7 @@ Every write is started by the user.
 - **Selected series**: `my/library/bulk` with at most 100 ids per call. A failed call doesn't stop the next one, and the result is reported. Removal confirms first, because it also deletes progress, rating, notes and dates.
 - **Everything that matches**: `my/library/bulk` with a filter, at most 2500 entries, for status, lists and visibility only. The action is offered only when every active filter means the same on the server and both counts agree (`LibraryBulkFilterTranslator`). The expected count goes along, and the server refuses with 409 if it has changed.
 - **Import**: `my/library/batch`, after a backup on the device. An import can be undone from that backup.
+- **Merged and removed series**: an entry moves to the series it was merged into, is combined with the one already there, or is removed. `my/library/batch` writes the new entry, and the old one is deleted only after the account was read back with everything on the new one. A backup comes first. The server takes no entry for a merged or removed series, so the old entry can't be put back; only what combining changed can be undone.
 - **Lists and stacks**: create, edit and delete your own; vote for, save and follow the stacks of others.
 - **Profile**: banner, bio, links and block layout. Only changed fields are sent. Replacing or removing an uploaded banner can't be undone, so removing it confirms first.
 
