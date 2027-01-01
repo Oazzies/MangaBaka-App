@@ -64,8 +64,8 @@ Every commit message is `[type] lowercase summary`:
 
 ## Pull requests
 
-- Everything reaches `main` through a pull request. `main` is protected: CI must pass, and PRs are squash-merged.
-- The PR title uses the commit format. It becomes the squash commit, so it describes the whole change.
+- Everything reaches `main` through a pull request, which the maintainer merges once CI passes. It lands with a merge commit, so your own commits end up on `main` and each follows the format above.
+- The PR title uses the commit format and describes the whole change.
 - One concern per PR. Keep mechanical moves and renames apart from behaviour changes.
 - Fill in the template: what, why, how you verified it, and the risk (database migration, writes to a MangaBaka account, new OAuth scope, new permission).
 - A UI change includes screenshots at phone portrait, phone landscape and desktop width (1000px or more), in a dark and a light theme.
@@ -134,8 +134,12 @@ Forks are allowed as long as they follow [the project's LICENSE](LICENSE).
 When you create a fork:
 
 - To avoid confusion with the main app:
-    - Change the name in `pubspec.yaml`.
+    - Change the display name "MangaBaka" in `AppConstants`, the Android manifest, the iOS `Info.plist`, the macOS `AppInfo.xcconfig`, the Windows and Linux runners, `windows_installer.iss` and `msix_config` in `pubspec.yaml`. Leave `name` in `pubspec.yaml` alone: every import uses it.
     - Change the app icon, in [assets/](assets) (updated with the [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) package if you use it).
 - To avoid installation conflicts:
     - Android: change the `applicationId` in [android/app/build.gradle.kts](android/app/build.gradle.kts).
     - iOS: change `PRODUCT_BUNDLE_IDENTIFIER` in [ios/Runner.xcodeproj/project.pbxproj](ios/Runner.xcodeproj/project.pbxproj), or in Xcode.
+    - macOS: change `PRODUCT_BUNDLE_IDENTIFIER` in [macos/Runner/Configs/AppInfo.xcconfig](macos/Runner/Configs/AppInfo.xcconfig).
+    - Linux: change `APPLICATION_ID` in [linux/CMakeLists.txt](linux/CMakeLists.txt).
+- To stop it from installing this project's releases as updates: change `githubOwner` and `githubRepo` in `AppConstants`, and pin your own key in `UpdateSigningKey`.
+- So API requests don't name this project as the contact: change `userAgent` in `AppConstants`.
