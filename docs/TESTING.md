@@ -6,12 +6,12 @@
 
 | Layer | Where | Proves |
 |---|---|---|
-| Unit | `test/core/`, `test/features/<feature>/` | services, controllers, parsers and models behave |
+| Unit | `test/core/`, `test/features/<feature>/`, `test/desktop/`, `test/shared/` | services, controllers, parsers and models behave |
 | Widget | next to the unit tests | a widget renders and reacts to input |
 | Guard | `test/guards/` | the source follows the project's rules |
 | Smoke | `test/smoke/` | the real app boots and every route renders at every form factor |
 | Responsive | `test/responsive/` | desktop pages survive every window size and stay cheap to resize |
-| Screenshots | `test/screenshots/` | renders PNGs for the README and for visual review |
+| Screenshots | `test/screenshots/` | the README screens still render; writes the PNGs on request |
 
 ## Writing tests
 
@@ -43,7 +43,11 @@ Guards read the source files and fail with the rule, the file and line, and the 
 | `test_mirror_guard_test` | every controller and service has a test ([below](#test-mirroring)) |
 | `smoke_coverage_guard_test` | every screen is in the smoke route table ([below](#smoke-sweep)) |
 
-**Baselines.** A guard added after the code it checks starts with a baseline file in `test/guards/baseline/`, listing the violations that existed then. The guard fails on any violation not in its baseline, and on any baseline entry that no longer violates. So a baseline only shrinks: fixing a violation means deleting its line, and nothing is ever added to one without the maintainer's agreement.
+**Baselines.** A guard added after the code it checks starts with a baseline file in `test/guards/baseline/`, listing the violations that existed then. The guard fails on any violation not in its baseline, and on any baseline entry that no longer violates. So a baseline only shrinks, and nothing is ever added to one without the maintainer's agreement. After fixing a violation, let the guards lower the counts:
+
+```sh
+UPDATE_GUARD_BASELINES=1 flutter test test/guards
+```
 
 **Excuses.** A justified exception carries `// <rule>-ok: <why>` within three code lines above the hit (for example `// responsive-ok:`). It is agreed in the pull request.
 
@@ -54,7 +58,7 @@ Each guard has a fixture test that feeds it one violating snippet and one excuse
 `test/smoke/` boots the real app on the shared fakes:
 
 - `app_boot_smoke_test` runs the bootstrap's preparation step and pumps the app signed out (onboarding) and signed in (the main shell).
-- `route_smoke_test` (tag `smoke`) opens every route in the route table at these sizes:
+- `route_smoke_test` opens every route in the route table at these sizes:
 
 | Form factor | Logical size | Notes |
 |---|---|---|
@@ -65,17 +69,17 @@ Each guard has a fixture test that feeds it one violating snippet and one excuse
 | Desktop minimum | 1000×700 | desktop layer |
 | Desktop large | 1920×1080 | desktop layer |
 
-A route fails the sweep on any exception or overflow. A route that fails today sits on the sweep's skip list with a reason, and that list only shrinks. A new screen joins the route table; `smoke_coverage_guard_test` fails when a `*Screen` class is missing from both.
+A route fails the sweep on any exception or overflow. One that fails today is listed with a reason in `smoke_known_failures.dart`, and that list only shrinks. A new screen joins the route table in `smoke_routes.dart`, or its `smokeUnreachable` list with a reason; `smoke_coverage_guard_test` fails when a `*Screen` class is in neither.
 
 Run just the sweep with `flutter test --tags smoke`.
 
 ## Test mirroring
 
-Every file in a `controllers/` or `services/` folder has a test of the same name in the matching test folder: `lib/features/browse/controllers/mix_controller.dart` is tested by `test/features/browse/mix_controller_test.dart`. A test for `lib/features/<feature>/` lives anywhere under `test/features/<feature>/`, one for `lib/core/` under `test/core/`, one for `lib/desktop/` under `test/desktop/`. New tests mirror the `lib/` path. `test_mirror_guard_test` enforces this, with a baseline for older files.
+Every file in a `controllers/` or `services/` folder, except a `part`, has a test of the same name in the matching test folder: `lib/features/browse/controllers/mix_controller.dart` is tested by `test/features/browse/mix_controller_test.dart`. A test for `lib/features/<feature>/` lives anywhere under `test/features/<feature>/`, one for `lib/core/` under `test/core/`, one for `lib/desktop/` under `test/desktop/`. New tests mirror the `lib/` path. `test_mirror_guard_test` enforces this, with a baseline for older files.
 
 ## Responsive sweeps
 
-`test/responsive/` (tag `responsive`, 10× timeout) renders the desktop shell and every desktop route across window sizes from 1000×700 to 3840×2160, device pixel ratios 1 and 2, and text scales 1.3 and 1.5, in English and German (the longest locale). `resize_budget_test` caps rebuilds per resize frame.
+`test/responsive/` (tag `responsive`, 10× timeout) renders the desktop shell and the routes listed in `desktop_routes_sweep_test` in English and German, the shell also signed out and without data. The window sizes in `test/support/viewports.dart` run from 1000×700 to 3840×1080, with a few at 125% to 200% display scaling and at text scales 1.3 and 1.5. `resize_budget_test` caps rebuilds per resize frame, and `resize_benchmark_test` prints the cost per page.
 
 ```sh
 flutter test test/responsive
@@ -84,7 +88,16 @@ RESPONSIVE_EXHAUSTIVE=1 flutter test test/responsive   # dense grid, much slower
 
 ## Screenshots
 
-`test/screenshots/generate_readme_screenshots_test.dart` renders screens at phone size on the fakes. It writes PNGs only with `GENERATE_SCREENSHOTS=1`. The same setup renders a single screen in about eight seconds, which is the way to show a visual change: phone portrait, phone landscape and desktop, in a dark and a light theme. Render single screens; a full-shell render with settling can hang.
+`test/screenshots/generate_readme_screenshots_test.dart` renders Home, Library, a series, Browse and News at phone size on fake data. It writes PNGs only with `GENERATE_SCREENSHOTS=1`, to `build/readme-screenshots` or `SCREENSHOT_OUTPUT_DIR`. `tool/frame_readme_screenshots.py` (needs Pillow) then combines them into `.github/readme-images/screens.png`:
+
+```sh
+GENERATE_SCREENSHOTS=1 flutter test test/screenshots
+python tool/frame_readme_screenshots.py
+```
+
+The **Update README Screenshots** workflow, started by hand, does the same and opens a pull request. Update the sample data in `test/screenshots/support/` when a screen starts to need an endpoint it doesn't answer, and look at the result.
+
+The same setup renders any other screen, which is the way to show a visual change: phone portrait, phone landscape and desktop, in a dark and a light theme.
 
 ## Windows gotchas
 
