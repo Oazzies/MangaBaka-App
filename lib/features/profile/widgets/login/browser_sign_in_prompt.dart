@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/theme/fixed_colors.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
@@ -34,10 +35,40 @@ class BrowserSignInPrompt extends StatelessWidget {
   }
 }
 
-class _Card extends StatelessWidget {
+class _Card extends StatefulWidget {
   final ProfileAuthService auth;
 
   const _Card({required this.auth});
+
+  @override
+  State<_Card> createState() => _CardState();
+}
+
+class _CardState extends State<_Card> {
+  static final _pressKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+  };
+
+  /// The page behind the card keeps the focus, and a press there would start a second sign-in.
+  /// Taking the focus instead loses it when the card closes while the browser is in front.
+  static KeyEventResult _holdPresses(KeyEvent event) =>
+      _pressKeys.contains(event.logicalKey)
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addEarlyKeyEventHandler(_holdPresses);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_holdPresses);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +119,7 @@ class _Card extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
-                        onPressed: auth.cancelLogin,
+                        onPressed: widget.auth.cancelLogin,
                         style: TextButton.styleFrom(
                           foregroundColor: context.colors.textMuted,
                         ),
@@ -96,7 +127,7 @@ class _Card extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: auth.reopenBrowser,
+                        onPressed: widget.auth.reopenBrowser,
                         child: Text(l10n.translate('auth_reopen_browser')),
                       ),
                     ],
