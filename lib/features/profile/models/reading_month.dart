@@ -94,11 +94,17 @@ class _Tally {
     if (month >= 0 && month < months.length) months[month] += amount;
   }
 
-  /// Newest month first, and never more than was counted.
+  /// Newest month first, and never more than was counted. Only from [month] and the one before:
+  /// what was read longer ago was read, so going back from there is starting over.
   Map<int, num> _takeBack(num amount, int month) {
     final taken = <int, num>{};
     var left = amount;
-    for (var i = math.min(month, months.length - 1); i >= 0 && left > 0; i--) {
+    final oldest = math.max(month - 1, 0);
+    for (
+      var i = math.min(month, months.length - 1);
+      i >= oldest && left > 0;
+      i--
+    ) {
       final part = math.min(left, months[i]);
       if (part <= 0) continue;
       months[i] -= part;
