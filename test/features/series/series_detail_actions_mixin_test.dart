@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_form.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/series/mixins/series_detail_actions_mixin.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
@@ -30,6 +31,12 @@ class _FakeLibraryService extends Fake implements LibraryService {
 
   @override
   Future<void> updateLibraryEntryRating(String seriesId, int rating) async {}
+
+  @override
+  Future<void> updateLibraryEntryPriority(
+    String seriesId,
+    ReadingPriority priority,
+  ) async => throw Exception('refused');
 
   @override
   Future<void> updateLibraryEntryProgress(
@@ -115,6 +122,16 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(state.isAdding, isFalse);
     });
+  });
+
+  testWidgets('a refused priority is reported', (tester) async {
+    await tester.pumpWidget(buildWidget(_FakeLibraryService()));
+    final state = tester.state<_TestWidgetState>(find.byType(_TestWidget));
+
+    expect(await state.updatePriority(ReadingPriority.high), isFalse);
+    await tester.pump();
+
+    expect(find.text('failed_to_update'), findsOneWidget);
   });
 
   group('SeriesDetailActionsMixin.shareLink', () {

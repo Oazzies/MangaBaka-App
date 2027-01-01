@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/widgets/series_detail_fab.dart';
@@ -32,6 +33,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
   final VoidCallback onAdd;
   final VoidCallback onUpdateChapter;
   final VoidCallback onUpdateVolume;
+  final Future<bool> Function(ReadingPriority) onUpdatePriority;
   final VoidCallback onUpdateRating;
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
@@ -67,6 +69,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
     required this.onAdd,
     required this.onUpdateChapter,
     required this.onUpdateVolume,
+    required this.onUpdatePriority,
     required this.onUpdateRating,
     required this.onUpdateNote,
     this.listsService,
@@ -139,6 +142,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
                             onStateChanged: onStateChanged,
                             onUpdateChapter: onUpdateChapter,
                             onUpdateVolume: onUpdateVolume,
+                            onUpdatePriority: onUpdatePriority,
                             onUpdateRating: onUpdateRating,
                             onUpdateNote: onUpdateNote,
                             listsService: listsService,

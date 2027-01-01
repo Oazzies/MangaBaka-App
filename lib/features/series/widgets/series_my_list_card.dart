@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/series_history_row.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_lists_row.dart';
 import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
@@ -10,6 +11,7 @@ import 'package:mangabaka_app/features/reminders/widgets/series_reminder_row.dar
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/mb_card.dart';
 import 'package:mangabaka_app/features/series/widgets/series_my_list_rows.dart';
+import 'package:mangabaka_app/features/series/widgets/series_priority_row.dart';
 import 'package:mangabaka_app/features/series/widgets/state_selection_section.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
@@ -18,6 +20,7 @@ class SeriesMyListCard extends StatelessWidget {
   final LibraryEntry entry;
   final LocalizationService l10n;
   final Future<bool> Function(String) onStateChanged;
+  final Future<bool> Function(ReadingPriority) onUpdatePriority;
   final VoidCallback onUpdateChapter;
   final VoidCallback onUpdateVolume;
   final VoidCallback onUpdateRating;
@@ -33,6 +36,7 @@ class SeriesMyListCard extends StatelessWidget {
     required this.entry,
     required this.l10n,
     required this.onStateChanged,
+    required this.onUpdatePriority,
     required this.onUpdateChapter,
     required this.onUpdateVolume,
     required this.onUpdateRating,
@@ -84,6 +88,15 @@ class SeriesMyListCard extends StatelessWidget {
             currentState: entry.state,
             onStateChanged: onStateChanged,
           ),
+          if (entry.plannedPriority case final priority?) ...[
+            const SizedBox(height: 16),
+            SeriesPriorityRow(
+              priority: priority,
+              color: statusColor,
+              onColor: context.colors.onForState(entry.state),
+              onChanged: onUpdatePriority,
+            ),
+          ],
           if (hasChapters) ...[
             const SizedBox(height: 18),
             SeriesProgressRow(
