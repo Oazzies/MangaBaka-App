@@ -195,4 +195,41 @@ void main() {
     expect(await service.since(DateTime(2026)), hasLength(6));
     expect(activity.cursors, hasLength(1));
   });
+
+  group('looking for a single session', () {
+    final year = DateTime(2026);
+
+    test('reads no further than the first that fits', () async {
+      expect(await service.hasAny(year, (c) => c.series.id == '5'), isTrue);
+      expect(activity.cursors, [null]);
+    });
+
+    test('reads on to the start when none fits', () async {
+      expect(await service.hasAny(year, (c) => false), isFalse);
+      expect(activity.cursors, [null, '2', '4']);
+    });
+
+    test('does not read again what is held', () async {
+      await service.since(year);
+      activity.cursors.clear();
+      expect(await service.hasAny(year, (c) => c.series.id == '1'), isTrue);
+      expect(
+        await service.hasAny(DateTime(2026, 2), (c) => c.series.id == '1'),
+        isFalse,
+      );
+      expect(activity.cursors, isEmpty);
+    });
+
+    test('leaves a later read complete', () async {
+      await service.hasAny(year, (c) => true);
+      expect(ids(await service.since(year)), ['6', '5', '4', '3', '2', '1']);
+    });
+
+    test('never answers from the previous account', () async {
+      await service.since(year);
+      activity.cards = [];
+      auth.signInAs('u2');
+      expect(await service.hasAny(year, (c) => true), isFalse);
+    });
+  });
 }

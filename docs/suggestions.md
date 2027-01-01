@@ -2,12 +2,6 @@
 
 Ideas to pick up after the API coverage work. Not committed to; each needs its own design pass.
 
-## Year in review
-
-A yearly recap built from the local library stats and `GET /v2/my/activity`: series started and
-finished, chapters and volumes read, top genres, highest rated, busiest month. Shareable as an
-image.
-
 ## Reading reminders for upcoming releases
 
 Local notifications when a volume of a series in the library comes out, using

@@ -138,12 +138,6 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('only asks for the last twelve months', (tester) async {
-    await pump(tester);
-    expect(history.asked, [DateTime(now.year, now.month - 11)]);
-    await disposeApp(tester);
-  });
-
   testWidgets('the most common score shows first', (tester) async {
     await pump(tester);
     expect(find.text('RATED 71–80'), findsOneWidget);

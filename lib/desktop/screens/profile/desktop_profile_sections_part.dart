@@ -12,12 +12,13 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
       ),
       children: [
         _IdentityCard(this),
+        featuredYearInReview,
         const SizedBox(height: 16),
         myStacks,
         DesktopRecentActivity(controller: recentActivity),
         if (inline) ...[
           const SizedBox(height: DesktopTokens.sectionGap),
-          _overview(l10n, twoColumns: true),
+          _overview(twoColumns: true),
         ],
         const SizedBox(height: DesktopTokens.sectionGap),
         DesktopProfileCharts(
@@ -57,86 +58,12 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
     );
   }
 
-  Widget _overview(LocalizationService l10n, {bool twoColumns = false}) {
-    final rows = [
-      (
-        Icons.book_rounded,
-        l10n.translate('total_series'),
-        NumberUtils.formatCount(totals.totalSeries),
-      ),
-      (
-        Icons.article_rounded,
-        l10n.translate('chapters_read'),
-        NumberUtils.formatCount(totals.chaptersRead),
-      ),
-      (
-        Icons.library_books_rounded,
-        l10n.translate('volumes_read'),
-        NumberUtils.formatCount(totals.volumesRead),
-      ),
-      (
-        Icons.star_rounded,
-        l10n.translate('mean_score'),
-        totals.meanScore.toStringAsFixed(1),
-      ),
-      (
-        Icons.check_circle_rounded,
-        l10n.translate('completion'),
-        '${totals.completionRate.toStringAsFixed(1)}%',
-      ),
-      (
-        Icons.flag_rounded,
-        l10n.translate('finish_rate'),
-        '${totals.finishRate.toStringAsFixed(1)}%',
-      ),
-      (
-        Icons.replay_rounded,
-        l10n.translate('total_rereads'),
-        NumberUtils.formatCount(totals.totalRereads),
-      ),
-    ];
-
-    Widget column(List<(IconData, String, String)> items) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: context.colors.border),
-          _OverviewRow(
-            icon: items[i].$1,
-            label: items[i].$2,
-            value: items[i].$3,
-          ),
-        ],
-      ],
-    );
-
-    final split = (rows.length + 1) ~/ 2;
-
-    return DesktopCard(
-      showBorder: false,
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DesktopSectionTitle(
-            title: l10n.translate('reading_stats'),
-            padding: const EdgeInsets.only(bottom: 6),
-          ),
-          if (twoColumns)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: column(rows.sublist(0, split))),
-                const SizedBox(width: 40),
-                Expanded(child: column(rows.sublist(split))),
-              ],
-            )
-          else
-            column(rows),
-        ],
-      ),
-    );
-  }
+  Widget _overview({bool twoColumns = false}) => DesktopReadingOverview(
+    totals: totals,
+    twoColumns: twoColumns,
+    reviewYear: getIt<YearInReviewService>().years.firstOrNull,
+    onReview: (year) => YearInReviewScreen.open(context, year),
+  );
 
   List<Widget> _countCards(LocalizationService l10n) => [
     if (statistics.topGenres.isNotEmpty)

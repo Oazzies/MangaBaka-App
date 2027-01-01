@@ -28,6 +28,8 @@ import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -88,6 +90,13 @@ void setupServiceLocator() {
       auth: getIt<ProfileAuthService>(),
     ),
     dispose: (s) => s.dispose(),
+  );
+  getIt.registerLazySingleton<YearInReviewService>(
+    () => YearInReviewService(
+      history: getIt<ReadingHistoryService>(),
+      database: getIt<AppDatabase>(),
+      auth: getIt<ProfileAuthService>(),
+    ),
   );
   getIt.registerLazySingleton<ActivityService>(
     () => ActivityService(auth: getIt<ProfileAuthService>()),

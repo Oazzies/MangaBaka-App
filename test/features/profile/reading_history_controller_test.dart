@@ -31,6 +31,32 @@ void main() {
     await resetServiceLocator();
   });
 
+  test(
+    'reads twelve months, and all of last year while that is reviewed',
+    () async {
+      Future<DateTime> askedAt(DateTime time) async {
+        final controller = ReadingHistoryController(history, clock: () => time);
+        addTearDown(controller.dispose);
+        await controller.load();
+        return history.asked.last;
+      }
+
+      expect(await askedAt(DateTime(2027, 1, 20)), DateTime(2026));
+      expect(await askedAt(DateTime(2027, 2, 28)), DateTime(2026));
+      expect(await askedAt(DateTime(2027, 3)), DateTime(2026, 4));
+      expect(await askedAt(DateTime(2027, 12, 31)), DateTime(2027));
+    },
+  );
+
+  test('a longer read adds nothing to the chart', () async {
+    history.cards = [
+      StatisticsFixtures.card(1, DateTime(2026, 1, 9), chapters: 7),
+      StatisticsFixtures.card(2, now, chapters: 5),
+    ];
+    await controller.load();
+    expect(controller.months.single.chapters, 5);
+  });
+
   test('a failed reload keeps the months on screen', () async {
     await controller.load();
     history.failure = NetworkException(message: 'offline');
