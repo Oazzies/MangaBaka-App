@@ -12,6 +12,10 @@ class FocusRing extends StatelessWidget {
 
   /// The colour the ring sits on; the page background when null or translucent.
   final Color? fill;
+
+  /// Room between the edge and the ring: at the edge of a filled control, a ring in the page's own
+  /// tone only makes it look smaller.
+  final double inset;
   final bool? visible;
 
   const FocusRing({
@@ -19,6 +23,7 @@ class FocusRing extends StatelessWidget {
     required this.child,
     required this.borderRadius,
     this.fill,
+    this.inset = 0,
     this.visible,
   });
 
@@ -47,6 +52,7 @@ class FocusRing extends StatelessWidget {
           ? _FocusRingPainter(
               color: colorOn(context.colors, fill),
               borderRadius: borderRadius,
+              inset: inset,
             )
           : null,
       child: child,
@@ -57,13 +63,19 @@ class FocusRing extends StatelessWidget {
 class _FocusRingPainter extends CustomPainter {
   final Color color;
   final BorderRadius borderRadius;
+  final double inset;
 
-  const _FocusRingPainter({required this.color, required this.borderRadius});
+  const _FocusRingPainter({
+    required this.color,
+    required this.borderRadius,
+    required this.inset,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const inset = FocusRing.width / 2;
-    final rrect = borderRadius.toRRect(Offset.zero & size).deflate(inset);
+    final rrect = borderRadius
+        .toRRect(Offset.zero & size)
+        .deflate(inset + FocusRing.width / 2);
     canvas.drawRRect(
       rrect,
       Paint()
@@ -75,5 +87,7 @@ class _FocusRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FocusRingPainter old) =>
-      old.color != color || old.borderRadius != borderRadius;
+      old.color != color ||
+      old.borderRadius != borderRadius ||
+      old.inset != inset;
 }
