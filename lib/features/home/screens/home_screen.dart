@@ -141,7 +141,8 @@ class _HomeScreenState extends State<HomeScreen> {
           data: feed.upcoming,
           loading: waiting,
           onOpenCalendar: _go.calendar,
-          onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+          onOpenRelease: (r) =>
+              openUpcomingSeries(context, feed.upcoming, r.work),
         ),
       ],
       HomeSection.yourWeek => [
@@ -150,7 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
           releases: feed.yourWeek,
           loading: waiting,
           onOpenCalendar: () => _go.calendar(onlyLibrary: true),
-          onOpenRelease: (r) => openUpcomingSeries(context, r.work),
+          onOpenRelease: (r) =>
+              openUpcomingSeries(context, feed.upcoming, r.work),
         ),
       ],
       HomeSection.forYou => [rail(feed.forYou, onViewAll: _go.forYou)],
