@@ -6,8 +6,9 @@ import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 abstract final class ActivityText {
   static List<String> changes(
     ActivitySeriesCard card,
-    LocalizationService l10n,
-  ) {
+    LocalizationService l10n, {
+    bool clearedProgress = false,
+  }) {
     String fill(String key, Map<String, String> values) {
       var text = l10n.translate(key);
       values.forEach((k, v) => text = text.replaceAll('{$k}', v));
@@ -36,9 +37,13 @@ abstract final class ActivityText {
       (card.chapter, 'activity_chapters', 'activity_chapter'),
       (card.volume, 'activity_volumes', 'activity_volume'),
     ]) {
-      final to = change?.to;
-      if (change == null || to == null || change.from == to) continue;
+      if (change == null) continue;
       final from = change.from;
+      // The API stores 0 as nothing; a removal clears everything, which needs no line of its own.
+      final cleared =
+          clearedProgress && from != null && (state == null || state.to != null);
+      final to = change.to ?? (cleared ? 0 : null);
+      if (to == null || from == to) continue;
       out.add(
         from == null
             ? fill(one, {'to': number(to)})

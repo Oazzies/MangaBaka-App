@@ -6,6 +6,7 @@ import 'package:mangabaka_app/desktop/screens/news/desktop_news_screen.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_screen.dart';
 import 'package:mangabaka_app/desktop/screens/settings/desktop_settings_screen.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/activity/screens/series_history_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/browse/screens/browse_publishers_screen.dart';
@@ -212,6 +213,14 @@ final smokeRoutes = <SmokeRoute>[
     'activity of a user',
     ActivityScreen,
     () => const ActivityScreen(username: 'Jippi'),
+  ),
+  SmokeRoute.push(
+    'history of a series',
+    SeriesHistoryScreen,
+    () => const SeriesHistoryScreen(
+      seriesId: '1002',
+      seriesTitle: 'A Long Series Title',
+    ),
   ),
   SmokeRoute.push(
     'public profile',
