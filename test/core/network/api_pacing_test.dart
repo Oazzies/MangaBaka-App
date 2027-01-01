@@ -25,7 +25,7 @@ class _Recording extends ApiRateLimiter {
   final List<String> paths = [];
 
   @override
-  Future<void> acquire(Uri url) {
+  Future<RateSlot?> acquire(Uri url) {
     paths.add(url.path);
     return super.acquire(url);
   }
