@@ -124,11 +124,13 @@ class ImportRecord {
   final List<PlannedWrite> writes;
   final List<int> createdLists;
 
-  /// What an undo does to the account as it is [now]. An entry touched since then is kept.
+  /// What an undo does to the account as it is [now]. An entry touched since then is kept, and so
+  /// is one that may be the work of a later import, whose series are [writtenSince].
   UndoPlan undo({
     required AccountSnapshot before,
     required AccountSnapshot now,
     required DateTime at,
+    Set<int> writtenSince = const {},
   }) {
     final remove = <int>[];
     final restore = <AccountEntry>[];
@@ -141,6 +143,8 @@ class ImportRecord {
       } else if (!write.isUntouched(entry, old, at)) {
         // An import cut short leaves the entries it never reached exactly as they were.
         if (write.isNew || !entry.sameContent(old)) kept++;
+      } else if (write.after == null && writtenSince.contains(write.seriesId)) {
+        kept++;
       } else if (write.isNew) {
         remove.add(write.seriesId);
       } else if (old != null) {

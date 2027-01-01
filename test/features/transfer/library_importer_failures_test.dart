@@ -210,4 +210,42 @@ void main() {
       expect((undone.removed, undone.restored, undone.kept), (0, 0, 2));
     });
   });
+
+  group('an undo of an import that failed before the next one worked', () {
+    Future<(String, String)> twice() async {
+      account.batchErrors.addAll([
+        for (var i = 0; i < 3; i++) NetworkException(message: 'timed out'),
+      ]);
+      final first = await importer.run(await plan());
+      final second = await importer.run(await plan());
+      expect((first.failed.length, second.failed.length), (2, 0));
+      return (first.backupId, second.backupId);
+    }
+
+    test('leaves what the next one did', () async {
+      final (first, second) = await twice();
+
+      var undone = await importer.undo(first);
+      expect((undone.removed, undone.restored, undone.kept), (0, 0, 2));
+      expect(account.entries[1]!['progress_chapter'], 55);
+      expect(account.entries.keys, [1, 9]);
+
+      undone = await importer.undo(second);
+      expect((undone.removed, undone.restored, undone.kept), (1, 1, 0));
+    });
+
+    test(
+      'takes back its own late arrivals once the next one is undone',
+      () async {
+        final (first, second) = await twice();
+        await importer.undo(second);
+        await account.batch([
+          {'series_id': 9, 'state': 'reading'},
+        ], insertOnly: true);
+
+        final undone = await importer.undo(first);
+        expect((undone.removed, undone.kept), (1, 0));
+      },
+    );
+  });
 }

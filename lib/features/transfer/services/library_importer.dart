@@ -224,6 +224,7 @@ class LibraryImporter {
     if (record == null) throw const TransferException('import_undo_failed');
     final before = await _backups.read(backupId);
     final at = await _backups.madeAt(backupId);
+    final writtenSince = await _backups.writtenSince(backupId);
     final now = await _reader.read();
     await _save(now, BackupReason.beforeUndo);
 
@@ -231,6 +232,7 @@ class LibraryImporter {
       before: before,
       now: now,
       at: at,
+      writtenSince: writtenSince,
     );
     if (remove.isNotEmpty) await _actions.deleteEntries(remove);
     await _writer.run([
