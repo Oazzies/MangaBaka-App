@@ -102,6 +102,17 @@ class ProfileAuthService extends ChangeNotifier {
 
   Future<void> init() async {
     _logger.info('Initializing ProfileAuthService...');
+    if (!await restoreSession() || !_hasSessionCache) return;
+    fetchProfile(forceRefresh: true).then(
+      (_) {},
+      onError: (e) {
+        _logger.fine('Background profile refresh on init failed: $e');
+      },
+    );
+  }
+
+  /// Reads the stored session without a request. Returns false when it could not be read.
+  Future<bool> restoreSession() async {
     try {
       _hasSessionCache = await hasSession();
       if (_hasSessionCache) {
@@ -116,18 +127,14 @@ class ProfileAuthService extends ChangeNotifier {
             'Loaded cached profile for: ${_cachedProfile!.preferredUsername ?? _cachedProfile!.id}',
           );
         }
-        fetchProfile(forceRefresh: true).then(
-          (_) {},
-          onError: (e) {
-            _logger.fine('Background profile refresh on init failed: $e');
-          },
-        );
       } else {
         _logger.fine('No active session found');
       }
+      return true;
     } catch (e, st) {
       // Startup must not fail on a damaged cache: the user just signs in.
       _logger.warning('Failed to load cached profile during init', e, st);
+      return false;
     }
   }
 
@@ -148,6 +155,11 @@ class ProfileAuthService extends ChangeNotifier {
   bool _refreshInFlightForced = false;
 
   Future<void> _refreshIfNeeded({bool force = false}) {
+    if (_isRetired) {
+      return Future.error(
+        AuthException(message: 'Handed over', code: 'HANDED_OVER'),
+      );
+    }
     final current = _refreshInFlight;
     if (current != null && (!force || _refreshInFlightForced)) return current;
     final run = current == null
@@ -163,6 +175,15 @@ class ProfileAuthService extends ChangeNotifier {
     _refreshInFlight = tracked;
     _refreshInFlightForced = force;
     return tracked;
+  }
+
+  bool _isRetired = false;
+
+  /// Before another part of the app takes over the session: a refresh under way is finished, and
+  /// none starts after it.
+  Future<void> retire() {
+    _isRetired = true;
+    return _awaitRefreshQuietly(this);
   }
 
   void _notifyStateChanged() => notifyListeners();
