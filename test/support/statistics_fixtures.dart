@@ -139,5 +139,11 @@ class FakeReadingHistory extends Fake implements ReadingHistoryService {
   }
 
   @override
+  Future<bool> hasAny(
+    DateTime from,
+    bool Function(ActivitySeriesCard card) test,
+  ) async => (await since(from)).any(test);
+
+  @override
   void dispose() {}
 }

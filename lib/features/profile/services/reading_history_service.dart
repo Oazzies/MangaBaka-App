@@ -46,27 +46,48 @@ class ReadingHistoryService {
   }
 
   /// Newest first. Calls run one after another, so the second finds what the first read.
-  Future<List<ActivitySeriesCard>> since(DateTime from) {
-    final read = _last.then((_) => _since(from));
-    _last = read.then((_) {}, onError: (_) {});
-    return read;
+  Future<List<ActivitySeriesCard>> since(DateTime from) =>
+      _inTurn(() => _since(from));
+
+  /// Whether any session back to [from] passes [test]; reads no further than the first that does.
+  Future<bool> hasAny(
+    DateTime from,
+    bool Function(ActivitySeriesCard card) test,
+  ) => _inTurn(() async {
+    final generation = _claim();
+    final heldFrom = _heldFrom;
+    if (heldFrom != null && !from.isBefore(heldFrom)) {
+      return _cards.any((c) => !_endOf(c)!.isBefore(from) && test(c));
+    }
+    return _backTo(from, generation).any(test);
+  });
+
+  Future<T> _inTurn<T>(Future<T> Function() read) {
+    final result = _last.then((_) => read());
+    _last = result.then((_) {}, onError: (_) {});
+    return result;
   }
 
-  Future<List<ActivitySeriesCard>> _since(DateTime from) async {
+  /// What is held belongs to the signed-in account from here on.
+  int _claim() {
     final account = _auth.cachedProfile?.id;
     if (account == null || account != _account) _forget();
     _account = account;
-    final generation = _generation;
+    return _generation;
+  }
+
+  Future<List<ActivitySeriesCard>> _since(DateTime from) async {
+    final generation = _claim();
 
     final heldFrom = _heldFrom;
     final newest = _cards.isEmpty ? null : _endOf(_cards.first);
     if (heldFrom == null || newest == null || from.isBefore(heldFrom)) {
-      final cards = await _readBackTo(from, generation);
+      final cards = await _backTo(from, generation).toList();
       _cards = cards;
       _heldFrom = from;
     } else {
       final changedFrom = newest.subtract(_openFor);
-      final fresh = await _readBackTo(changedFrom, generation);
+      final fresh = await _backTo(changedFrom, generation).toList();
       _cards = [
         ...fresh,
         for (final card in _cards)
@@ -79,11 +100,7 @@ class ReadingHistoryService {
     ];
   }
 
-  Future<List<ActivitySeriesCard>> _readBackTo(
-    DateTime from,
-    int generation,
-  ) async {
-    final cards = <ActivitySeriesCard>[];
+  Stream<ActivitySeriesCard> _backTo(DateTime from, int generation) async* {
     final seen = <String>{};
     String? cursor;
     for (var pages = 0; ; pages++) {
@@ -93,10 +110,10 @@ class ReadingHistoryService {
       for (final card in page.cards) {
         final end = _endOf(card);
         if (end == null) continue;
-        if (end.isBefore(from)) return cards;
-        if (card is ActivitySeriesCard && seen.add(card.id)) cards.add(card);
+        if (end.isBefore(from)) return;
+        if (card is ActivitySeriesCard && seen.add(card.id)) yield card;
       }
-      if (!page.hasMore || page.cursor == cursor) return cards;
+      if (!page.hasMore || page.cursor == cursor) return;
       cursor = page.cursor;
     }
   }

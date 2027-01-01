@@ -50,7 +50,10 @@ class ReadingHistoryController extends ChangeNotifier {
     final now = _clock();
     final first = DateTime(now.year, now.month - _monthCount + 1);
     try {
-      final cards = await _history.since(first);
+      // While last year's review is on the profile, as far back as that reads.
+      final cards = await _history.since(
+        now.month <= DateTime.february ? DateTime(now.year - 1) : first,
+      );
       if (_disposed || !_request.isCurrent(ticket)) return;
       final hidden = ContentRatingFilter.excludedByPreference().toSet();
       _months = readingPerMonth(
