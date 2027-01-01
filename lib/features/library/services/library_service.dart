@@ -5,6 +5,7 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
+import 'package:mangabaka_app/features/library/services/edits/checked_edits.dart';
 import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
 import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
 import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
@@ -53,6 +54,13 @@ abstract class LibraryServiceBase {
     confirmAccount: () => auth.ensureLibraryOwner(),
     session: () => auth.session,
     isUnreachable: () => health?.isDown ?? false,
+  );
+
+  late final checkedEdits = CheckedEdits(
+    database: database,
+    sender: editSender,
+    unsent: unsentEdits,
+    api: authorizedApi,
   );
 
   BackendHealthService? get health;

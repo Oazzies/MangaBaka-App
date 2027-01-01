@@ -30,7 +30,9 @@ class OfflineHarness {
 
   Future<void> tearDown() => crud.tearDown();
 
-  Future<T> run<T>(Future<T> Function() body) => crud.withServer((r) {
+  Future<T> run<T>(Future<T> Function() body) => crud.withServer(forward, body);
+
+  Future<http.Response> forward(http.Request r) {
     if (isOffline) throw const SocketException('Failed host lookup');
     if (r.method == 'PUT') {
       puts.add((r.url.pathSegments.last, r.body));
@@ -38,7 +40,7 @@ class OfflineHarness {
       if (answer != null) return Future.value(answer);
     }
     return server.call(r);
-  }, body);
+  }
 
   Future<void> offline(Future<void> Function() edit) async {
     isOffline = true;

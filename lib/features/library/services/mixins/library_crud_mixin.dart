@@ -80,6 +80,13 @@ mixin LibraryCrudMixin on LibraryServiceBase {
     what: 'progress',
   );
 
+  /// For a +1 made away from the app, as on the home screen widget.
+  Future<void> raiseLibraryEntryProgress(
+    String seriesId, {
+    int? chapter,
+    int? volume,
+  }) => checkedEdits.raiseProgress(seriesId, chapter: chapter, volume: volume);
+
   Future<void> createLibraryEntry(String seriesId, String state) =>
       _createLibraryEntryImpl(this, seriesId, state);
 

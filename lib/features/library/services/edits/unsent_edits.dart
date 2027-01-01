@@ -54,7 +54,7 @@ class UnsentEdits {
   }) => _database.transaction(() async {
     final held = await _database.libraryEntriesDao.getEntryBySeriesId(seriesId);
     final values = resolve(held);
-    if (held == null) {
+    if (held == null || values.isEmpty) {
       return SavedEdit(values, isStored: false, isWaiting: false);
     }
     final entry = held.libraryEntry;

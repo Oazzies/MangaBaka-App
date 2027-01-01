@@ -113,18 +113,26 @@ class EditSender {
     }
   }
 
+  /// Saves an edit as one that waits, for [sendWaitingOf]. Returns what it changes.
+  Future<EntryValues> hold(String seriesId, EditResolver resolve) async =>
+      (await _save(seriesId, resolve, isHeld: true)).$1.values;
+
   Future<void> _lastSave = Future.value();
 
   /// In the order of the calls: of two quick taps the last one has to stand. Also returns the
   /// account, null while it is not known.
-  Future<(SavedEdit, String?)> _save(String seriesId, EditResolver resolve) {
+  Future<(SavedEdit, String?)> _save(
+    String seriesId,
+    EditResolver resolve, {
+    bool isHeld = false,
+  }) {
     final save = _lastSave.then((_) async {
       final owner = await account();
       final saved = await unsent.save(
         seriesId,
         resolve,
         account: owner,
-        isUnreachable: isUnreachable(),
+        isUnreachable: isHeld || isUnreachable(),
       );
       return (saved, owner);
     });
@@ -223,7 +231,7 @@ class EditSender {
         if (!isMine || !rows.any((r) => r.isWaiting)) continue;
         if (!unsent.isCompared(seriesId, by: sync)) continue;
         try {
-          await turns.run(seriesId, () => _sendWaitingOf(seriesId));
+          await turns.run(seriesId, () => sendWaitingOf(seriesId));
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
           if (EditFailure.isRefusal(e)) {
@@ -241,9 +249,13 @@ class EditSender {
   }
 
   /// Again until nothing is left: the user can change the entry while it is being sent. Of values
-  /// turned down together only the wrong one may be, so those go out one by one.
-  Future<void> _sendWaitingOf(String seriesId) async {
-    final failed = <EntryEdit>{};
+  /// turned down together only the wrong one may be, so those go out one by one. To be called in
+  /// turn, with edits that were compared with the website; those in [except] stay.
+  Future<void> sendWaitingOf(
+    String seriesId, {
+    Set<EntryEdit> except = const {},
+  }) async {
+    final failed = {...except};
     var isSplit = false;
     Object? failure;
     while (true) {
