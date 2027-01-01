@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
 import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
+import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 import 'package:mangabaka_app/features/library/services/library_series_client.dart';
 import 'package:mangabaka_app/features/library/services/mappers/library_entry_memo.dart';
 import 'package:mangabaka_app/features/library/models/library_sync_status.dart';
@@ -110,6 +111,17 @@ class LibraryService extends LibraryServiceBase
     List<String> ids, {
     bool Function()? isStale,
   }) => _seriesClient.fetch(ids, isStale: isStale);
+
+  late final WaitingEdits waitingEdits = WaitingEdits(
+    database: _db,
+    sender: editSender,
+    auth: _auth,
+    health: health,
+    sync: () async {
+      await syncLibrary();
+      await waitingEditsDone;
+    },
+  );
 
   final ValueNotifier<LibrarySyncStatus> _syncStatus = ValueNotifier(
     LibrarySyncStatus(),

@@ -173,6 +173,11 @@ Future<void> _logoutImpl(ProfileAuthService self) async {
     self._hasSessionCache = false;
 
     try {
+      await self._dropEdits();
+    } catch (e) {
+      self._logger.warning('Failed to drop unsent edits on logout: $e');
+    }
+    try {
       await self._clearLibrary();
       await self._owner.forget();
     } catch (e) {

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late int clears;
+  late List<String> kept;
   late bool clearFails;
   late LibraryOwner owner;
 
@@ -13,11 +14,12 @@ void main() {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
     clears = 0;
+    kept = [];
     clearFails = false;
     owner = LibraryOwner(() async {
       clears++;
       if (clearFails) throw StateError('disk full');
-    });
+    }, (id) async => kept.add(id));
   });
 
   Future<SharedPreferences> prefs() => SharedPreferences.getInstance();
@@ -30,6 +32,15 @@ void main() {
     expect(clears, 0);
     expect((await prefs()).getString(LibraryOwner.ownerKey), 'a');
     expect(await owner.isUnverified(), isFalse);
+  });
+
+  test('an account keeps only its own unsent edits', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+
+    await owner.reconcile(null);
+    expect(kept, isEmpty);
+    await owner.reconcile('b');
+    expect(kept, ['b']);
   });
 
   test('clears for a different owner, then records it', () async {

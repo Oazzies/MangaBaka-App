@@ -10,9 +10,12 @@ class LibraryOwner {
       '${AppConstants.prefixStorageKey}library_owner_unverified';
 
   final Future<void> Function() _clearLibrary;
+
+  /// Drops the unsent changes of every account but the given one.
+  final Future<void> Function(String id) _keepEditsOf;
   final _logger = LoggingService.logger;
 
-  LibraryOwner(this._clearLibrary);
+  LibraryOwner(this._clearLibrary, this._keepEditsOf);
 
   /// A null [id] means the account could not be read: the library is cleared rather than risk a
   /// merge, and the owner is recorded on the next profile load.
@@ -27,6 +30,7 @@ class LibraryOwner {
         }
         return;
       }
+      await _dropOtherEdits(id);
       if (previous != null && previous != id) {
         _logger.info('Different account signed in; clearing local library');
         if (!await _tryClear()) {
@@ -66,6 +70,15 @@ class LibraryOwner {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(ownerKey);
     await prefs.remove(unverifiedKey);
+  }
+
+  /// What is left after a failure is still never sent: each edit names its account.
+  Future<void> _dropOtherEdits(String id) async {
+    try {
+      await _keepEditsOf(id);
+    } catch (e, st) {
+      _logger.warning('Could not drop the edits of other accounts', e, st);
+    }
   }
 
   Future<bool> _tryClear() async {

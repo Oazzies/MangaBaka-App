@@ -13,6 +13,7 @@ import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/theme_controller.dart';
 import 'package:mangabaka_app/core/widgets/build_error_fallback.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
+import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/deeplinks/deep_link_service.dart';
@@ -60,6 +61,12 @@ class AppBootstrap {
     await getIt<ProfileAuthService>().init();
     await getIt<ProfileApi>().restore();
     await getIt<MetadataService>().init();
+
+    try {
+      await getIt<LibraryService>().waitingEdits.start();
+    } catch (e, st) {
+      LoggingService.logger.severe('Could not resume unsent edits', e, st);
+    }
 
     // Each guarded so bad preferences or a bad language pack fall back instead of a blank window.
     await Future.wait([

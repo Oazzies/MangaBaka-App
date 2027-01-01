@@ -59,6 +59,7 @@ void setupServiceLocator() {
       auth: getIt<ProfileAuthService>(),
       health: getIt<BackendHealthService>(),
     ),
+    dispose: (service) => service.waitingEdits.dispose(),
   );
   getIt.registerLazySingleton<LibraryListsService>(
     () => LibraryListsService(database: getIt<AppDatabase>()),

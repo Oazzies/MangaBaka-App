@@ -33,6 +33,7 @@ class ProfileAuthService extends ChangeNotifier {
 
   final Future<TokenResponse?> Function(String refreshToken)? _refresher;
   final Future<void> Function() _clearLibrary;
+  final Future<void> Function({String? keepAccount}) _dropEdits;
   final LibraryOwner _owner;
   final Future<TokenResponse?> Function()? _authorizer;
 
@@ -42,16 +43,26 @@ class ProfileAuthService extends ChangeNotifier {
     @visibleForTesting
     Future<TokenResponse?> Function(String refreshToken)? refresher,
     @visibleForTesting Future<void> Function()? clearLibrary,
+    @visibleForTesting Future<void> Function({String? keepAccount})? dropEdits,
     @visibleForTesting Future<TokenResponse?> Function()? authorizer,
   }) : _storage = storage ?? AuthStorage(),
        _network = network ?? AuthNetworkClient(),
        _refresher = refresher,
        _clearLibrary = clearLibrary ?? _clearLibraryFromLocator,
-       _owner = LibraryOwner(clearLibrary ?? _clearLibraryFromLocator),
+       _dropEdits = dropEdits ?? _dropEditsFromLocator,
+       _owner = LibraryOwner(
+         clearLibrary ?? _clearLibraryFromLocator,
+         (id) => (dropEdits ?? _dropEditsFromLocator)(keepAccount: id),
+       ),
        _authorizer = authorizer;
 
   static Future<void> _clearLibraryFromLocator() =>
       getIt<LibraryService>().clearLibrary();
+
+  static Future<void> _dropEditsFromLocator({String? keepAccount}) async {
+    if (!getIt.isRegistered<LibraryService>()) return;
+    await getIt<LibraryService>().waitingEdits.drop(keepAccount: keepAccount);
+  }
 
   MbProfile? _cachedProfile;
   bool _hasSessionCache = false;

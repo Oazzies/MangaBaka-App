@@ -1,0 +1,202 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mangabaka_app/core/network/backend_health_service.dart';
+import 'package:mangabaka_app/features/library/models/entry_edit.dart';
+import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
+import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
+
+import 'offline_harness.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final h = OfflineHarness();
+  late WaitingEdits waiting;
+  late BackendHealthService health;
+  late List<EditNotice> notices;
+  var checks = 0;
+
+  setUp(() async {
+    await h.setUp();
+    await h.crud.auth.init();
+    checks = 0;
+    health = BackendHealthService(
+      probeInterval: const Duration(hours: 1),
+      client: MockClient((_) async {
+        checks++;
+        return http.Response('', h.isOffline ? 530 : 404);
+      }),
+    );
+    waiting = WaitingEdits(
+      database: h.db,
+      sender: h.library.editSender,
+      auth: h.crud.auth,
+      health: health,
+      sync: () async {
+        await h.library.syncLibrary();
+        await h.library.waitingEditsDone;
+      },
+      retryDelays: const [Duration(milliseconds: 20)],
+    );
+    notices = [];
+    waiting.notices.listen(notices.add);
+  });
+  tearDown(() async {
+    waiting.dispose();
+    health.dispose();
+    await h.tearDown();
+  });
+
+  Future<void> start() async {
+    await waiting.start();
+    await pumpEventQueue();
+  }
+
+  Future<void> rate(int rating) =>
+      h.library.updateLibraryEntryRating('42', rating);
+
+  Future<void> until(bool Function() isDone) async {
+    for (var i = 0; i < 200 && !isDone(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(isDone(), isTrue);
+  }
+
+  void show(AppLifecycleState state) =>
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(state);
+
+  test('lists what waits, and tells so once', () async {
+    await h.run(() async {
+      await start();
+      h.isOffline = true;
+      await rate(80);
+      await rate(90);
+      await h.library.updateLibraryEntryState('42', 'paused');
+      await pumpEventQueue();
+    });
+    final edit = waiting.list.value.single;
+    expect((edit.seriesId, edit.title), ('42', 'Series 42'));
+    expect(edit.values, {EntryEdit.rating: 90, EntryEdit.state: 'paused'});
+    expect(waiting.list.value.changes, 2);
+    expect(notices, [isA<EditSavedOnDevice>()]);
+  });
+
+  test('a change saved right away is never listed', () async {
+    var longest = 0;
+    await h.run(() async {
+      await start();
+      waiting.list.addListener(() => longest = waiting.list.value.length);
+      await rate(90);
+      await pumpEventQueue();
+    });
+    expect(longest, 0);
+    expect(notices, isEmpty);
+  });
+
+  test(
+    'tries again by itself, and only syncs once there is an answer',
+    () async {
+      await h.run(() async {
+        await start();
+        h.isOffline = true;
+        await rate(90);
+        final syncs = h.server.cursors.length;
+        await until(() => checks >= 2);
+        expect(h.server.cursors, hasLength(syncs));
+        expect(h.library.syncStatus.value.error, isNull);
+
+        h.isOffline = false;
+        await until(() => waiting.list.value.isEmpty);
+      });
+      expect(h.onServer['rating'], 90);
+    },
+  );
+
+  test('goes out as soon as an outage is over', () async {
+    await h.run(() async {
+      await start();
+      h.isOffline = true;
+      for (var i = 0; i < 3; i++) {
+        health.reportServerFailure(context: 'x', statusCode: 530);
+      }
+      await rate(90);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(h.puts, isEmpty);
+      expect(checks, 0);
+
+      h.isOffline = false;
+      health.reportSuccess();
+      await until(() => waiting.list.value.isEmpty);
+    });
+    expect(h.onServer['rating'], 90);
+  });
+
+  test('rests in the background and goes on when the app is shown', () async {
+    await h.run(() async {
+      await start();
+      h.isOffline = true;
+      await rate(90);
+      show(AppLifecycleState.inactive);
+      show(AppLifecycleState.hidden);
+      await pumpEventQueue();
+      final before = checks;
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(checks, before);
+
+      h.isOffline = false;
+      show(AppLifecycleState.inactive);
+      show(AppLifecycleState.resumed);
+      await until(() => waiting.list.value.isEmpty);
+    });
+    expect(h.onServer['rating'], 90);
+  });
+
+  test('an edit cut off by closing the app waits after the start', () async {
+    await h.offline(() => rate(90));
+    await h.db.customStatement('UPDATE unsent_edits_table SET is_waiting = 0');
+    await h.run(() async {
+      h.isOffline = true;
+      await start();
+      expect(waiting.list.value.changes, 1);
+      expect(notices, isEmpty);
+      h.isOffline = false;
+      await until(() => waiting.list.value.isEmpty);
+    });
+    expect(h.puts.map((p) => jsonDecode(p.$2)), [
+      {'rating': 90},
+    ]);
+  });
+
+  test('names the series whose waiting change was refused', () async {
+    await h.run(() async {
+      await start();
+      h.isOffline = true;
+      await rate(90);
+      await pumpEventQueue();
+      h
+        ..isOffline = false
+        ..answers = (_) => http.Response('', 400);
+      await waiting.sendNow();
+      await pumpEventQueue();
+    });
+    expect(notices.whereType<EditRefused>().map((n) => n.title), ['Series 42']);
+    expect(waiting.list.value, isEmpty);
+  });
+
+  test('after a session ended by itself the change waits for the sign-in, and '
+      'signing out drops it', () async {
+    await h.offline(() => rate(90));
+    await waiting.drop(keepAccount: 'someone-else');
+    expect(await h.unsent(), isEmpty);
+
+    await h.offline(() => rate(90));
+    await h.db.customStatement("UPDATE unsent_edits_table SET account = 'me'");
+    await waiting.drop(keepAccount: 'me');
+    expect(await h.unsent(), ['rating']);
+    await waiting.drop();
+    expect(await h.unsent(), isEmpty);
+  });
+}
