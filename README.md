@@ -10,13 +10,31 @@
 
 <div align="center">
 
-The official, free and open source app for MangaBaka
+The official, free and open source app for [MangaBaka](https://mangabaka.org)
+
+Keep track of the manga, manhwa, manhua and novels you read, and find your next one
 
 [![Join us on Discord](https://img.shields.io/badge/Discord-Join%20Server-7389D8?logo=discord&logoColor=white)](https://mangabaka.org/discord)
 [![License: Apache-2.0](https://img.shields.io/github/license/Oazzies/MangaBaka-App?labelColor=27303D&color=0877d2)](/LICENSE)
 <a href="https://hosted.weblate.org/engage/mangabaka-app/"><img src="https://hosted.weblate.org/widget/mangabaka-app/mangabaka-app/svg-badge.svg" alt="Translation status"></a>
 
-<img src="./.github/readme-images/screens.png" alt="MangaBaka screenshots" />
+<img src="./.github/readme-images/screens.png" alt="Screenshots of Home, Library, a series, Browse and News" />
+
+## Features
+
+**Library**: progress, ratings and notes, in sync with your MangaBaka account and sorted into your own lists
+
+**Home**: trending series, upcoming releases and recommendations based on what you read
+
+**Browse**: search with detailed filters or a book's barcode, or let Mix and the Discovery Queue suggest something
+
+**Stacks**: put series together in stacks of your own, and follow other people's
+
+**News**: all manga news, or only what is about series in your library
+
+**Import and export**: bring your list from AniList, Kitsu, MyAnimeList, Mihon or a CSV file, or save it as a file
+
+**Every screen**: layouts for phone, tablet and desktop, in a light or dark theme or one you make yourself
 
 ## Download
 
