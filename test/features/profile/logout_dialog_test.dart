@@ -13,7 +13,7 @@ void main() {
   bool? answer;
 
   setUp(() {
-    edits = FakeWaitingEdits()..isSettled = false;
+    edits = FakeWaitingEdits();
     answer = null;
   });
 
@@ -43,7 +43,6 @@ void main() {
       tester.widget<FilledButton>(confirm).enabled;
 
   testWidgets('with nothing waiting it only asks', (tester) async {
-    edits.isSettled = true;
     await open(tester);
     expect(edits.sends, 0);
     expect(find.text('logout_sending'), findsNothing);

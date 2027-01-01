@@ -58,7 +58,7 @@ class _LogoutDialogState extends State<LogoutDialog> {
   static const Duration _sendLimit = Duration(seconds: 10);
 
   final LocalizationService _l10n = LocalizationService();
-  late final bool _hadUnsent = !(widget.waitingEdits?.isSettled ?? true);
+  late final bool _hadUnsent = (widget.waitingEdits?.unsent.value ?? 0) > 0;
   late bool _isSending = _hadUnsent;
 
   @override

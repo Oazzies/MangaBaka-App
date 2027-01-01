@@ -111,6 +111,24 @@ void main() {
     expect(await h.unsent(), isEmpty);
   });
 
+  test(
+    'a value that is blocked on its way does not hold up the others',
+    () async {
+      await h.offline(() async {
+        await h.library.updateLibraryEntryNote('42', '<blocked>');
+        await h.library.updateLibraryEntryRating('42', 90);
+        await h.library.updateLibraryEntryState('42', 'paused');
+      });
+      h.answers = (r) =>
+          r.body.contains('<blocked>') ? http.Response('', 403) : null;
+      await h.reconnect();
+      expect(h.onServer, containsPair('rating', 90));
+      expect(h.onServer, containsPair('state', 'paused'));
+      expect(await h.unsent(), ['note']);
+      expect((await h.shown())['note'], '<blocked>');
+    },
+  );
+
   test('only an answer of the server counts as a refusal', () {
     expect(EditSender.isRefusal(DatabaseException(message: 'full')), isFalse);
     expect(EditSender.isRefusal(StateError('bug')), isFalse);

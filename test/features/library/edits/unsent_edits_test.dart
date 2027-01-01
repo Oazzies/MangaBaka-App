@@ -174,6 +174,19 @@ void main() {
     await expectBoth({'progress_chapter': 20});
   });
 
+  test('a next sync that starts early does not clear what the last one has '
+      'not compared', () async {
+    final edits = h.library.unsentEdits..startRun();
+    final run = edits.run;
+    await edits.wait('42', const [EntryEdit.chapter]);
+    edits.startRun();
+    await edits.wait('43', const [EntryEdit.chapter]);
+    expect(edits.isCompared('42', by: run), isFalse);
+    expect(edits.isCompared('43', by: run), isFalse);
+    expect(edits.isCompared('42', by: edits.run), isTrue);
+    expect(edits.isCompared('43', by: edits.run), isFalse);
+  });
+
   test('a full refresh does not undo or repeat a waiting edit', () async {
     await h.offline(() => tap(h.library, 11));
     await h.run(() async {

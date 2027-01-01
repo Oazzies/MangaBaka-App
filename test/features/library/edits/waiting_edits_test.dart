@@ -255,8 +255,8 @@ void main() {
       h.isOffline = true;
       await rate(50);
       await pumpEventQueue();
-      expect(waiting.unsent.value, 0);
-      expect(waiting.isSettled, isFalse);
+      expect(waiting.list.value, isEmpty);
+      expect(waiting.unsent.value, 1);
 
       h
         ..isOffline = false
@@ -265,6 +265,35 @@ void main() {
       await pumpEventQueue();
     });
     expect(h.onServer['rating'], 50);
-    expect(waiting.isSettled, isTrue);
+    expect(waiting.unsent.value, 0);
+  });
+
+  test('sending everything also takes what an attempt under way has to '
+      'leave', () async {
+    await h.run(() async {
+      await start();
+      h.isOffline = true;
+      await rate(90);
+      h.isOffline = false;
+      h.server
+        ..asked = Completer()
+        ..page = Completer();
+      final attempt = waiting.sendNow();
+      await h.server.asked.future;
+      var isFirst = true;
+      h.answers = (r) {
+        if (!isFirst) return null;
+        isFirst = false;
+        return http.Response('', 503);
+      };
+      await h.library.updateLibraryEntryRating('43', 80);
+      final all = waiting.sendAll();
+      await pumpEventQueue();
+      h.server.page!.complete();
+      await Future.wait([attempt, all]);
+      await pumpEventQueue();
+    });
+    expect(h.server.entries[43]!['rating'], 80);
+    expect(waiting.unsent.value, 0);
   });
 }

@@ -188,6 +188,7 @@ class EditSender {
       _sending ??= _sendWaiting().whenComplete(() => _sending = null);
 
   Future<void> _sendWaiting() async {
+    final sync = unsent.run;
     final refused = <String>[];
     try {
       final owner = await account();
@@ -198,7 +199,7 @@ class EditSender {
           (r) => r.account == null || r.account == owner,
         );
         if (!isMine || !rows.any((r) => r.isWaiting)) continue;
-        if (unsent.isUncompared(seriesId)) continue;
+        if (!unsent.isCompared(seriesId, by: sync)) continue;
         try {
           await _inTurn(seriesId, () => _sendWaitingOf(seriesId));
         } catch (e) {
@@ -218,13 +219,18 @@ class EditSender {
   }
 
   /// Again until nothing is left: the user can change the entry while it is being sent. Of values
-  /// refused together only the wrong one is undone, so those go out one by one.
+  /// turned down together only the wrong one may be, so those go out one by one.
   Future<void> _sendWaitingOf(String seriesId) async {
+    final failed = <EntryEdit>{};
     var isSplit = false;
-    Object? refusal;
+    Object? failure;
     while (true) {
       await _confirmAccount();
-      final values = await unsent.beginSendWaiting(seriesId, single: isSplit);
+      final values = await unsent.beginSendWaiting(
+        seriesId,
+        single: isSplit,
+        except: failed,
+      );
       if (values.isEmpty) break;
       try {
         await _put(
@@ -234,11 +240,21 @@ class EditSender {
           keepsRefused: values.length > 1,
         );
       } catch (e) {
-        if (!isRefusal(e) || _isGone(e)) rethrow;
-        if (values.length == 1) refusal = e;
+        if (!_isTurnedDown(e) || _isGone(e)) rethrow;
+        if (values.length == 1) {
+          failed.addAll(values.keys);
+          if (failure == null || isRefusal(e)) failure = e;
+        }
         isSplit = true;
       }
     }
-    if (refusal != null) throw refusal;
+    if (failure != null) throw failure;
   }
+
+  /// By the server or something before it, and not for being busy.
+  static bool _isTurnedDown(Object e) =>
+      e is ApiException &&
+      e.statusCode < 500 &&
+      e.statusCode != 408 &&
+      e.statusCode != 429;
 }

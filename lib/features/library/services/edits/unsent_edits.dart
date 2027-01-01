@@ -33,13 +33,18 @@ class UnsentEdits {
 
   UnsentEditsDao get _dao => _database.unsentEditsDao;
 
-  final Set<String> _uncompared = {};
+  int _run = 0;
+  final Map<String, int> _waitsSince = {};
 
-  void startRun() => _uncompared.clear();
+  /// The library sync that started last.
+  int get run => _run;
 
-  /// Whether an edit of the series began to wait after the last sync started. That sync may have
-  /// read the entry before then, so only the next one can tell what changed on the website.
-  bool isUncompared(String seriesId) => _uncompared.contains(seriesId);
+  void startRun() => _run++;
+
+  /// Whether sync [by] compared the waiting edits of the series with the website. It may have read
+  /// the entry before an edit that began to wait while it ran.
+  bool isCompared(String seriesId, {required int by}) =>
+      (_waitsSince[seriesId] ?? -1) < by;
 
   Future<SavedEdit> save(
     String seriesId,
@@ -56,7 +61,7 @@ class UnsentEdits {
     final rows = await _rows(seriesId);
     final waited = rows.values.any((r) => r.isWaiting);
     final isWaiting = isUnreachable || waited;
-    if (isWaiting && !waited) _uncompared.add(seriesId);
+    if (isWaiting && !waited) _waitsSince[seriesId] = _run;
     final now = DateTime.now().millisecondsSinceEpoch;
     await _database.libraryEntriesDao.editEntry(
       seriesId,
@@ -106,6 +111,7 @@ class UnsentEdits {
   Future<EntryValues> beginSendWaiting(
     String seriesId, {
     bool single = false,
+    Set<EntryEdit> except = const {},
   }) => _database.transaction(() async {
     final entry = await _database.libraryEntriesDao.getEntryBySeriesId(
       seriesId,
@@ -114,7 +120,7 @@ class UnsentEdits {
     final rows = await _rows(seriesId);
     final (setBack, changed) = (<String>[], <EntryEdit, Object?>{});
     for (final MapEntry(key: field, value: row) in rows.entries) {
-      if (!row.isWaiting) continue;
+      if (!row.isWaiting || except.contains(field)) continue;
       if (row.value == row.base) {
         setBack.add(row.field);
       } else if (!single || changed.isEmpty) {
@@ -143,7 +149,7 @@ class UnsentEdits {
   }
 
   Future<void> wait(String seriesId, Iterable<EntryEdit> fields) {
-    _uncompared.add(seriesId);
+    _waitsSince[seriesId] = _run;
     return _dao.change(seriesId, [
       for (final field in fields) ?field.feedName,
     ], const UnsentEditsTableCompanion(isWaiting: Value(true)));

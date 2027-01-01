@@ -50,13 +50,9 @@ class WaitingEdits {
 
   final ValueNotifier<int> _unsent = ValueNotifier(0);
 
-  /// The changes in [list] and those on their way right now.
+  /// The changes in [list], those on their way right now, and those set back after an attempt: what
+  /// was sent then may have arrived.
   ValueListenable<int> get unsent => _unsent;
-
-  /// False also while only a change that was set back is left: what was sent before that may have
-  /// arrived.
-  bool get isSettled => _isSettled;
-  bool _isSettled = true;
 
   final StreamController<EditNotice> _notices = StreamController.broadcast();
   Stream<EditNotice> get notices => _notices.stream;
@@ -117,7 +113,7 @@ class WaitingEdits {
     var unsent = 0;
     for (final row in rows) {
       final isSetBack = row.edit.value == row.edit.base;
-      if (!isSetBack || !row.edit.isWaiting) unsent++;
+      if (!isSetBack || !row.edit.isWaiting || row.edit.sent != null) unsent++;
       if (isSetBack || !row.edit.isWaiting) continue;
       final field = EntryEdit.named(row.edit.field);
       if (field == null) continue;
@@ -135,7 +131,6 @@ class WaitingEdits {
     }
     final isFirst = _isLoaded && _list.value.isEmpty && bySeries.isNotEmpty;
     _list.value = bySeries.values.toList();
-    _isSettled = rows.isEmpty;
     _unsent.value = unsent;
     if (isFirst) {
       _notices.add(EditSavedOnDevice(isSignedIn: _auth.isLoggedIn));
@@ -181,10 +176,12 @@ class WaitingEdits {
   Future<void> sendNow() =>
       _attempt ??= _send().whenComplete(() => _attempt = null);
 
-  /// As [sendNow], and also waits for what is on its way already.
+  /// As [sendNow], and also takes what is on its way or came too late for an attempt under way.
   Future<void> sendAll() async {
     await _sender.idle;
+    final isJoined = _attempt != null;
     await sendNow();
+    if (isJoined) await sendNow();
   }
 
   Future<void> _send() async {
