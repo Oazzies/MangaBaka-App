@@ -20,6 +20,9 @@ class HomeTrendingSection extends StatelessWidget {
   final ValueChanged<int> onWindowChanged;
   final VoidCallback? onViewAll;
 
+  /// Given when the last load failed.
+  final VoidCallback? onRetry;
+
   const HomeTrendingSection({
     super.key,
     required this.series,
@@ -29,6 +32,7 @@ class HomeTrendingSection extends StatelessWidget {
     required this.onTypeChanged,
     required this.onWindowChanged,
     this.onViewAll,
+    this.onRetry,
   });
 
   static const List<({String? value, String labelKey})> _types = [
@@ -100,7 +104,7 @@ class HomeTrendingSection extends StatelessWidget {
                 : null,
           ),
         ),
-        HomeTrendingBanner(series: series, loading: loading),
+        HomeTrendingBanner(series: series, loading: loading, onRetry: onRetry),
         const SizedBox(height: 24),
       ],
     );

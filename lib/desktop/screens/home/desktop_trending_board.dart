@@ -27,6 +27,9 @@ class DesktopTrendingBoard extends StatelessWidget {
   final ValueChanged<String?> onTypeChanged;
   final ValueChanged<int> onWindowChanged;
   final VoidCallback onViewAll;
+
+  /// Given when the last load failed.
+  final VoidCallback? onRetry;
   final MetadataService metadata;
 
   static const int _rankedCount = 8;
@@ -54,6 +57,7 @@ class DesktopTrendingBoard extends StatelessWidget {
     required this.onWindowChanged,
     required this.onViewAll,
     required this.metadata,
+    this.onRetry,
   });
 
   static const List<({String? value, String labelKey})> _types = [
@@ -112,7 +116,16 @@ class DesktopTrendingBoard extends StatelessWidget {
                 height: _cardHeight * grow,
                 child: DesktopEmptyState(
                   icon: Icons.trending_up_rounded,
-                  message: l10n.translate('no_results'),
+                  message: l10n.translate(
+                    onRetry == null ? 'no_results' : 'failed_to_load',
+                  ),
+                  action: onRetry == null
+                      ? null
+                      : DesktopPillButton(
+                          label: l10n.translate('retry'),
+                          icon: Icons.refresh_rounded,
+                          onPressed: onRetry,
+                        ),
                 ),
               );
             }

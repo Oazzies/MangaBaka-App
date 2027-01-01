@@ -91,6 +91,7 @@ class FeedHome extends Fake implements HomeService {
 
   Completer<void>? upcomingHold;
   bool failUpcoming = false;
+  int upcomingCalls = 0;
   List<SeriesWork> upcoming = [work(1)];
 
   @override
@@ -99,6 +100,7 @@ class FeedHome extends Fake implements HomeService {
     int limit = 50,
     int days = 365,
   }) async {
+    upcomingCalls++;
     if (failUpcoming) throw Exception('offline');
     await upcomingHold?.future;
     return PagedList(upcoming, hasNext: false, total: upcoming.length);
