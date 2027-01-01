@@ -29,7 +29,10 @@ extension _DesktopSettingsAccountAdvanced on DesktopSettingsScreenState {
               filled: true,
               onPressed: () async {
                 final confirmed =
-                    await LogoutDialog.showLogoutConfirmationDialog(context);
+                    await LogoutDialog.showLogoutConfirmationDialog(
+                      context,
+                      waitingEdits: getIt<LibraryService>().waitingEdits,
+                    );
                 if (confirmed != true) return;
                 try {
                   await _auth.logout();

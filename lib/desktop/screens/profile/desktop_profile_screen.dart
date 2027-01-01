@@ -151,7 +151,10 @@ class DesktopProfileScreenState extends State<DesktopProfileScreen>
   }
 
   Future<void> _logout() async {
-    final confirmed = await LogoutDialog.showLogoutConfirmationDialog(context);
+    final confirmed = await LogoutDialog.showLogoutConfirmationDialog(
+      context,
+      waitingEdits: getIt<LibraryService>().waitingEdits,
+    );
     if (confirmed != true) return;
     try {
       await _auth.logout();
