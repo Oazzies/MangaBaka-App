@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_pressable.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
-import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 
 class MbPrimaryButton extends StatelessWidget {
   final String label;
@@ -59,7 +58,7 @@ class MbPrimaryButton extends StatelessWidget {
       ],
     );
 
-    return _Pressable(
+    return MbPressable(
       onPressed: onPressed,
       busy: busy,
       fill: bg,
@@ -102,7 +101,7 @@ class MbSecondaryButton extends StatelessWidget {
         ? context.colors.text
         : context.colors.text.withValues(alpha: 0.38);
     final bg = context.colors.surfaceRaised;
-    return _Pressable(
+    return MbPressable(
       onPressed: onPressed,
       busy: busy,
       fill: bg,
@@ -136,72 +135,4 @@ class MbSecondaryButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Pressable extends StatefulWidget {
-  final VoidCallback? onPressed;
-  final bool busy;
-  final Color fill;
-  final double ringInset;
-  final Widget child;
-
-  const _Pressable({
-    required this.onPressed,
-    required this.busy,
-    required this.fill,
-    this.ringInset = 0,
-    required this.child,
-  });
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  /// On the button itself, or a screen that uses Space, like the discovery queue, takes it away.
-  /// The second half makes a held key one press, where the default repeats it.
-  static const _shortcuts = <ShortcutActivator, Intent>{
-    SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false):
-        ActivateIntent(),
-    SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false):
-        ActivateIntent(),
-    SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
-        ActivateIntent(),
-    SingleActivator(LogicalKeyboardKey.enter): DoNothingIntent(),
-    SingleActivator(LogicalKeyboardKey.numpadEnter): DoNothingIntent(),
-    SingleActivator(LogicalKeyboardKey.space): DoNothingIntent(),
-  };
-
-  bool _focused = false;
-
-  VoidCallback? get _onPressed => widget.busy ? null : widget.onPressed;
-
-  late final _actions = <Type, Action<Intent>>{
-    ActivateIntent: CallbackAction<ActivateIntent>(
-      onInvoke: (_) {
-        _onPressed?.call();
-        return null;
-      },
-    ),
-  };
-
-  @override
-  Widget build(BuildContext context) => FocusableActionDetector(
-    // While busy it stays focused, so Enter can try again after a failure.
-    enabled: widget.onPressed != null || widget.busy,
-    shortcuts: _shortcuts,
-    actions: _actions,
-    onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-    child: MbTappable(
-      onTap: _onPressed,
-      pressedScale: 0.975,
-      child: FocusRing(
-        visible: _focused,
-        borderRadius: BorderRadius.circular(AppConstants.pillRadius),
-        fill: widget.fill,
-        inset: widget.ringInset,
-        child: widget.child,
-      ),
-    ),
-  );
 }

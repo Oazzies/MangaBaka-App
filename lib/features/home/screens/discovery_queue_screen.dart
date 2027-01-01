@@ -38,6 +38,9 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
   /// Every series brings its own page; this moves the rail along, and the keyboard with it.
   final _railKey = GlobalKey();
 
+  final _pageFocus = FocusNode();
+  FocusNode? _focused;
+
   static const List<String> _libraryStates = [
     'plan_to_read',
     'reading',
@@ -60,14 +63,28 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
       _ownsController = true;
       _controller.loadQueue();
     }
+    FocusManager.instance.addListener(_onFocusChanged);
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onFocusChanged);
     if (_ownsController) {
       _controller.dispose();
     }
+    _pageFocus.dispose();
     super.dispose();
+  }
+
+  /// When a control leaves, Flutter hands the keyboard to the one used before it. On the add
+  /// button, Space would then add a series instead of skipping it, so the page takes it.
+  void _onFocusChanged() {
+    if (!_pageFocus.hasFocus) return;
+    final before = _focused;
+    _focused = FocusManager.instance.primaryFocus;
+    if (before != null && (before.parent == null || !before.canRequestFocus)) {
+      _pageFocus.requestFocus();
+    }
   }
 
   Future<void> _addWithState(String state) async {
@@ -111,6 +128,7 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
         },
       },
       child: Focus(
+        focusNode: _pageFocus,
         autofocus: true,
         child: Scaffold(
           backgroundColor: context.colors.background,
