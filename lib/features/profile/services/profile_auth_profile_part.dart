@@ -57,16 +57,9 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     rethrow;
   } catch (e, st) {
     self.awaitingBrowser.value = false;
-    if (e is PlatformException &&
-        (e.code == 'authorize_and_exchange_code_failed' ||
-            e.code == 'user_cancelled')) {
-      final msg = e.message?.toLowerCase() ?? '';
-      if (msg.contains('cancelled') ||
-          msg.contains('canceled') ||
-          msg.contains('user')) {
-        self._logger.info('Login cancelled by user');
-        throw AuthCancelledException();
-      }
+    if (isCancelledSignIn(e)) {
+      self._logger.info('Login cancelled by user');
+      throw AuthCancelledException();
     }
     self._logger.severe('Login flow failed', e, st);
     if (e is AppException) rethrow;
