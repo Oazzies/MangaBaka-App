@@ -36,6 +36,8 @@ import 'package:mangabaka_app/features/reminders/services/release_reminder_servi
 import 'package:mangabaka_app/features/reminders/services/reminder_library.dart';
 // import-direction-ok: moves to lib/app with the composition root
 import 'package:mangabaka_app/features/reminders/services/reminder_notifications.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/home_widget/services/home_widget_service.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
@@ -131,6 +133,14 @@ void setupServiceLocator() {
       notifications: SystemReminderNotifications(),
       feed: ReleaseFeed(home: HomeService()),
       library: ReminderLibrary(getIt<AppDatabase>()),
+      auth: getIt<ProfileAuthService>(),
+    ),
+    dispose: (service) => service.dispose(),
+  );
+
+  getIt.registerLazySingleton<HomeWidgetService>(
+    () => HomeWidgetService(
+      library: getIt<LibraryService>(),
       auth: getIt<ProfileAuthService>(),
     ),
     dispose: (service) => service.dispose(),

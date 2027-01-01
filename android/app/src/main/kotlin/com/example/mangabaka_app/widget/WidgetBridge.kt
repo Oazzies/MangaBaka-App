@@ -1,0 +1,210 @@
+package dev.oazzies.mangabaka_app.widget
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Connects the widget with the Dart code, `home_widget_channel.dart`: that of the app while it
+ * runs, or else of an engine of its own. Never both at once, because two that renew the sign-in
+ * at the same moment sign the user out. Main thread only.
+ */
+internal class WidgetBridge private constructor(private val context: Context) {
+    private class Host(val engine: FlutterEngine) {
+        val channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
+        var isReady = false
+        var isStopping = false
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val store = WidgetStore(context)
+
+    private var app: Host? = null
+    private var background: Host? = null
+
+    /** Who has the taps now. */
+    private var saving: Host? = null
+    private var isTappedAgain = false
+    private var waiting = emptyList<(isDone: Boolean) -> Unit>()
+    private var onStopped = emptyList<() -> Unit>()
+    private var target: Map<String, Any?>? = null
+
+    private val giveUp = Runnable {
+        Log.w(TAG, "Saving took too long")
+        val host = saving
+        if (host != null) {
+            finish(host, isSaved = false)
+        } else {
+            answer(false)
+            stopBackground {}
+        }
+    }
+
+    fun connect(engine: FlutterEngine) {
+        listen(Host(engine))
+    }
+
+    /** The app closes, and its engine goes with it. */
+    fun disconnect(engine: FlutterEngine) {
+        val host = app?.takeIf { it.engine === engine } ?: return
+        app = null
+        target = null
+        if (saving === host) finish(host, isSaved = false)
+        handler.post(::proceed)
+    }
+
+    private fun listen(host: Host) = host.channel.setMethodCallHandler { call, result ->
+        when (call.method) {
+            "attach" -> {
+                host.isReady = false
+                app = host
+                stopBackground { result.success(null) }
+            }
+            "ready" -> {
+                host.isReady = true
+                result.success(mapOf("isPlaced" to isPlaced, "target" to target))
+                target = null
+                if (host === app) flush()
+                proceed()
+            }
+            "publish" -> {
+                if (isPlaced) {
+                    store.publish(call.arguments as String)
+                    WidgetViews.draw(context)
+                }
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private val isPlaced get() = WidgetViews.idsOf(context).isNotEmpty()
+
+    fun placed(isPlaced: Boolean) {
+        app?.takeIf { it.isReady }?.channel?.invokeMethod("placed", isPlaced)
+    }
+
+    /** Opens a series in the app, as soon as it can. */
+    fun open(target: Map<String, Any?>) {
+        val host = app?.takeIf { it.isReady }
+        if (host == null) this.target = target else host.channel.invokeMethod("open", target)
+    }
+
+    fun tapped() {
+        // Planning the job again would stop the one that is saving.
+        if (saving != null) isTappedAgain = true else WidgetJob.schedule(context)
+    }
+
+    /** Saves right away when the app comes up, so that it shows what the widget shows. */
+    fun flush() {
+        if (app?.isReady == true && store.taps.all.isNotEmpty()) sync {}
+    }
+
+    fun sync(onDone: (isDone: Boolean) -> Unit) {
+        if (store.taps.all.isEmpty() && (store.snapshot != null || !isPlaced)) return onDone(true)
+        waiting += onDone
+        handler.removeCallbacks(giveUp)
+        handler.postDelayed(giveUp, SYNC_LIMIT_MILLIS)
+        proceed()
+    }
+
+    private fun proceed() {
+        if (waiting.isEmpty() || saving != null) return
+        val host = app ?: background ?: startBackground()
+        if (host.isReady && !host.isStopping) save(host)
+    }
+
+    private fun save(host: Host) {
+        saving = host
+        store.taps = store.taps.startSaving()
+        WidgetViews.draw(context)
+        val taps = store.taps.all.map {
+            mapOf("id" to it.id, "account" to it.account, "isVolume" to it.isVolume, "value" to it.to)
+        }
+        host.channel.invokeMethod("sync", taps, Answer { isSaved -> finish(host, isSaved) })
+    }
+
+    private fun finish(host: Host, isSaved: Boolean) {
+        if (saving !== host) return
+        saving = null
+        store.taps = store.taps.endSaving(isSaved)
+        WidgetViews.draw(context)
+        answer(isSaved)
+        if (isTappedAgain) WidgetJob.schedule(context)
+        isTappedAgain = false
+        if (host === background) stopBackground {}
+    }
+
+    private fun answer(isDone: Boolean) {
+        handler.removeCallbacks(giveUp)
+        val all = waiting
+        waiting = emptyList()
+        all.forEach { it(isDone) }
+    }
+
+    private fun startBackground(): Host {
+        val host = Host(FlutterEngine(context))
+        background = host
+        listen(host)
+        val bundle = FlutterInjector.instance().flutterLoader().findAppBundlePath()
+        host.engine.dartExecutor.executeDartEntrypoint(DartEntrypoint(bundle, "homeWidgetMain"))
+        return host
+    }
+
+    /** Lets it finish what may not be cut off, such as renewing the sign-in. */
+    private fun stopBackground(onDone: () -> Unit) {
+        val host = background ?: return onDone()
+        onStopped += onDone
+        if (host.isStopping) return
+        host.isStopping = true
+        // It only reads before it is ready.
+        if (!host.isReady) return destroy(host)
+        handler.postDelayed({ destroy(host) }, STOP_LIMIT_MILLIS)
+        // Posted, because this runs inside a message of the engine.
+        host.channel.invokeMethod("stop", null, Answer { handler.post { destroy(host) } })
+    }
+
+    private fun destroy(host: Host) {
+        if (background !== host) return
+        background = null
+        // What it was not done with goes to the app, or else to the next run.
+        if (saving === host) {
+            saving = null
+            store.taps = store.taps.endSaving(isSaved = false)
+            WidgetViews.draw(context)
+        }
+        host.engine.destroy()
+        val all = onStopped
+        onStopped = emptyList()
+        all.forEach { it() }
+        proceed()
+    }
+
+    private class Answer(private val onAnswer: (isDone: Boolean) -> Unit) : MethodChannel.Result {
+        override fun success(result: Any?) = onAnswer(true)
+
+        override fun error(code: String, message: String?, details: Any?) {
+            Log.w(TAG, "The app answered with an error: $code")
+            onAnswer(false)
+        }
+
+        override fun notImplemented() = onAnswer(false)
+    }
+
+    companion object {
+        private const val TAG = "ReadingWidget"
+        private const val CHANNEL = "dev.oazzies.mangabaka/home_widget"
+        private const val SYNC_LIMIT_MILLIS = 120_000L
+        private const val STOP_LIMIT_MILLIS = 30_000L
+
+        private var instance: WidgetBridge? = null
+
+        fun of(context: Context): WidgetBridge =
+            instance ?: WidgetBridge(context.applicationContext).also { instance = it }
+    }
+}

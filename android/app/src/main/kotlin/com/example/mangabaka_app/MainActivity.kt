@@ -1,7 +1,9 @@
 package dev.oazzies.mangabaka_app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import dev.oazzies.mangabaka_app.widget.WidgetBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,12 +15,26 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // A recreated activity already delivered the share it was launched with.
-        if (savedInstanceState == null) pendingShare = sharedText(intent)
+        if (savedInstanceState == null) {
+            pendingShare = sharedText(intent)
+            openFromWidget(intent)
+        }
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        WidgetBridge.of(this).flush()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        WidgetBridge.of(this).disconnect(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        WidgetBridge.of(this).connect(flutterEngine)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL)
             .apply {
                 setMethodCallHandler { call, result ->
@@ -34,6 +50,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openFromWidget(intent)
         val text = sharedText(intent) ?: return
         val channel = shareChannel
         if (channel == null) {
@@ -58,7 +75,33 @@ class MainActivity : FlutterActivity() {
         return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_SHARE_LENGTH)
     }
 
+    private fun openFromWidget(intent: Intent?) {
+        if (intent == null || intent.action != ACTION_WIDGET) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        WidgetBridge.of(this).open(
+            mapOf(
+                "id" to intent.getStringExtra(EXTRA_SERIES),
+                "isFinished" to intent.getBooleanExtra(EXTRA_FINISHED, false),
+            ),
+        )
+    }
+
     companion object {
+        private const val ACTION_WIDGET = "dev.oazzies.mangabaka_app.OPEN_FROM_WIDGET"
+        private const val EXTRA_SERIES = "series"
+        private const val EXTRA_FINISHED = "finished"
+
+        fun fromWidget(context: Context, seriesId: String?, isFinished: Boolean): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_WIDGET)
+                .putExtra(EXTRA_SERIES, seriesId)
+                .putExtra(EXTRA_FINISHED, isFinished)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+
         const val ACTION_SHARED_TEXT = "dev.oazzies.mangabaka_app.SHARED_TEXT"
         const val MAX_SHARE_LENGTH = 8192
         private const val SHARE_CHANNEL = "dev.oazzies.mangabaka/share"
