@@ -19,7 +19,6 @@ const double _lineGap = 4;
 /// Holds on to the word before it, so a wrapped line never starts with the dot.
 const String _dot = '\u00A0· ';
 
-/// The sessions of one series, without the cover and title a mixed feed needs.
 class SliverSeriesHistory extends StatelessWidget {
   final List<ActivityCard> cards;
 
@@ -54,7 +53,7 @@ class SeriesHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final l10n = LocalizationService();
-    final changes = ActivityText.changes(card, l10n);
+    final changes = ActivityText.changes(card, l10n, clearedProgress: true);
     final updates = ActivityText.updates(card.updateCount, l10n);
     final meta = [
       ActivityText.range(context, card.startedAt, card.endedAt),
@@ -107,7 +106,6 @@ class SliverSeriesHistorySkeletons extends StatelessWidget {
   }
 }
 
-/// When the user started and finished, as their library entry has it; nothing when it has neither.
 class SeriesHistoryDates extends StatelessWidget {
   final EntryValues entry;
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -27,7 +28,7 @@ class _Auth extends ChangeNotifier with Fake implements ProfileAuthService {
 void main() {
   const entryPath = '/v1/my/library/920';
   late List<Uri> requests;
-  late (int, Object) Function(Uri) entryAnswer;
+  late FutureOr<(int, Object)> Function(Uri) entryAnswer;
   late (int, Object) Function(Uri) feedAnswer;
   late SeriesHistoryController controller;
 
@@ -41,7 +42,7 @@ void main() {
     final client = MockClient((r) async {
       requests.add(r.url);
       final (status, body) = r.url.path == entryPath
-          ? entryAnswer(r.url)
+          ? await entryAnswer(r.url)
           : feedAnswer(r.url);
       return http.Response.bytes(utf8.encode(jsonEncode(body)), status);
     });
@@ -96,6 +97,19 @@ void main() {
     expect(controller.feed.error, isNull);
     expect(controller.feed.cards, isNotEmpty);
     expect(controller.entry.isEmpty, isTrue);
+  });
+
+  testWidgets('dates that hang hold the steps up only briefly', (tester) async {
+    entryAnswer = (_) => Completer<(int, Object)>().future;
+    unawaited(controller.feed.refresh());
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.feed.initialLoading, isTrue);
+    await tester.pump(SeriesHistoryController.datesGrace);
+    await tester.pump();
+    expect(controller.feed.cards, isNotEmpty);
+    expect(controller.entry.isEmpty, isTrue);
+    // The request itself times out later.
+    await tester.pump(const Duration(minutes: 2));
   });
 
   test('a refresh that cannot read the dates keeps the known ones', () async {

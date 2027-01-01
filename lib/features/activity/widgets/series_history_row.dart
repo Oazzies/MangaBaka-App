@@ -3,7 +3,6 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
-/// Opens the history of a series from the series page's library card.
 class SeriesHistoryRow extends StatelessWidget {
   final VoidCallback onTap;
 

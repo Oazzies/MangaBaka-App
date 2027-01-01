@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/activity/controllers/activity_feed_controller.dart';
 import 'package:mangabaka_app/features/activity/models/activity_card.dart';
@@ -5,8 +6,10 @@ import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 
-/// The user's own activity with one series, and the library entry holding the dates no card has.
 class SeriesHistoryController {
+  @visibleForTesting
+  static const Duration datesGrace = Duration(seconds: 2);
+
   final ActivityService _service;
   final int seriesId;
 
@@ -37,7 +40,7 @@ class SeriesHistoryController {
       cursor: cursor,
       limit: limit,
     );
-    _entry = await entry ?? _entry;
+    _entry = await entry?.timeout(datesGrace, onTimeout: () => null) ?? _entry;
     return page;
   }
 

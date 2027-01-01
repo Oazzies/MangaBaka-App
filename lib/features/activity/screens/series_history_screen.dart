@@ -10,7 +10,6 @@ import 'package:mangabaka_app/features/activity/services/activity_service.dart';
 import 'package:mangabaka_app/features/activity/widgets/series_history_view.dart';
 import 'package:mangabaka_app/shared/transitions/app_transitions.dart';
 
-/// What the signed-in user did with one series of their library, newest first.
 class SeriesHistoryScreen extends StatefulWidget {
   final String seriesId;
   final String seriesTitle;
