@@ -13,6 +13,8 @@ Uint8List _track(
   int? status,
   double score = 0,
   double chapter = 0,
+  int? start,
+  int? finish,
 }) {
   final out = ProtoWriter()
     ..varint(1, site)
@@ -21,6 +23,8 @@ Uint8List _track(
     ..float(8, score)
     ..varint(100, id);
   if (status != null) out.varint(9, status);
+  if (start != null) out.varint(10, start);
+  if (finish != null) out.varint(11, finish);
   return out.take();
 }
 
@@ -124,6 +128,31 @@ void main() {
     )!.entries.single.values.rating;
     expect(rating(8), isNull);
     expect(rating(17), 85);
+  });
+
+  test('a date the calendar has no room for is no date', () {
+    final entries = MihonBackup.tryParse(
+      _backup([
+        _manga(
+          'A',
+          tracks: [
+            _track(
+              2,
+              5,
+              start: DateTime(2020, 5, 4).millisecondsSinceEpoch,
+              finish: 1 << 62,
+            ),
+          ],
+        ),
+        _manga('B', tracks: [_track(2, 6, start: 8640000000000001)]),
+        _manga('C', tracks: [_track(2, 7, start: 253402300800000 * 2)]),
+      ]),
+    )!.entries;
+    expect(entries.map((e) => e.title), ['A', 'B', 'C']);
+    expect(entries[0].values.startDate, '2020-05-04');
+    expect(entries[0].values.finishDate, isNull);
+    expect(entries[1].values.startDate, isNull);
+    expect(entries[2].values.startDate, isNull);
   });
 
   test('adds tracking and hands back every other byte as it was', () {
