@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,30 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('pointing at a month shows it until the pointer leaves', (
+    tester,
+  ) async {
+    await pump(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(
+      tester.getCenter(
+        inMonths(
+          find.text(
+            AppDateUtils.formatShortMonth(DateTime(now.year, now.month - 1)),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(inMonths(find.text(month(1))), findsOneWidget);
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(inMonths(find.text(month(0))), findsOneWidget);
+    await disposeApp(tester);
+  });
+
   testWidgets('only asks for the last twelve months', (tester) async {
     await pump(tester);
     expect(history.asked, [DateTime(now.year, now.month - 11)]);
@@ -197,6 +222,14 @@ void main() {
         bar.localToGlobal(Offset(0, bar.size.height)).dy,
     };
     expect(baselines, hasLength(1));
+    await disposeApp(tester);
+  });
+
+  testWidgets('an error fits a narrow phone with large text', (tester) async {
+    history.failure = NetworkException(message: 'offline');
+    await pump(tester, size: const Size(320, 3200), textScale: 2);
+    expect(inMonths(find.text('Retry')), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await disposeApp(tester);
   });
 

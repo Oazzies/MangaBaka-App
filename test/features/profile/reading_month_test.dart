@@ -9,12 +9,13 @@ ActivitySeriesCard _card(
   (num?, num?)? chapter,
   (num?, num?)? volume,
   String? state,
+  int series = 1,
 }) {
   Map<String, dynamic>? change((num?, num?)? c) =>
       c == null ? null : {'from': c.$1, 'to': c.$2};
   return ActivityCard.tryParse(
         ActivityFixtures.seriesCard(
-          1,
+          series,
           started: at.toUtc().toIso8601String(),
           ended: at.toUtc().toIso8601String(),
           state: state == null ? null : {'from': 'completed', 'to': state},
@@ -28,32 +29,95 @@ ActivitySeriesCard _card(
 void main() {
   final day = DateTime(2026, 5, 10, 12);
 
-  group('readingIn', () {
+  group('one series', () {
+    num chaptersOf(List<ActivitySeriesCard> cards) => readingPerMonth(
+      cards,
+      first: DateTime(2026, 5),
+      last: DateTime(2026, 5),
+    ).fold(0, (sum, m) => sum + m.chapters);
+
     test('counts what was added, chapters and volumes apart', () {
-      expect(readingIn(_card(day, chapter: (10, 14), volume: (null, 2))), (
-        chapters: 4,
+      final months = readingPerMonth(
+        [_card(day, chapter: (10, 14.5), volume: (null, 2))],
+        first: DateTime(2026, 5),
+        last: DateTime(2026, 5),
+      );
+      expect(months.single, (
+        month: DateTime(2026, 5),
+        chapters: 4.5,
         volumes: 2,
       ));
     });
 
-    test('a correction takes reading back', () {
-      expect(readingIn(_card(day, chapter: (120, 112))).chapters, -8);
+    test('a correction takes back what was counted', () {
+      expect(
+        chaptersOf([
+          _card(day, chapter: (0, 120)),
+          _card(day.add(const Duration(days: 1)), chapter: (120, 112)),
+        ]),
+        112,
+      );
+    });
+
+    test('a correction of what came with an import takes back nothing', () {
+      expect(
+        chaptersOf([
+          _card(day, chapter: (120, 12)),
+          _card(day.add(const Duration(days: 1)), chapter: (12, 15)),
+        ]),
+        3,
+      );
     });
 
     test('clearing progress takes nothing back', () {
-      expect(readingIn(_card(day, chapter: (200, 0))).chapters, 0);
-      expect(readingIn(_card(day, chapter: (200, null))).chapters, 0);
+      for (final to in [0, null]) {
+        expect(
+          chaptersOf([
+            _card(day, chapter: (180, 200)),
+            _card(day.add(const Duration(days: 1)), chapter: (200, to)),
+          ]),
+          20,
+        );
+      }
     });
 
     test('starting a reread counts only what was read again', () {
-      final restarted = _card(day, chapter: (200, 5), state: 'rereading');
-      expect(readingIn(restarted).chapters, 5);
-      final goingOn = _card(day, chapter: (10, 20), state: 'rereading');
-      expect(readingIn(goingOn).chapters, 10);
+      expect(
+        chaptersOf([_card(day, chapter: (200, 5), state: 'rereading')]),
+        5,
+      );
+      expect(
+        chaptersOf([_card(day, chapter: (10, 20), state: 'rereading')]),
+        10,
+      );
+    });
+
+    test('a reread can start days after it was announced', () {
+      expect(
+        chaptersOf([
+          // Newest first, as the log answers.
+          _card(day.add(const Duration(days: 4)), chapter: (9, 8)),
+          _card(day.add(const Duration(days: 3)), chapter: (5, 9)),
+          _card(day.add(const Duration(days: 2)), chapter: (200, 5)),
+          _card(day, state: 'rereading'),
+        ]),
+        8,
+      );
+    });
+
+    test('a reread that was called off restarts nothing', () {
+      expect(
+        chaptersOf([
+          _card(day, state: 'rereading'),
+          _card(day.add(const Duration(days: 1)), state: 'completed'),
+          _card(day.add(const Duration(days: 2)), chapter: (200, 190)),
+        ]),
+        0,
+      );
     });
 
     test('a card without progress reads as nothing', () {
-      expect(readingIn(_card(day)), (chapters: 0, volumes: 0));
+      expect(chaptersOf([_card(day)]), 0);
     });
   });
 
@@ -101,16 +165,29 @@ void main() {
       expect(chapters(months), [(1, 1)]);
     });
 
-    test('a month of corrections stops at zero', () {
+    test('a later correction comes off the month it was counted in', () {
       final months = readingPerMonth(
         [
           _card(DateTime(2026, 1, 9), chapter: (0, 100)),
-          _card(DateTime(2026, 2, 9), chapter: (100, 60)),
+          _card(DateTime(2026, 2, 9), chapter: (100, 110)),
+          _card(DateTime(2026, 3, 9), chapter: (110, 60)),
         ],
         first: DateTime(2026),
-        last: DateTime(2026, 2),
+        last: DateTime(2026, 3),
       );
-      expect(chapters(months), [(1, 100), (2, 0)]);
+      expect(chapters(months), [(1, 60), (2, 0), (3, 0)]);
+    });
+
+    test('a correction leaves other series alone', () {
+      final months = readingPerMonth(
+        [
+          _card(day, chapter: (0, 100)),
+          _card(day, chapter: (120, 12), series: 2),
+        ],
+        first: DateTime(2026, 5),
+        last: DateTime(2026, 5),
+      );
+      expect(chapters(months), [(5, 100)]);
     });
 
     test('no reading at all gives no months', () {

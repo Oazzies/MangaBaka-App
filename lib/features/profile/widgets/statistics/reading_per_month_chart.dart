@@ -53,49 +53,44 @@ class _ReadingPerMonthChartState extends State<ReadingPerMonthChart> {
       ReadingMetric.chapters => m.chapters,
       ReadingMetric.volumes => m.volumes,
     };
-    final found = months.indexWhere((m) => m.month == _picked);
-    final selected = found < 0 ? months.length - 1 : found;
-    final shown = months.isEmpty ? null : months[selected];
     final unit = ReadingPerMonthChart.metricLabel(metric);
+    Widget header(ReadingMonth? shown) => StatisticChartHeader(
+      value: switch (shown) {
+        final shown? => '${amount(shown).round()}',
+        null => controller.loaded ? '0' : '–',
+      },
+      label: AppDateUtils.formatMonth(shown?.month ?? DateTime.now()),
+      trailing: widget.switchBuilder(
+        metric,
+        (value) => controller.metric = value,
+      ),
+    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StatisticChartHeader(
-          value: switch (shown) {
-            final shown? => '${amount(shown).round()}',
-            null => controller.loaded ? '0' : '–',
-          },
-          label: AppDateUtils.formatMonth(shown?.month ?? DateTime.now()),
-          trailing: widget.switchBuilder(
-            metric,
-            (value) => controller.metric = value,
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (shown != null)
-          StatisticBarChart(
-            bars: [
-              for (final m in months)
-                (
-                  value: amount(m),
-                  axis: AppDateUtils.formatShortMonth(m.month),
-                  semantics:
-                      '${AppDateUtils.formatMonth(m.month)}, '
-                      '${amount(m).round()} $unit',
-                ),
-            ],
-            selected: selected,
-            onSelected: (i) {
-              if (i != selected) setState(() => _picked = months[i].month);
-            },
-          )
-        else
-          SizedBox(
-            height: StatisticBarChart.height,
-            child: _placeholder(context, controller),
+    if (months.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header(null),
+          const SizedBox(height: 16),
+          _placeholder(context, controller),
+        ],
+      );
+    }
+    final found = months.indexWhere((m) => m.month == _picked);
+    return StatisticBarChart(
+      bars: [
+        for (final m in months)
+          (
+            value: amount(m),
+            axis: AppDateUtils.formatShortMonth(m.month),
+            semantics:
+                '${AppDateUtils.formatMonth(m.month)}, '
+                '${amount(m).round()} $unit',
           ),
       ],
+      picked: found < 0 ? months.length - 1 : found,
+      onPicked: (i) => setState(() => _picked = months[i].month),
+      header: (i) => header(months[i]),
     );
   }
 
@@ -106,11 +101,12 @@ class _ReadingPerMonthChartState extends State<ReadingPerMonthChart> {
     final l10n = LocalizationService();
     final error = controller.error;
     if (error == null && !controller.loaded) {
-      return const MbSkeleton(radius: 12);
+      return const MbSkeleton(height: StatisticBarChart.height, radius: 12);
     }
-    return Center(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: StatisticBarChart.height),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             error != null

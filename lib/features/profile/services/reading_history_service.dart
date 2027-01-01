@@ -21,13 +21,8 @@ class ReadingHistoryService {
   /// A session card in the three-hour window can keep growing for this long.
   static const Duration _openFor = Duration(days: 2);
 
-  /// The API allows 180 requests a minute, the first five at once.
-  static const int _burst = 4;
-  static const Duration _pace = Duration(milliseconds: 350);
-
   final ActivityService _activity;
   final ProfileAuthService _auth;
-  final Future<void> Function(Duration) _delay;
 
   List<ActivitySeriesCard> _cards = const [];
   DateTime? _heldFrom;
@@ -38,10 +33,8 @@ class ReadingHistoryService {
   ReadingHistoryService({
     required ActivityService activity,
     required ProfileAuthService auth,
-    Future<void> Function(Duration)? delay,
   }) : _activity = activity,
-       _auth = auth,
-       _delay = delay ?? Future<void>.delayed {
+       _auth = auth {
     _auth.addListener(_onAuthChanged);
   }
 
@@ -103,8 +96,7 @@ class ReadingHistoryService {
   Stream<ActivitySeriesCard> _backTo(DateTime from, int generation) async* {
     final seen = <String>{};
     String? cursor;
-    for (var pages = 0; ; pages++) {
-      if (pages >= _burst) await _delay(_pace);
+    while (true) {
       final page = await _activity.mine(query: _query, cursor: cursor);
       if (generation != _generation) throw SessionExpiredException();
       for (final card in page.cards) {
