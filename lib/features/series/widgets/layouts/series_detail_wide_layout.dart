@@ -35,6 +35,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
+  final VoidCallback? onOpenHistory;
   final Function(String)? onAuthorTap;
   final Function(String)? onPublisherTap;
 
@@ -67,6 +68,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
     required this.onUpdateNote,
     this.listsService,
     this.onEditLists,
+    this.onOpenHistory,
     this.onAuthorTap,
     this.onPublisherTap,
     this.rightRail,
@@ -125,6 +127,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
                             onUpdateNote: onUpdateNote,
                             listsService: listsService,
                             onEditLists: onEditLists,
+                            onOpenHistory: onOpenHistory,
                           ),
                         ),
                 ),

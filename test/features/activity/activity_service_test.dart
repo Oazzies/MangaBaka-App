@@ -125,9 +125,22 @@ void main() {
     );
   });
 
+  test('entry reads one library entry and its dates', () async {
+    handler = (_) => json(ActivityFixtures.entry(finished: null));
+    final entry = await service.entry(920);
+    expect(requests.single.url.path, '/v1/my/library/920');
+    expect(requests.single.headers['Authorization'], 'Bearer tok');
+    expect(entry.startDate, '2024-03-03');
+    expect(entry.finishDate, isNull);
+  });
+
   test('signed out, the owner feed sends nothing', () async {
     auth.signedIn = false;
     await expectLater(service.mine(), throwsA(isA<SessionExpiredException>()));
+    await expectLater(
+      service.entry(920),
+      throwsA(isA<SessionExpiredException>()),
+    );
     expect(requests, isEmpty);
   });
 }
