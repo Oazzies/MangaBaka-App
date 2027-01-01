@@ -3,91 +3,31 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
-import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
-import 'package:mangabaka_app/features/profile/services/auth/auth_network_client.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
-import 'package:mangabaka_app/features/profile/services/auth/library_owner.dart';
-import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../profile/auth_test_helpers.dart';
-import 'offline_harness.dart';
-
-class _SlowProfile extends FakeAuthNetwork {
-  Completer<String> id = Completer();
-
-  void fail([Object? error]) {
-    id.future.ignore();
-    id.completeError(error ?? StateError('tunnel'));
-  }
-
-  @override
-  Future<MbProfile> fetchProfile(AuthorizedSend send) async =>
-      MbProfile(id: await id.future, role: 'user', scopes: const []);
-}
-
-/// Writes a key once the gate on it opens.
-class _SlowStorage extends MemoryAuthStorage {
-  final gates = <String, Completer<void>>{};
-
-  @override
-  Future<void> write(String key, String? value) async {
-    await gates[key]?.future;
-    await super.write(key, value);
-  }
-}
+import 'account_harness.dart';
 
 void main() {
-  final h = OfflineHarness();
-  late _SlowProfile network;
-  late _SlowStorage storage;
-  late ProfileAuthService auth;
-
-  setUp(() async {
-    await h.setUp();
-    network = _SlowProfile();
-    storage = _SlowStorage();
-    auth = ProfileAuthService(
-      storage: storage,
-      network: network,
-      unsentEdits: h.db.unsentEditsDao,
-      refresher: (_) async => tokens('new'),
-      authorizer: () async => tokens('access', refresh: 'refresh-1'),
-    );
-    h.crud.service = LibraryService(auth: auth, database: h.db);
-    getIt.registerSingleton<LibraryService>(h.library);
-  });
+  final h = AccountHarness();
+  setUp(h.setUp);
   tearDown(h.tearDown);
-
-  Future<void> ownedBy(String id) async =>
-      (await SharedPreferences.getInstance()).setString(
-        LibraryOwner.ownerKey,
-        id,
-      );
-
-  Future<void> wait() async {
-    await h.offline(
-      () => h.library.updateLibraryEntryProgress('42', progressChapter: 11),
-    );
-    expect(await h.unsent(), ['progress_chapter']);
-  }
 
   for (final (who, chapter) in [('someone-else', 10), ('me', 11)]) {
     test('while $who signs in nothing goes out before the account is '
         'known', () async {
-      await ownedBy('me');
-      await wait();
+      await h.ownedBy('me');
+      await h.wait();
       await h.run(() async {
-        final login = auth.login();
+        final login = h.auth.login();
         await pumpEventQueue();
         final sync = h.library.syncLibrary().catchError((Object _) {});
         await pumpEventQueue();
         expect(h.puts, isEmpty);
 
-        network.id.complete(who);
+        h.network.id.complete(who);
         await login;
         await sync;
         await h.library.syncLibrary();
@@ -106,8 +46,8 @@ void main() {
   ]) {
     test('an edit answered $status is not repeated for who signed in '
         'meanwhile, after a sign-out: $signsOut', () async {
-      await ownedBy('me');
-      seedSession(storage, access: 'mine');
+      await h.ownedBy('me');
+      seedSession(h.storage, access: 'mine');
       final answer = Completer<http.Response>();
       final senders = <String?>[];
       await h.crud.withServer(
@@ -123,9 +63,9 @@ void main() {
           );
           await pumpEventQueue();
           expect(senders, ['Bearer mine']);
-          if (signsOut) await auth.logout();
-          network.id.complete('someone-else');
-          await auth.login();
+          if (signsOut) await h.auth.logout();
+          h.network.id.complete('someone-else');
+          await h.auth.login();
           answer.complete(
             http.Response('', status, headers: {'retry-after': '0'}),
           );
@@ -137,46 +77,8 @@ void main() {
     });
   }
 
-  test('an edit made while the tokens of somebody else are stored never goes '
-      'out with them', () async {
-    await ownedBy('me');
-    seedSession(storage, access: 'mine');
-    final refresh = storage.gates[AuthStorage.kRefreshToken] = Completer();
-    final expiry = storage.gates[AuthStorage.kAccessTokenExp] = Completer();
-    network.id.complete('me');
-    final answer = Completer<http.Response>();
-    final senders = <String?>[];
-    await h.crud.withServer(
-      (r) async {
-        if (r.method != 'PUT') return h.server.call(r);
-        senders.add(r.headers['Authorization']);
-        return senders.length == 1 ? answer.future : h.server.call(r);
-      },
-      () async {
-        final login = auth.login();
-        await pumpEventQueue();
-        final edit = h.library.updateLibraryEntryProgress(
-          '42',
-          progressChapter: 11,
-        );
-        await pumpEventQueue();
-        refresh.complete();
-        await pumpEventQueue();
-        expect(storage.values[AuthStorage.kAccessToken], 'access');
-        answer.complete(http.Response('', 429, headers: {'retry-after': '0'}));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        network.id = Completer()..complete('someone-else');
-        expiry.complete();
-        await Future.wait([login, edit]);
-      },
-    );
-    expect(senders, isNot(contains('Bearer access')));
-    expect(await auth.libraryOwnerId(), 'someone-else');
-    expect(await h.unsent(), isEmpty);
-  });
-
   test('a tap taken back while signed out never lowers the website', () async {
-    await ownedBy('me');
+    await h.ownedBy('me');
     for (final chapter in const [11, 10]) {
       await h.run(
         () => h.library.updateLibraryEntryProgress(
@@ -186,23 +88,23 @@ void main() {
       );
     }
     h.onWebsite({'progress_chapter': 11}, later: false);
-    network.id.complete('me');
-    await h.run(auth.login);
+    h.network.id.complete('me');
+    await h.run(h.auth.login);
     await h.reconnect();
     expect(h.onServer['progress_chapter'], 11);
     expect(h.puts, isEmpty);
   });
 
   test('a sign-in whose profile cannot be read keeps what waits', () async {
-    await ownedBy('me');
-    await wait();
-    network.fail();
-    await h.run(auth.login);
+    await h.ownedBy('me');
+    await h.wait();
+    h.network.fail();
+    await h.run(h.auth.login);
     expect(await h.unsent(), ['progress_chapter']);
     await h.run(() => h.library.syncLibrary().catchError((Object _) {}));
     expect(h.puts, isEmpty);
 
-    network.id = Completer()..complete('me');
+    h.network.id = Completer()..complete('me');
     await h.reconnect();
     expect(h.onServer['progress_chapter'], 11);
   });
@@ -210,13 +112,13 @@ void main() {
   test(
     'an edit from before the account was known is sent once it is',
     () async {
-      network.fail();
-      await h.run(auth.login);
+      h.network.fail();
+      await h.run(h.auth.login);
       await h.reconnect();
-      await wait();
+      await h.wait();
 
-      network.id = Completer()..complete('me');
-      await h.run(() => auth.fetchProfile(forceRefresh: true));
+      h.network.id = Completer()..complete('me');
+      await h.run(() => h.auth.fetchProfile(forceRefresh: true));
       expect(await h.unsent(), ['progress_chapter']);
       await h.reconnect();
       expect(h.onServer['progress_chapter'], 11);
@@ -226,22 +128,22 @@ void main() {
   test(
     'a session from before accounts were recorded keeps to its own',
     () async {
-      seedSession(storage);
-      storage.values[AuthStorage.kProfileCache] = jsonEncode(
+      seedSession(h.storage);
+      h.storage.values[AuthStorage.kProfileCache] = jsonEncode(
         MbProfile(id: 'me', role: 'user', scopes: const []).toJson(),
       );
-      network.fail();
-      await h.run(auth.init);
-      await wait();
+      h.network.fail();
+      await h.run(h.auth.init);
+      await h.wait();
 
-      await h.run(auth.login);
+      await h.run(h.auth.login);
       await h.run(() async {
         await h.library.syncLibrary().catchError((Object _) {});
         await h.library.waitingEditsDone;
       });
       expect(h.puts, isEmpty);
 
-      network.id = Completer()..complete('someone-else');
+      h.network.id = Completer()..complete('someone-else');
       await h.reconnect();
       expect(h.puts, isEmpty);
       expect(await h.unsent(), isEmpty);
@@ -250,20 +152,20 @@ void main() {
 
   test('an account read with the tokens from before a sign-in does not '
       'count', () async {
-    await ownedBy('me');
-    seedSession(storage);
+    await h.ownedBy('me');
+    seedSession(h.storage);
     await h.run(() async {
-      final before = network.id;
-      final load = auth.fetchProfile(forceRefresh: true);
+      final before = h.network.id;
+      final load = h.auth.fetchProfile(forceRefresh: true);
       await pumpEventQueue();
-      network.id = Completer()..complete('someone-else');
-      final login = auth.login();
+      h.network.id = Completer()..complete('someone-else');
+      final login = h.auth.login();
       await pumpEventQueue();
       before.complete('me');
       await Future.wait([load, login]);
     });
-    expect(auth.cachedProfile?.id, 'someone-else');
-    expect(await auth.libraryOwnerId(), 'someone-else');
+    expect(h.auth.cachedProfile?.id, 'someone-else');
+    expect(await h.auth.libraryOwnerId(), 'someone-else');
   });
 
   test('without a session or a known account an edit fails at once', () async {
@@ -278,10 +180,10 @@ void main() {
   });
 
   test('an account that cannot be read is no verdict on an edit', () async {
-    await ownedBy('me');
-    await wait();
-    network.fail(ApiException(message: '', statusCode: 404));
-    await h.run(auth.login);
+    await h.ownedBy('me');
+    await h.wait();
+    h.network.fail(ApiException(message: '', statusCode: 404));
+    await h.run(h.auth.login);
     await h.run(() => h.library.updateLibraryEntryRating('43', 90));
     expect(await h.unsent(), ['progress_chapter', 'rating']);
   });

@@ -51,7 +51,7 @@ class EditSender {
     EditResolver resolve, {
     required String what,
   }) async {
-    final saved = await _save(seriesId, resolve);
+    final (saved, madeFor) = await _save(seriesId, resolve);
     _logger.info('Updating $what of $seriesId: ${saved.values.keys}');
     if (saved.isWaiting) {
       onWaits?.call(wasTried: false);
@@ -62,6 +62,12 @@ class EditSender {
         final Object session;
         try {
           session = await _confirmAccount();
+          if (madeFor != null && madeFor != await account()) {
+            throw AuthException(
+              message: 'The library changed hands meanwhile',
+              code: 'SESSION_CHANGED',
+            );
+          }
         } catch (_) {
           await unsent.wait(seriesId, saved.values.keys);
           rethrow;
@@ -108,16 +114,19 @@ class EditSender {
 
   Future<void> _lastSave = Future.value();
 
-  /// In the order of the calls: of two quick taps the last one has to stand.
-  Future<SavedEdit> _save(String seriesId, EditResolver resolve) {
-    final save = _lastSave.then(
-      (_) async => unsent.save(
+  /// In the order of the calls: of two quick taps the last one has to stand. Also returns the
+  /// account, null while it is not known.
+  Future<(SavedEdit, String?)> _save(String seriesId, EditResolver resolve) {
+    final save = _lastSave.then((_) async {
+      final owner = await account();
+      final saved = await unsent.save(
         seriesId,
         resolve,
-        account: await account(),
+        account: owner,
         isUnreachable: isUnreachable(),
-      ),
-    );
+      );
+      return (saved, owner);
+    });
     _lastSave = save.then<void>((_) {}, onError: (Object _) {});
     return save;
   }
