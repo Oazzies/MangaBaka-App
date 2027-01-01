@@ -17,13 +17,17 @@ typedef LibraryTotals = ({
   double finishRate,
 });
 
-typedef PublisherCount = ({String name, int count});
+typedef NameCount = ({String name, int count});
 
 typedef LibraryStatistics = ({
   LibraryTotals totals,
   LibraryEntryWithSeries? highestRated,
   LibraryEntryWithSeries? mostReread,
-  List<PublisherCount> topPublishers,
+  List<NameCount> topPublishers,
+  List<NameCount> topGenres,
+
+  /// Ten steps of ten points, 1–10 first. Empty when nothing is rated.
+  List<int> scoreSpread,
 });
 
 class StatisticsService {
@@ -41,7 +45,9 @@ class StatisticsService {
     totals: emptyTotals,
     highestRated: null,
     mostReread: null,
-    topPublishers: <PublisherCount>[],
+    topPublishers: <NameCount>[],
+    topGenres: <NameCount>[],
+    scoreSpread: <int>[],
   );
 
   final _logger = LoggingService.logger;
@@ -61,9 +67,12 @@ class StatisticsService {
           totals: totals,
           highestRated: null,
           mostReread: null,
-          topPublishers: const <PublisherCount>[],
+          topPublishers: const <NameCount>[],
+          topGenres: const <NameCount>[],
+          scoreSpread: const <int>[],
         );
       }
+      final breakdown = await _breakdown(contentPreferences);
       return (
         totals: totals,
         highestRated: await _topEntry(
@@ -75,7 +84,9 @@ class StatisticsService {
           _db.libraryEntriesTable.numberOfRereads,
           positiveOnly: true,
         ),
-        topPublishers: await _topPublishers(contentPreferences),
+        topPublishers: breakdown.publishers,
+        topGenres: breakdown.genres,
+        scoreSpread: breakdown.scores,
       );
     } catch (e, st) {
       _logger.severe('Failed to read library statistics', e, st);
