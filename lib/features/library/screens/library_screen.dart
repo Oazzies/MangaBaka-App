@@ -275,6 +275,7 @@ class LibraryScreenState extends State<LibraryScreen>
           ? () => LibraryListsScreen.open(context)
           : null,
       onOpenTransfer: () => TransferScreen.open(context),
+      waitingEdits: _session.isLoggedIn ? _libraryService.waitingEdits : null,
       tabs: _buildTabBar(context),
     );
   }

@@ -9,6 +9,7 @@ import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
 import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
+import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 
 /// The changes that could not be sent yet: what the screens show of them, and when they go out.
@@ -104,9 +105,7 @@ class WaitingEdits {
           .putIfAbsent(
             row.edit.seriesId,
             () => WaitingEdit(
-              seriesId: row.edit.seriesId,
-              title: row.title,
-              coverUrl: row.coverUrl,
+              series: DbToApiMapper.seriesFromDb(row.series),
               values: {},
             ),
           )
@@ -132,7 +131,7 @@ class WaitingEdits {
       _database.seriesTable,
     )..where((t) => t.id.equals(seriesId))).getSingleOrNull();
     if (series != null && !_notices.isClosed) {
-      _notices.add(EditRefused(series.title));
+      _notices.add(EditRefused(DbToApiMapper.seriesFromDb(series)));
     }
   }
 

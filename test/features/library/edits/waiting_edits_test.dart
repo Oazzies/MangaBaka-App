@@ -78,7 +78,7 @@ void main() {
       await pumpEventQueue();
     });
     final edit = waiting.list.value.single;
-    expect((edit.seriesId, edit.title), ('42', 'Series 42'));
+    expect((edit.series.id, edit.series.title), ('42', 'Series 42'));
     expect(edit.values, {EntryEdit.rating: 90, EntryEdit.state: 'paused'});
     expect(waiting.list.value.changes, 2);
     expect(notices, [isA<EditSavedOnDevice>()]);
@@ -182,7 +182,7 @@ void main() {
       await waiting.sendNow();
       await pumpEventQueue();
     });
-    expect(notices.whereType<EditRefused>().map((n) => n.title), ['Series 42']);
+    expect(notices.whereType<EditRefused>().map((n) => n.series.title), ['Series 42']);
     expect(waiting.list.value, isEmpty);
   });
 

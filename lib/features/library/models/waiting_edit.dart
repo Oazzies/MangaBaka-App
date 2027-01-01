@@ -1,18 +1,12 @@
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
+import 'package:mangabaka_app/features/series/models/series.dart';
 
 /// The changes to one series that still have to be sent.
 class WaitingEdit {
-  final String seriesId;
-  final String title;
-  final String coverUrl;
+  final Series series;
   final EntryValues values;
 
-  const WaitingEdit({
-    required this.seriesId,
-    required this.title,
-    required this.coverUrl,
-    required this.values,
-  });
+  const WaitingEdit({required this.series, required this.values});
 }
 
 extension WaitingEditCount on List<WaitingEdit> {
@@ -30,7 +24,7 @@ class EditSavedOnDevice extends EditNotice {
 
 /// The server turned down a change that had been waiting, and its old value is back.
 class EditRefused extends EditNotice {
-  final String title;
+  final Series series;
 
-  const EditRefused(this.title);
+  const EditRefused(this.series);
 }

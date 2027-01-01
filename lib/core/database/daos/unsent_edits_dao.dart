@@ -10,14 +10,9 @@ part 'unsent_edits_dao.g.dart';
 
 class WaitingEditRow {
   final UnsentEditsTableData edit;
-  final String title;
-  final String coverUrl;
+  final SeriesTableData series;
 
-  const WaitingEditRow({
-    required this.edit,
-    required this.title,
-    required this.coverUrl,
-  });
+  const WaitingEditRow({required this.edit, required this.series});
 }
 
 @DriftAccessor(tables: [UnsentEditsTable, SeriesTable, LibraryEntriesTable])
@@ -134,8 +129,7 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
         for (final row in rows)
           WaitingEditRow(
             edit: row.readTable(unsentEditsTable),
-            title: row.readTable(seriesTable).title,
-            coverUrl: row.readTable(seriesTable).coverUrl,
+            series: row.readTable(seriesTable),
           ),
       ],
     );
