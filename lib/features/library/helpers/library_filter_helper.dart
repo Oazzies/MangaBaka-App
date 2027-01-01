@@ -1,8 +1,8 @@
 import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
-import 'package:mangabaka_app/features/library/helpers/searchable_titles.dart';
 import 'package:mangabaka_app/features/library/services/library_sort.dart';
+import 'package:mangabaka_app/features/library/services/searchable_titles.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
 import 'package:mangabaka_app/features/library/services/state_normalizer.dart';

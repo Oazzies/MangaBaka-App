@@ -1,6 +1,6 @@
 import 'package:mangabaka_app/core/utils/search_utils.dart';
-import 'package:mangabaka_app/features/library/helpers/searchable_titles.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/services/searchable_titles.dart';
 import 'package:mangabaka_app/features/series/models/autocomplete_series_result.dart';
 
 class LibraryAutocompleteService {
