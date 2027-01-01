@@ -83,8 +83,6 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
   List<Widget> scopedHeaderActions(
     LocalizationService l10n,
     LibraryList list,
-    LibrarySyncStatus status,
-    VoidCallback onSync,
   ) => [
     DesktopPillButton(
       key: const ValueKey('desktop_list_add_series'),
@@ -104,12 +102,6 @@ mixin _DesktopLibraryListsScope on State<DesktopLibraryScreen> {
           onDeleted: () => scopeTo(null),
         ),
       ),
-    ),
-    selection.selectButton(l10n),
-    DesktopPillButton(
-      label: l10n.translate(status.isSyncing ? 'syncing' : 'sync_now'),
-      icon: Icons.sync_rounded,
-      onPressed: status.isSyncing ? null : onSync,
     ),
   ];
 

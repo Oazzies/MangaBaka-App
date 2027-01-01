@@ -45,22 +45,21 @@ extension _DesktopLibraryMain on DesktopLibraryScreenState {
               actions: [
                 DesktopWaitingEditsButton(edits: _libraryService.waitingEdits),
                 if (scoped != null)
-                  ...scopedHeaderActions(l10n, scoped, status, _session.refresh)
-                else ...[
+                  ...scopedHeaderActions(l10n, scoped)
+                else
                   DesktopPillButton(
                     label: l10n.translate('import_export_title'),
                     icon: Icons.import_export_rounded,
                     onPressed: () => TransferScreen.open(context),
                   ),
-                  selection.selectButton(l10n),
-                  DesktopPillButton(
-                    label: l10n.translate(
-                      status.isSyncing ? 'syncing' : 'sync_now',
-                    ),
-                    icon: Icons.sync_rounded,
-                    onPressed: status.isSyncing ? null : _session.refresh,
+                selection.selectButton(l10n),
+                DesktopPillButton(
+                  label: l10n.translate(
+                    status.isSyncing ? 'syncing' : 'sync_now',
                   ),
-                ],
+                  icon: Icons.sync_rounded,
+                  onPressed: status.isSyncing ? null : _session.refresh,
+                ),
               ],
             ),
             LibraryStatusBanners(
