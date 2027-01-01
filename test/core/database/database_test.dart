@@ -23,7 +23,7 @@ void main() {
 
   group('AppDatabase', () {
     test('initializes with correct schema version', () async {
-      expect(db.schemaVersion, 5);
+      expect(db.schemaVersion, 6);
     });
 
     test('can insert and retrieve a series via custom query', () async {
@@ -137,7 +137,7 @@ void main() {
 
         final upgradeDb = AppDatabase.forTesting(NativeDatabase.opened(rawDb));
 
-        expect(upgradeDb.schemaVersion, 5);
+        expect(upgradeDb.schemaVersion, 6);
 
         final retrievedSeries = await (upgradeDb.select(
           upgradeDb.seriesTable,

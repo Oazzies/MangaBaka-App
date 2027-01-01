@@ -9,11 +9,14 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
 
+import 'package:mangabaka_app/core/database/daos/unsent_edits_dao.dart';
 import 'package:mangabaka_app/core/database/tables/series_table.dart';
 import 'package:mangabaka_app/core/database/tables/library_entries_table.dart';
 import 'package:mangabaka_app/core/database/tables/library_lists_table.dart';
+import 'package:mangabaka_app/core/database/tables/unsent_edits_table.dart';
 
 export 'daos/library_entry_edits.dart';
+export 'daos/unsent_edits_dao.dart';
 
 part 'database.g.dart';
 part 'daos/series_dao.dart';
@@ -33,45 +36,38 @@ class LibraryEntryWithSeries {
     LibraryEntriesTable,
     LibraryListsTable,
     LibraryListEntriesTable,
+    UnsentEditsTable,
   ],
-  daos: [SeriesDao, LibraryEntriesDao, LibraryListsDao],
+  daos: [SeriesDao, LibraryEntriesDao, LibraryListsDao, UnsentEditsDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
-  static final Index _listEntriesSeriesIndex = Index(
-    'library_list_entries_series_idx',
-    'CREATE INDEX IF NOT EXISTS library_list_entries_series_idx ON library_list_entries_table (series_id)',
-  );
+  /// Drift does not pick up the tables' custom indexes getter, so they are created here.
+  static final List<Index> _indexes = [
+    for (final (name, target) in const [
+      ('series_title_idx', 'series_table (title)'),
+      ('library_series_idx', 'library_entries_table (series_id)'),
+      ('library_state_idx', 'library_entries_table (state)'),
+      (
+        'library_list_entries_series_idx',
+        'library_list_entries_table (series_id)',
+      ),
+    ])
+      Index(name, 'CREATE INDEX IF NOT EXISTS $name ON $target'),
+  ];
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onCreate: (m) async {
         await m.createAll();
-        // Drift does not pick up the tables' custom indexes getter, so create them here.
-        await m.createIndex(
-          Index(
-            'series_title_idx',
-            'CREATE INDEX IF NOT EXISTS series_title_idx ON series_table (title)',
-          ),
-        );
-        await m.createIndex(
-          Index(
-            'library_series_idx',
-            'CREATE INDEX IF NOT EXISTS library_series_idx ON library_entries_table (series_id)',
-          ),
-        );
-        await m.createIndex(
-          Index(
-            'library_state_idx',
-            'CREATE INDEX IF NOT EXISTS library_state_idx ON library_entries_table (state)',
-          ),
-        );
-        await m.createIndex(_listEntriesSeriesIndex);
+        for (final index in _indexes) {
+          await m.createIndex(index);
+        }
       },
       onUpgrade: (m, from, to) async {
         // Checks the real schema, not the version, so skip-upgrades (v1 -> v4) and inconsistencies heal.
@@ -96,26 +92,12 @@ class AppDatabase extends _$AppDatabase {
           if (!tableNames.contains('library_list_entries_table')) {
             await m.createTable(libraryListEntriesTable);
           }
-          await m.createIndex(_listEntriesSeriesIndex);
-
-          await m.createIndex(
-            Index(
-              'series_title_idx',
-              'CREATE INDEX IF NOT EXISTS series_title_idx ON series_table (title)',
-            ),
-          );
-          await m.createIndex(
-            Index(
-              'library_series_idx',
-              'CREATE INDEX IF NOT EXISTS library_series_idx ON library_entries_table (series_id)',
-            ),
-          );
-          await m.createIndex(
-            Index(
-              'library_state_idx',
-              'CREATE INDEX IF NOT EXISTS library_state_idx ON library_entries_table (state)',
-            ),
-          );
+          if (!tableNames.contains('unsent_edits_table')) {
+            await m.createTable(unsentEditsTable);
+          }
+          for (final index in _indexes) {
+            await m.createIndex(index);
+          }
 
           final seriesColumns = await customSelect(
             'PRAGMA table_info("series_table")',
