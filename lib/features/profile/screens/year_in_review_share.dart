@@ -33,7 +33,7 @@ Future<void> shareYearInReview(BuildContext context, YearInReview review) {
       shareable: () => service.shareable(review),
       username: profile == null
           ? ''
-          : ProfileUser.fromSession(profile).shownName,
+          : ProfileUser.fromSession(profile).username,
       genreLabel: getIt<MetadataService>().getGenreLabel,
       saves: saves,
       handOver: saves

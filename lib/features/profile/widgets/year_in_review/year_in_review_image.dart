@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -13,7 +14,6 @@ class YearInReviewImage extends StatelessWidget {
   static const Size size = Size(360, 640);
   static const double _margin = 24;
   static const double _width = 360 - 2 * _margin;
-  static const int _coverDecodeWidth = 512;
 
   final YearInReview review;
 
@@ -32,10 +32,8 @@ class YearInReviewImage extends StatelessWidget {
 
   static const ImageProvider logo = AssetImage('assets/mangabaka512.png');
 
-  static ImageProvider coverOf(Series series) => WidgetUtils.imageProvider(
-    series.coverUrl,
-    memCacheWidth: _coverDecodeWidth,
-  );
+  static ImageProvider coverOf(Series series) =>
+      WidgetUtils.imageProvider(series.coverUrl, memCacheWidth: 512);
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +68,7 @@ class YearInReviewImage extends StatelessWidget {
               AppTypography.display(color: c.text, fontSize: 26),
             ),
             const Spacer(),
-            _totals(context, l10n),
+            _totals(context, l10n, large: covers.isEmpty),
             if (shown.genres.isNotEmpty) ...[const Spacer(), _genres(context)],
             if (covers.isNotEmpty) ...[const Spacer(), _Covers(covers)],
           ],
@@ -86,13 +84,13 @@ class YearInReviewImage extends StatelessWidget {
         const Image(image: logo, width: 28, height: 28),
         const SizedBox(width: 8),
         Text(
-          'MANGABAKA',
+          AppConstants.appName.toUpperCase(),
           style: AppTypography.display(color: c.text, fontSize: 14),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Text(
-            username,
+            username.isEmpty ? '' : '@$username',
             textAlign: TextAlign.end,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -107,42 +105,55 @@ class YearInReviewImage extends StatelessWidget {
     );
   }
 
-  Widget _totals(BuildContext context, LocalizationService l10n) {
+  /// Large and below each other where no covers fill the picture.
+  Widget _totals(
+    BuildContext context,
+    LocalizationService l10n, {
+    required bool large,
+  }) {
     final c = context.colors;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (label, value) in [
-          ('series_finished', review.finished),
-          ('chapters_read', review.chapters),
-          ('volumes_read', review.volumes),
-        ])
-          if (value.round() > 0)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _line(
-                      '${value.round()}',
-                      AppTypography.display(color: c.text, fontSize: 30),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.translate(label).toUpperCase(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.displayLabel(
-                        color: c.textMuted,
-                        fontSize: 9.5,
-                      ),
-                    ),
-                  ],
+    final figures = [
+      for (final (label, value) in [
+        ('series_finished', review.finished),
+        ('chapters_read', review.chapters),
+        ('volumes_read', review.volumes),
+      ])
+        if (value.round() > 0)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _line(
+                '${value.round()}',
+                AppTypography.display(
+                  color: c.text,
+                  fontSize: large ? 56 : 30,
+                  height: large ? 1.1 : null,
                 ),
               ),
-            ),
-      ],
+              const SizedBox(height: 2),
+              Text(
+                l10n.translate(label).toUpperCase(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.displayLabel(
+                  color: c.textMuted,
+                  fontSize: large ? 13 : 9.5,
+                ),
+              ),
+            ],
+          ),
+    ];
+    if (large) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 20,
+        children: figures,
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [for (final figure in figures) Expanded(child: figure)],
     );
   }
 
