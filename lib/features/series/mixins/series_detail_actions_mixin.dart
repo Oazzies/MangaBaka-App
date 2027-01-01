@@ -64,6 +64,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
       onSave: (note) async {
         try {
           await libraryService.updateLibraryEntryNote(librarySeriesId, note);
+          return true;
         } catch (e) {
           if (mounted) {
             AppSnackBar.show(
@@ -72,6 +73,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
               isError: true,
             );
           }
+          return false;
         }
       },
     );
