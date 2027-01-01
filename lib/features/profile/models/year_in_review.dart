@@ -99,24 +99,25 @@ YearInReview buildYearInReview(
     (bySeries[card.series.id] ??= []).add(card);
   }
 
+  List<ReadingMonth> monthsOf(List<ActivitySeriesCard> cards) =>
+      readingPerMonth(
+        cards,
+        first: DateTime(year),
+        last: DateTime(year, DateTime.december),
+      );
+
   var finished = 0;
   final series = <YearSeries>[];
   for (final MapEntry(key: id, value: own) in bySeries.entries) {
-    num chapters = 0;
-    num volumes = 0;
-    for (final card in own) {
-      final read = readingIn(card);
-      chapters += read.chapters;
-      volumes += read.volumes;
-    }
-    final done = own.any(isFinish);
+    final months = monthsOf(own);
+    final done = own.any(_isFinish);
     if (done) finished++;
-    if (!done && chapters <= 0 && volumes <= 0) continue;
+    if (!done && months.isEmpty) continue;
     final owned = library[id];
     series.add((
       series: owned?.series ?? own.first.series,
       rating: owned?.rating ?? 0,
-      chapters: chapters,
+      chapters: months.fold(0, (sum, m) => sum + m.chapters),
       forEveryone:
           own.every((c) => !(c.isPrivate ?? false) && _isMild(c.series)) &&
           (owned == null || _isMild(owned.series)),
@@ -134,11 +135,7 @@ YearInReview buildYearInReview(
   return YearInReview(
     year: year,
     owner: owner,
-    months: readingPerMonth(
-      shown,
-      first: DateTime(year),
-      last: DateTime(year, DateTime.december),
-    ),
+    months: monthsOf(shown),
     finished: finished,
     series: series,
   );
@@ -151,9 +148,11 @@ bool _isMild(Series series) =>
 bool isInYear(ActivityCard card, int year) =>
     (card.endedAt ?? card.startedAt)?.toLocal().year == year;
 
-bool isFinish(ActivitySeriesCard card) => card.state?.to == 'completed';
-
+/// Whether [card] alone says that something was read or finished.
 bool isReading(ActivitySeriesCard card) {
-  final read = readingIn(card);
-  return isFinish(card) || read.chapters > 0 || read.volumes > 0;
+  bool rose(ActivityChange<num>? change) =>
+      (change?.to ?? 0) > (change?.from ?? 0);
+  return _isFinish(card) || rose(card.chapter) || rose(card.volume);
 }
+
+bool _isFinish(ActivitySeriesCard card) => card.state?.to == 'completed';

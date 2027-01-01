@@ -14,11 +14,14 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/browse/utils/browse_navigation.dart';
 import 'package:mangabaka_app/features/profile/controllers/reading_history_controller.dart';
+import 'package:mangabaka_app/features/profile/screens/year_in_review_screen.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/reading_per_month_chart.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/score_spread_chart.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/statistics_section.dart';
+import 'package:mangabaka_app/features/profile/widgets/year_in_review/year_in_review_tile.dart';
 import 'package:mangabaka_app/features/publisher/utils/open_publisher.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 
@@ -104,11 +107,17 @@ class _StatisticsScreenState extends State<StatisticsScreen>
 
   List<Widget> _sections(LocalizationService l10n) {
     final history = _history;
+    final reviewYear = getIt<YearInReviewService>().years.firstOrNull;
     final sections = [
       StatisticsSection(
         title: l10n.translate('reading_stats'),
         child: _overview(l10n),
       ),
+      if (history != null && reviewYear != null)
+        YearInReviewTile(
+          year: reviewYear,
+          onTap: () => YearInReviewScreen.open(context, reviewYear),
+        ),
       if (history != null)
         StatisticsSection(
           title: l10n.translate('reading_per_month'),

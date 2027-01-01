@@ -32,6 +32,7 @@ import 'package:mangabaka_app/features/profile/screens/settings_category_screen.
 import 'package:mangabaka_app/features/profile/screens/settings_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/statistics_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/translation_credits_screen.dart';
+import 'package:mangabaka_app/features/profile/screens/year_in_review_screen.dart';
 import 'package:mangabaka_app/features/publisher/screens/publisher_detail_screen.dart';
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:mangabaka_app/features/series/screens/full_screen_image_screen.dart';
@@ -226,6 +227,11 @@ final smokeRoutes = <SmokeRoute>[
     'profile editor',
     ProfileEditorScreen,
     () => const ProfileEditorScreen(),
+  ),
+  SmokeRoute.push(
+    'year in review',
+    YearInReviewScreen,
+    () => const YearInReviewScreen(year: 2026),
   ),
   SmokeRoute.push(
     'statistics',

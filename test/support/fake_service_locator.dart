@@ -17,6 +17,7 @@ import 'package:mangabaka_app/features/profile/services/profile_auth_service.dar
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
 import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
+import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -76,6 +77,13 @@ void registerFakeServices({
         auth: getIt<ProfileAuthService>(),
       ),
       dispose: (s) => s.dispose(),
+    )
+    ..registerLazySingleton<YearInReviewService>(
+      () => YearInReviewService(
+        history: getIt<ReadingHistoryService>(),
+        database: getIt<AppDatabase>(),
+        auth: getIt<ProfileAuthService>(),
+      ),
     )
     ..registerLazySingleton<LibraryListsService>(
       () => LibraryListsService(database: getIt<AppDatabase>()),

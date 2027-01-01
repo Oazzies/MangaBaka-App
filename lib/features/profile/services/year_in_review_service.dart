@@ -86,8 +86,9 @@ class YearInReviewService {
   /// rather than guess when that fails.
   Future<YearHighlights> shareable(YearInReview review) async {
     final private = await _privateIds();
-    if (_auth.cachedProfile?.id != review.owner)
+    if (_auth.cachedProfile?.id != review.owner) {
       throw SessionExpiredException();
+    }
     return review.shareable(private);
   }
 

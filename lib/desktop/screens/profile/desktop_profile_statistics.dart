@@ -6,6 +6,7 @@ import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/features/profile/controllers/reading_history_controller.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/reading_month_bars.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/reading_per_month_chart.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/score_spread_chart.dart';
 
@@ -32,14 +33,7 @@ class DesktopProfileCharts extends StatelessWidget {
       l10n.translate('reading_per_month'),
       ReadingPerMonthChart(
         controller: history,
-        switchBuilder: (value, onChanged) => DesktopSegmented<ReadingMetric>(
-          segments: [
-            for (final metric in ReadingMetric.values)
-              (metric, ReadingPerMonthChart.metricLabel(metric), null),
-          ],
-          value: value,
-          onChanged: onChanged,
-        ),
+        switchBuilder: DesktopMetricSwitch.new,
       ),
     );
     final spread = scores?.isEmpty ?? false
@@ -86,6 +80,23 @@ class DesktopProfileCharts extends StatelessWidget {
         chart,
       ],
     ),
+  );
+}
+
+class DesktopMetricSwitch extends StatelessWidget {
+  final ReadingMetric value;
+  final ValueChanged<ReadingMetric> onChanged;
+
+  const DesktopMetricSwitch(this.value, this.onChanged, {super.key});
+
+  @override
+  Widget build(BuildContext context) => DesktopSegmented<ReadingMetric>(
+    segments: [
+      for (final metric in ReadingMetric.values)
+        (metric, readingMetricLabel(metric), null),
+    ],
+    value: value,
+    onChanged: onChanged,
   );
 }
 

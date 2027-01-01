@@ -7,14 +7,14 @@ import 'package:mangabaka_app/core/utils/date_utils.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_pill.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/profile/controllers/reading_history_controller.dart';
-import 'package:mangabaka_app/features/profile/models/reading_month.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/reading_month_bars.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/statistic_bar_chart.dart';
 
 typedef ReadingMetricSwitchBuilder =
     Widget Function(ReadingMetric value, ValueChanged<ReadingMetric> onChanged);
 
 /// Keeps its height while loading, empty or failed, so nothing below it moves.
-class ReadingPerMonthChart extends StatefulWidget {
+class ReadingPerMonthChart extends StatelessWidget {
   final ReadingHistoryController controller;
   final ReadingMetricSwitchBuilder switchBuilder;
 
@@ -24,80 +24,39 @@ class ReadingPerMonthChart extends StatefulWidget {
     required this.switchBuilder,
   });
 
-  static String metricLabel(ReadingMetric metric) =>
-      LocalizationService().translate(switch (metric) {
-        ReadingMetric.chapters => 'chapters',
-        ReadingMetric.volumes => 'volumes',
-      });
-
-  @override
-  State<ReadingPerMonthChart> createState() => _ReadingPerMonthChartState();
-}
-
-class _ReadingPerMonthChartState extends State<ReadingPerMonthChart> {
-  /// Null is the newest month.
-  DateTime? _picked;
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) => _build(context, widget.controller),
-    );
-  }
-
-  Widget _build(BuildContext context, ReadingHistoryController controller) {
-    final months = controller.months;
-    final metric = controller.metric;
-    num amount(ReadingMonth m) => switch (metric) {
-      ReadingMetric.chapters => m.chapters,
-      ReadingMetric.volumes => m.volumes,
-    };
-    final unit = ReadingPerMonthChart.metricLabel(metric);
-    Widget header(ReadingMonth? shown) => StatisticChartHeader(
-      value: switch (shown) {
-        final shown? => '${amount(shown).round()}',
-        null => controller.loaded ? '0' : '–',
+      listenable: controller,
+      builder: (context, _) {
+        final metricSwitch = switchBuilder(
+          controller.metric,
+          (value) => controller.metric = value,
+        );
+        if (controller.months.isNotEmpty) {
+          return ReadingMonthBars(
+            months: controller.months,
+            metric: controller.metric,
+            trailing: metricSwitch,
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StatisticChartHeader(
+              value: controller.loaded ? '0' : '–',
+              label: AppDateUtils.formatMonth(DateTime.now()),
+              trailing: metricSwitch,
+            ),
+            const SizedBox(height: 16),
+            _placeholder(context),
+          ],
+        );
       },
-      label: AppDateUtils.formatMonth(shown?.month ?? DateTime.now()),
-      trailing: widget.switchBuilder(
-        metric,
-        (value) => controller.metric = value,
-      ),
-    );
-
-    if (months.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header(null),
-          const SizedBox(height: 16),
-          _placeholder(context, controller),
-        ],
-      );
-    }
-    final found = months.indexWhere((m) => m.month == _picked);
-    return StatisticBarChart(
-      bars: [
-        for (final m in months)
-          (
-            value: amount(m),
-            axis: AppDateUtils.formatShortMonth(m.month),
-            semantics:
-                '${AppDateUtils.formatMonth(m.month)}, '
-                '${amount(m).round()} $unit',
-          ),
-      ],
-      picked: found < 0 ? months.length - 1 : found,
-      onPicked: (i) => setState(() => _picked = months[i].month),
-      header: (i) => header(months[i]),
     );
   }
 
-  Widget _placeholder(
-    BuildContext context,
-    ReadingHistoryController controller,
-  ) {
+  Widget _placeholder(BuildContext context) {
     final l10n = LocalizationService();
     final error = controller.error;
     if (error == null && !controller.loaded) {
@@ -142,7 +101,7 @@ class ReadingMetricPills extends StatelessWidget {
     children: [
       for (final metric in ReadingMetric.values)
         MbPill(
-          label: ReadingPerMonthChart.metricLabel(metric),
+          label: readingMetricLabel(metric),
           selected: metric == value,
           onTap: () => onChanged(metric),
         ),
