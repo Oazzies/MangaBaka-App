@@ -39,11 +39,10 @@ extension _DesktopSettingsGeneralContent on DesktopSettingsScreenState {
               valueLabel: GeneralSettingsDialogs.getAppStartPageName(
                 settings.defaultStartPage,
               ),
-              items: AppStartPage.values
-                  .map(
-                    (p) => (p, GeneralSettingsDialogs.getAppStartPageName(p)),
-                  )
-                  .toList(),
+              items: [
+                for (final p in AppStartPage.values)
+                  (p, GeneralSettingsDialogs.getAppStartPageName(p)),
+              ],
               selected: settings.defaultStartPage,
               onSelected: (p) => settings.setDefaultStartPage(p),
             ),
@@ -56,11 +55,10 @@ extension _DesktopSettingsGeneralContent on DesktopSettingsScreenState {
               valueLabel: GeneralSettingsDialogs.getTitleLanguageName(
                 settings.defaultTitleLanguage,
               ),
-              items: TitleLanguage.values
-                  .map(
-                    (t) => (t, GeneralSettingsDialogs.getTitleLanguageName(t)),
-                  )
-                  .toList(),
+              items: [
+                for (final t in TitleLanguage.values)
+                  (t, GeneralSettingsDialogs.getTitleLanguageName(t)),
+              ],
               selected: settings.defaultTitleLanguage,
               onSelected: (t) => settings.setDefaultTitleLanguage(t),
             ),
@@ -104,6 +102,7 @@ extension _DesktopSettingsGeneralContent on DesktopSettingsScreenState {
               onChanged: settings.setAutoSuggestLibrary,
             ),
           ),
+          DesktopReminderRow(service: getIt()),
         ],
       ),
     );

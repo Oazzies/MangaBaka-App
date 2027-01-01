@@ -16,6 +16,7 @@ Versions are per endpoint. `AppConstants.baseApiUrl` is `/v1`, `baseApiUrlV2` is
 | Publishers | | `publishers`, `publishers/{id}` and its `stats` and `similar` |
 | News | | `news` |
 | Library | `my/library/{series_id}`, `my/library/batch` | `my/library/changes` (the sync), `my/library/bulk` and its `summary`, `my/library/lists` with `{id}` and `bulk`, `my/library/{series_id}/lists/{list_id}` |
+| Release reminders | `works/upcoming` | |
 | Import | `source/{site}/{id}`, `series/batch`, `my/library/batch` | `series/match`, `my/library/lists`, `my/library/bulk` for undo |
 | Stacks | | `stacks`, `stacks/search`, `stacks/{id}`, `series/{id}/stacks`, `my/series/{id}/stacks`, `users/{username}/stacks`, `my/stacks` and everything below it |
 | Profile | `my/profile` (account and badges), `my/library` (the series strips), `my/library/batch` (which series are public, for the shared year in review) | `my/profile`, its `banner` and `blocks`, `users/{username}/profile`, `badges` |

@@ -11,6 +11,7 @@ import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/controllers/series_filter_drawer_controller.dart';
 import 'package:mangabaka_app/features/series/mixins/series_detail_actions_mixin.dart';
 import 'package:mangabaka_app/features/series/mixins/series_detail_data_mixin.dart';
@@ -70,6 +71,7 @@ class SeriesDetailScreenState extends State<SeriesDetailScreen>
   MetadataService get metadata => getIt<MetadataService>();
   StackService get stackService => getIt<StackService>();
   LibraryListsService get listsService => getIt<LibraryListsService>();
+  ReleaseReminderService get reminders => getIt<ReleaseReminderService>();
   StackStatusController get stackStatus => getIt<StackStatusController>();
 
   final ValueNotifier<LibraryEntry?> libraryEntry = ValueNotifier(null);
