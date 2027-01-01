@@ -102,6 +102,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       bootstrap();
       return;
     }
+    // It can arrive after initState, which then still counted it as missing.
+    if (loading) setState(() => loading = false);
     loadProfileData();
     _auth
         .fetchProfile(forceRefresh: true)
