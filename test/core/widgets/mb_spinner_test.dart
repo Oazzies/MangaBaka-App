@@ -38,5 +38,32 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(MbSpinner), findsOneWidget);
     });
+
+    testWidgets('stands still in a hidden tab and turns once it is shown', (
+      tester,
+    ) async {
+      final shown = ValueNotifier(0);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        wrap(
+          ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, index, _) => IndexedStack(
+              index: index,
+              children: const [SizedBox(), MbSpinner()],
+            ),
+          ),
+        ),
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+
+      shown.value = 1;
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isTrue);
+
+      shown.value = 0;
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
   });
 }

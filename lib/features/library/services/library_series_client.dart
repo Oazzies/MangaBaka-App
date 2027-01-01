@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
@@ -108,7 +109,7 @@ class LibrarySeriesClient {
 
     final Object? data;
     try {
-      data = _data(response, 'Series batch');
+      data = await _data(response, 'Series batch');
     } on ParseException catch (e) {
       _logger.warning('$e');
       failed.addAll(chunk);
@@ -140,7 +141,7 @@ class LibrarySeriesClient {
     if (status != 200) {
       throw ApiException(message: 'Series $id got $status', statusCode: status);
     }
-    final data = _data(response, 'Series $id');
+    final data = await _data(response, 'Series $id');
     if (data is! Map) {
       throw ParseException(message: 'Series $id: the body holds no series');
     }
@@ -153,15 +154,40 @@ class LibrarySeriesClient {
   }
 
   /// The `data` of a 200 body. A proxy or CDN error page can come back as a 200.
-  Object? _data(http.Response response, String label) {
+  Future<Object?> _data(http.Response response, String label) async {
+    final body = (response.bodyBytes, response.headers['content-type']);
     try {
-      return (jsonDecode(response.body) as Map)['data'];
+      return body.$1.length > _offThread
+          ? await compute(_decode, body)
+          : _decode(body);
     } on FormatException catch (e, st) {
       throw _unreadable(label, e, st);
     } on TypeError catch (e, st) {
       throw _unreadable(label, e, st);
     }
   }
+
+  // A full batch is close to 3 MB, and reading it takes longer than a few frames.
+  static const int _offThread = 256 * 1024;
+
+  static Object? _decode((Uint8List bytes, String? contentType) body) {
+    final (bytes, contentType) = body;
+    final response = http.Response.bytes(
+      bytes,
+      200,
+      headers: {'content-type': ?contentType},
+    );
+    final data = (jsonDecode(response.body) as Map)['data'];
+    if (data is List) {
+      for (final series in data.whereType<Map>()) {
+        _unused.forEach(series.remove);
+      }
+    }
+    return data;
+  }
+
+  // Most of a batch, and [Series.fromJson] reads neither.
+  static const _unused = ['tags_v2', 'relationships_v2'];
 
   ParseException _unreadable(String label, Object e, StackTrace st) =>
       ParseException(

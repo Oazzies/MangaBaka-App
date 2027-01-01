@@ -29,38 +29,28 @@ class PreparedQuery {
 
   bool get isEmpty => rawLower.isEmpty;
 
-  bool matches(String candidate) {
+  bool matches(String candidate) => matchesText(SearchText(candidate));
+
+  bool matchesText(SearchText candidate) {
     if (isEmpty) return true;
-    if (candidate.isEmpty) return false;
+    if (candidate.raw.isEmpty) return false;
     if (normalized.isEmpty) {
-      return candidate.toLowerCase().contains(rawLower);
+      return candidate.raw.toLowerCase().contains(rawLower);
     }
-    final norm = SearchUtils.normalize(
-      candidate,
-      keepApostrophes: keepApostrophes,
-    );
-    if (norm.isEmpty) return false;
-    if (words.length <= 1) {
-      return norm.contains(normalized) ||
-          norm.replaceAll(' ', '').contains(compact);
-    }
-    return words.every(norm.contains) ||
-        norm.replaceAll(' ', '').contains(compact);
+    final cleaned = candidate._cleaned(keepApostrophes);
+    return cleaned.joined.contains(compact) ||
+        words.length > 1 && words.every(cleaned.text.contains);
   }
 
-  bool startsWith(String candidate) {
+  bool startsWith(String candidate) => startsWithText(SearchText(candidate));
+
+  bool startsWithText(SearchText candidate) {
     if (isEmpty) return true;
-    if (candidate.isEmpty) return false;
+    if (candidate.raw.isEmpty) return false;
     if (normalized.isEmpty) {
-      return candidate.toLowerCase().startsWith(rawLower);
+      return candidate.raw.toLowerCase().startsWith(rawLower);
     }
-    final norm = SearchUtils.normalize(
-      candidate,
-      keepApostrophes: keepApostrophes,
-    );
-    if (norm.isEmpty) return false;
-    return norm.startsWith(normalized) ||
-        norm.replaceAll(' ', '').startsWith(compact);
+    return candidate._cleaned(keepApostrophes).joined.startsWith(compact);
   }
 
   bool exactMatch(String candidate) {
@@ -76,4 +66,26 @@ class PreparedQuery {
     if (norm.isEmpty) return false;
     return norm == normalized || norm.replaceAll(' ', '') == compact;
   }
+}
+
+/// A text to search in. Keep it when the same text is searched again, so it is cleaned only once.
+class SearchText {
+  SearchText(this.raw);
+
+  final String raw;
+
+  late final _CleanText _plain = _CleanText(SearchUtils.normalize(raw));
+  late final _CleanText _quoted = SearchUtils.containsApostrophe(raw)
+      ? _CleanText(SearchUtils.normalize(raw, keepApostrophes: true))
+      : _plain;
+
+  _CleanText _cleaned(bool keepApostrophes) =>
+      keepApostrophes ? _quoted : _plain;
+}
+
+class _CleanText {
+  _CleanText(this.text);
+
+  final String text;
+  late final String joined = text.replaceAll(' ', '');
 }

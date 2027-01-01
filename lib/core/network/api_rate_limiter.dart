@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 
 /// Paces every request to the MangaBaka API under its per-IP limits: search 30 a minute,
@@ -22,6 +25,7 @@ class ApiRateLimiter {
   static const Duration interval = Duration(milliseconds: 350);
   static const Duration searchInterval = Duration(milliseconds: 2100);
   static const Duration defaultRetryAfter = Duration(seconds: 10);
+  static const Duration countAllAfter429 = Duration(minutes: 5);
 
   static final String _host = Uri.parse(AppConstants.baseApiUrl).host;
 
@@ -29,24 +33,26 @@ class ApiRateLimiter {
   final Duration Function() _now;
   final Future<void> Function(Duration) _delay;
 
-  late final _Bucket _general = _Bucket(interval);
-  late final _Bucket _search = _Bucket(searchInterval);
+  late final _Bucket _general = _Bucket(interval, _now, _delay);
+  late final _Bucket _search = _Bucket(searchInterval, _now, _delay);
+  Duration _countAllUntil = Duration.zero;
 
-  Future<void> acquire(Uri url) async {
-    final bucket = _bucketFor(url);
-    if (bucket == null) return;
-    while (true) {
-      final epoch = bucket.epoch;
-      final now = _now();
-      final at = bucket.reserve(now);
-      if (at <= now) return;
-      await _delay(at - now);
-      if (bucket.epoch == epoch) return;
-    }
+  /// Null for a request that isn't paced.
+  Future<RateSlot?> acquire(Uri url) async => _bucketFor(url)?.take();
+
+  /// For an answer the server never counted. Ignored for a while after a 429, so that a server
+  /// that does count it can't refuse one request after another.
+  void giveBack(RateSlot slot) {
+    if (_now() >= _countAllUntil) slot._bucket.giveBack(slot);
   }
 
   /// Holds [url]'s bucket for [wait]; queued callers are paced again once it ends.
-  void backOff(Uri url, Duration wait) => _bucketFor(url)?.block(_now() + wait);
+  void backOff(Uri url, Duration wait) {
+    final bucket = _bucketFor(url);
+    if (bucket == null) return;
+    _countAllUntil = _now() + countAllAfter429;
+    bucket.block(_now() + wait);
+  }
 
   _Bucket? _bucketFor(Uri url) {
     if (!_enabled || url.host != _host) return null;
@@ -66,31 +72,78 @@ class ApiRateLimiter {
   }
 }
 
-/// A token bucket kept as its next free slot (GCRA), so a reservation is one comparison.
+/// The part of the budget one request used.
+class RateSlot {
+  RateSlot._(this._bucket, this._refilledAt);
+
+  final _Bucket _bucket;
+  Duration _refilledAt;
+}
+
+/// A token bucket kept as the moment it is full again (GCRA). Slots refill one after another.
 class _Bucket {
-  _Bucket(this.interval);
+  _Bucket(this._interval, this._now, this._delay);
 
-  final Duration interval;
-  Duration get _tolerance => interval * (ApiRateLimiter.burst - 1);
+  final Duration _interval;
+  final Duration Function() _now;
+  final Future<void> Function(Duration) _delay;
 
-  Duration _next = Duration.zero;
+  final Queue<Completer<RateSlot>> _waiting = Queue();
+  List<RateSlot> _refilling = [];
+  Duration _fullAt = Duration.zero;
   Duration _blockedUntil = Duration.zero;
-  int epoch = 0;
+  Duration? _wakeAt;
 
-  Duration reserve(Duration now) {
-    var at = now;
-    if (_blockedUntil > at) at = _blockedUntil;
-    final earliest = _next - _tolerance;
-    if (earliest > at) at = earliest;
-    _next = (_next > at ? _next : at) + interval;
-    return at;
+  Future<RateSlot> take() {
+    final turn = Completer<RateSlot>();
+    _waiting.add(turn);
+    _serve();
+    return turn.future;
+  }
+
+  void giveBack(RateSlot slot) {
+    final left = slot._refilledAt - _now();
+    final index = _refilling.indexOf(slot);
+    // Time already gave it back. Counting it twice would let through more than the server takes.
+    if (index < 0 || left <= Duration.zero) return;
+    final gain = left < _interval ? left : _interval;
+    for (final later in _refilling.skip(index + 1)) {
+      later._refilledAt -= gain;
+    }
+    _refilling.removeAt(index);
+    _fullAt -= gain;
+    _serve();
   }
 
   void block(Duration until) {
-    if (until <= _blockedUntil) return;
-    _blockedUntil = until;
-    // Every sleeper wakes, sees the new epoch and reserves again, so the old plan is dropped.
-    _next = until;
-    epoch++;
+    if (until > _blockedUntil) _blockedUntil = until;
+    if (until > _fullAt) _fullAt = until;
+  }
+
+  void _serve() {
+    while (_waiting.isNotEmpty) {
+      final now = _now();
+      final free = _fullAt - _interval * (ApiRateLimiter.burst - 1);
+      final at = free > _blockedUntil ? free : _blockedUntil;
+      if (at > now) return _serveAt(at, now);
+      _fullAt = (_fullAt > now ? _fullAt : now) + _interval;
+      final slot = RateSlot._(this, _fullAt);
+      _refilling = [
+        for (final used in _refilling)
+          if (used._refilledAt > now) used,
+        slot,
+      ];
+      _waiting.removeFirst().complete(slot);
+    }
+  }
+
+  void _serveAt(Duration at, Duration now) {
+    final planned = _wakeAt;
+    if (planned != null && planned <= at) return;
+    _wakeAt = at;
+    _delay(at - now).then((_) {
+      if (_wakeAt == at) _wakeAt = null;
+      _serve();
+    });
   }
 }
