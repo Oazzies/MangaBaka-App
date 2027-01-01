@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/features/browse/models/series_languages.dart';
+
 class SearchFilters {
   final List<String> type;
   final List<String> typeNot;
@@ -13,6 +15,12 @@ class SearchFilters {
   /// Narrows within what the user's content preference already allows.
   final List<String> contentRating;
   final List<String> contentRatingNot;
+
+  /// Values from [SeriesLanguages], which [toMap] turns into API codes.
+  final List<String> originalLanguage;
+  final List<String> originalLanguageNot;
+  final List<String> availableLanguage;
+  final List<String> availableLanguageNot;
   final String? sortBy;
   final double ratingLower;
   final double ratingUpper;
@@ -36,6 +44,10 @@ class SearchFilters {
       publisher.isEmpty &&
       contentRating.isEmpty &&
       contentRatingNot.isEmpty &&
+      originalLanguage.isEmpty &&
+      originalLanguageNot.isEmpty &&
+      availableLanguage.isEmpty &&
+      availableLanguageNot.isEmpty &&
       sortBy == null &&
       ratingLower == 0 &&
       ratingUpper == 100 &&
@@ -59,6 +71,10 @@ class SearchFilters {
     count += publisher.length;
     count += contentRating.length;
     count += contentRatingNot.length;
+    count += originalLanguage.length;
+    count += originalLanguageNot.length;
+    count += availableLanguage.length;
+    count += availableLanguageNot.length;
     if (sortBy != null && sortBy!.isNotEmpty) count++;
     if (ratingLower > 0 || ratingUpper < 100) count++;
     if (publishedYearLower != null || publishedYearUpper != null) count++;
@@ -81,6 +97,10 @@ class SearchFilters {
     this.publisher = const [],
     this.contentRating = const [],
     this.contentRatingNot = const [],
+    this.originalLanguage = const [],
+    this.originalLanguageNot = const [],
+    this.availableLanguage = const [],
+    this.availableLanguageNot = const [],
     this.sortBy,
     this.ratingLower = 0,
     this.ratingUpper = 100,
@@ -104,6 +124,10 @@ class SearchFilters {
     List<String>? publisher,
     List<String>? contentRating,
     List<String>? contentRatingNot,
+    List<String>? originalLanguage,
+    List<String>? originalLanguageNot,
+    List<String>? availableLanguage,
+    List<String>? availableLanguageNot,
     String? sortBy,
     double? ratingLower,
     double? ratingUpper,
@@ -126,6 +150,10 @@ class SearchFilters {
       publisher: publisher ?? this.publisher,
       contentRating: contentRating ?? this.contentRating,
       contentRatingNot: contentRatingNot ?? this.contentRatingNot,
+      originalLanguage: originalLanguage ?? this.originalLanguage,
+      originalLanguageNot: originalLanguageNot ?? this.originalLanguageNot,
+      availableLanguage: availableLanguage ?? this.availableLanguage,
+      availableLanguageNot: availableLanguageNot ?? this.availableLanguageNot,
       sortBy: sortBy ?? this.sortBy,
       ratingLower: ratingLower ?? this.ratingLower,
       ratingUpper: ratingUpper ?? this.ratingUpper,
@@ -175,6 +203,10 @@ class SearchFilters {
     publisher: publisher,
     contentRating: contentRating,
     contentRatingNot: contentRatingNot,
+    originalLanguage: originalLanguage,
+    originalLanguageNot: originalLanguageNot,
+    availableLanguage: availableLanguage,
+    availableLanguageNot: availableLanguageNot,
     sortBy: sortBy == null ? this.sortBy : sortBy(),
     ratingLower: ratingLower,
     ratingUpper: ratingUpper,
@@ -205,6 +237,14 @@ class SearchFilters {
     if (contentRating.isNotEmpty) map['content_rating'] = contentRating;
     if (contentRatingNot.isNotEmpty) {
       map['not_content_rating'] = contentRatingNot;
+    }
+    for (final (key, languages) in [
+      ('original_language', originalLanguage),
+      ('original_language_not', originalLanguageNot),
+      ('available_language', availableLanguage),
+      ('available_language_not', availableLanguageNot),
+    ]) {
+      if (languages.isNotEmpty) map[key] = SeriesLanguages.toApi(languages);
     }
 
     if (sortBy != null && sortBy!.isNotEmpty) {

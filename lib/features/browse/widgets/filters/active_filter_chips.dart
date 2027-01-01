@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/features/browse/models/series_languages.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_chip_badge.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 
@@ -31,6 +32,11 @@ List<Widget> buildActiveFilterChips({
     onRemoveExclude: (v) =>
         onChanged(withExclude(exclude.where((x) => x != v).toList())),
   );
+
+  String Function(String) languageLabel(String filterKey) =>
+      (v) =>
+          '${l10n.translate(filterKey)}: '
+          '${l10n.translate(SeriesLanguages.nameKey(v))}';
 
   String yesNo(bool value) => l10n.translate(value ? 'yes' : 'no');
 
@@ -67,6 +73,24 @@ List<Widget> buildActiveFilterChips({
         labelFor: (v) => l10n.translate('status_$v'),
         withInclude: (v) => filters.copyWith(status: v),
         withExclude: (v) => filters.copyWith(statusNot: v),
+      ),
+    )
+    ..addAll(
+      pair(
+        include: filters.availableLanguage,
+        exclude: filters.availableLanguageNot,
+        labelFor: languageLabel('available_in'),
+        withInclude: (v) => filters.copyWith(availableLanguage: v),
+        withExclude: (v) => filters.copyWith(availableLanguageNot: v),
+      ),
+    )
+    ..addAll(
+      pair(
+        include: filters.originalLanguage,
+        exclude: filters.originalLanguageNot,
+        labelFor: languageLabel('originally_published_in'),
+        withInclude: (v) => filters.copyWith(originalLanguage: v),
+        withExclude: (v) => filters.copyWith(originalLanguageNot: v),
       ),
     )
     ..addAll(

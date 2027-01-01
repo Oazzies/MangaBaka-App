@@ -76,4 +76,33 @@ void main() {
     );
     await disposeApp(tester);
   });
+
+  testWidgets('a picked language narrows the search', (tester) async {
+    await search(tester, 'zzzz');
+    final chip = find
+        .widgetWithText(DesktopTriChip, t('language_ko'), skipOffstage: false)
+        .first;
+    await tester.scrollUntilVisible(
+      chip,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(DesktopFilterPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await settle(tester);
+
+    final asked = backend.requests.length;
+    await tester.tap(chip);
+    await settle(tester);
+
+    final searches = backend.requests
+        .skip(asked)
+        .where((u) => u.path.endsWith('/series/search'));
+    expect(searches, isNotEmpty);
+    expect(searches.last.queryParametersAll['available_language'], ['ko']);
+    await disposeApp(tester);
+  });
 }

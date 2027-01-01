@@ -217,20 +217,25 @@ void main() {
     expect(scrollable.position.pixels, 0.0);
   });
 
-  for (final publisher in [null, 'Viz']) {
-    testWidgets('the filters ${publisher == null ? 'offer' : 'leave out'} the publisher', (WidgetTester tester) async {
+  for (final (name, publisher, ownSource) in [
+    ('offer everything', null, false),
+    ('leave out the publisher of its own list', 'Viz', false),
+    ('leave out the languages for a source of its own', null, true),
+  ]) {
+    testWidgets('the filters $name', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.reset());
 
       await tester.pumpWidget(MaterialApp(
-        home: BrowseResultsScreen(sortType: 'Test Search', sortBy: 'test', publisher: publisher),
+        home: BrowseResultsScreen(sortType: 'Test Search', sortBy: 'test', publisher: publisher, source: ownSource ? mockSearchService.searchSeries : null),
       ));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.filter_list_rounded));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_RATING'), findsOneWidget);
       expect(find.text('FILTER_PUBLISHER'), publisher == null ? findsOneWidget : findsNothing);
+      expect(find.text('AVAILABLE_IN'), ownSource ? findsNothing : findsOneWidget);
     });
   }
 

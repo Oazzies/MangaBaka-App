@@ -142,6 +142,7 @@ class DesktopBrowseScreenState extends State<DesktopBrowseScreen>
                   onChanged: _controller.updateFilters,
                   searchService: getIt<SeriesSearchService>(),
                   metadata: getIt<MetadataService>(),
+                  showLanguages: true,
                 ),
               ),
             Expanded(

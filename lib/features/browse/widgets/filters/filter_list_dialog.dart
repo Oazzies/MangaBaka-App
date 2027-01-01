@@ -17,6 +17,9 @@ class FilterListDialog extends StatefulWidget {
   final List<String> initialExcludes;
   final Function(List<String>, List<String>) onApply;
 
+  /// Asked before each pick; false leaves everything as it was.
+  final bool Function(List<String>, List<String>)? accepts;
+
   /// Null hides the search field.
   final String? searchHint;
 
@@ -29,6 +32,7 @@ class FilterListDialog extends StatefulWidget {
     required this.initialIncludes,
     required this.initialExcludes,
     required this.onApply,
+    this.accepts,
     this.searchHint,
   });
 
@@ -54,13 +58,14 @@ class _FilterListDialogState extends State<FilterListDialog> {
       SearchFilterController.stateOf(value, _includes, _excludes);
 
   void _updateTriState(String value, TriState state) {
+    final (includes, excludes) = SearchFilterController.apply(
+      value,
+      state,
+      _includes,
+      _excludes,
+    );
+    if (widget.accepts?.call(includes, excludes) == false) return;
     setState(() {
-      final (includes, excludes) = SearchFilterController.apply(
-        value,
-        state,
-        _includes,
-        _excludes,
-      );
       _includes = includes;
       _excludes = excludes;
       widget.onApply(_includes, _excludes);

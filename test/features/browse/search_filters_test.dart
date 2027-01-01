@@ -79,6 +79,65 @@ void main() {
       expect(filters.copyWith(tagMode: 'and').isEmpty, isTrue);
     });
 
+    test('a language counts as an active filter', () {
+      final filters = SearchFilters(
+        originalLanguageNot: ['ja'],
+        availableLanguage: ['en', 'zh'],
+      );
+
+      expect(filters.isEmpty, isFalse);
+      expect(filters.activeFiltersCount, 3);
+    });
+
+    test('every copy helper keeps the languages', () {
+      final filters = SearchFilters(
+        originalLanguage: ['ko'],
+        originalLanguageNot: ['ja'],
+        availableLanguage: ['en'],
+        availableLanguageNot: ['es'],
+      );
+
+      for (final copy in [
+        filters.copyWith(type: ['manga']),
+        filters.copyWithSortBy('name_asc'),
+        filters.copyWithIsLicensed(true),
+        filters.copyWithHasAnime(true),
+        filters.copyWithYear(publishedYearLower: 2020),
+      ]) {
+        expect(copy.originalLanguage, ['ko']);
+        expect(copy.originalLanguageNot, ['ja']);
+        expect(copy.availableLanguage, ['en']);
+        expect(copy.availableLanguageNot, ['es']);
+      }
+    });
+
+    test('a copy helper changes only its own field', () {
+      final filters = SearchFilters(
+        sortBy: 'name_asc',
+        publishedYearLower: 2000,
+        publishedYearUpper: 2010,
+        isLicensed: true,
+        hasAnime: false,
+      );
+
+      final sorted = filters.copyWithSortBy(null);
+      expect(sorted.sortBy, isNull);
+      expect(sorted.publishedYearLower, 2000);
+      expect(sorted.publishedYearUpper, 2010);
+      expect(sorted.isLicensed, isTrue);
+      expect(sorted.hasAnime, isFalse);
+
+      final dated = filters.copyWithYear(publishedYearUpper: 2020);
+      expect(dated.publishedYearLower, isNull);
+      expect(dated.publishedYearUpper, 2020);
+      expect(dated.sortBy, 'name_asc');
+
+      expect(filters.copyWithIsLicensed(null).isLicensed, isNull);
+      expect(filters.copyWithIsLicensed(null).hasAnime, isFalse);
+      expect(filters.copyWithHasAnime(null).hasAnime, isNull);
+      expect(filters.copyWithHasAnime(null).isLicensed, isTrue);
+    });
+
     test('every copy helper keeps the tag mode', () {
       final filters = SearchFilters(tagMode: 'or');
 

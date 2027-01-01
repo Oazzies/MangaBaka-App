@@ -11,7 +11,9 @@ import 'package:mangabaka_app/desktop/widgets/desktop_surfaces.dart';
 import 'package:mangabaka_app/desktop/widgets/desktop_tri_chip.dart';
 import 'package:mangabaka_app/features/browse/controllers/search_filter_controller.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
+import 'package:mangabaka_app/features/browse/models/series_languages.dart';
 import 'package:mangabaka_app/features/browse/models/sort_options.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_language_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/tri_state_chip.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
@@ -23,6 +25,7 @@ part 'desktop_filter_sections_part.dart';
 part 'desktop_filter_taxonomy_part.dart';
 part 'desktop_filter_controls_part.dart';
 part 'desktop_filter_inputs_part.dart';
+part 'desktop_filter_language_part.dart';
 
 /// Sliders commit on release, not every tick, since each change may start a network search.
 class DesktopFilterPanel extends StatefulWidget {
@@ -33,6 +36,9 @@ class DesktopFilterPanel extends StatefulWidget {
 
   /// The library filters locally by tag name; the search API takes ids.
   final bool tagsByName;
+
+  /// Only the search API filters on language; the library stores none.
+  final bool showLanguages;
 
   final Widget? header;
 
@@ -46,6 +52,7 @@ class DesktopFilterPanel extends StatefulWidget {
     required this.searchService,
     required this.metadata,
     this.tagsByName = false,
+    this.showLanguages = false,
     this.header,
     this.enabled = true,
     this.disabledMessage,
