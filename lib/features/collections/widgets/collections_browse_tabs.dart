@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/exceptions/error_messages.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -15,6 +16,8 @@ class CollectionsPublisherPicker extends StatelessWidget {
   final TextEditingController query;
   final bool searching;
   final List<Publisher> matches;
+  final Object? error;
+  final VoidCallback onRetry;
   final ValueChanged<String> onQueryChanged;
   final ValueChanged<Publisher> onChoosePublisher;
 
@@ -24,6 +27,8 @@ class CollectionsPublisherPicker extends StatelessWidget {
     required this.query,
     required this.searching,
     required this.matches,
+    required this.error,
+    required this.onRetry,
     required this.onQueryChanged,
     required this.onChoosePublisher,
   });
@@ -51,7 +56,15 @@ class CollectionsPublisherPicker extends StatelessWidget {
         const SizedBox(height: 16),
         if (matches.isEmpty && query.text.trim().isEmpty)
           CollectionsBrowseHint(l10n.translate('collections_pick_publisher'))
-        else if (matches.isEmpty && !searching)
+        else if (error case final error?) ...[
+          CollectionsBrowseHint(ErrorMessages.describe(error, l10n)),
+          Center(
+            child: TextButton(
+              onPressed: onRetry,
+              child: Text(l10n.translate('retry')),
+            ),
+          ),
+        ] else if (matches.isEmpty && !searching)
           CollectionsBrowseHint(l10n.translate('no_results'))
         else
           for (final p in matches)
@@ -134,7 +147,7 @@ class CollectionsPublisherList extends StatelessWidget {
             ),
           );
         }
-        if (loadingList) {
+        if (loadingList || (hasNext && !listFailed)) {
           return const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: MbSpinner()),
@@ -148,7 +161,7 @@ class CollectionsPublisherList extends StatelessWidget {
             ),
           );
         }
-        if (shown.isEmpty && !hasNext) {
+        if (shown.isEmpty) {
           return CollectionsBrowseHint(
             l10n.translate('no_collections_available'),
           );

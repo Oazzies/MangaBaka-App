@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
+import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
 import 'package:mangabaka_app/features/collections/models/edition.dart';
 import 'package:mangabaka_app/features/collections/screens/collections_browse_screen.dart';
@@ -17,11 +21,15 @@ class _FakeCollections extends Fake implements CollectionService {
   final int perPage;
   final List<int> requested = [];
 
+  /// The only page with a Deluxe edition.
+  int? deluxePage;
+
   _FakeCollections({required this.pages, required this.perPage});
 
   @override
   Future<List<Edition>> fetchEditions() async => const [
     Edition(id: '1', name: 'Standard Edition', description: 'The usual one'),
+    Edition(id: '2', name: 'Deluxe', description: 'The big one'),
   ];
 
   @override
@@ -41,14 +49,29 @@ class _FakeCollections extends Fake implements CollectionService {
           status: 'ongoing',
           medium: 'print',
           publisherName: 'Publisher',
-          editionName: 'Standard Edition',
+          editionName: page == deluxePage ? 'Deluxe' : 'Standard Edition',
           countMain: 3,
         ),
     ], hasNext: page < pages);
   }
 }
 
-class _FakePublisherSearch extends Fake implements PublisherSearchService {}
+class _FakePublisherSearch extends Fake implements PublisherSearchService {
+  bool fail = false;
+  Completer<void>? hold;
+
+  @override
+  Future<List<Publisher>> searchPublishers({
+    String? query,
+    int? page,
+    int? limit,
+    String? sortBy,
+  }) async {
+    await hold?.future;
+    if (fail) throw Exception('offline');
+    return [_publisher];
+  }
+}
 
 final _publisher = Publisher(
   id: '7',
@@ -60,23 +83,28 @@ final _publisher = Publisher(
 
 void main() {
   late _FakeCollections collections;
+  late _FakePublisherSearch publishers;
 
   Future<void> pumpScreen(
     WidgetTester tester, {
     required int pages,
     required int perPage,
     Size size = const Size(900, 700),
+    bool picked = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     collections = _FakeCollections(pages: pages, perPage: perPage);
     getIt.registerSingleton<CollectionService>(collections);
-    getIt.registerSingleton<PublisherSearchService>(_FakePublisherSearch());
+    publishers = _FakePublisherSearch();
+    getIt.registerSingleton<PublisherSearchService>(publishers);
 
     await tester.pumpWidget(
       MaterialApp(
-        home: CollectionsBrowseScreen(initialPublisher: _publisher),
+        home: CollectionsBrowseScreen(
+          initialPublisher: picked ? _publisher : null,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -124,6 +152,30 @@ void main() {
       expect(find.byType(CollectionCard), findsNWidgets(4));
     });
 
+    for (final desktop in [false, true]) {
+      testWidgets(
+          'an edition only on a later page is looked for '
+          '(${desktop ? 'desktop' : 'phone'})', (tester) async {
+        DesktopLayout.debugOverride = desktop;
+        await pumpScreen(
+          tester,
+          pages: 3,
+          perPage: 25,
+          size: Size(desktop ? 1300 : 412, 800),
+        );
+        collections.deluxePage = 3;
+        expect(collections.requested, [1]);
+
+        await tester.tap(find.text('EDITIONS'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('DELUXE'));
+        await tester.pumpAndSettle();
+
+        expect(collections.requested, [1, 2, 3]);
+        expect(find.text('Collection 3-0'), findsOneWidget);
+      });
+    }
+
     testWidgets('stops when the last page is reached', (tester) async {
       await pumpScreen(tester, pages: 2, perPage: 3);
       await tester.pumpAndSettle();
@@ -138,6 +190,46 @@ void main() {
         (tester) async {
       await pumpScreen(tester, pages: 1, perPage: 60);
       expect(find.byType(CollectionCard).evaluate().length, lessThan(30));
+    });
+  });
+
+  group('publisher search', () {
+    String t(String key) => LocalizationService().translate(key);
+
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+    }
+
+    testWidgets('a failed search says so and can be tried again',
+        (tester) async {
+      await pumpScreen(tester, pages: 1, perPage: 1, picked: false);
+      publishers.fail = true;
+      await search(tester, 'kod');
+      expect(find.text(t('no_results')), findsNothing);
+      expect(find.text(t('error_generic')), findsOneWidget);
+
+      publishers.fail = false;
+      await tester.tap(find.text(t('retry')));
+      await tester.pumpAndSettle();
+      expect(find.text('Publisher'), findsOneWidget);
+      expect(find.text(t('retry')), findsNothing);
+    });
+
+    testWidgets('clearing the field drops the search that is running',
+        (tester) async {
+      await pumpScreen(tester, pages: 1, perPage: 1, picked: false);
+      publishers.hold = Completer();
+      await search(tester, 'kod');
+      expect(find.byType(MbSpinner), findsOneWidget);
+
+      await search(tester, '');
+      expect(find.byType(MbSpinner), findsNothing);
+      publishers.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Publisher'), findsNothing);
+      expect(find.text(t('collections_pick_publisher')), findsOneWidget);
     });
   });
 
