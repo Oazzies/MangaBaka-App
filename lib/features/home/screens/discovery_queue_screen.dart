@@ -35,6 +35,9 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
 
   late String _selectedState;
 
+  /// Every series brings its own page; this moves the rail along, and the keyboard with it.
+  final _railKey = GlobalKey();
+
   static const List<String> _libraryStates = [
     'plan_to_read',
     'reading',
@@ -199,6 +202,7 @@ class _DiscoveryQueueScreenState extends State<DiscoveryQueueScreen> {
               embedded: true,
               rightRail: showRail
                   ? DiscoveryQueueControlCard(
+                      key: _railKey,
                       l10n: l10n,
                       currentIndex: _controller.currentIndex,
                       totalCount: _controller.totalCount,

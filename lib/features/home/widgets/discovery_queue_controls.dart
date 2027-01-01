@@ -61,14 +61,16 @@ class DiscoveryQueueControlCard extends StatelessWidget {
           MbSecondaryButton(
             label: l10n.translate('discovery_queue_skip'),
             icon: Icons.skip_next_rounded,
-            onPressed: busy ? null : onSkip,
+            busy: busy,
+            onPressed: onSkip,
             expand: true,
           ),
           const SizedBox(height: 12),
           MbSecondaryButton(
             label: l10n.translate('discovery_queue_not_interested'),
             icon: Icons.thumb_down_alt_outlined,
-            onPressed: busy ? null : onNotInterested,
+            busy: busy,
+            onPressed: onNotInterested,
             expand: true,
           ),
         ],
@@ -153,7 +155,8 @@ class DiscoveryQueueControlBar extends StatelessWidget {
                   child: MbSecondaryButton(
                     label: l10n.translate('discovery_queue_skip'),
                     icon: Icons.skip_next_rounded,
-                    onPressed: busy ? null : onSkip,
+                    busy: busy,
+                    onPressed: onSkip,
                     expand: true,
                   ),
                 ),
@@ -162,7 +165,8 @@ class DiscoveryQueueControlBar extends StatelessWidget {
                   child: MbSecondaryButton(
                     label: l10n.translate('discovery_queue_not_interested'),
                     icon: Icons.thumb_down_alt_outlined,
-                    onPressed: busy ? null : onNotInterested,
+                    busy: busy,
+                    onPressed: onNotInterested,
                     expand: true,
                   ),
                 ),

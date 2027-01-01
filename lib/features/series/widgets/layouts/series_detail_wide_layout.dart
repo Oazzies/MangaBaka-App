@@ -39,6 +39,7 @@ class SeriesDetailWideLayout extends StatelessWidget {
   final Function(String)? onAuthorTap;
   final Function(String)? onPublisherTap;
 
+  /// Stays while the series loads, so its buttons keep the keyboard.
   final Widget? rightRail;
 
   final Widget Function(
@@ -81,7 +82,8 @@ class SeriesDetailWideLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
+    final rail = rightRail;
+    final page = AnimatedSwitcher(
       duration: const Duration(milliseconds: 350),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
@@ -95,6 +97,17 @@ class SeriesDetailWideLayout extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: _hPadding),
               child: const SeriesDetailSkeleton(isWide: true),
             ),
+    );
+    if (rail == null) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: page),
+        // The page already ends with its own padding.
+        const SizedBox(width: _columnGap - _hPadding),
+        SizedBox(width: _sidebarWidth, child: rail),
+        const SizedBox(width: _hPadding),
+      ],
     );
   }
 
@@ -170,10 +183,6 @@ class SeriesDetailWideLayout extends StatelessWidget {
               ],
             ),
           ),
-          if (rightRail != null) ...[
-            const SizedBox(width: _columnGap),
-            SizedBox(width: _sidebarWidth, child: rightRail),
-          ],
         ],
       ),
     );
