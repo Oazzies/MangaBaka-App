@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/statistic_bar_chart.dart';
 
 class ScoreSpreadChart extends StatefulWidget {
-  /// Ten steps of ten points, 1–10 first.
-  final List<int> scores;
+  /// Ten steps of ten points, 1–10 first. Null until they are known.
+  final List<int>? scores;
 
   const ScoreSpreadChart({super.key, required this.scores});
 
@@ -24,35 +25,34 @@ class _ScoreSpreadChartState extends State<ScoreSpreadChart> {
   @override
   Widget build(BuildContext context) {
     final scores = widget.scores;
-    var selected = _picked ?? 0;
-    if (_picked == null) {
-      for (var i = 1; i < scores.length; i++) {
-        if (scores[i] >= scores[selected]) selected = i;
-      }
+    if (scores == null) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // An empty label would be a pixel taller than a filled one.
+          StatisticChartHeader(value: '–', label: ' '),
+          SizedBox(height: 16),
+          MbSkeleton(height: StatisticBarChart.height, radius: 12),
+        ],
+      );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StatisticChartHeader(
-          value: '${scores[selected]}',
-          label: _range(selected),
-        ),
-        const SizedBox(height: 16),
-        StatisticBarChart(
-          bars: [
-            for (final (i, count) in scores.indexed)
-              (
-                value: count,
-                axis: '${i * 10 + 10}',
-                semantics: '${_range(i)}, $count',
-              ),
-          ],
-          selected: selected,
-          onSelected: (i) {
-            if (i != _picked) setState(() => _picked = i);
-          },
-        ),
+    var mostCommon = 0;
+    for (var i = 1; i < scores.length; i++) {
+      if (scores[i] >= scores[mostCommon]) mostCommon = i;
+    }
+    return StatisticBarChart(
+      bars: [
+        for (final (i, count) in scores.indexed)
+          (
+            value: count,
+            axis: '${i * 10 + 10}',
+            semantics: '${_range(i)}, $count',
+          ),
       ],
+      picked: _picked ?? mostCommon,
+      onPicked: (i) => setState(() => _picked = i),
+      header: (i) =>
+          StatisticChartHeader(value: '${scores[i]}', label: _range(i)),
     );
   }
 }

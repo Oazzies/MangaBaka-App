@@ -8,41 +8,65 @@ import 'package:mangabaka_app/core/widgets/beside_or_below.dart';
 
 typedef StatisticBar = ({num value, String axis, String semantics});
 
-/// Bars from a shared baseline. A tap picks one; on desktop, so does pointing at it.
-class StatisticBarChart extends StatelessWidget {
+/// Bars from a shared baseline under a [header] for one of them: the one the pointer is on, or
+/// else the [picked] one.
+class StatisticBarChart extends StatefulWidget {
   static const double height = 150;
   static const double _maxBarWidth = 44;
 
   final List<StatisticBar> bars;
-  final int selected;
-  final ValueChanged<int> onSelected;
+  final int picked;
+  final ValueChanged<int> onPicked;
+  final Widget Function(int shown) header;
 
   const StatisticBarChart({
     super.key,
     required this.bars,
-    required this.selected,
-    required this.onSelected,
+    required this.picked,
+    required this.onPicked,
+    required this.header,
   });
 
   @override
+  State<StatisticBarChart> createState() => _StatisticBarChartState();
+}
+
+class _StatisticBarChartState extends State<StatisticBarChart> {
+  int? _pointedAt;
+
+  @override
   Widget build(BuildContext context) {
+    final bars = widget.bars;
     final top = bars.fold<num>(0, (top, b) => math.max(top, b.value));
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, bar) in bars.indexed)
-            Expanded(
-              child: _Bar(
-                bar: bar,
-                share: top == 0 ? 0 : bar.value / top,
-                selected: i == selected,
-                onSelected: () => onSelected(i),
-              ),
-            ),
-        ],
-      ),
+    final pointedAt = _pointedAt;
+    final shown = pointedAt != null && pointedAt < bars.length
+        ? pointedAt
+        : widget.picked;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.header(shown),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: StatisticBarChart.height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, bar) in bars.indexed)
+                Expanded(
+                  child: _Bar(
+                    bar: bar,
+                    share: top == 0 ? 0 : bar.value / top,
+                    selected: i == shown,
+                    onPicked: () => widget.onPicked(i),
+                    onPointer: (on) =>
+                        setState(() => _pointedAt = on ? i : null),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -55,13 +79,15 @@ class _Bar extends StatelessWidget {
   final StatisticBar bar;
   final double share;
   final bool selected;
-  final VoidCallback onSelected;
+  final VoidCallback onPicked;
+  final ValueChanged<bool> onPointer;
 
   const _Bar({
     required this.bar,
     required this.share,
     required this.selected,
-    required this.onSelected,
+    required this.onPicked,
+    required this.onPointer,
   });
 
   @override
@@ -71,14 +97,15 @@ class _Bar extends StatelessWidget {
       button: true,
       selected: selected,
       label: bar.semantics,
-      onTap: onSelected,
+      onTap: onPicked,
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        onEnter: (_) => onSelected(),
+        onEnter: (_) => onPointer(true),
+        onExit: (_) => onPointer(false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onSelected,
+          onTap: onPicked,
           child: Column(
             children: [
               Expanded(

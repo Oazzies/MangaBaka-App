@@ -49,6 +49,9 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
 
   LibraryStatistics statistics = StatisticsService.empty;
   LibraryTotals get totals => statistics.totals;
+
+  /// False until the first answer, or its failure.
+  bool statisticsSettled = false;
   final LatestRequest _statisticsRequest = LatestRequest();
 
   final SnapshotFeed changedFeed = SnapshotFeed('updated_at_desc');
@@ -69,9 +72,14 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
         highlights: includeStatisticHighlights,
       );
       if (!mounted || !_statisticsRequest.isCurrent(ticket)) return;
-      setState(() => statistics = next);
+      setState(() {
+        statistics = next;
+        statisticsSettled = true;
+      });
     } catch (e, st) {
       LoggingService.logger.warning('Profile statistics failed to load', e, st);
+      if (!mounted || !_statisticsRequest.isCurrent(ticket)) return;
+      setState(() => statisticsSettled = true);
     }
   }
 
@@ -119,6 +127,7 @@ mixin ProfileDataMixin<T extends StatefulWidget> on State<T> {
   void clearProfileData() {
     _statisticsRequest.invalidate();
     statistics = StatisticsService.empty;
+    statisticsSettled = false;
     changedFeed.reset();
     addedFeed.reset();
     header.clear();
