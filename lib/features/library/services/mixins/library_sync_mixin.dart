@@ -226,7 +226,7 @@ mixin LibrarySyncMixin on LibraryServiceBase {
       final stale = await database.seriesDao.existingIds(failed);
       final missing = failed.difference(stale);
       // An entry still missing may come back, and its edits are waiting for it.
-      if (missing.isEmpty) await database.unsentEditsDao.removeWithoutEntry();
+      await database.unsentEditsDao.removeWithoutEntry(except: missing);
       if (failed.isNotEmpty) {
         logger.warning('${failed.length} series could not be fetched.');
       }

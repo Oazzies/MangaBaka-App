@@ -212,6 +212,25 @@ void main() {
     });
   }
 
+  test('removed on the website stays removed while another series cannot be '
+      'fetched', () async {
+    await h.offline(() => tap(h.library, 11));
+    h.server.entries
+      ..[99] = {...h.server.entries[43]!, 'id': 'entry-99', 'series_id': 99}
+      ..remove(42);
+    await h.crud.withServer(
+      (r) async => r.url.path.endsWith('/series/batch')
+          ? http.Response('no series', 200)
+          : h.server.call(r),
+      () async {
+        await h.library.syncLibrary(deep: true);
+        await h.library.waitingEditsDone;
+      },
+    );
+    expect(await h.crud.entryFor('42'), isNull);
+    expect(await h.unsent(), isEmpty);
+  });
+
   test(
     'an edit cut off by closing the app is sent after the restart',
     () async {

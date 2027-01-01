@@ -80,14 +80,16 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
         }
       });
 
-  Future<void> removeWithoutEntry() => _guard(
+  Future<void> removeWithoutEntry({Set<String> except = const {}}) => _guard(
     'Failed to remove unsent edits',
     () =>
         (delete(unsentEditsTable)..where(
-              (t) => t.seriesId.isNotInQuery(
-                selectOnly(libraryEntriesTable)
-                  ..addColumns([libraryEntriesTable.seriesId]),
-              ),
+              (t) =>
+                  t.seriesId.isNotIn(except) &
+                  t.seriesId.isNotInQuery(
+                    selectOnly(libraryEntriesTable)
+                      ..addColumns([libraryEntriesTable.seriesId]),
+                  ),
             ))
             .go(),
   );
