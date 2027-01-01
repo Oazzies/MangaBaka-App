@@ -7,6 +7,7 @@ import 'package:mangabaka_app/features/activity/models/activity_card.dart';
 import 'package:mangabaka_app/features/activity/models/activity_query.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
+import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 
 /// `/v2/my/activity` needs `library.read`, which every session has had since sign-in shipped.
 class ActivityService {
@@ -34,10 +35,25 @@ class ActivityService {
     ActivityQuery query = const ActivityQuery(),
     String? cursor,
     int limit = pageMax,
+  }) => _own(
+    _uri('$_base/my/activity', query, cursor, limit),
+    operation: 'fetch my activity',
+    parse: ActivityPage.fromJson,
+  );
+
+  /// The library entry of one series, read from the server: the local copy has no dates.
+  Future<EntryValues> entry(int seriesId) => _own(
+    Uri.parse('${AppConstants.baseApiUrl}/my/library/$seriesId'),
+    operation: 'fetch library entry',
+    parse: (json) => EntryValues.fromApi((json as Map)['data'] as Map),
+  );
+
+  Future<T> _own<T>(
+    Uri uri, {
+    required String operation,
+    required T Function(dynamic json) parse,
   }) async {
-    const operation = 'fetch my activity';
     if (!_auth.isLoggedIn) throw SessionExpiredException();
-    final uri = _uri('$_base/my/activity', query, cursor, limit);
     _logger.info('Activity: $operation');
     final response = await _authed.send(
       operation,
@@ -52,11 +68,7 @@ class ActivityService {
         code: 'REQUEST_FAILED',
       );
     }
-    return ApiClient.decode(
-      response.body,
-      operation: operation,
-      parse: ActivityPage.fromJson,
-    );
+    return ApiClient.decode(response.body, operation: operation, parse: parse);
   }
 
   Future<ActivityPage> forUser(

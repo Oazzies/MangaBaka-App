@@ -62,6 +62,33 @@ void main() {
       ]);
     });
 
+    test('progress set back to nothing shows only when asked for', () {
+      ActivitySeriesCard reset(Map<String, dynamic>? state) => _series(
+        ActivityFixtures.seriesCard(
+          1,
+          state: state,
+          rating: null,
+          progress: const {
+            'chapter': {'from': 94, 'to': null},
+            'volume': {'from': null, 'to': null},
+          },
+        ),
+      );
+      expect(ActivityText.changes(reset(null), l10n), isEmpty);
+      expect(
+        ActivityText.changes(reset(null), l10n, clearedProgress: true),
+        ['Ch. 94 → 0'],
+      );
+      expect(
+        ActivityText.changes(
+          reset(const {'from': 'reading', 'to': null}),
+          l10n,
+          clearedProgress: true,
+        ),
+        ['Removed from library'],
+      );
+    });
+
     test('bulk and update counts', () {
       final bulk = ActivityCard.tryParse(ActivityFixtures.bulkCard())!;
       expect(

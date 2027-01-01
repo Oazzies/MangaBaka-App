@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/features/activity/screens/activity_screen.dart';
+import 'package:mangabaka_app/features/activity/screens/series_history_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/profile_editor_screen.dart';
 import 'package:mangabaka_app/features/profile/screens/public_profile_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/my_stacks_screen.dart';
@@ -61,6 +62,10 @@ void main() {
     'stack editor (edit)': () => const StackEditorScreen(stackId: 503),
     'activity': () => const ActivityScreen(),
     'activity of a user': () => const ActivityScreen(username: 'Jippi'),
+    'history of a series': () => const SeriesHistoryScreen(
+      seriesId: '1002',
+      seriesTitle: 'A Long Series Title',
+    ),
     'public profile': () => const PublicProfileScreen(username: 'Jippi'),
     'your public profile': () => const PublicProfileScreen.mine(),
     'profile editor': () => const ProfileEditorScreen(),
