@@ -151,6 +151,14 @@ void main() {
     expect((await loader.load()).items, isEmpty);
   });
 
+  test('one that is gone from the account is not looked up', () async {
+    library({1: catalogSeries(1, state: 'deleted')});
+    account.entries.clear();
+    catalog.failing.add('1');
+    expect((await loader.load()).unresolved, 0);
+    expect(catalog.asked, isEmpty);
+  });
+
   test('without a connection it fails instead of showing half', () async {
     library({1: catalogSeries(1, state: 'deleted')});
     catalog.isOffline = true;

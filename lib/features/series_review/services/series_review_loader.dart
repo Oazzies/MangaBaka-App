@@ -55,6 +55,8 @@ class SeriesReviewLoader {
     final flagged = {for (final s in await _flagged()) s.id: s};
     if (flagged.isEmpty) return const SeriesReview();
     final account = await _read();
+    // The library here can be behind.
+    flagged.removeWhere((id, _) => account[int.tryParse(id)] == null);
     final unresolved = await _resolve(flagged);
     return SeriesReview(items: sort(account, kept), unresolved: unresolved);
   }
