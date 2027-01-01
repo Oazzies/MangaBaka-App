@@ -28,6 +28,12 @@ mixin YearInReviewOwner<T extends StatefulWidget> on ProfileDataMixin<T> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _featuredYear = getIt<YearInReviewService>().featuredNow;
+  }
+
+  @override
   void loadProfileData() {
     super.loadProfileData();
     _findFeatured();

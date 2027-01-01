@@ -107,6 +107,17 @@ void main() {
       expect(await service().featured(), isNull);
     });
 
+    test('a later visit knows at once, for that account only', () async {
+      final reviews = service();
+      expect(reviews.featuredNow, isNull);
+      await reviews.featured();
+      expect(reviews.featuredNow, 2026);
+      auth.account = 'u2';
+      expect(reviews.featuredNow, isNull);
+      auth.account = null;
+      expect(reviews.featuredNow, isNull);
+    });
+
     test('the answer is asked once per account', () async {
       await service().featured();
       expect(await service().featured(), 2026);

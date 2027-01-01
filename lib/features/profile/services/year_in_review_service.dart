@@ -26,8 +26,9 @@ class YearInReviewService {
   final AuthorizedApi _api;
   final DateTime Function() _clock;
 
-  /// Kept until the app closes only: a log that is still filling can change it.
-  List<String>? _nothingToFeature;
+  /// What [featured] said last, and to what. A "no" is kept here only: a log that is still
+  /// filling can change it.
+  ({List<String> asked, int? year})? _answer;
 
   YearInReviewService({
     required ReadingHistoryService history,
@@ -46,35 +47,55 @@ class YearInReviewService {
     for (var year = _clock().year - 1; year >= firstYear; year--) year,
   ];
 
+  /// Who asks for which year, with the ratings the settings hide. Null when there is none to
+  /// feature: signed out, from March on, or before the first year is over.
+  List<String>? get _question {
+    final now = _clock();
+    final account = _auth.cachedProfile?.id;
+    if (account == null ||
+        now.month > DateTime.february ||
+        now.year - 1 < firstYear) {
+      return null;
+    }
+    return [
+      account,
+      '${now.year - 1}',
+      ...ContentRatingFilter.excludedByPreference(),
+    ];
+  }
+
+  /// The answer of [featured] where it is known already, so a page can open with it.
+  int? get featuredNow {
+    final asked = _question;
+    return asked != null && listEquals(_answer?.asked, asked)
+        ? _answer!.year
+        : null;
+  }
+
   /// Last year through January and February, if the account read anything in it that the
   /// settings show. That it did is kept on the device: a year that is over does not change.
   Future<int?> featured() async {
-    final now = _clock();
-    final year = now.year - 1;
-    final account = _auth.cachedProfile?.id;
-    if (account == null || now.month > DateTime.february || year < firstYear) {
-      return null;
-    }
-    final hidden = ContentRatingFilter.excludedByPreference();
-    final asked = [account, '$year', ...hidden];
-    if (listEquals(_nothingToFeature, asked)) return null;
+    final asked = _question;
+    if (asked == null) return null;
+    if (listEquals(_answer?.asked, asked)) return _answer!.year;
+    final [account, yearText, ...hidden] = asked;
+    final year = int.parse(yearText);
     final prefs = await SharedPreferences.getInstance();
-    if (listEquals(prefs.getStringList(_featuredKey), asked)) return year;
-
-    final read = await _history.hasAny(
-      DateTime(year),
-      (card) =>
-          isInYear(card, year) &&
-          isReading(card) &&
-          !hidden.contains(card.series.contentRating.toLowerCase()),
-    );
+    final known = listEquals(prefs.getStringList(_featuredKey), asked);
+    final read =
+        known ||
+        await _history.hasAny(
+          DateTime(year),
+          (card) =>
+              isInYear(card, year) &&
+              isReading(card) &&
+              !hidden.contains(card.series.contentRating.toLowerCase()),
+        );
     if (_auth.cachedProfile?.id != account) return null;
-    if (!read) {
-      _nothingToFeature = asked;
-      return null;
-    }
-    await prefs.setStringList(_featuredKey, asked);
-    return year;
+    final answer = read ? year : null;
+    _answer = (asked: asked, year: answer);
+    if (read && !known) await prefs.setStringList(_featuredKey, asked);
+    return answer;
   }
 
   Future<YearInReview> load(int year) async {

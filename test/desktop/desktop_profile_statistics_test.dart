@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
 import 'package:mangabaka_app/desktop/screens/profile/desktop_profile_statistics.dart';
 import 'package:mangabaka_app/features/profile/controllers/reading_history_controller.dart';
+import 'package:mangabaka_app/features/profile/widgets/statistics/reading_month_bars.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/reading_per_month_chart.dart';
 
 import '../support/statistics_fixtures.dart';
@@ -41,7 +42,11 @@ void main() {
         ),
       );
       final chart = find.byType(ReadingPerMonthChart);
-      return (tester.getRect(chart), tester.state(chart));
+      final bars = find.descendant(
+        of: chart,
+        matching: find.byType(ReadingMonthBars),
+      );
+      return (tester.getRect(chart), tester.state(bars));
     }
 
     final waiting = await withScores(const []);

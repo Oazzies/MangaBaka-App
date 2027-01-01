@@ -94,6 +94,9 @@ class FakeYearInReview extends Fake implements YearInReviewService {
   Future<int?> featured() async => featuredYear;
 
   @override
+  int? get featuredNow => null;
+
+  @override
   Future<YearInReview> load(int year) async {
     loaded.add(year);
     if (failure case final failure?) throw failure;
