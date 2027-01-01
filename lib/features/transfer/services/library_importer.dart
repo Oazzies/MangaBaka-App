@@ -239,22 +239,20 @@ class LibraryImporter {
     final now = await _reader.read();
     await _save(now, BackupReason.beforeUndo, undoing: backupId);
 
-    final (:remove, :restore, :kept) = record.undo(
+    final (:remove, restore: earlier, :kept) = record.undo(
       before: before,
       now: now,
       at: at,
       since: since,
     );
+    final restore = [for (final old in earlier) old.withListsIn(now.lists)];
     if (remove.isNotEmpty) await _actions.deleteEntries(remove);
     await _writer.run([
       for (final old in restore)
         {
           'series_id': old.seriesId,
           ...old.values.toApi(only: EntryField.values),
-          'lists': [
-            for (final id in old.listIds)
-              if (now.lists.containsKey(id)) id,
-          ],
+          'lists': [...old.listIds],
         },
     ], insertOnly: false);
 
@@ -263,7 +261,7 @@ class LibraryImporter {
     });
     final failedRemovals = remove.where((id) => after[id] != null).length;
     final failedRestores = restore
-        .where((old) => after[old.seriesId]?.values != old.values)
+        .where((old) => !old.sameContent(after[old.seriesId]))
         .length;
     await _dropEmptyLists(record.createdLists, after);
     final failed = failedRemovals + failedRestores;

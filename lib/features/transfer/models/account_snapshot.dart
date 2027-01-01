@@ -37,6 +37,15 @@ class AccountEntry {
   final String? createdAt;
   final String? updatedAt;
 
+  /// This entry on only those of its lists that are in [lists].
+  AccountEntry withListsIn(Map<int, String> lists) => AccountEntry(
+    seriesId: seriesId,
+    values: values,
+    listIds: listIds.where(lists.containsKey).toSet(),
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
+
   bool sameContent(AccountEntry? other) =>
       other != null &&
       other.values == values &&
