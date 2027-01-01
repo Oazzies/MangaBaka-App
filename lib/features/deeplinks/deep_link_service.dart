@@ -105,11 +105,11 @@ class DeepLinkService {
     _logger.info('DeepLinkService: handling share as ${route.runtimeType}');
     switch (route) {
       case SharedDeepLink(:final target):
-        _whenReady((ctx) => _open(ctx, target));
+        whenReady((ctx) => _open(ctx, target));
       case SharedSourceLink(:final link):
-        _whenReady((ctx) => _seriesOpener.open(ctx, link));
+        whenReady((ctx) => _seriesOpener.open(ctx, link));
       case SharedNothing():
-        _whenReady((ctx) => _showError(ctx, 'share_no_link'));
+        whenReady((ctx) => _showError(ctx, 'share_no_link'));
     }
   }
 
@@ -139,7 +139,7 @@ class DeepLinkService {
     final target = DeepLinkTarget.parse(uri);
     if (target == null) {
       _logger.fine('DeepLinkService: no handler for link: $shown');
-      _whenReady(
+      whenReady(
         (ctx) => AppSnackBar.show(
           ctx,
           LocalizationService().translate('deep_link_unsupported'),
@@ -148,7 +148,7 @@ class DeepLinkService {
       );
       return;
     }
-    _whenReady((ctx) => _open(ctx, target));
+    whenReady((ctx) => _open(ctx, target));
   }
 
   bool get _shellReady =>
@@ -156,7 +156,7 @@ class DeepLinkService {
       DesktopShell.current != null;
 
   /// Cold-start links arrive before the shell exists, though the navigator does.
-  void _whenReady(void Function(BuildContext context) action) {
+  void whenReady(void Function(BuildContext context) action) {
     var attempts = 0;
     void attempt() {
       final context = AppConstants.navigatorKey.currentContext;

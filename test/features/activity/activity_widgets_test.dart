@@ -16,6 +16,18 @@ import '../../support/test_app.dart';
 ActivitySeriesCard _series(Map<String, dynamic> json) =>
     ActivityCard.tryParse(json)! as ActivitySeriesCard;
 
+ActivitySeriesCard _reset({Map<String, dynamic>? state}) => _series(
+  ActivityFixtures.seriesCard(
+    1,
+    state: state,
+    rating: null,
+    progress: const {
+      'chapter': {'from': 94, 'to': null},
+      'volume': {'from': null, 'to': null},
+    },
+  ),
+);
+
 void main() {
   setUp(() => setUpEnvironment(const Environment()));
   tearDown(tearDownEnvironment);
@@ -62,28 +74,12 @@ void main() {
       ]);
     });
 
-    test('progress set back to nothing shows only when asked for', () {
-      ActivitySeriesCard reset(Map<String, dynamic>? state) => _series(
-        ActivityFixtures.seriesCard(
-          1,
-          state: state,
-          rating: null,
-          progress: const {
-            'chapter': {'from': 94, 'to': null},
-            'volume': {'from': null, 'to': null},
-          },
-        ),
-      );
-      expect(ActivityText.changes(reset(null), l10n), isEmpty);
-      expect(
-        ActivityText.changes(reset(null), l10n, clearedProgress: true),
-        ['Ch. 94 → 0'],
-      );
+    test('progress set back to nothing ends at 0, unless the series left', () {
+      expect(ActivityText.changes(_reset(), l10n), ['Ch. 94 → 0']);
       expect(
         ActivityText.changes(
-          reset(const {'from': 'reading', 'to': null}),
+          _reset(state: const {'from': 'reading', 'to': null}),
           l10n,
-          clearedProgress: true,
         ),
         ['Removed from library'],
       );
@@ -195,6 +191,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the list and the rail show progress set back to nothing', (
+    tester,
+  ) async {
+    await pump(tester, ActivityCardList(cards: [_reset()]));
+    expect(find.text('Ch. 94 → 0'), findsOneWidget);
+    await pump(tester, ActivityRail(title: 'Recent', cards: [_reset()]));
+    expect(find.text('Ch. 94 → 0'), findsOneWidget);
+  });
 
   testWidgets('tapping a series card opens the series', (tester) async {
     final cards = ActivityCard.listFrom([ActivityFixtures.seriesCard(9001)]);

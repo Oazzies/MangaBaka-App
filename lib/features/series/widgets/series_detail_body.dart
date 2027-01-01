@@ -216,6 +216,7 @@ class SeriesDetailBody extends StatelessWidget {
         listsService: state.listsService,
         onEditLists: editLists,
         onOpenHistory: openHistory,
+        reminders: state.reminders,
         rightRail: rightRail,
         buildTabContent:
             (hPadding, {isWide = false, wideRightPaddingOnly = false}) =>
@@ -244,6 +245,7 @@ class SeriesDetailBody extends StatelessWidget {
       listsService: state.listsService,
       onEditLists: editLists,
       onOpenHistory: openHistory,
+      reminders: state.reminders,
       onAuthorTap: onAuthorTap,
       onPublisherTap: onPublisherTap,
       buildTabContent: (hPadding) => tabContent(hPadding: hPadding),

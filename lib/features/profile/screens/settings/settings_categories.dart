@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -13,6 +14,7 @@ import 'package:mangabaka_app/features/profile/widgets/settings/library_settings
 import 'package:mangabaka_app/features/profile/widgets/settings/list_customization_settings.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/search_position_item.dart';
 import 'package:mangabaka_app/features/profile/widgets/settings/settings_components.dart';
+import 'package:mangabaka_app/features/reminders/widgets/release_reminder_switch.dart';
 import 'package:mangabaka_app/features/series/services/series_list_deps.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 import 'package:mangabaka_app/features/updates/models/app_release.dart';
@@ -131,6 +133,7 @@ class SettingsCategories {
                 value: settings.autoSuggestLibrary,
                 onChanged: settings.setAutoSuggestLibrary,
               ),
+              ReleaseReminderSettingsItem(service: getIt()),
               const SettingsDivider(),
               SettingsSwitchItem(
                 icon: Icons.link_rounded,

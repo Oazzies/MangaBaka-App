@@ -26,6 +26,16 @@ import 'package:mangabaka_app/features/source_lookup/services/source_lookup_serv
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/home/services/home_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/release_feed.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/reminder_library.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/reminders/services/reminder_notifications.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
@@ -113,6 +123,16 @@ void setupServiceLocator() {
 
   getIt.registerSingleton<DeepLinkService>(
     DeepLinkService(sourceLookup: getIt<SourceLookupService>()),
+    dispose: (service) => service.dispose(),
+  );
+
+  getIt.registerLazySingleton<ReleaseReminderService>(
+    () => ReleaseReminderService(
+      notifications: SystemReminderNotifications(),
+      feed: ReleaseFeed(home: HomeService()),
+      library: ReminderLibrary(getIt<AppDatabase>()),
+      auth: getIt<ProfileAuthService>(),
+    ),
     dispose: (service) => service.dispose(),
   );
 }

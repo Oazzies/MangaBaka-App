@@ -19,6 +19,7 @@ import 'package:mangabaka_app/features/profile/services/reading_history_service.
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
 import 'package:mangabaka_app/features/profile/services/year_in_review_service.dart';
 import 'package:mangabaka_app/features/publisher/services/publisher_search_service.dart';
+import 'package:mangabaka_app/features/reminders/services/release_reminder_service.dart';
 import 'package:mangabaka_app/features/series/services/metadata_service.dart';
 import 'package:mangabaka_app/features/series/services/series_search_service.dart';
 import 'package:mangabaka_app/features/series/services/series_service.dart';
@@ -27,6 +28,7 @@ import 'package:mangabaka_app/features/stacks/controllers/stack_status_controlle
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/updates/services/update_service.dart';
 
+import 'fake_reminders.dart';
 import 'fake_services.dart';
 
 /// What `setupServiceLocator` registers, with fakes for auth, library, snapshots and deep links.
@@ -88,5 +90,9 @@ void registerFakeServices({
     ..registerLazySingleton<LibraryListsService>(
       () => LibraryListsService(database: getIt<AppDatabase>()),
     )
-    ..registerSingleton<DeepLinkService>(FakeDeepLinks());
+    ..registerSingleton<DeepLinkService>(FakeDeepLinks())
+    ..registerLazySingleton<ReleaseReminderService>(
+      () => fakeReminders(auth: getIt<ProfileAuthService>()),
+      dispose: (s) => s.dispose(),
+    );
 }
