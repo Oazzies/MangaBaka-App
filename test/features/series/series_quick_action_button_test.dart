@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,13 +13,17 @@ import '../library/library_crud_test_harness.dart';
 
 class _Library extends Fake implements LibraryService {
   final sent = <int?>[];
+  Completer<void>? answer;
 
   @override
   Future<void> updateLibraryEntryProgress(
     String seriesId, {
     int? progressChapter,
     int? progressVolume,
-  }) async => sent.add(progressChapter);
+  }) async {
+    sent.add(progressChapter);
+    await answer?.future;
+  }
 }
 
 void main() {
@@ -138,26 +143,29 @@ void main() {
     );
   });
 
+  Future<void> showAt(WidgetTester tester, _Library library, int chapter) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SeriesQuickActionButton(
+              series: series,
+              entry: LibraryEntry(
+                id: '1',
+                state: 'reading',
+                progressChapter: chapter,
+                series: series,
+              ),
+              library: library,
+            ),
+          ),
+        ),
+      );
+
   testWidgets('a tap counts on before the list shows the one before it', (
     tester,
   ) async {
     final library = _Library();
-    Future<void> show(int chapter) => tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SeriesQuickActionButton(
-            series: series,
-            entry: LibraryEntry(
-              id: '1',
-              state: 'reading',
-              progressChapter: chapter,
-              series: series,
-            ),
-            library: library,
-          ),
-        ),
-      ),
-    );
+    Future<void> show(int chapter) => showAt(tester, library, chapter);
     await show(10);
     await tester.tap(find.text('+1'));
     await tester.pumpAndSettle();
@@ -169,5 +177,18 @@ void main() {
     await show(12);
     await show(60);
     expect(find.text('60 / 100'), findsOneWidget);
+  });
+
+  testWidgets('an edit that went further while a tap waits is shown', (
+    tester,
+  ) async {
+    final library = _Library()..answer = Completer();
+    await showAt(tester, library, 10);
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    await showAt(tester, library, 99);
+    library.answer!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('99 / 100'), findsOneWidget);
   });
 }

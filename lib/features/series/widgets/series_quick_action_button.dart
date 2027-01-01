@@ -48,7 +48,8 @@ class _SeriesQuickActionButtonState extends State<SeriesQuickActionButton> {
     _waiting--;
     if (_waiting > 0 || !mounted) return;
     // The answer can arrive before the list shows the local copy.
-    if (isSaved && widget.entry?.progressChapter != _optimisticProgress) return;
+    final shown = widget.entry?.progressChapter ?? 0;
+    if (isSaved && shown < (_optimisticProgress ?? 0)) return;
     setState(() => _optimisticProgress = null);
   }
 

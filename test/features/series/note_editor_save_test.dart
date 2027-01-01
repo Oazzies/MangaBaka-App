@@ -137,7 +137,7 @@ void main() {
     });
   }
 
-  for (final reopened in [false, true])
+  for (final reopened in [false, true]) {
     testWidgets(
       'a save that fails after leaving is still told, reopened $reopened',
       (tester) async {
@@ -162,6 +162,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(seconds: 4));
       },
     );
+  }
 
   testWidgets('Save waits for its answer and is not sent twice', (
     tester,
