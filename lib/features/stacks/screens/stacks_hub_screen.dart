@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/paged_list.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/app_snack_bar.dart';
 import 'package:mangabaka_app/features/browse/controllers/browse_search.dart';
 import 'package:mangabaka_app/features/browse/widgets/search/search_scaffold.dart';
 import 'package:mangabaka_app/desktop/desktop_layout.dart';
@@ -18,6 +19,7 @@ import 'package:mangabaka_app/features/stacks/controllers/stack_status_controlle
 import 'package:mangabaka_app/features/stacks/models/stack_summary.dart';
 import 'package:mangabaka_app/features/stacks/screens/stack_editor_screen.dart';
 import 'package:mangabaka_app/features/stacks/screens/stacks_list_screen.dart';
+import 'package:mangabaka_app/features/stacks/services/stack_exceptions.dart';
 import 'package:mangabaka_app/features/stacks/services/stack_service.dart';
 import 'package:mangabaka_app/features/profile/widgets/login/scope_gate.dart';
 import 'package:mangabaka_app/features/stacks/widgets/stack_auth_gate.dart';
@@ -127,6 +129,9 @@ class _StacksHubScreenState extends State<StacksHubScreen> {
       await Future.wait([_featured, _newest]);
     } catch (e, st) {
       LoggingService.logger.warning('Failed to refresh stacks hub', e, st);
+      if (mounted) {
+        AppSnackBar.show(context, stackErrorMessage(e, _l10n), isError: true);
+      }
     }
   }
 

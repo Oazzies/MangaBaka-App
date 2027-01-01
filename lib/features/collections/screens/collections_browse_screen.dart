@@ -49,6 +49,7 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
 
   List<Publisher> _matches = const [];
   bool _searching = false;
+  Object? _searchError;
   final LatestRequest _searchRequest = LatestRequest();
   final LatestRequest _listRequest = LatestRequest();
 
@@ -76,7 +77,9 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
   }
 
   void _onTabChange() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (!_tabs.indexIsChanging) _fillAfterBuild();
   }
 
   @override
@@ -104,7 +107,12 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
   void _onQueryChanged(String value) {
     _debounce?.cancel();
     if (value.trim().isEmpty) {
-      setState(() => _matches = const []);
+      _searchRequest.invalidate();
+      setState(() {
+        _matches = const [];
+        _searching = false;
+        _searchError = null;
+      });
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
@@ -112,7 +120,10 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
 
   Future<void> _search(String value) async {
     final ticket = _searchRequest.begin();
-    setState(() => _searching = true);
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
     try {
       final found = await _publishers.searchPublishers(
         query: value.trim(),
@@ -123,6 +134,12 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
       }
     } catch (e) {
       _logger.warning('Publisher search failed: $e');
+      if (mounted && _searchRequest.isCurrent(ticket)) {
+        setState(() {
+          _matches = const [];
+          _searchError = e;
+        });
+      }
     } finally {
       if (mounted && _searchRequest.isCurrent(ticket)) {
         setState(() => _searching = false);
@@ -179,12 +196,19 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
     } finally {
       if (mounted && _listRequest.isCurrent(ticket)) {
         setState(() => _loadingList = false);
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _loadMoreIfNeeded(),
-        );
+        _fillAfterBuild();
       }
     }
   }
+
+  void _setEditionFilter(String? name) {
+    setState(() => _editionFilter = name);
+    _fillAfterBuild();
+  }
+
+  /// A list too short to scroll would never ask for its next page.
+  void _fillAfterBuild() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMoreIfNeeded());
 
   void _loadMoreIfNeeded() {
     if (!mounted ||
@@ -203,7 +227,7 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
 
   void _pickEdition(Edition edition) {
     if (_publisher == null) return;
-    setState(() => _editionFilter = edition.name);
+    _setEditionFilter(edition.name);
     _tabs.animateTo(0);
   }
 
@@ -242,6 +266,8 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
           query: _query,
           searching: _searching,
           matches: _matches,
+          error: _searchError,
+          onRetry: () => _search(_query.text),
           onQueryChanged: _onQueryChanged,
           onChoosePublisher: _choosePublisher,
         )
@@ -257,7 +283,7 @@ class _CollectionsBrowseScreenState extends State<CollectionsBrowseScreen>
           hasNext: _hasNext,
           onChangePublisher: _clearPublisher,
           onEditionFilterChanged: (key) =>
-              setState(() => _editionFilter = key.isEmpty ? null : key),
+              _setEditionFilter(key.isEmpty ? null : key),
           onOpenCollection: _openCollection,
           onRetry: _loadCollections,
         );

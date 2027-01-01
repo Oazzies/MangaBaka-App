@@ -6,6 +6,9 @@ class FixedColors {
 
   static const Color onImage = Color(0xFFFFFFFF);
 
+  /// Behind a publisher's logo: some are drawn for white paper.
+  static const Color logoPlate = Color(0xFFFFFFFF);
+
   static const Color imageScrim = Color(0xFF000000);
 
   static const Color imageBadge = Color(0xFF121214);

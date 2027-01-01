@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
@@ -122,5 +123,59 @@ void main() {
     expect(tester.element(sortChip), same(mounted));
     expect(find.text('RATING_DESC'), findsOneWidget);
     expect(deleteOn(sortChip), findsOneWidget);
+  });
+
+  testWidgets('chips fade out at an edge with more behind it', (tester) async {
+    Future<List<int>> edges() async {
+      final image = await tester.runAsync(() async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('strip')),
+        );
+        final image = await boundary.toImage();
+        return (image, (await image.toByteData())!);
+      });
+      final (picture, bytes) = image!;
+      int alpha(int x) => bytes.getUint8(
+        (FilterChipsRow.stripHeight ~/ 2 * picture.width + x) * 4 + 3,
+      );
+      final all = [alpha(1), alpha(picture.width ~/ 2), alpha(picture.width - 2)];
+      picture.dispose();
+      return all;
+    }
+
+    Widget strip(List<String> genres) => MaterialApp(
+      home: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          child: RepaintBoundary(
+            key: const ValueKey('strip'),
+            child: Material(
+              type: MaterialType.transparency,
+              child: FilterChipsRow(
+                filters: SearchFilters(genre: genres),
+                onFiltersChanged: (_) {},
+                metadata: _FakeMetadataService(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(strip([for (var i = 0; i < 12; i++) 'genre $i']));
+    await tester.pumpAndSettle();
+    final start = await edges();
+    expect(start.first, greaterThan(200));
+    expect(start.last, lessThan(40));
+
+    final scroll = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    final end = await edges();
+    expect(end.first, lessThan(40));
+    expect(end.last, greaterThan(20));
   });
 }
