@@ -19,9 +19,10 @@ const int librarySeriesDataVersion = 2;
 /// Bump to make the next sync read the feed from the start once, without refetching series.
 /// 1: lists and entry list ids, which a resumed cursor would never deliver again.
 /// 2: entry created_at and updated_at, stored from schema 5.
+/// 3: entry priority, stored from schema 7.
 const String libraryFeedDataKey =
     '${AppConstants.prefixStorageKey}library_feed_data_version';
-const int libraryFeedDataVersion = 2;
+const int libraryFeedDataVersion = 3;
 
 /// Forgets where the library sync and the series refresh stand, as on sign-out.
 Future<void> clearLibrarySyncPrefs() async {

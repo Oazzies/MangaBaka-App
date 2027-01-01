@@ -1635,6 +1635,17 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _seriesIdMeta = const VerificationMeta(
     'seriesId',
   );
@@ -1680,6 +1691,7 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
     progressVolume,
     numberOfRereads,
     rating,
+    priority,
     seriesId,
     createdAtMs,
     updatedAtMs,
@@ -1748,6 +1760,12 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
         rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
       );
     }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
     if (data.containsKey('series_id')) {
       context.handle(
         _seriesIdMeta,
@@ -1814,6 +1832,10 @@ class $LibraryEntriesTableTable extends LibraryEntriesTable
         DriftSqlType.int,
         data['${effectivePrefix}rating'],
       ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      ),
       seriesId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}series_id'],
@@ -1844,6 +1866,7 @@ class LibraryEntriesTableData extends DataClass
   final int? progressVolume;
   final int? numberOfRereads;
   final int? rating;
+  final int? priority;
   final String seriesId;
   final int? createdAtMs;
   final int? updatedAtMs;
@@ -1855,6 +1878,7 @@ class LibraryEntriesTableData extends DataClass
     this.progressVolume,
     this.numberOfRereads,
     this.rating,
+    this.priority,
     required this.seriesId,
     this.createdAtMs,
     this.updatedAtMs,
@@ -1878,6 +1902,9 @@ class LibraryEntriesTableData extends DataClass
     }
     if (!nullToAbsent || rating != null) {
       map['rating'] = Variable<int>(rating);
+    }
+    if (!nullToAbsent || priority != null) {
+      map['priority'] = Variable<int>(priority);
     }
     map['series_id'] = Variable<String>(seriesId);
     if (!nullToAbsent || createdAtMs != null) {
@@ -1906,6 +1933,9 @@ class LibraryEntriesTableData extends DataClass
       rating: rating == null && nullToAbsent
           ? const Value.absent()
           : Value(rating),
+      priority: priority == null && nullToAbsent
+          ? const Value.absent()
+          : Value(priority),
       seriesId: Value(seriesId),
       createdAtMs: createdAtMs == null && nullToAbsent
           ? const Value.absent()
@@ -1929,6 +1959,7 @@ class LibraryEntriesTableData extends DataClass
       progressVolume: serializer.fromJson<int?>(json['progressVolume']),
       numberOfRereads: serializer.fromJson<int?>(json['numberOfRereads']),
       rating: serializer.fromJson<int?>(json['rating']),
+      priority: serializer.fromJson<int?>(json['priority']),
       seriesId: serializer.fromJson<String>(json['seriesId']),
       createdAtMs: serializer.fromJson<int?>(json['createdAtMs']),
       updatedAtMs: serializer.fromJson<int?>(json['updatedAtMs']),
@@ -1945,6 +1976,7 @@ class LibraryEntriesTableData extends DataClass
       'progressVolume': serializer.toJson<int?>(progressVolume),
       'numberOfRereads': serializer.toJson<int?>(numberOfRereads),
       'rating': serializer.toJson<int?>(rating),
+      'priority': serializer.toJson<int?>(priority),
       'seriesId': serializer.toJson<String>(seriesId),
       'createdAtMs': serializer.toJson<int?>(createdAtMs),
       'updatedAtMs': serializer.toJson<int?>(updatedAtMs),
@@ -1959,6 +1991,7 @@ class LibraryEntriesTableData extends DataClass
     Value<int?> progressVolume = const Value.absent(),
     Value<int?> numberOfRereads = const Value.absent(),
     Value<int?> rating = const Value.absent(),
+    Value<int?> priority = const Value.absent(),
     String? seriesId,
     Value<int?> createdAtMs = const Value.absent(),
     Value<int?> updatedAtMs = const Value.absent(),
@@ -1976,6 +2009,7 @@ class LibraryEntriesTableData extends DataClass
         ? numberOfRereads.value
         : this.numberOfRereads,
     rating: rating.present ? rating.value : this.rating,
+    priority: priority.present ? priority.value : this.priority,
     seriesId: seriesId ?? this.seriesId,
     createdAtMs: createdAtMs.present ? createdAtMs.value : this.createdAtMs,
     updatedAtMs: updatedAtMs.present ? updatedAtMs.value : this.updatedAtMs,
@@ -1995,6 +2029,7 @@ class LibraryEntriesTableData extends DataClass
           ? data.numberOfRereads.value
           : this.numberOfRereads,
       rating: data.rating.present ? data.rating.value : this.rating,
+      priority: data.priority.present ? data.priority.value : this.priority,
       seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
       createdAtMs: data.createdAtMs.present
           ? data.createdAtMs.value
@@ -2015,6 +2050,7 @@ class LibraryEntriesTableData extends DataClass
           ..write('progressVolume: $progressVolume, ')
           ..write('numberOfRereads: $numberOfRereads, ')
           ..write('rating: $rating, ')
+          ..write('priority: $priority, ')
           ..write('seriesId: $seriesId, ')
           ..write('createdAtMs: $createdAtMs, ')
           ..write('updatedAtMs: $updatedAtMs')
@@ -2031,6 +2067,7 @@ class LibraryEntriesTableData extends DataClass
     progressVolume,
     numberOfRereads,
     rating,
+    priority,
     seriesId,
     createdAtMs,
     updatedAtMs,
@@ -2046,6 +2083,7 @@ class LibraryEntriesTableData extends DataClass
           other.progressVolume == this.progressVolume &&
           other.numberOfRereads == this.numberOfRereads &&
           other.rating == this.rating &&
+          other.priority == this.priority &&
           other.seriesId == this.seriesId &&
           other.createdAtMs == this.createdAtMs &&
           other.updatedAtMs == this.updatedAtMs);
@@ -2060,6 +2098,7 @@ class LibraryEntriesTableCompanion
   final Value<int?> progressVolume;
   final Value<int?> numberOfRereads;
   final Value<int?> rating;
+  final Value<int?> priority;
   final Value<String> seriesId;
   final Value<int?> createdAtMs;
   final Value<int?> updatedAtMs;
@@ -2072,6 +2111,7 @@ class LibraryEntriesTableCompanion
     this.progressVolume = const Value.absent(),
     this.numberOfRereads = const Value.absent(),
     this.rating = const Value.absent(),
+    this.priority = const Value.absent(),
     this.seriesId = const Value.absent(),
     this.createdAtMs = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
@@ -2085,6 +2125,7 @@ class LibraryEntriesTableCompanion
     this.progressVolume = const Value.absent(),
     this.numberOfRereads = const Value.absent(),
     this.rating = const Value.absent(),
+    this.priority = const Value.absent(),
     required String seriesId,
     this.createdAtMs = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
@@ -2100,6 +2141,7 @@ class LibraryEntriesTableCompanion
     Expression<int>? progressVolume,
     Expression<int>? numberOfRereads,
     Expression<int>? rating,
+    Expression<int>? priority,
     Expression<String>? seriesId,
     Expression<int>? createdAtMs,
     Expression<int>? updatedAtMs,
@@ -2113,6 +2155,7 @@ class LibraryEntriesTableCompanion
       if (progressVolume != null) 'progress_volume': progressVolume,
       if (numberOfRereads != null) 'number_of_rereads': numberOfRereads,
       if (rating != null) 'rating': rating,
+      if (priority != null) 'priority': priority,
       if (seriesId != null) 'series_id': seriesId,
       if (createdAtMs != null) 'created_at_ms': createdAtMs,
       if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
@@ -2128,6 +2171,7 @@ class LibraryEntriesTableCompanion
     Value<int?>? progressVolume,
     Value<int?>? numberOfRereads,
     Value<int?>? rating,
+    Value<int?>? priority,
     Value<String>? seriesId,
     Value<int?>? createdAtMs,
     Value<int?>? updatedAtMs,
@@ -2141,6 +2185,7 @@ class LibraryEntriesTableCompanion
       progressVolume: progressVolume ?? this.progressVolume,
       numberOfRereads: numberOfRereads ?? this.numberOfRereads,
       rating: rating ?? this.rating,
+      priority: priority ?? this.priority,
       seriesId: seriesId ?? this.seriesId,
       createdAtMs: createdAtMs ?? this.createdAtMs,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
@@ -2172,6 +2217,9 @@ class LibraryEntriesTableCompanion
     if (rating.present) {
       map['rating'] = Variable<int>(rating.value);
     }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
     if (seriesId.present) {
       map['series_id'] = Variable<String>(seriesId.value);
     }
@@ -2197,6 +2245,7 @@ class LibraryEntriesTableCompanion
           ..write('progressVolume: $progressVolume, ')
           ..write('numberOfRereads: $numberOfRereads, ')
           ..write('rating: $rating, ')
+          ..write('priority: $priority, ')
           ..write('seriesId: $seriesId, ')
           ..write('createdAtMs: $createdAtMs, ')
           ..write('updatedAtMs: $updatedAtMs, ')
@@ -4199,6 +4248,7 @@ typedef $$LibraryEntriesTableTableCreateCompanionBuilder =
       Value<int?> progressVolume,
       Value<int?> numberOfRereads,
       Value<int?> rating,
+      Value<int?> priority,
       required String seriesId,
       Value<int?> createdAtMs,
       Value<int?> updatedAtMs,
@@ -4213,6 +4263,7 @@ typedef $$LibraryEntriesTableTableUpdateCompanionBuilder =
       Value<int?> progressVolume,
       Value<int?> numberOfRereads,
       Value<int?> rating,
+      Value<int?> priority,
       Value<String> seriesId,
       Value<int?> createdAtMs,
       Value<int?> updatedAtMs,
@@ -4294,6 +4345,11 @@ class $$LibraryEntriesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAtMs => $composableBuilder(
     column: $table.createdAtMs,
     builder: (column) => ColumnFilters(column),
@@ -4372,6 +4428,11 @@ class $$LibraryEntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAtMs => $composableBuilder(
     column: $table.createdAtMs,
     builder: (column) => ColumnOrderings(column),
@@ -4441,6 +4502,9 @@ class $$LibraryEntriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get rating =>
       $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
 
   GeneratedColumn<int> get createdAtMs => $composableBuilder(
     column: $table.createdAtMs,
@@ -4519,6 +4583,7 @@ class $$LibraryEntriesTableTableTableManager
                 Value<int?> progressVolume = const Value.absent(),
                 Value<int?> numberOfRereads = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
+                Value<int?> priority = const Value.absent(),
                 Value<String> seriesId = const Value.absent(),
                 Value<int?> createdAtMs = const Value.absent(),
                 Value<int?> updatedAtMs = const Value.absent(),
@@ -4531,6 +4596,7 @@ class $$LibraryEntriesTableTableTableManager
                 progressVolume: progressVolume,
                 numberOfRereads: numberOfRereads,
                 rating: rating,
+                priority: priority,
                 seriesId: seriesId,
                 createdAtMs: createdAtMs,
                 updatedAtMs: updatedAtMs,
@@ -4545,6 +4611,7 @@ class $$LibraryEntriesTableTableTableManager
                 Value<int?> progressVolume = const Value.absent(),
                 Value<int?> numberOfRereads = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
+                Value<int?> priority = const Value.absent(),
                 required String seriesId,
                 Value<int?> createdAtMs = const Value.absent(),
                 Value<int?> updatedAtMs = const Value.absent(),
@@ -4557,6 +4624,7 @@ class $$LibraryEntriesTableTableTableManager
                 progressVolume: progressVolume,
                 numberOfRereads: numberOfRereads,
                 rating: rating,
+                priority: priority,
                 seriesId: seriesId,
                 createdAtMs: createdAtMs,
                 updatedAtMs: updatedAtMs,

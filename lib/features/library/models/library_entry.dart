@@ -1,3 +1,5 @@
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
+import 'package:mangabaka_app/features/library/services/state_normalizer.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 
 class LibraryEntry {
@@ -8,6 +10,7 @@ class LibraryEntry {
   final int? progressVolume;
   final int? numberOfRereads;
   final int? rating;
+  final int priority;
   final DateTime? updatedAt;
   final DateTime? createdAt;
   final Series series;
@@ -20,6 +23,7 @@ class LibraryEntry {
     this.progressVolume,
     this.numberOfRereads,
     this.rating,
+    this.priority = ReadingPriority.defaultValue,
     this.updatedAt,
     this.createdAt,
     required this.series,
@@ -49,11 +53,19 @@ class LibraryEntry {
       progressVolume: asInt(json['progress_volume']),
       numberOfRereads: asInt(json['number_of_rereads']),
       rating: asInt(json['rating']),
+      priority: ReadingPriority.parse(json['priority']),
       updatedAt: _asDate(json['updated_at']),
       createdAt: _asDate(json['created_at']),
       series: series,
     );
   }
+
+  /// Null unless the series is planned: the account keeps a priority beyond that, but it then
+  /// says nothing about what to read next.
+  late final ReadingPriority? plannedPriority =
+      StateNormalizer.normalize(state) == 'plan_to_read'
+      ? ReadingPriority.of(priority)
+      : null;
 
   /// Lenient: a throw drops the entry, and a full import would then prune it as if deleted.
   static int? asInt(Object? raw) => switch (raw) {
