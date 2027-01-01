@@ -1,6 +1,7 @@
 import 'package:mangabaka_app/core/utils/search_utils.dart';
 import 'package:mangabaka_app/features/browse/models/search_filters.dart';
 import 'package:mangabaka_app/features/library/controllers/library_order_freeze.dart';
+import 'package:mangabaka_app/features/library/helpers/searchable_titles.dart';
 import 'package:mangabaka_app/features/library/services/library_sort.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
 import 'package:mangabaka_app/features/library/constants/library_screen_constants.dart';
@@ -68,10 +69,7 @@ class LibraryFilterHelper {
     final List<LibraryEntry> filtered = allEntries.where((entry) {
       final matchesQuery =
           preparedQuery.isEmpty ||
-          preparedQuery.matches(entry.series.title) ||
-          preparedQuery.matches(entry.series.nativeTitle) ||
-          preparedQuery.matches(entry.series.romanizedTitle) ||
-          entry.series.secondaryTitles.any(preparedQuery.matches);
+          SearchableTitles.of(entry.series).any(preparedQuery.matchesText);
       if (!matchesQuery) return false;
 
       final matchesRating =
