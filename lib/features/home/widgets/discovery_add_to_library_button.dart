@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/motion/app_motion.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
+import 'package:mangabaka_app/core/widgets/design/mb_pressable.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
+import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 
 /// The dropdown only changes the label; the state applies when the main button is pressed.
 class DiscoveryAddToLibraryButton extends StatelessWidget {
@@ -34,9 +35,14 @@ class DiscoveryAddToLibraryButton extends StatelessWidget {
         : context.colors.accent.withValues(alpha: 0.35);
     final fg = context.colors.onAccent;
 
-    final addSection = MbTappable(
-      onTap: enabled ? onAdd : null,
-      pressedScale: 0.975,
+    const end = Radius.circular(AppConstants.pillRadius);
+
+    final addSection = MbPressable(
+      onPressed: onAdd,
+      busy: busy,
+      fill: bg,
+      ringInset: 3,
+      borderRadius: const BorderRadius.horizontal(left: end),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
         child: Row(
@@ -57,25 +63,34 @@ class DiscoveryAddToLibraryButton extends StatelessWidget {
       ),
     );
 
-    final menuSection = PopupMenuButton<String>(
-      enabled: !busy,
-      tooltip: l10n.translate('import_add_as'),
-      color: context.colors.surface,
-      padding: EdgeInsets.zero,
-      onSelected: onStateSelected,
-      itemBuilder: (context) => [
-        for (final state in states)
-          PopupMenuItem(
-            value: state,
-            child: Text(
-              l10n.translate(state),
-              style: AppTypography.sans(color: context.colors.text),
-            ),
+    final menuSection = Shortcuts(
+      shortcuts: MbPressable.shortcuts,
+      child: PopupMenuButton<String>(
+        tooltip: l10n.translate('import_add_as'),
+        color: context.colors.surface,
+        padding: EdgeInsets.zero,
+        onSelected: onStateSelected,
+        // Empty opens nothing. Switched off, it would hand the keyboard to the add button.
+        itemBuilder: (context) => [
+          if (!busy)
+            for (final state in states)
+              PopupMenuItem(
+                value: state,
+                child: Text(
+                  l10n.translate(state),
+                  style: AppTypography.sans(color: context.colors.text),
+                ),
+              ),
+        ],
+        child: FocusRing(
+          borderRadius: const BorderRadius.horizontal(right: end),
+          fill: bg,
+          inset: 3,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
+            child: Icon(Icons.arrow_drop_down_rounded, size: 22, color: fg),
           ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        child: Icon(Icons.arrow_drop_down_rounded, size: 22, color: fg),
+        ),
       ),
     );
 
