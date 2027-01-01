@@ -304,6 +304,8 @@
     "activity_range": "{start} – {end}",
     "activity_day_time": "{day}, {time}",
     "activity_private": "Private",
+    "history": "History",
+    "history_empty": "No history yet",
     "total_series": "Total Series",
     "chapters_read": "Chapters Read",
     "volumes_read": "Volumes Read",

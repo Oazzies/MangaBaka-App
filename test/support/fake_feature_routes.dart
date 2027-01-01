@@ -26,6 +26,12 @@ import 'work_fixtures.dart';
   if (UpcomingFixtures.respond(uri) case final upcoming?) return upcoming;
   if (WorkFixtures.respond(path) case final work?) return work;
   if (path.endsWith('/my/library/bulk/summary')) return fakeBulkSummary(uri);
+  if (RegExp(r'^/v1/my/library/\d+$').hasMatch(path)) {
+    return (200, ActivityFixtures.entry());
+  }
+  if (path.endsWith('/activity') && uri.queryParameters['series_id'] != null) {
+    return (200, ActivityFixtures.history(uri.queryParameters['cursor']));
+  }
   if (path.endsWith('/activity')) {
     return (200, ActivityFixtures.page(uri.queryParameters['cursor']));
   }

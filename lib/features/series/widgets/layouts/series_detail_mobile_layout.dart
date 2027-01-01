@@ -32,6 +32,7 @@ class SeriesDetailMobileLayout extends StatelessWidget {
   final VoidCallback onUpdateNote;
   final LibraryListsService? listsService;
   final VoidCallback? onEditLists;
+  final VoidCallback? onOpenHistory;
   final Function(String)? onAuthorTap;
   final Function(String)? onPublisherTap;
   final Widget Function(double hPadding) buildTabContent;
@@ -53,6 +54,7 @@ class SeriesDetailMobileLayout extends StatelessWidget {
     required this.onUpdateNote,
     this.listsService,
     this.onEditLists,
+    this.onOpenHistory,
     this.onAuthorTap,
     this.onPublisherTap,
     required this.buildTabContent,
@@ -128,6 +130,7 @@ class SeriesDetailMobileLayout extends StatelessWidget {
                       onUpdateNote: onUpdateNote,
                       listsService: listsService,
                       onEditLists: onEditLists,
+                      onOpenHistory: onOpenHistory,
                     ),
                   ),
           ),
