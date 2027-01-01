@@ -69,16 +69,26 @@ void main() {
   String tr(String key) => LocalizationService().translate(key);
   final editor = find.byType(NoteEditorDialog);
 
+  void resize(WidgetTester tester, Size size) {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = size;
+    addTearDown(tester.view.reset);
+  }
+
   /// Leaves [text] in the editor with its save under way.
   Future<void> save(WidgetTester tester, String text) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => _Page(library))),
-            child: const Text('page'),
+        // Each tab has a navigator of its own, and a dialog opens above it.
+        home: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => _Page(library))),
+              child: const Text('page'),
+            ),
           ),
         ),
       ),
@@ -99,10 +109,7 @@ void main() {
     testWidgets('a note that could not be saved stays in the $form', (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = size;
-      addTearDown(tester.view.reset);
+      resize(tester, size);
       final error = find.descendant(
         of: editor,
         matching: find.text(tr('failed_to_update')),
@@ -130,22 +137,31 @@ void main() {
     });
   }
 
-  testWidgets('a save that fails after leaving is still told', (tester) async {
-    await save(tester, 'new');
-    await tester.tap(find.text(tr('cancel')));
-    await tester.pumpAndSettle();
-    library.saves.single.$2.completeError(Exception('offline'));
-    await tester.pump();
-    await tester.pump();
-    expect(
-      find.descendant(
-        of: find.byType(SnackBar),
-        matching: find.text(tr('failed_to_update')),
-      ),
-      findsOneWidget,
+  for (final reopened in [false, true])
+    testWidgets(
+      'a save that fails after leaving is still told, reopened $reopened',
+      (tester) async {
+        resize(tester, const Size(390, 844));
+        await save(tester, 'new');
+        await tester.tap(find.text(tr('cancel')));
+        await tester.pumpAndSettle();
+        if (reopened) {
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+        }
+        library.saves.single.$2.completeError(Exception('offline'));
+        await tester.pump();
+        await tester.pump();
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.text(tr('failed_to_update')),
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 4));
+      },
     );
-    await tester.pumpAndSettle(const Duration(seconds: 4));
-  });
 
   testWidgets('Save waits for its answer and is not sent twice', (
     tester,

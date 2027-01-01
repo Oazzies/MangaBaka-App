@@ -58,6 +58,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
   }
 
   void showUpdateNoteDialog(LibraryEntry entry) {
+    var isOpen = true;
     showNoteEditorForm(
       context,
       initialNote: entry.note,
@@ -67,7 +68,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
           return true;
         } catch (e) {
           // An open editor shows it itself, and would cover this.
-          if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+          if (mounted && !isOpen) {
             AppSnackBar.show(
               context,
               LocalizationService().translate('failed_to_update'),
@@ -77,7 +78,7 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
           return false;
         }
       },
-    );
+    ).whenComplete(() => isOpen = false);
   }
 
   void showUpdateProgressDialog(LibraryEntry entry, {bool isChapter = true}) {
