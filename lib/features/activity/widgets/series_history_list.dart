@@ -53,7 +53,7 @@ class SeriesHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final l10n = LocalizationService();
-    final changes = ActivityText.changes(card, l10n, clearedProgress: true);
+    final changes = ActivityText.changes(card, l10n);
     final updates = ActivityText.updates(card.updateCount, l10n);
     final meta = [
       ActivityText.range(context, card.startedAt, card.endedAt),
