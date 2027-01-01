@@ -19,20 +19,30 @@ class LibraryOwner {
 
   /// Null while a sign-in replaces the tokens: one read then can be of either account.
   Object? _session = Object();
-  Future<void> _signIn = Future.value();
+  Future<void> _lastChange = Future.value();
 
   /// Another one after each sign-in and sign-out: an account read before that says nothing. Never
   /// the same twice during a sign-in.
   Object get session => _session ?? Object();
 
   /// Completes when no sign-in is replacing the tokens.
-  Future<void> get signInDone => _signIn;
+  Future<void> get signInDone => _lastChange;
 
   /// Until the account behind the tokens that [storeTokens] stores is read, nothing of the local
   /// library is sent with them.
-  Future<void> signIn(Future<void> Function() storeTokens) {
-    final run = _replaceTokens(storeTokens);
-    _signIn = run.then((_) {}, onError: (Object _) {});
+  Future<void> signIn(Future<void> Function() storeTokens) =>
+      _inTurn(() => _replaceTokens(storeTokens));
+
+  /// Runs [change] on the stored tokens, unless they are no longer those of [session].
+  Future<void> changeTokens(Object session, Future<void> Function() change) =>
+      _inTurn(() async {
+        if (session == this.session) await change();
+      });
+
+  /// Of two changes at once the storage would end up with tokens of both.
+  Future<void> _inTurn(Future<void> Function() change) {
+    final run = _lastChange.then((_) => change());
+    _lastChange = run.then((_) {}, onError: (Object _) {});
     return run;
   }
 
@@ -40,9 +50,11 @@ class LibraryOwner {
     final prefs = await SharedPreferences.getInstance();
     _session = null;
     try {
+      final wasUnknown = await isUnverified() && await id() == null;
       await prefs.setBool(unverifiedKey, true);
-      // Nobody knows whose these were, so the library that shows them goes too.
-      if ((await _edits?.removeUnclaimed() ?? 0) > 0) await _tryClear();
+      // Nobody knows whose the library is then, nor whose the edits it shows.
+      final unclaimed = await _edits?.removeUnclaimed() ?? 0;
+      if (wasUnknown || unclaimed > 0) await _tryClear();
       await storeTokens();
     } finally {
       _session = Object();
@@ -51,9 +63,11 @@ class LibraryOwner {
     }
   }
 
-  /// [id] as the server names it for this session.
-  Future<void> confirm(String id) async {
-    if (await isUnverified() || await this.id() == null) await reconcile(id);
+  /// [id] as the server names it for [session], which says nothing once another one began.
+  Future<void> confirm(String id, Object session) async {
+    if (await isUnverified() || await this.id() == null) {
+      await reconcile(id, session);
+    }
   }
 
   /// [id] as the device remembers it, for a session from before owners were recorded.
@@ -75,7 +89,8 @@ class LibraryOwner {
   /// A null [id] means the account could not be read: the library is cleared rather than risk a
   /// merge, and the owner is recorded on the next profile load. With unsent edits in it the library
   /// stays, and syncs only once that load tells whose it is.
-  Future<void> reconcile(String? id) async {
+  Future<void> reconcile(String? id, [Object? session]) async {
+    bool isOutdated() => session != null && session != this.session;
     try {
       final prefs = await SharedPreferences.getInstance();
       final previous = prefs.getString(ownerKey);
@@ -86,7 +101,7 @@ class LibraryOwner {
         }
         return;
       }
-      await _claimEdits(id);
+      if (isOutdated()) return;
       if (previous != null && previous != id) {
         _logger.info('Different account signed in; clearing local library');
         if (!await _tryClear()) {
@@ -94,8 +109,11 @@ class LibraryOwner {
           return;
         }
       }
+      if (isOutdated()) return;
       await prefs.setString(ownerKey, id);
-      await prefs.remove(unverifiedKey);
+      // Only now: one saved before is still for the earlier owner.
+      await _claimEdits(id);
+      if (!isOutdated()) await prefs.remove(unverifiedKey);
     } catch (e) {
       _logger.warning('Could not reconcile library owner: $e');
     }

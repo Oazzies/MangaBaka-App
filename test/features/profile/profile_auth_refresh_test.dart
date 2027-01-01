@@ -10,51 +10,17 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_test_helpers.dart';
 
-/// Holds reads of one key until released, to open the gaps a real platform channel has.
-class _GatedStorage extends MemoryAuthStorage {
-  final Map<String, Completer<void>> _gates = {};
-  final Map<String, Completer<void>> _reached = {};
-  final Set<String> failWrites = {};
-  final Map<String, Completer<void>> writeGates = {};
-
-  Future<void> hold(String key) {
-    _gates[key] = Completer<void>();
-    return (_reached[key] = Completer<void>()).future;
-  }
-
-  void release(String key) => _gates.remove(key)?.complete();
-
-  @override
-  Future<String?> read(String key) async {
-    final gate = _gates[key];
-    if (gate != null) {
-      final reached = _reached[key];
-      if (reached != null && !reached.isCompleted) reached.complete();
-      await gate.future;
-    }
-    return super.read(key);
-  }
-
-  @override
-  Future<void> write(String key, String? value) async {
-    if (failWrites.contains(key)) throw const FileSystemException('locked');
-    await writeGates[key]?.future;
-    return super.write(key, value);
-  }
-}
-
 void main() {
-  late _GatedStorage storage;
+  late GatedStorage storage;
   late List<String> refreshedWith;
 
   setUp(() async {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
-    storage = _GatedStorage();
+    storage = GatedStorage();
     refreshedWith = [];
   });
 
@@ -138,64 +104,6 @@ void main() {
         expect(storage.values[AuthStorage.kRefreshToken], 'refresh-3');
       },
     );
-  });
-
-  group('a sign-in', () {
-    ProfileAuthService signingIn(
-      Future<TokenResponse?> Function(String refreshToken) refresher,
-    ) {
-      SharedPreferences.setMockInitialValues({});
-      return ProfileAuthService(
-        storage: storage,
-        network: FakeAuthNetwork(),
-        clearLibrary: () async {},
-        refresher: refresher,
-        authorizer: () async => tokens('theirs', refresh: 'refresh-theirs'),
-      );
-    }
-
-    for (final isRefused in const [false, true]) {
-      test('outlives a refresh begun before it, refused: $isRefused', () async {
-        seedSession(storage, expiresIn: Duration.zero);
-        final refreshed = Completer<TokenResponse?>();
-        final auth = signingIn((_) => refreshed.future);
-        final token = auth.getValidAccessToken();
-        await pumpEventQueue();
-        await auth.login();
-        isRefused
-            ? refreshed.completeError(
-                ApiException(message: '', statusCode: 400),
-              )
-            : refreshed.complete(tokens('mine', refresh: 'refresh-mine'));
-        expect(await token, 'theirs');
-        expect(storage.values[AuthStorage.kAccessToken], 'theirs');
-        expect(storage.values[AuthStorage.kRefreshToken], 'refresh-theirs');
-        expect(auth.isLoggedIn, isTrue);
-      });
-    }
-
-    test('stores all its tokens before one is refreshed', () async {
-      seedSession(storage);
-      final auth = signingIn(
-        (_) async => tokens('theirs-2', refresh: 'refresh-theirs-2'),
-      );
-      final access = storage.writeGates[AuthStorage.kAccessToken] = Completer();
-      final answer = Completer<http.Response>();
-      var sends = 0;
-      final request = auth.sendAuthorized(
-        (_) async => ++sends == 1 ? answer.future : http.Response('', 200),
-      );
-      await pumpEventQueue();
-      final login = auth.login();
-      await pumpEventQueue();
-      storage.writeGates.clear();
-      answer.complete(http.Response('', 401));
-      await pumpEventQueue();
-      access.complete();
-      await Future.wait([login, request]);
-      expect(storage.values[AuthStorage.kAccessToken], 'theirs-2');
-      expect(storage.values[AuthStorage.kRefreshToken], 'refresh-theirs-2');
-    });
   });
 
   test('a session cleared during a refresh stays cleared', () async {

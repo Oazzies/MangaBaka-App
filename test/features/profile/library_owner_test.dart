@@ -11,6 +11,7 @@ void main() {
   late int clears;
   late AppDatabase db;
   late bool clearFails;
+  Future<void> Function()? whileClearing;
   late LibraryOwner owner;
 
   setUp(() async {
@@ -20,8 +21,10 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     clearFails = false;
+    whileClearing = null;
     owner = LibraryOwner(() async {
       clears++;
+      await whileClearing?.call();
       if (clearFails) throw StateError('disk full');
     }, db.unsentEditsDao);
   });
@@ -72,7 +75,7 @@ void main() {
     final session = owner.session;
     await owner.signIn(() async {
       expect(await owner.isSettled(), isFalse);
-      await owner.confirm('a');
+      await owner.confirm('a', owner.session);
     });
     expect(await owner.isSettled(), isFalse);
     expect(owner.session, isNot(session));
@@ -82,6 +85,38 @@ void main() {
     await owner.reconcile('a');
     expect(await owner.isSettled(), isTrue);
     expect(await edits(), {'1': 'a'});
+  });
+
+  test('an account read before a sign-in settles nothing after it', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+    final before = owner.session;
+    await owner.signIn(() async {});
+    await owner.confirm('a', before);
+    expect(await owner.isSettled(), isFalse);
+    await owner.confirm('a', owner.session);
+    expect(await owner.isSettled(), isTrue);
+  });
+
+  test('two sign-ins store their tokens one after the other', () async {
+    SharedPreferences.setMockInitialValues({});
+    final events = <String>[];
+    Future<void> signIn(String who) => owner.signIn(() async {
+      events.add('$who begins');
+      await pumpEventQueue();
+      events.add('$who ends');
+    });
+    await Future.wait([signIn('a'), signIn('b'), owner.signInDone]);
+    expect(events, ['a begins', 'a ends', 'b begins', 'b ends']);
+  });
+
+  test('a library synced for an account nobody read goes with the next '
+      'sign-in', () async {
+    SharedPreferences.setMockInitialValues({});
+    await owner.signIn(() async {});
+    expect(clears, 0);
+    await owner.reconcile(null);
+    await owner.signIn(() async {});
+    expect(clears, 1);
   });
 
   test('a remembered account is taken only when none is recorded', () async {
@@ -94,7 +129,7 @@ void main() {
     SharedPreferences.setMockInitialValues({LibraryOwner.unverifiedKey: true});
     await owner.adopt('b');
     expect(await owner.id(), isNull);
-    await owner.confirm('b');
+    await owner.confirm('b', owner.session);
     expect(await owner.id(), 'b');
   });
 
@@ -115,6 +150,13 @@ void main() {
 
     expect(clears, 1);
     expect((await prefs()).getString(LibraryOwner.ownerKey), 'b');
+  });
+
+  test('an edit for the earlier owner made meanwhile goes too', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+    whileClearing = () => edit('1', 'a');
+    await owner.reconcile('b');
+    expect(await edits(), isEmpty);
   });
 
   test('records nothing when the clear fails', () async {
