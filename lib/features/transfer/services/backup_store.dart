@@ -36,11 +36,13 @@ class BackupStore {
     ).create(recursive: true);
   }
 
-  /// Returns only once the file is on disk and reads back as the same library.
+  /// Returns only once the file is on disk and reads back as the same library. The backup of
+  /// [undoing] stays, however old it is.
   Future<BackupInfo> save(
     AccountSnapshot account, {
     required BackupReason reason,
     Map<int, Series> series = const {},
+    String? undoing,
   }) async {
     try {
       final folder = await _folder();
@@ -59,7 +61,7 @@ class BackupStore {
         entries: account.entries.length,
       );
       await _writeMeta(folder, info);
-      await _prune(folder);
+      await _prune(folder, undoing: undoing);
       _logger.info('Saved a library backup of ${info.entries} entries');
       return info;
     } catch (e, st) {
@@ -137,6 +139,7 @@ class BackupStore {
       record: _record(meta),
       undone: true,
     );
+    await _prune(folder);
   }
 
   Future<ImportRecord?> record(String id) async =>
@@ -209,9 +212,10 @@ class BackupStore {
   Future<AccountSnapshot> read(String id) async =>
       BackupFormat.read(await (await file(id)).readAsString());
 
-  Future<void> _prune(Directory folder) async {
+  Future<void> _prune(Directory folder, {String? undoing}) async {
     try {
       for (final id in (await _ids(folder)).skip(keep)) {
+        if (id == undoing) continue;
         for (final name in ['$id.json', '$id$_meta']) {
           final old = File(p.join(folder.path, name));
           if (old.existsSync()) await old.delete();
