@@ -195,17 +195,23 @@ void main() {
     });
   });
 
-  testWidgets('the tabs fit a narrow phone with large text', (tester) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await loadAppFonts();
-    await pumpScreen(
-      tester,
-      pages: 1,
-      perPage: 1,
-      size: const Size(360, 800),
-    );
-    expect(tester.takeException(), isNull);
+  group('with the app fonts', () {
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await loadAppFonts();
+    });
+
+    testWidgets('the tabs fit a narrow phone with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpScreen(
+        tester,
+        pages: 1,
+        perPage: 1,
+        size: const Size(360, 800),
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('publisher search', () {
