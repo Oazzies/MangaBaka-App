@@ -114,7 +114,7 @@ class ProfileBannerEditor extends StatelessWidget {
                       series.title ??
                       l10n.translate('profile_edit_banner_series_pick'),
                   icon: Icons.menu_book_rounded,
-                  selected: series.id != null,
+                  emphasized: series.id != null,
                   onTap: () => actions.pickBannerSeries(context),
                 ),
               ),

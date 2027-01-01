@@ -57,15 +57,11 @@ class _BrowseFormatPickerState extends State<BrowseFormatPicker> {
       padding: EdgeInsets.zero,
       pills: [
         for (final format in BrowseFormat.values)
-          Semantics(
+          MbPill(
             key: _keys[format],
-            button: true,
+            label: l10n.translate(format.labelKey),
             selected: format == widget.selected,
-            child: MbPill(
-              label: l10n.translate(format.labelKey),
-              selected: format == widget.selected,
-              onTap: () => widget.onSelected(format),
-            ),
+            onTap: () => widget.onSelected(format),
           ),
       ],
     );

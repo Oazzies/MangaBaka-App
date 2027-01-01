@@ -91,7 +91,7 @@ class _SelectAllPill extends StatelessWidget {
               key: const ValueKey('bulk_select_all_matching'),
               label: label,
               icon: Icons.select_all_rounded,
-              selected: true,
+              emphasized: true,
               onTap: shown ? onTap : null,
             ),
           ),
