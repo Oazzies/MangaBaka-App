@@ -90,6 +90,44 @@ void main() {
     expect(filters.tag, ['1', '2']);
   });
 
+  testWidgets('each language chip names its filter and clears only itself', (
+    tester,
+  ) async {
+    var filters = SearchFilters(
+      originalLanguageNot: const ['ja'],
+      availableLanguage: const ['en', 'ja'],
+    );
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => FilterChipsRow(
+            filters: filters,
+            onFiltersChanged: (f) => setState(() => filters = f),
+            metadata: _FakeMetadataService(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('AVAILABLE_IN: LANGUAGE_EN'), findsOneWidget);
+    expect(find.text('AVAILABLE_IN: LANGUAGE_JA'), findsOneWidget);
+    expect(
+      find.text('- ORIGINALLY_PUBLISHED_IN: LANGUAGE_JA'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(RawChip, 'AVAILABLE_IN: LANGUAGE_EN'),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pump();
+
+    expect(filters.availableLanguage, ['ja']);
+    expect(filters.originalLanguageNot, ['ja']);
+  });
+
   testWidgets('a query relabels the sort chip without remounting it', (
     tester,
   ) async {

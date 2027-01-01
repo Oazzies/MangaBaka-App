@@ -10,6 +10,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/filter_sheet_header.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_details_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_categories_section.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_language_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_type_status_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_sort_section.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
@@ -25,6 +26,9 @@ class SearchFilterBottomSheet extends StatefulWidget {
   /// False in a list that is already of one publisher.
   final bool showPublisher;
 
+  /// The library never shows them: it stores no languages to filter on.
+  final bool showLanguages;
+
   const SearchFilterBottomSheet({
     super.key,
     required this.initialFilters,
@@ -32,6 +36,7 @@ class SearchFilterBottomSheet extends StatefulWidget {
     this.showLibrarySorts = false,
     this.relevanceOnly = false,
     this.showPublisher = true,
+    this.showLanguages = true,
   });
 
   @override
@@ -144,6 +149,16 @@ class _SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                               showPublisher: widget.showPublisher,
                             ),
                             const SizedBox(height: 8),
+                            if (widget.showLanguages &&
+                                !widget.showLibrarySorts) ...[
+                              SearchFilterLanguageSection(
+                                filters: _filters,
+                                onFiltersChanged: (newFilters) =>
+                                    setState(() => _filters = newFilters),
+                                l10n: l10n,
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                             SearchFilterDetailsSection(
                               filters: _filters,
                               onFiltersChanged: (newFilters) =>

@@ -53,6 +53,41 @@ void main() {
     expect(find.text('TAGS'), findsOneWidget);
   });
 
+  Future<void> pumpTall(WidgetTester tester, Widget sheet) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: sheet)));
+    await tester.pump();
+  }
+
+  testWidgets('the language filters are offered', (tester) async {
+    await pumpTall(
+      tester,
+      SearchFilterBottomSheet(initialFilters: SearchFilters(), onApply: (_) {}),
+    );
+
+    expect(find.text('AVAILABLE_IN'), findsOneWidget);
+    expect(find.text('ORIGINALLY_PUBLISHED_IN'), findsOneWidget);
+  });
+
+  testWidgets('the library, which stores no languages, does not offer them', (
+    tester,
+  ) async {
+    await pumpTall(
+      tester,
+      SearchFilterBottomSheet(
+        initialFilters: SearchFilters(),
+        showLibrarySorts: true,
+        onApply: (_) {},
+      ),
+    );
+
+    expect(find.text('LICENSED_STATUS'), findsOneWidget);
+    expect(find.text('AVAILABLE_IN'), findsNothing);
+    expect(find.text('ORIGINALLY_PUBLISHED_IN'), findsNothing);
+  });
+
   testWidgets('Reset button clears filters', (WidgetTester tester) async {
     await tester.pumpWidget(createWidgetUnderTest());
     await tester.pump();

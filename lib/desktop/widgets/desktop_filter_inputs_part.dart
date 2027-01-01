@@ -67,29 +67,6 @@ class _RemovableChip extends StatelessWidget {
   }
 }
 
-class _TextAction extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _TextAction({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return DesktopHoverSurface(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Text(
-        label.toUpperCase(),
-        style: AppTypography.display(
-          color: context.colors.accent,
-          fontSize: 11.5,
-        ),
-      ),
-    );
-  }
-}
-
 class _SearchBox extends StatelessWidget {
   final TextEditingController controller;
   final String hint;

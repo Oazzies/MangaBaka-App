@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_categories_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_details_section.dart';
+import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_language_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_sort_section.dart';
 import 'package:mangabaka_app/features/browse/widgets/filters/search_filter_type_status_section.dart';
 import 'package:mangabaka_app/features/series/controllers/series_filter_drawer_controller.dart';
@@ -53,6 +54,12 @@ class SeriesFilterSections extends StatelessWidget {
           l10n: l10n,
           types: SeriesFilterDrawer.types,
           statuses: SeriesFilterDrawer.statuses,
+        ),
+        const SizedBox(height: 8),
+        SearchFilterLanguageSection(
+          filters: filters,
+          onFiltersChanged: onChanged,
+          l10n: l10n,
         ),
         const SizedBox(height: 8),
         SearchFilterDetailsSection(
