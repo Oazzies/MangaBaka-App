@@ -150,16 +150,18 @@ abstract final class ImportReader {
       : entry.title.toLowerCase();
 
   static List<ImportEntry> _clean(List<ImportEntry> entries) {
-    final seen = <String>{};
-    final out = <ImportEntry>[];
+    final byKey = <String, List<ImportEntry>>{};
     for (final entry in entries) {
       if (entry.title.isEmpty && !entry.isIdentified) continue;
-      if (seen.add(keyOf(entry))) out.add(entry);
+      byKey.putIfAbsent(keyOf(entry), () => []).add(entry);
     }
-    if (out.length > maxEntries) {
+    if (byKey.length > maxEntries) {
       throw const TransferException('import_too_many');
     }
-    return out;
+    return [
+      for (final rows in byKey.values)
+        rows.length == 1 ? rows.single : ImportEntry.merged(rows),
+    ];
   }
 
   static final _control = RegExp('[\x01-\x08\x0e-\x1f]');

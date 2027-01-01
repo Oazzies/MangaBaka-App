@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/foundation.dart';
 import 'package:mangabaka_app/features/transfer/models/entry_values.dart';
 
@@ -36,6 +38,33 @@ class ImportEntry {
     this.lists = const [],
     this.ratingStep = 1,
   });
+
+  /// One series its source lists more than once: as far as any of [rows] is, on all their lists,
+  /// and otherwise what the furthest says, with its gaps filled from the others.
+  factory ImportEntry.merged(List<ImportEntry> rows) {
+    num chapter(ImportEntry row) => row.values.chapter ?? 0;
+    num volume(ImportEntry row) => row.values.volume ?? 0;
+    final furthest = rows.reduce((a, b) {
+      final ahead = chapter(b).compareTo(chapter(a));
+      return ahead > 0 || (ahead == 0 && volume(b) > volume(a)) ? b : a;
+    });
+    final ranked = [furthest, ...rows];
+    return ImportEntry(
+      rows.first.title,
+      seriesId: rows.first.seriesId,
+      ids: rows.first.ids,
+      values: EntryValues({
+        for (final field in EntryField.values)
+          field: ranked.map((row) => row.values[field]).nonNulls.firstOrNull,
+        EntryField.chapter: rows.map(chapter).reduce(max),
+        EntryField.volume: rows.map(volume).reduce(max),
+      }),
+      lists: {for (final row in rows) ...row.lists}.toList(),
+      ratingStep: ranked
+          .firstWhere((r) => r.values.rating != null, orElse: () => furthest)
+          .ratingStep,
+    );
+  }
 
   final String title;
 
