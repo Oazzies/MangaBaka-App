@@ -31,20 +31,26 @@ class _MbSpinnerState extends State<MbSpinner>
     duration: const Duration(milliseconds: 1350),
   );
 
+  bool _visible = true;
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.value == null) _controller.repeat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = Visibility.of(context);
+    _turnOrStop();
   }
 
   @override
   void didUpdateWidget(covariant MbSpinner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != null && _controller.isAnimating) {
-      _controller.stop();
-    } else if (widget.value == null && !_controller.isAnimating) {
-      _controller.repeat();
-    }
+    _turnOrStop();
+  }
+
+  /// A hidden tab keeps its animations running, so a ring in one made the app draw every frame.
+  void _turnOrStop() {
+    final turns = widget.value == null && _visible;
+    if (turns == _controller.isAnimating) return;
+    turns ? _controller.repeat() : _controller.stop();
   }
 
   @override
