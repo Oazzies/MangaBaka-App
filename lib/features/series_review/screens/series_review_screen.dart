@@ -68,7 +68,9 @@ class _SeriesReviewScreenState extends State<SeriesReviewScreen> {
         ReviewKind.removed => TransferLabels.tr('review_remove_confirm_title'),
       },
       body: [
-        TransferLabels.tr('${_textKey(kind)}_confirm_body'),
+        kind == ReviewKind.move
+            ? TransferLabels.count('review_move_confirm_body', items.length)
+            : TransferLabels.tr('${_textKey(kind)}_confirm_body'),
         if (items.first.listsLeftOut case final count when count > 0)
           TransferLabels.count('review_lists_left_out', count),
       ].join('\n\n'),

@@ -79,6 +79,7 @@ void main() {
   testWidgets('asks before it moves a series', (tester) async {
     await open(tester);
     await tap(tester, 'review_settle_2');
+    expect(find.textContaining('The old entry is removed'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await settle(tester);
     expect(deps.account.batches, isEmpty);
@@ -97,6 +98,7 @@ void main() {
     await open(tester);
     await tap(tester, 'review_move_all');
     expect(find.text('MOVE 2 SERIES?'), findsOneWidget);
+    expect(find.textContaining('The old entries are removed'), findsOneWidget);
     await confirm(tester);
     expect(
       deps.account.entries.keys,
