@@ -29,16 +29,27 @@ class _SlowProfile extends FakeAuthNetwork {
       MbProfile(id: await id.future, role: 'user', scopes: const []);
 }
 
+/// Writes a key once the gate on it opens.
+class _SlowStorage extends MemoryAuthStorage {
+  final gates = <String, Completer<void>>{};
+
+  @override
+  Future<void> write(String key, String? value) async {
+    await gates[key]?.future;
+    await super.write(key, value);
+  }
+}
+
 void main() {
   final h = OfflineHarness();
   late _SlowProfile network;
-  late MemoryAuthStorage storage;
+  late _SlowStorage storage;
   late ProfileAuthService auth;
 
   setUp(() async {
     await h.setUp();
     network = _SlowProfile();
-    storage = MemoryAuthStorage();
+    storage = _SlowStorage();
     auth = ProfileAuthService(
       storage: storage,
       network: network,
@@ -125,6 +136,44 @@ void main() {
       expect(h.onServer['progress_chapter'], 10);
     });
   }
+
+  test('an edit made while the tokens of somebody else are stored never goes '
+      'out with them', () async {
+    await ownedBy('me');
+    seedSession(storage, access: 'mine');
+    final refresh = storage.gates[AuthStorage.kRefreshToken] = Completer();
+    final expiry = storage.gates[AuthStorage.kAccessTokenExp] = Completer();
+    network.id.complete('me');
+    final answer = Completer<http.Response>();
+    final senders = <String?>[];
+    await h.crud.withServer(
+      (r) async {
+        if (r.method != 'PUT') return h.server.call(r);
+        senders.add(r.headers['Authorization']);
+        return senders.length == 1 ? answer.future : h.server.call(r);
+      },
+      () async {
+        final login = auth.login();
+        await pumpEventQueue();
+        final edit = h.library.updateLibraryEntryProgress(
+          '42',
+          progressChapter: 11,
+        );
+        await pumpEventQueue();
+        refresh.complete();
+        await pumpEventQueue();
+        expect(storage.values[AuthStorage.kAccessToken], 'access');
+        answer.complete(http.Response('', 429, headers: {'retry-after': '0'}));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        network.id = Completer()..complete('someone-else');
+        expiry.complete();
+        await Future.wait([login, edit]);
+      },
+    );
+    expect(senders, isNot(contains('Bearer access')));
+    expect(await auth.libraryOwnerId(), 'someone-else');
+    expect(await h.unsent(), isEmpty);
+  });
 
   test('a tap taken back while signed out never lowers the website', () async {
     await ownedBy('me');

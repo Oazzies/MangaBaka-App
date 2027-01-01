@@ -4,6 +4,10 @@ Future<void> _runRefreshImpl(
   ProfileAuthService self, {
   bool force = false,
 }) async {
+  await self._owner.signInDone;
+  final session = self._owner.session;
+  // What becomes of the refresh then says nothing of the tokens now stored.
+  bool isOutdated() => session != self._owner.session;
   if (!force) {
     final expRaw = await self._storage.read(AuthStorage.kAccessTokenExp);
     if (expRaw == null) {
@@ -43,6 +47,7 @@ Future<void> _runRefreshImpl(
   try {
     response = await (self._refresher ?? self._platformRefresh)(refreshToken);
   } catch (e, st) {
+    if (isOutdated()) return;
     self._logger.severe('Token refresh failed', e, st);
     if (isInvalidGrantError(e)) {
       await _clearSessionImpl(self, fromRefresh: true);
@@ -55,6 +60,7 @@ Future<void> _runRefreshImpl(
     );
   }
 
+  if (isOutdated()) return;
   if (response == null) {
     throw AuthException(
       message: 'Token refresh failed: No response from auth server',
@@ -67,28 +73,17 @@ Future<void> _runRefreshImpl(
 
 const _authorizedContext = 'authorized';
 
-Future<http.Response> _sendReported(Future<http.Response> Function() send) async {
-  try {
-    final response = await send();
-    reportAuthResponse(_authorizedContext, response.statusCode);
-    return response;
-  } catch (e) {
-    reportAuthError(_authorizedContext, e);
-    rethrow;
-  }
-}
-
 Future<http.Response> _sendAuthorizedImpl(
   ProfileAuthService self,
   Future<http.Response> Function(String token) send,
 ) async {
   final token = await self.getValidAccessToken();
-  final response = await _sendReported(() => send(token));
+  final response = await sendReported(_authorizedContext, () => send(token));
   if (response.statusCode != 401) return response;
 
   self._logger.warning('Request rejected with 401; refreshing the session');
   final fresh = await _recoverFromUnauthorizedImpl(self, token);
-  final retried = await _sendReported(() => send(fresh));
+  final retried = await sendReported(_authorizedContext, () => send(fresh));
   if (retried.statusCode != 401) return retried;
 
   self._logger.severe('Request rejected with 401 after a token refresh');

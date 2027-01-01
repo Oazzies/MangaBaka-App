@@ -17,23 +17,38 @@ class LibraryOwner {
 
   LibraryOwner(this._clearLibrary, this._edits);
 
-  Object _session = Object();
+  /// Null while a sign-in replaces the tokens: one read then can be of either account.
+  Object? _session = Object();
+  Future<void> _signIn = Future.value();
 
-  /// Another one after each sign-in and sign-out: an account read before that says nothing.
-  Object get session => _session;
+  /// Another one after each sign-in and sign-out: an account read before that says nothing. Never
+  /// the same twice during a sign-in.
+  Object get session => _session ?? Object();
+
+  /// Completes when no sign-in is replacing the tokens.
+  Future<void> get signInDone => _signIn;
 
   /// Until the account behind the tokens that [storeTokens] stores is read, nothing of the local
   /// library is sent with them.
-  Future<void> signIn(Future<void> Function() storeTokens) async {
+  Future<void> signIn(Future<void> Function() storeTokens) {
+    final run = _replaceTokens(storeTokens);
+    _signIn = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void> _replaceTokens(Future<void> Function() storeTokens) async {
     final prefs = await SharedPreferences.getInstance();
-    _session = Object();
-    await prefs.setBool(unverifiedKey, true);
-    // Nobody knows whose these were, so the library that shows them goes too.
-    if ((await _edits?.removeUnclaimed() ?? 0) > 0) await _tryClear();
-    await storeTokens();
-    _session = Object();
-    // Again: a profile read just before may have settled the earlier account.
-    await prefs.setBool(unverifiedKey, true);
+    _session = null;
+    try {
+      await prefs.setBool(unverifiedKey, true);
+      // Nobody knows whose these were, so the library that shows them goes too.
+      if ((await _edits?.removeUnclaimed() ?? 0) > 0) await _tryClear();
+      await storeTokens();
+    } finally {
+      _session = Object();
+      // Again: a profile read just before may have settled the earlier account.
+      await prefs.setBool(unverifiedKey, true);
+    }
   }
 
   /// [id] as the server names it for this session.

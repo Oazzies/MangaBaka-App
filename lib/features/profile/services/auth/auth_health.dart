@@ -23,6 +23,20 @@ void reportAuthError(String context, Object error) {
   reportApiOutcome(ok: false, context: context, error: error);
 }
 
+Future<http.Response> sendReported(
+  String context,
+  Future<http.Response> Function() send,
+) async {
+  try {
+    final response = await send();
+    reportAuthResponse(context, response.statusCode);
+    return response;
+  } catch (e) {
+    reportAuthError(context, e);
+    rethrow;
+  }
+}
+
 /// invalid_grant (HTTP 400/401) means the refresh token is dead; anything else stays retryable.
 bool isInvalidGrantError(Object e) {
   if (e is ApiException) {

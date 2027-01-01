@@ -108,11 +108,14 @@ extension on ProfileAuthService {
 Future<MbProfile> _loadProfileImpl(ProfileAuthService self) async {
   final session = self._owner.session;
   final profile = await self._network.fetchProfile(self.sendAuthorized);
-  if (session != self._owner.session) return _loadProfileImpl(self);
-  self._cachedProfile = profile;
-  await self._storage.cacheProfile(profile);
-  await self._owner.confirm(profile.id);
-  return profile;
+  if (session == self._owner.session) {
+    self._cachedProfile = profile;
+    await self._storage.cacheProfile(profile);
+    await self._owner.confirm(profile.id);
+    if (session == self._owner.session) return profile;
+  }
+  await self._owner.signInDone;
+  return _loadProfileImpl(self);
 }
 
 Future<MbProfile> _fetchProfileImpl(
