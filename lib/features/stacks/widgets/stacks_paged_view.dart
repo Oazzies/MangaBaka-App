@@ -22,6 +22,7 @@ import 'package:mangabaka_app/features/stacks/widgets/stacks_paged_filter_bar.da
 class StacksPagedView extends StatefulWidget {
   final StacksListSource source;
   final List<Widget> leading;
+  final List<Widget> trailing;
   final StackService service;
   final StackStatusController status;
 
@@ -31,6 +32,7 @@ class StacksPagedView extends StatefulWidget {
     required this.service,
     required this.status,
     this.leading = const [],
+    this.trailing = const [],
   });
 
   @override
@@ -240,18 +242,8 @@ class StacksPagedViewState extends State<StacksPagedView> {
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: pad),
             sliver: SliverToBoxAdapter(
-              child: SizedBox(
-                height: 8,
-                child: Center(
-                  child: _loading && _replacing && !_waiting
-                      ? LinearProgressIndicator(
-                          minHeight: 2,
-                          color: context.colors.accent,
-                          backgroundColor: Colors.transparent,
-                          borderRadius: BorderRadius.circular(1),
-                        )
-                      : null,
-                ),
+              child: StacksReloadLine(
+                active: _loading && _replacing && !_waiting,
               ),
             ),
           ),
@@ -260,6 +252,7 @@ class StacksPagedViewState extends State<StacksPagedView> {
             sliver: _content(),
           ),
           SliverToBoxAdapter(child: _footer()),
+          ...widget.trailing,
         ],
       ),
     );

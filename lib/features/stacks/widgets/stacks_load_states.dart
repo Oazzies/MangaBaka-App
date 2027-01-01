@@ -39,6 +39,28 @@ class _KeptStacksBuilderState extends State<KeptStacksBuilder> {
   );
 }
 
+/// As tall while idle, so the list doesn't move when it loads again.
+class StacksReloadLine extends StatelessWidget {
+  final bool active;
+
+  const StacksReloadLine({super.key, required this.active});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 8,
+    child: Center(
+      child: active
+          ? LinearProgressIndicator(
+              minHeight: 2,
+              color: context.colors.accent,
+              backgroundColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(1),
+            )
+          : null,
+    ),
+  );
+}
+
 class StacksLoadError extends StatelessWidget {
   final Object error;
   final VoidCallback onRetry;

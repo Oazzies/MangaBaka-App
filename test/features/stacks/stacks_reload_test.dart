@@ -158,6 +158,31 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('the last stack and a failed load end above New stack', (
+    tester,
+  ) async {
+    stacks.mineCount = 10;
+    await show(tester, const MyStacksScreen());
+    final button = find.byType(FloatingActionButton);
+    position(tester).jumpTo(position(tester).maxScrollExtent);
+    await tick(tester);
+    expect(
+      tester.getBottomLeft(find.byType(StackCard).last).dy,
+      lessThanOrEqualTo(tester.getTopLeft(button).dy),
+    );
+
+    stacks.fail = true;
+    getIt<StackStatusController>().markListsChanged();
+    await tick(tester);
+    position(tester).jumpTo(position(tester).maxScrollExtent);
+    await tick(tester);
+    expect(
+      tester.getBottomLeft(find.text(t('retry'))).dy,
+      lessThanOrEqualTo(tester.getTopLeft(button).dy),
+    );
+    await disposeApp(tester);
+  });
+
   testWidgets('a changed stack leaves My Stacks where it was', (tester) async {
     await showThreePages(tester);
     position(tester).jumpTo(5000);
