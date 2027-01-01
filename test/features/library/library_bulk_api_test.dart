@@ -184,7 +184,10 @@ void main() {
     Object? outcome;
     slow
         .sendIds([1], const BulkSetState('paused'))
-        .then((_) => outcome = 'done', onError: (Object e) => outcome = e);
+        .then<void>(
+          (_) => outcome = 'done',
+          onError: (Object e) => outcome = e,
+        );
     await tester.pump(const Duration(seconds: 46));
     expect(outcome, 'done');
   });
