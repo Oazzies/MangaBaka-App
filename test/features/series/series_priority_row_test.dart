@@ -131,6 +131,42 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('a newer level from the website wins over a tap on its way', (
+    tester,
+  ) async {
+    final saves = <(ReadingPriority, Completer<bool>)>[];
+    Future<bool> save(ReadingPriority level) {
+      saves.add((level, Completer<bool>()));
+      return saves.last.$2.future;
+    }
+
+    await pumpRow(tester, ReadingPriority.medium, save);
+    await tester.tap(pill(ReadingPriority.high));
+    await pumpRow(tester, ReadingPriority.high, save);
+    await pumpRow(tester, ReadingPriority.low, save);
+    saves.single.$2.complete(true);
+    await tester.pump();
+    await tester.pump();
+    expect(shown(tester), ReadingPriority.low);
+
+    await tester.tap(pill(ReadingPriority.high));
+    expect(saves.last.$1, ReadingPriority.high);
+    expect(saves, hasLength(2));
+    await disposeApp(tester);
+  });
+
+  testWidgets('a level saved before the entry shows it stays put', (
+    tester,
+  ) async {
+    Future<bool> save(ReadingPriority level) async => true;
+    await pumpRow(tester, ReadingPriority.medium, save);
+    await tester.tap(pill(ReadingPriority.high));
+    await tester.pump();
+    await tester.pump();
+    expect(shown(tester), ReadingPriority.high);
+    await disposeApp(tester);
+  });
+
   testWidgets('a refused level jumps back', (tester) async {
     final done = Completer<bool>();
     await pumpRow(tester, ReadingPriority.medium, (_) => done.future);

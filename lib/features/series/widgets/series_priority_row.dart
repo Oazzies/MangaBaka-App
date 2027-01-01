@@ -27,23 +27,29 @@ class _SeriesPriorityRowState extends State<SeriesPriorityRow> {
   /// Shown before the entry holds it: a tap back to the earlier level has to count as a change.
   ReadingPriority? _tapped;
   int _saving = 0;
+  bool _changedSinceTap = false;
 
   ReadingPriority get _shown => _tapped ?? widget.priority;
 
   @override
   void didUpdateWidget(SeriesPriorityRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_saving == 0 && widget.priority != oldWidget.priority) _tapped = null;
+    if (widget.priority == oldWidget.priority) return;
+    _changedSinceTap = true;
+    if (_saving == 0) _tapped = null;
   }
 
   Future<void> _select(ReadingPriority level) async {
     // A save of the same level would still move the series up in Recently Updated.
     if (level == _shown) return;
+    _changedSinceTap = false;
     setState(() => _tapped = level);
     _saving++;
     final saved = await widget.onChanged(level);
     _saving--;
-    if (saved || _saving > 0 || !mounted) return;
+    if (_saving > 0 || !mounted) return;
+    // Until the entry changed it still holds the earlier level, which would flash by.
+    if (saved && !_changedSinceTap) return;
     setState(() => _tapped = null);
   }
 
