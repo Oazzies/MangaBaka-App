@@ -290,10 +290,11 @@ void main() {
       final all = waiting.sendAll();
       await pumpEventQueue();
       h.server.page!.complete();
-      await Future.wait([attempt, all]);
+      await all;
+      expect(h.server.entries[43]!['rating'], 80);
+      await attempt;
       await pumpEventQueue();
     });
-    expect(h.server.entries[43]!['rating'], 80);
     expect(waiting.unsent.value, 0);
   });
 }
