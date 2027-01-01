@@ -28,6 +28,7 @@ void main() {
     String rating = 'safe',
     String state = 'reading',
     String publishers = '[]',
+    String genres = '[]',
     int? chapters,
     int? volumes,
     int? rereads,
@@ -47,6 +48,7 @@ void main() {
             contentRating: drift.Value(rating),
             type: const drift.Value(''),
             publishers: drift.Value(publishers),
+            genres: drift.Value(genres),
             lastUpdated: drift.Value(DateTime.now().toIso8601String()),
           ),
         );
@@ -71,6 +73,8 @@ void main() {
     expect(stats.highestRated, isNull);
     expect(stats.mostReread, isNull);
     expect(stats.topPublishers, isEmpty);
+    expect(stats.topGenres, isEmpty);
+    expect(stats.scoreSpread, isEmpty);
   });
 
   test('totals come from one pass over the library', () async {
@@ -121,12 +125,15 @@ void main() {
 
   test('without highlights only the totals are read', () async {
     await add('1', score: 70, rereads: 2, publishers: '["Shueisha"]');
+    await add('2', genres: '["action"]');
 
     final stats = await service.getStatistics(highlights: false);
-    expect(stats.totals.totalSeries, 1);
+    expect(stats.totals.totalSeries, 2);
     expect(stats.highestRated, isNull);
     expect(stats.mostReread, isNull);
     expect(stats.topPublishers, isEmpty);
+    expect(stats.topGenres, isEmpty);
+    expect(stats.scoreSpread, isEmpty);
   });
 
   test('top publishers count library series per publisher', () async {
@@ -149,6 +156,40 @@ void main() {
     expect(safe.topPublishers.map((p) => p.name).toList(), [
       'Shueisha',
       'Viz Media',
+    ]);
+  });
+
+  test('top genres count library series per genre', () async {
+    await add('1', genres: '["action","drama"]');
+    await add('2', genres: '["drama","drama"]');
+    await add('3', rating: 'erotica', genres: '["romance"]');
+    await add('4', genres: 'not json');
+
+    final all = await service.getStatistics();
+    expect(all.topGenres.map((g) => (g.name, g.count)).toList(), [
+      ('drama', 2),
+      ('action', 1),
+      ('romance', 1),
+    ]);
+
+    final safe = await service.getStatistics(contentPreferences: ['safe']);
+    expect(safe.topGenres.map((g) => g.name).toList(), ['drama', 'action']);
+  });
+
+  test('only the eight most common genres are kept', () async {
+    await add('1', genres: '["a","b","c","d","e","f","g","h","i"]');
+    await add('2', genres: '["i"]');
+
+    final names = (await service.getStatistics()).topGenres.map((g) => g.name);
+    expect(names, ['i', 'a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  });
+
+  test('scores fall into ten steps of ten', () async {
+    for (final (i, score) in [1, 10, 11, 90, 91, 100, 0, null].indexed) {
+      await add('$i', score: score);
+    }
+    expect((await service.getStatistics()).scoreSpread, [
+      2, 1, 0, 0, 0, 0, 0, 0, 1, 2, //
     ]);
   });
 }

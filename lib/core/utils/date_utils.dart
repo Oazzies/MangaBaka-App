@@ -24,6 +24,12 @@ class AppDateUtils {
   static String formatDay(DateTime date, {bool withYear = true}) =>
       DateFormat(withYear ? 'MMM d, yyyy' : 'MMM d', _locale).format(date);
 
+  static String formatMonth(DateTime date) =>
+      DateFormat('MMMM yyyy', _locale).format(date);
+
+  static String formatShortMonth(DateTime date) =>
+      DateFormat('MMM', _locale).format(date);
+
   static String formatTime(DateTime date, {bool use24h = false}) =>
       DateFormat(use24h ? 'HH:mm' : 'h:mm a', _locale).format(date);
 }
