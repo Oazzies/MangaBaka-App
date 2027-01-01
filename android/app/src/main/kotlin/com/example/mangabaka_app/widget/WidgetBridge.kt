@@ -27,7 +27,9 @@ internal class WidgetBridge private constructor(private val context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val store = WidgetStore(context)
 
-    private var app: Host? = null
+    /** More than one when another app opened a link in a task of its own. */
+    private val apps = mutableListOf<Host>()
+    private val app get() = apps.lastOrNull()
     private var background: Host? = null
 
     private var saving: Save? = null
@@ -53,9 +55,9 @@ internal class WidgetBridge private constructor(private val context: Context) {
 
     /** The app closes, and its engine goes with it. */
     fun disconnect(engine: FlutterEngine) {
-        val host = app?.takeIf { it.engine === engine } ?: return
-        app = null
-        target = null
+        val host = apps.find { it.engine === engine } ?: return
+        apps.remove(host)
+        if (apps.isEmpty()) target = null
         saving?.takeIf { it.host === host }?.let { finish(it, isSaved = false) }
         handler.post(::proceed)
     }
@@ -64,7 +66,8 @@ internal class WidgetBridge private constructor(private val context: Context) {
         when (call.method) {
             "attach" -> {
                 host.isReady = false
-                app = host
+                apps.remove(host)
+                apps.add(host)
                 stopBackground { result.success(null) }
             }
             "ready" -> {
@@ -91,7 +94,7 @@ internal class WidgetBridge private constructor(private val context: Context) {
     private val isPlaced get() = WidgetViews.idsOf(context).isNotEmpty()
 
     fun placed(isPlaced: Boolean) {
-        app?.takeIf { it.isReady }?.channel?.invokeMethod("placed", isPlaced)
+        apps.filter { it.isReady }.forEach { it.channel.invokeMethod("placed", isPlaced) }
     }
 
     /** Opens a series in the app, as soon as it can. */
