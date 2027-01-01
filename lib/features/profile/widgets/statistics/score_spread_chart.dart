@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
-import 'package:mangabaka_app/core/widgets/design/mb_skeleton.dart';
 import 'package:mangabaka_app/features/profile/widgets/statistics/statistic_bar_chart.dart';
 
 class ScoreSpreadChart extends StatefulWidget {
-  /// Ten steps of ten points, 1–10 first. Null until they are known.
-  final List<int>? scores;
+  /// Ten steps of ten points, 1–10 first. Empty when nothing is rated.
+  final List<int> scores;
 
   const ScoreSpreadChart({super.key, required this.scores});
 
@@ -24,18 +23,9 @@ class _ScoreSpreadChartState extends State<ScoreSpreadChart> {
 
   @override
   Widget build(BuildContext context) {
-    final scores = widget.scores;
-    if (scores == null) {
-      return const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // An empty label would be a pixel taller than a filled one.
-          StatisticChartHeader(value: '–', label: ' '),
-          SizedBox(height: 16),
-          MbSkeleton(height: StatisticBarChart.height, radius: 12),
-        ],
-      );
-    }
+    final scores = widget.scores.isEmpty
+        ? List<int>.filled(10, 0)
+        : widget.scores;
     var mostCommon = 0;
     for (var i = 1; i < scores.length; i++) {
       if (scores[i] >= scores[mostCommon]) mostCommon = i;

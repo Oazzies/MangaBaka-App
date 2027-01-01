@@ -105,6 +105,43 @@ void main() {
       );
     });
 
+    test('a reread can be announced while finishing', () {
+      expect(
+        chaptersOf([
+          _card(day, chapter: (190, 200), state: 'rereading'),
+          _card(day.add(const Duration(days: 1)), chapter: (200, 5)),
+          _card(day.add(const Duration(days: 2)), chapter: (5, 8)),
+          _card(day.add(const Duration(days: 3)), chapter: (8, 7)),
+        ]),
+        17,
+      );
+    });
+
+    test('a slip that is put right counts only what was added', () {
+      for (final slip in [12, 0, null]) {
+        expect(
+          chaptersOf([
+            _card(day, chapter: (110, 120)),
+            _card(day.add(const Duration(days: 1)), chapter: (120, slip)),
+            _card(day.add(const Duration(days: 2)), chapter: (slip, 122)),
+          ]),
+          12,
+          reason: 'slipped to $slip',
+        );
+      }
+    });
+
+    test('reading on after clearing counts from there', () {
+      expect(
+        chaptersOf([
+          _card(day, chapter: (180, 200)),
+          _card(day.add(const Duration(days: 1)), chapter: (200, 0)),
+          _card(day.add(const Duration(days: 2)), chapter: (0, 3)),
+        ]),
+        23,
+      );
+    });
+
     test('a reread that was called off restarts nothing', () {
       expect(
         chaptersOf([
@@ -176,6 +213,19 @@ void main() {
         last: DateTime(2026, 3),
       );
       expect(chapters(months), [(1, 60), (2, 0), (3, 0)]);
+    });
+
+    test('a slip that is put right later leaves its months as they were', () {
+      final months = readingPerMonth(
+        [
+          _card(DateTime(2026, 1, 9), chapter: (0, 100)),
+          _card(DateTime(2026, 3, 9), chapter: (100, 10)),
+          _card(DateTime(2026, 3, 10), chapter: (10, 101)),
+        ],
+        first: DateTime(2026),
+        last: DateTime(2026, 3),
+      );
+      expect(chapters(months), [(1, 100), (2, 0), (3, 1)]);
     });
 
     test('a correction leaves other series alone', () {
