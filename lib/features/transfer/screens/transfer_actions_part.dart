@@ -84,12 +84,20 @@ mixin _TransferActions on State<TransferScreen> {
     if (mounted) await backups.load();
   }
 
-  Future<void> undo(String backupId) async {
+  Future<void> undo(
+    String backupId, {
+    BackupReason reason = BackupReason.beforeImport,
+  }) async {
+    final isReview = reason == BackupReason.beforeReview;
     final ok = await confirmListAction(
       context,
       icon: Icons.undo_rounded,
-      title: TransferLabels.tr('transfer_undo_title'),
-      body: TransferLabels.tr('transfer_undo_body'),
+      title: TransferLabels.tr(
+        isReview ? 'review_undo_title' : 'transfer_undo_title',
+      ),
+      body: TransferLabels.tr(
+        isReview ? 'review_undo_body' : 'transfer_undo_body',
+      ),
       confirmLabel: TransferLabels.tr('transfer_undo'),
     );
     if (!ok || !mounted) return;
@@ -100,7 +108,7 @@ mixin _TransferActions on State<TransferScreen> {
       return;
     }
     _say(
-      TransferLabels.tr('transfer_undone'),
+      TransferLabels.tr(isReview ? 'review_undone' : 'transfer_undone'),
       detail: _undoDetail(outcome),
       isError: outcome.failed > 0,
     );
@@ -119,7 +127,7 @@ mixin _TransferActions on State<TransferScreen> {
 
   Future<void> onBackup(BackupInfo backup, BackupAction action) =>
       switch (action) {
-        BackupAction.undo => undo(backup.id),
+        BackupAction.undo => undo(backup.id, reason: backup.reason),
         BackupAction.restore => _openFrom(
           ImportSource.mangaBaka,
           () async => [await backups.read(backup)],

@@ -202,6 +202,7 @@ class LibraryScreenState extends State<LibraryScreen>
         LibraryStatusBanners(
           status: status,
           isIncomplete: _session.isIncomplete,
+          entries: _session.entriesStream,
           onDismissError: () => _libraryService.syncStatus.value =
               _libraryService.syncStatus.value.copyWith(clearError: true),
           onImportFullLibrary: _session.importFullLibrary,

@@ -29,6 +29,7 @@ import 'package:mangabaka_app/features/series/screens/series_detail_screen.dart'
 import 'package:mangabaka_app/features/transfer/screens/resolve_conflicts_screen.dart';
 import 'package:mangabaka_app/features/transfer/screens/transfer_screen.dart';
 
+import '../features/series_review/support/fake_series_review.dart';
 import '../features/transfer/support/sample_review.dart';
 import '../support/fixtures.dart';
 import '../support/layout_sweep.dart';
@@ -50,6 +51,7 @@ void main() {
     'import and export': () => const TransferScreen(),
     'resolve conflicts': () =>
         ResolveConflictsScreen(review: sampleReview(), sourceName: 'AniList'),
+    'series to review': sampleSeriesReview,
     'stacks hub': () => const StacksHubScreen(),
     'stack detail': () => const StackDetailScreen(stackId: 501),
     'stack detail (owner)': () =>
