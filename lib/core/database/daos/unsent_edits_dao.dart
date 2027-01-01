@@ -8,11 +8,11 @@ import 'package:mangabaka_app/core/logging/logging_service.dart';
 
 part 'unsent_edits_dao.g.dart';
 
-class WaitingEditRow {
+class UnsentEditRow {
   final UnsentEditsTableData edit;
   final SeriesTableData series;
 
-  const WaitingEditRow({required this.edit, required this.series});
+  const UnsentEditRow({required this.edit, required this.series});
 }
 
 @DriftAccessor(tables: [UnsentEditsTable, SeriesTable, LibraryEntriesTable])
@@ -92,15 +92,30 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
             .go(),
   );
 
-  /// Every edit when [keep] is null.
-  Future<void> removeOtherAccounts(String? keep) =>
-      _guard('Failed to remove unsent edits', () async {
-        final query = delete(unsentEditsTable);
-        if (keep != null) {
-          query.where((t) => t.account.isNull() | t.account.equals(keep).not());
-        }
-        await query.go();
-      });
+  /// Once [account] is known to be the one signed in: edits from before that was known are its
+  /// own, and what another account left is dropped.
+  Future<void> claim(String account) => _guard(
+    'Failed to claim unsent edits',
+    () => transaction(() async {
+      await (update(unsentEditsTable)..where((t) => t.account.isNull())).write(
+        UnsentEditsTableCompanion(account: Value(account)),
+      );
+      await (delete(
+        unsentEditsTable,
+      )..where((t) => t.account.equals(account).not())).go();
+    }),
+  );
+
+  /// Edits of a session that ended before its account was known.
+  Future<void> removeUnclaimed() => _guard(
+    'Failed to remove unsent edits',
+    () => (delete(unsentEditsTable)..where((t) => t.account.isNull())).go(),
+  );
+
+  Future<void> clear() => _guard(
+    'Failed to remove unsent edits',
+    () => delete(unsentEditsTable).go(),
+  );
 
   /// An edit still on its way when the app was closed never got its answer.
   Future<void> markAllWaiting() => _guard(
@@ -111,7 +126,7 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
   );
 
   /// Without the edits that were set back to what the server holds, oldest first.
-  Stream<List<WaitingEditRow>> watchWaiting() {
+  Stream<List<UnsentEditRow>> watchUnsent() {
     final query =
         select(unsentEditsTable).join([
             innerJoin(
@@ -119,15 +134,12 @@ class UnsentEditsDao extends DatabaseAccessor<AppDatabase>
               seriesTable.id.equalsExp(unsentEditsTable.seriesId),
             ),
           ])
-          ..where(
-            unsentEditsTable.isWaiting.equals(true) &
-                unsentEditsTable.value.equalsExp(unsentEditsTable.base).not(),
-          )
+          ..where(unsentEditsTable.value.equalsExp(unsentEditsTable.base).not())
           ..orderBy([OrderingTerm.asc(unsentEditsTable.editedAtMs)]);
     return query.watch().map(
       (rows) => [
         for (final row in rows)
-          WaitingEditRow(
+          UnsentEditRow(
             edit: row.readTable(unsentEditsTable),
             series: row.readTable(seriesTable),
           ),

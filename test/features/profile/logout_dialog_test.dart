@@ -4,12 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/theme/app_theme.dart';
 import 'package:mangabaka_app/core/theme/presets/theme_presets.dart';
-import 'package:mangabaka_app/features/library/models/entry_edit.dart';
-import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
 import 'package:mangabaka_app/features/profile/widgets/dialogs/logout_dialog.dart';
 
 import '../../support/fake_services.dart';
-import '../../support/fixtures.dart';
 
 void main() {
   late FakeWaitingEdits edits;
@@ -19,10 +16,6 @@ void main() {
     edits = FakeWaitingEdits();
     answer = null;
   });
-
-  void leaveWaiting(EntryValues values) => edits.list.value = [
-    WaitingEdit(series: Fixtures.library(1).single.series, values: values),
-  ];
 
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -63,13 +56,13 @@ void main() {
   ) async {
     final sent = Completer<void>();
     edits.onSend = () => sent.future;
-    leaveWaiting({EntryEdit.chapter: 3});
+    edits.unsent.value = 1;
     await open(tester);
     expect(find.text('logout_sending'), findsOneWidget);
     expect(canConfirm(tester), isFalse);
     final height = tester.getSize(find.byType(AlertDialog)).height;
 
-    edits.list.value = const [];
+    edits.unsent.value = 0;
     sent.complete();
     await tester.pumpAndSettle();
     expect(find.text('logout_sent'), findsOneWidget);
@@ -81,7 +74,7 @@ void main() {
     tester,
   ) async {
     edits.onSend = () => Completer<void>().future;
-    leaveWaiting({EntryEdit.chapter: 3, EntryEdit.rating: 80});
+    edits.unsent.value = 2;
     await open(tester);
     await tester.pump(const Duration(seconds: 9));
     expect(canConfirm(tester), isFalse);

@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 
@@ -64,6 +68,76 @@ void main() {
       expect(h.puts, isEmpty);
     });
   }
+
+  for (final (field, changed, edits) in <(String, Object, List<LibraryEdit>)>[
+    (
+      'state',
+      'completed',
+      [
+        (l) => l.updateLibraryEntryState('42', 'paused'),
+        (l) => l.updateLibraryEntryState('42', 'reading'),
+      ],
+    ),
+    (
+      'note',
+      'home',
+      [
+        (l) => l.updateLibraryEntryNote('42', 'train'),
+        (l) => l.updateLibraryEntryNote('42', 'old'),
+      ],
+    ),
+  ]) {
+    test('a $field set back offline leaves the website alone', () async {
+      h.onWebsite({field: changed}, later: false);
+      await h.offline(() async {
+        for (final edit in edits) {
+          await edit(h.library);
+        }
+      });
+      await h.reconnect();
+      await expectBoth({field: changed});
+      expect(h.puts, isEmpty);
+    });
+  }
+
+  test('an edit that fails during a sync is compared before it is sent '
+      'again', () async {
+    h.onWebsite({'progress_chapter': 20}, later: false);
+    h.server.isPaged = true;
+    final put = Completer<http.Response>();
+    final secondPage = Completer<void>();
+    final secondAsked = Completer<void>();
+    var puts = 0;
+    await h.crud.withServer(
+      (r) async {
+        if (r.method == 'PUT') {
+          return puts++ == 0 ? put.future : h.server.call(r);
+        }
+        if (r.url.queryParameters['cursor'] == 'half') {
+          secondAsked.complete();
+          await secondPage.future;
+        }
+        return h.server.call(r);
+      },
+      () async {
+        final edit = tap(h.library, 11);
+        await pumpEventQueue();
+        final sync = h.library.syncLibrary(deep: true);
+        await secondAsked.future;
+        put.completeError(const SocketException('tunnel'));
+        await edit;
+        secondPage.complete();
+        await sync;
+        await h.library.waitingEditsDone;
+      },
+    );
+    expect(puts, 1);
+    expect(h.onServer['progress_chapter'], 20);
+
+    h.server.isPaged = false;
+    await h.reconnect();
+    await expectBoth({'progress_chapter': 20});
+  });
 
   test('a full refresh does not undo or repeat a waiting edit', () async {
     await h.offline(() => tap(h.library, 11));

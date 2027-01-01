@@ -1,4 +1,5 @@
 import 'package:mangabaka_app/core/constants/app_constants.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,27 +11,34 @@ class LibraryOwner {
       '${AppConstants.prefixStorageKey}library_owner_unverified';
 
   final Future<void> Function() _clearLibrary;
-
-  /// Drops the unsent changes of every account but the given one.
-  final Future<void> Function(String id) _keepEditsOf;
+  final UnsentEditsDao? _edits;
   final _logger = LoggingService.logger;
 
-  LibraryOwner(this._clearLibrary, this._keepEditsOf);
+  LibraryOwner(this._clearLibrary, this._edits);
+
+  /// Called before the tokens of a sign-in are stored: until its account is read, nothing of the
+  /// local library may be sent with them.
+  Future<void> beginSignIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(unverifiedKey, true);
+    await _edits?.removeUnclaimed();
+  }
 
   /// A null [id] means the account could not be read: the library is cleared rather than risk a
-  /// merge, and the owner is recorded on the next profile load.
+  /// merge, and the owner is recorded on the next profile load. With unsent edits in it the library
+  /// stays, and syncs only once that load tells whose it is.
   Future<void> reconcile(String? id) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final previous = prefs.getString(ownerKey);
       if (id == null || id.isEmpty) {
         await prefs.setBool(unverifiedKey, true);
-        if (previous != null && await _tryClear()) {
+        if (previous != null && !await _hasEdits() && await _tryClear()) {
           await prefs.remove(ownerKey);
         }
         return;
       }
-      await _dropOtherEdits(id);
+      await _claimEdits(id);
       if (previous != null && previous != id) {
         _logger.info('Different account signed in; clearing local library');
         if (!await _tryClear()) {
@@ -66,18 +74,35 @@ class LibraryOwner {
   Future<String?> id() async =>
       (await SharedPreferences.getInstance()).getString(ownerKey);
 
+  /// Never throws: the session is gone already.
+  Future<void> signOut() async {
+    try {
+      await _edits?.clear();
+    } catch (e, st) {
+      _logger.warning('Could not drop the unsent edits on logout', e, st);
+    }
+    try {
+      if (await _tryClear()) await forget();
+    } catch (e, st) {
+      _logger.warning('Could not forget the library owner', e, st);
+    }
+  }
+
   Future<void> forget() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(ownerKey);
     await prefs.remove(unverifiedKey);
   }
 
+  Future<bool> _hasEdits() async =>
+      (await _edits?.all())?.isNotEmpty ?? false;
+
   /// What is left after a failure is still never sent: each edit names its account.
-  Future<void> _dropOtherEdits(String id) async {
+  Future<void> _claimEdits(String id) async {
     try {
-      await _keepEditsOf(id);
+      await _edits?.claim(id);
     } catch (e, st) {
-      _logger.warning('Could not drop the edits of other accounts', e, st);
+      _logger.warning('Could not claim the unsent edits', e, st);
     }
   }
 

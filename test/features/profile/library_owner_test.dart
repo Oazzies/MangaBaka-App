@@ -1,4 +1,7 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/features/profile/services/auth/library_owner.dart';
@@ -6,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late int clears;
-  late List<String> kept;
+  late AppDatabase db;
   late bool clearFails;
   late LibraryOwner owner;
 
@@ -14,13 +17,29 @@ void main() {
     await resetServiceLocator();
     getIt.registerSingleton<LoggingService>(LoggingService());
     clears = 0;
-    kept = [];
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
     clearFails = false;
     owner = LibraryOwner(() async {
       clears++;
       if (clearFails) throw StateError('disk full');
-    }, (id) async => kept.add(id));
+    }, db.unsentEditsDao);
   });
+
+  Future<void> edit(String seriesId, String? account) => db.unsentEditsDao.save(
+    UnsentEditsTableCompanion.insert(
+      seriesId: seriesId,
+      field: 'rating',
+      value: '80',
+      base: '70',
+      editedAtMs: 1,
+      account: Value(account),
+    ),
+  );
+
+  Future<Map<String, String?>> edits() async => {
+    for (final e in await db.unsentEditsDao.all()) e.seriesId: e.account,
+  };
 
   Future<SharedPreferences> prefs() => SharedPreferences.getInstance();
 
@@ -34,13 +53,39 @@ void main() {
     expect(await owner.isUnverified(), isFalse);
   });
 
-  test('an account keeps only its own unsent edits', () async {
+  test('an account keeps its own unsent edits and those from before it was '
+      'known', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'b'});
+    await edit('1', 'a');
+    await edit('2', 'b');
+    await edit('3', null);
+
+    await owner.reconcile('b');
+    expect(await edits(), {'2': 'b', '3': 'b'});
+  });
+
+  test('a sign-in is unsettled until its account is read', () async {
     SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+    await edit('1', 'a');
+    await edit('2', null);
+
+    await owner.beginSignIn();
+    expect(await owner.isSettled(), isFalse);
+    expect(await edits(), {'1': 'a'});
+
+    await owner.reconcile('a');
+    expect(await owner.isSettled(), isTrue);
+    expect(await edits(), {'1': 'a'});
+  });
+
+  test('an unknown account does not cost the unsent edits', () async {
+    SharedPreferences.setMockInitialValues({LibraryOwner.ownerKey: 'a'});
+    await edit('1', 'a');
 
     await owner.reconcile(null);
-    expect(kept, isEmpty);
-    await owner.reconcile('b');
-    expect(kept, ['b']);
+    expect(clears, 0);
+    expect(await edits(), {'1': 'a'});
+    expect(await owner.isSettled(), isFalse);
   });
 
   test('clears for a different owner, then records it', () async {

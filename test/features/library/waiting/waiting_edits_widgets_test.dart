@@ -121,9 +121,14 @@ void main() {
     edits.notices = notices.stream;
     await pump(tester, EditNotices(edits: edits, child: const SizedBox()));
 
-    notices.add(const EditSavedOnDevice());
+    notices.add(const EditSavedOnDevice(isSignedIn: true));
     await tester.pumpAndSettle();
     expect(find.text('waiting_edit_saved'), findsOneWidget);
+    expect(find.text('waiting_edit_saved_detail'), findsOneWidget);
+
+    notices.add(const EditSavedOnDevice(isSignedIn: false));
+    await tester.pumpAndSettle();
+    expect(find.text('waiting_edit_saved_signed_out'), findsOneWidget);
 
     notices.add(EditRefused(series[0]));
     await tester.pumpAndSettle();

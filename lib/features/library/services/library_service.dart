@@ -50,6 +50,7 @@ abstract class LibraryServiceBase {
     localEdits: localEdits,
     api: authorizedApi,
     account: () => auth.libraryOwnerId(),
+    confirmAccount: () => auth.ensureLibraryOwner(),
     isUnreachable: () => health?.isDown ?? false,
   );
 

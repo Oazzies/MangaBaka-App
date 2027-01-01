@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -182,21 +184,46 @@ void main() {
       await waiting.sendNow();
       await pumpEventQueue();
     });
-    expect(notices.whereType<EditRefused>().map((n) => n.series.title), ['Series 42']);
+    expect(notices.whereType<EditRefused>().map((n) => n.series.title), [
+      'Series 42',
+    ]);
     expect(waiting.list.value, isEmpty);
   });
 
-  test('after a session ended by itself the change waits for the sign-in, and '
-      'signing out drops it', () async {
-    await h.offline(() => rate(90));
-    await waiting.drop(keepAccount: 'someone-else');
-    expect(await h.unsent(), isEmpty);
-
-    await h.offline(() => rate(90));
-    await h.db.customStatement("UPDATE unsent_edits_table SET account = 'me'");
-    await waiting.drop(keepAccount: 'me');
-    expect(await h.unsent(), ['rating']);
-    await waiting.drop();
-    expect(await h.unsent(), isEmpty);
+  test('a session that ended by itself is told apart', () async {
+    h.answers = (_) => http.Response('', 401);
+    await h.run(() async {
+      await start();
+      await rate(90);
+      await pumpEventQueue();
+    });
+    expect(h.crud.auth.isLoggedIn, isFalse);
+    expect(waiting.list.value.changes, 1);
+    expect(notices, [
+      isA<EditSavedOnDevice>().having((n) => n.isSignedIn, 'signed in', false),
+    ]);
   });
+
+  test(
+    'a change still on its way counts as unsent, and is waited for',
+    () async {
+      h.server.arrival = Completer();
+      await h.run(() async {
+        await start();
+        final edit = rate(90);
+        await pumpEventQueue();
+        expect(waiting.list.value, isEmpty);
+        expect(waiting.unsent.value, 1);
+
+        var isDone = false;
+        final all = waiting.sendAll().whenComplete(() => isDone = true);
+        await pumpEventQueue();
+        expect(isDone, isFalse);
+        h.server.arrival!.complete();
+        await Future.wait([all, edit]);
+        await pumpEventQueue();
+      });
+      expect(waiting.unsent.value, 0);
+    },
+  );
 }

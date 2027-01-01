@@ -11,6 +11,7 @@ import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/profile/models/mb_profile.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
+import 'package:mangabaka_app/core/database/database.dart';
 import 'package:mangabaka_app/core/di/service_locator.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_health.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
@@ -32,8 +33,6 @@ class ProfileAuthService extends ChangeNotifier {
   final AuthNetworkClient _network;
 
   final Future<TokenResponse?> Function(String refreshToken)? _refresher;
-  final Future<void> Function() _clearLibrary;
-  final Future<void> Function({String? keepAccount}) _dropEdits;
   final LibraryOwner _owner;
   final Future<TokenResponse?> Function()? _authorizer;
 
@@ -43,26 +42,19 @@ class ProfileAuthService extends ChangeNotifier {
     @visibleForTesting
     Future<TokenResponse?> Function(String refreshToken)? refresher,
     @visibleForTesting Future<void> Function()? clearLibrary,
-    @visibleForTesting Future<void> Function({String? keepAccount})? dropEdits,
+    UnsentEditsDao? unsentEdits,
     @visibleForTesting Future<TokenResponse?> Function()? authorizer,
   }) : _storage = storage ?? AuthStorage(),
        _network = network ?? AuthNetworkClient(),
        _refresher = refresher,
-       _clearLibrary = clearLibrary ?? _clearLibraryFromLocator,
-       _dropEdits = dropEdits ?? _dropEditsFromLocator,
        _owner = LibraryOwner(
          clearLibrary ?? _clearLibraryFromLocator,
-         (id) => (dropEdits ?? _dropEditsFromLocator)(keepAccount: id),
+         unsentEdits,
        ),
        _authorizer = authorizer;
 
   static Future<void> _clearLibraryFromLocator() =>
       getIt<LibraryService>().clearLibrary();
-
-  static Future<void> _dropEditsFromLocator({String? keepAccount}) async {
-    if (!getIt.isRegistered<LibraryService>()) return;
-    await getIt<LibraryService>().waitingEdits.drop(keepAccount: keepAccount);
-  }
 
   MbProfile? _cachedProfile;
   bool _hasSessionCache = false;

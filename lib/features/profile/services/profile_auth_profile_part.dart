@@ -45,6 +45,7 @@ Future<void> _loginImpl(ProfileAuthService self) async {
     }
 
     self._logger.info('OAuth2 authorization successful. Persisting tokens...');
+    await self._owner.beginSignIn();
     await _persistTokensImpl(self, response);
     await _persistGrantedScopesImpl(self, response);
     self._hasSessionCache = true;
@@ -116,9 +117,7 @@ Future<MbProfile> _loadProfileImpl(ProfileAuthService self) async {
   final profile = await self._network.fetchProfile(self.sendAuthorized);
   self._cachedProfile = profile;
   await self._storage.cacheProfile(profile);
-  if (await self._owner.isUnverified()) {
-    await self._owner.reconcile(profile.id);
-  }
+  if (await self._owner.isUnverified()) await self._owner.reconcile(profile.id);
   return profile;
 }
 
@@ -171,19 +170,7 @@ Future<void> _logoutImpl(ProfileAuthService self) async {
     self._grantedScopes = null;
     self._unsavedRefreshToken = null;
     self._hasSessionCache = false;
-
-    try {
-      await self._dropEdits();
-    } catch (e) {
-      self._logger.warning('Failed to drop unsent edits on logout: $e');
-    }
-    try {
-      await self._clearLibrary();
-      await self._owner.forget();
-    } catch (e) {
-      self._logger.warning('Failed to clear library on logout: $e');
-    }
-
+    await self._owner.signOut();
     self._notifyStateChanged();
   } catch (e, st) {
     self._logger.severe('Failed to logout', e, st);

@@ -16,6 +16,7 @@ class EditSender {
     required this.localEdits,
     required this.api,
     required this.account,
+    required this.confirmAccount,
     required this.isUnreachable,
   });
 
@@ -23,6 +24,9 @@ class EditSender {
   final LibraryLocalEdits localEdits;
   final AuthorizedApi api;
   final Future<String?> Function() account;
+
+  /// Throws while the session may belong to another account than the library.
+  final Future<void> Function() confirmAccount;
   final bool Function() isUnreachable;
 
   static final _logger = LoggingService.logger;
@@ -36,12 +40,11 @@ class EditSender {
   final Map<String, Future<void>> _turns = {};
 
   /// False when the server gave no verdict on the edit itself: offline, down, busy or signed out.
-  static bool isRefusal(Object error) => switch (error) {
-    NetworkException() || AuthException() || SessionExpiredException() => false,
-    ApiException(:final statusCode) =>
-      statusCode < 500 && statusCode != 408 && statusCode != 429,
-    _ => true,
-  };
+  static bool isRefusal(Object error) =>
+      error is ApiException &&
+      error.statusCode < 500 &&
+      error.statusCode != 408 &&
+      error.statusCode != 429;
 
   /// Completes once the edit is accepted or waits, and throws only when the server refused it.
   /// [what] names the edit in the log and the error code.
@@ -58,6 +61,12 @@ class EditSender {
     }
     try {
       final isHeldBack = await _inTurn(seriesId, () async {
+        try {
+          await confirmAccount();
+        } catch (_) {
+          await unsent.wait(seriesId, saved.values.keys);
+          rethrow;
+        }
         final values = saved.isStored
             ? await unsent.beginSend(seriesId, saved.values)
             : saved.values;
@@ -111,38 +120,55 @@ class EditSender {
     return run;
   }
 
-  Future<void> _put(String seriesId, EntryValues values, String what) =>
-      localEdits.during(
-        seriesId,
-        values.keys.toSet(),
-        isRefusal: isRefusal,
-        () async {
-          try {
-            final response = await api.send(
-              'Update $what',
-              (client, headers) => client.put(
-                Uri.parse('${LibraryConstants.baseUrl}/$seriesId'),
-                headers: headers,
-                body: jsonEncode(values.toRequest()),
-              ),
+  /// Completes when no edit is on its way for the first time.
+  Future<void> get idle async {
+    await _lastSave;
+    await Future.wait(_turns.values.toList());
+  }
+
+  /// With [keepsRefused] the values stay unsent when the server refuses them.
+  Future<void> _put(
+    String seriesId,
+    EntryValues values,
+    String what, {
+    bool keepsRefused = false,
+  }) {
+    bool isFinal(Object e) => isRefusal(e) && (!keepsRefused || _isGone(e));
+    return localEdits.during(
+      seriesId,
+      values.keys.toSet(),
+      isRefusal: isFinal,
+      () async {
+        try {
+          final response = await api.send(
+            'Update $what',
+            (client, headers) => client.put(
+              Uri.parse('${LibraryConstants.baseUrl}/$seriesId'),
+              headers: headers,
+              body: jsonEncode(values.toRequest()),
+            ),
+          );
+          if (response.statusCode != 200) {
+            throw ApiException(
+              message: 'Failed to update entry $what',
+              statusCode: response.statusCode,
+              responseBody: response.body,
+              code: 'UPDATE_${what.toUpperCase()}_FAILED',
             );
-            if (response.statusCode != 200) {
-              throw ApiException(
-                message: 'Failed to update entry $what',
-                statusCode: response.statusCode,
-                responseBody: response.body,
-                code: 'UPDATE_${what.toUpperCase()}_FAILED',
-              );
-            }
-          } catch (e) {
-            isRefusal(e)
-                ? await unsent.refuse(seriesId, values)
-                : await unsent.wait(seriesId, values.keys);
-            rethrow;
           }
-          await unsent.accept(seriesId, values);
-        },
-      );
+        } catch (e) {
+          isFinal(e)
+              ? await unsent.refuse(seriesId, values)
+              : await unsent.wait(seriesId, values.keys);
+          rethrow;
+        }
+        await unsent.accept(seriesId, values);
+      },
+    );
+  }
+
+  /// The entry left the account, and the next sync takes it from the device.
+  static bool _isGone(Object e) => e is ApiException && e.statusCode == 404;
 
   Future<void>? _sending;
 
@@ -165,9 +191,7 @@ class EditSender {
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
           if (isRefusal(e)) {
-            // The entry is gone from the account, and the next sync takes it from the device.
-            final isGone = e is ApiException && e.statusCode == 404;
-            if (!isGone) onRefused?.call(seriesId);
+            if (!_isGone(e)) onRefused?.call(seriesId);
           } else if (e is! ApiException || ++unanswered == 3) {
             return;
           }
@@ -178,12 +202,28 @@ class EditSender {
     }
   }
 
-  /// Again until nothing is left: the user can change the entry while it is being sent.
+  /// Again until nothing is left: the user can change the entry while it is being sent. Of values
+  /// refused together only the wrong one is undone, so those go out one by one.
   Future<void> _sendWaitingOf(String seriesId) async {
+    var isSplit = false;
+    Object? refusal;
     while (true) {
-      final values = await unsent.beginSendWaiting(seriesId);
-      if (values.isEmpty) return;
-      await _put(seriesId, values, 'waiting');
+      await confirmAccount();
+      final values = await unsent.beginSendWaiting(seriesId, single: isSplit);
+      if (values.isEmpty) break;
+      try {
+        await _put(
+          seriesId,
+          values,
+          'waiting',
+          keepsRefused: values.length > 1,
+        );
+      } catch (e) {
+        if (!isRefusal(e) || _isGone(e)) rethrow;
+        if (values.length == 1) refusal = e;
+        isSplit = true;
+      }
     }
+    if (refusal != null) throw refusal;
   }
 }

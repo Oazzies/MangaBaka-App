@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
+import 'package:mangabaka_app/features/library/services/edits/edit_sender.dart';
 
 import '../library_feed_fake.dart';
 import 'offline_harness.dart';
@@ -90,6 +91,33 @@ void main() {
     expect(refused, ['42']);
     expect((await h.shown())['rating'], 50);
     expect(await h.unsent(), isEmpty);
+  });
+
+  test('one refused value does not take the other changes with it', () async {
+    final refused = <String>[];
+    h.library.editSender.onRefused = refused.add;
+    await h.offline(() async {
+      await h.library.updateLibraryEntryProgress('42', progressChapter: 12000);
+      await h.library.updateLibraryEntryNote('42', 'a long note');
+      await h.library.updateLibraryEntryRating('42', 90);
+    });
+    h.answers = (r) =>
+        r.body.contains('progress_chapter') ? http.Response('', 400) : null;
+    await h.reconnect();
+    expect(h.onServer, containsPair('note', 'a long note'));
+    expect(h.onServer, containsPair('rating', 90));
+    expect(await h.shown(), h.onServer);
+    expect(refused, ['42']);
+    expect(await h.unsent(), isEmpty);
+  });
+
+  test('only an answer of the server counts as a refusal', () {
+    expect(EditSender.isRefusal(DatabaseException(message: 'full')), isFalse);
+    expect(EditSender.isRefusal(StateError('bug')), isFalse);
+    expect(
+      EditSender.isRefusal(ApiException(message: '', statusCode: 400)),
+      isTrue,
+    );
   });
 
   test('one refused series does not hold up the others', () async {

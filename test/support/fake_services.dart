@@ -66,6 +66,9 @@ class FakeWaitingEdits extends Fake implements WaitingEdits {
   final ValueNotifier<List<WaitingEdit>> list = ValueNotifier(const []);
 
   @override
+  final ValueNotifier<int> unsent = ValueNotifier(0);
+
+  @override
   Stream<EditNotice> notices = const Stream.empty();
 
   @override
@@ -73,6 +76,9 @@ class FakeWaitingEdits extends Fake implements WaitingEdits {
     sends++;
     return onSend();
   }
+
+  @override
+  Future<void> sendAll() => sendNow();
 }
 
 class FakeLibrary extends Fake implements LibraryService {

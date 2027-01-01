@@ -19,7 +19,10 @@ sealed class EditNotice {
 
 /// The first change that could not be sent right away.
 class EditSavedOnDevice extends EditNotice {
-  const EditSavedOnDevice();
+  /// False when the session ended, and the change waits for the next sign-in.
+  final bool isSignedIn;
+
+  const EditSavedOnDevice({required this.isSignedIn});
 }
 
 /// The server turned down a change that had been waiting, and its old value is back.

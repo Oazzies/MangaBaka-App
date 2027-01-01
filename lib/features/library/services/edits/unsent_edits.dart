@@ -92,27 +92,37 @@ class UnsentEdits {
         return left;
       });
 
-  /// Every waiting value of the series that differs from what the server holds.
-  Future<EntryValues> beginSendWaiting(String seriesId) =>
-      _database.transaction(() async {
-        final entry = await _database.libraryEntriesDao.getEntryBySeriesId(
-          seriesId,
-        );
-        if (entry == null) return {};
-        final rows = (await _rows(seriesId))
-          ..removeWhere((_, row) => !row.isWaiting);
-        final (setBack, changed) = (<String>[], <EntryEdit, Object?>{});
-        for (final MapEntry(key: field, value: row) in rows.entries) {
-          if (row.value == row.base) {
-            setBack.add(row.field);
-          } else {
-            changed[field] = jsonDecode(row.value);
-          }
-        }
-        await _dao.remove(seriesId, setBack);
-        await _markSent(seriesId, changed);
-        return changed;
-      });
+  /// The waiting values of the series that differ from what the server holds, or a [single] one.
+  Future<EntryValues> beginSendWaiting(
+    String seriesId, {
+    bool single = false,
+  }) => _database.transaction(() async {
+    final entry = await _database.libraryEntriesDao.getEntryBySeriesId(
+      seriesId,
+    );
+    if (entry == null) return {};
+    final rows = await _rows(seriesId);
+    final (setBack, changed) = (<String>[], <EntryEdit, Object?>{});
+    for (final MapEntry(key: field, value: row) in rows.entries) {
+      if (!row.isWaiting) continue;
+      if (row.value == row.base) {
+        setBack.add(row.field);
+      } else if (!single || changed.isEmpty) {
+        changed[field] = jsonDecode(row.value);
+      }
+    }
+    await _dao.remove(seriesId, setBack);
+    if (setBack.isNotEmpty && setBack.length == rows.length) {
+      await _database.libraryEntriesDao.editEntry(
+        seriesId,
+        LibraryEntriesTableCompanion(
+          updatedAtMs: Value(rows.values.first.baseUpdatedAtMs),
+        ),
+      );
+    }
+    await _markSent(seriesId, changed);
+    return changed;
+  });
 
   Future<void> _markSent(String seriesId, EntryValues values) async {
     for (final MapEntry(key: field, :value) in values.entries) {
@@ -209,7 +219,9 @@ class UnsentEdits {
       final field = EntryEdit.named(row.field);
       if (field == null) continue;
       final held = field.encode(website[row.field]);
-      var value = row.value;
+      // Set back, and no sign that the value in between arrived: nothing stands against the website.
+      final isSetBack = row.value == row.base && held != row.sent;
+      var value = isSetBack ? held : row.value;
       if (held != row.base && held != row.sent && held != value) {
         value = field.encode(
           settleClash(

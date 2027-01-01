@@ -38,11 +38,15 @@ class _EditNoticesState extends State<EditNotices> {
     if (!mounted) return;
     final l10n = LocalizationService();
     switch (notice) {
-      case EditSavedOnDevice():
+      case EditSavedOnDevice(:final isSignedIn):
         AppSnackBar.show(
           context,
           l10n.translate('waiting_edit_saved'),
-          detail: l10n.translate('waiting_edit_saved_detail'),
+          detail: l10n.translate(
+            isSignedIn
+                ? 'waiting_edit_saved_detail'
+                : 'waiting_edit_saved_signed_out',
+          ),
           icon: WaitingEditsButton.icon,
           duration: const Duration(seconds: 4),
         );

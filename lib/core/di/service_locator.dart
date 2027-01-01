@@ -39,7 +39,9 @@ void setupServiceLocator() {
 
   getIt.registerSingleton<AppDatabase>(AppDatabase());
 
-  getIt.registerSingleton<ProfileAuthService>(ProfileAuthService());
+  getIt.registerSingleton<ProfileAuthService>(
+    ProfileAuthService(unsentEdits: getIt<AppDatabase>().unsentEditsDao),
+  );
 
   getIt.registerSingleton<MetadataService>(MetadataService());
 

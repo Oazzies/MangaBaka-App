@@ -48,12 +48,17 @@ class WaitingEdits {
   final ValueNotifier<List<WaitingEdit>> _list = ValueNotifier(const []);
   ValueListenable<List<WaitingEdit>> get list => _list;
 
+  final ValueNotifier<int> _unsent = ValueNotifier(0);
+
+  /// The changes in [list] and those on their way right now.
+  ValueListenable<int> get unsent => _unsent;
+
   final StreamController<EditNotice> _notices = StreamController.broadcast();
   Stream<EditNotice> get notices => _notices.stream;
 
   UnsentEditsDao get _dao => _database.unsentEditsDao;
 
-  StreamSubscription<List<WaitingEditRow>>? _rows;
+  StreamSubscription<List<UnsentEditRow>>? _rows;
   AppLifecycleListener? _lifecycle;
   Timer? _timer;
   int _retry = 0;
@@ -61,8 +66,13 @@ class WaitingEdits {
   bool _wasSignedIn = false;
   bool _isLoaded = false;
 
+  /// Never throws: without it a change is still sent when it is made.
   Future<void> start() async {
-    await _dao.markAllWaiting();
+    try {
+      await _dao.markAllWaiting();
+    } catch (e, st) {
+      _logger.severe('Could not pick up the unsent edits', e, st);
+    }
     _sender
       ..onWaits = _onWaits
       ..onRefused = _onRefused;
@@ -79,7 +89,7 @@ class WaitingEdits {
         _sendSoon();
       },
     );
-    _rows = _dao.watchWaiting().listen(
+    _rows = _dao.watchUnsent().listen(
       _onRows,
       onError: (Object e, StackTrace st) =>
           _logger.severe('Error watching the waiting edits', e, st),
@@ -94,11 +104,12 @@ class WaitingEdits {
     _health?.status.removeListener(_onHealthChanged);
     _notices.close();
     _list.dispose();
+    _unsent.dispose();
   }
 
-  void _onRows(List<WaitingEditRow> rows) {
+  void _onRows(List<UnsentEditRow> rows) {
     final bySeries = <String, WaitingEdit>{};
-    for (final row in rows) {
+    for (final row in rows.where((row) => row.edit.isWaiting)) {
       final field = EntryEdit.named(row.edit.field);
       if (field == null) continue;
       bySeries
@@ -115,7 +126,10 @@ class WaitingEdits {
     }
     final isFirst = _isLoaded && _list.value.isEmpty && bySeries.isNotEmpty;
     _list.value = bySeries.values.toList();
-    if (isFirst && _auth.isLoggedIn) _notices.add(const EditSavedOnDevice());
+    _unsent.value = rows.length;
+    if (isFirst) {
+      _notices.add(EditSavedOnDevice(isSignedIn: _auth.isLoggedIn));
+    }
     // The start of the app syncs by itself; this is for when that fails.
     if (!_isLoaded && bySeries.isNotEmpty) _schedule();
     _isLoaded = true;
@@ -158,6 +172,12 @@ class WaitingEdits {
   Future<void> sendNow() =>
       _attempt ??= _send().whenComplete(() => _attempt = null);
 
+  /// As [sendNow], and also waits for what is on its way already.
+  Future<void> sendAll() async {
+    await _sender.idle;
+    await sendNow();
+  }
+
   Future<void> _send() async {
     _timer?.cancel();
     try {
@@ -181,8 +201,4 @@ class WaitingEdits {
     _retry++;
     _timer = Timer(delay, () => unawaited(sendNow()));
   }
-
-  /// Leaves only the changes of [keepAccount], or none.
-  Future<void> drop({String? keepAccount}) =>
-      _dao.removeOtherAccounts(keepAccount);
 }

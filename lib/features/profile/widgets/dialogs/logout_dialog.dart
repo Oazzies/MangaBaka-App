@@ -4,7 +4,6 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_spinner.dart';
-import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
 import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 
 class LogoutDialog extends StatefulWidget {
@@ -12,7 +11,7 @@ class LogoutDialog extends StatefulWidget {
 
   const LogoutDialog({super.key, this.waitingEdits});
 
-  /// Changes that still wait are sent first; what then remains is named as lost.
+  /// Changes that are not sent yet go out first; what then remains is named as lost.
   static Future<bool?> showLogoutConfirmationDialog(
     BuildContext context, {
     WaitingEdits? waitingEdits,
@@ -29,18 +28,17 @@ class _LogoutDialogState extends State<LogoutDialog> {
   static const Duration _sendLimit = Duration(seconds: 10);
 
   final LocalizationService _l10n = LocalizationService();
-  late final bool _hadWaiting =
-      widget.waitingEdits?.list.value.isNotEmpty ?? false;
-  late bool _isSending = _hadWaiting;
+  late final bool _hadUnsent = (widget.waitingEdits?.unsent.value ?? 0) > 0;
+  late bool _isSending = _hadUnsent;
 
   @override
   void initState() {
     super.initState();
-    if (_hadWaiting) _sendWaiting();
+    if (_hadUnsent) _sendUnsent();
   }
 
-  Future<void> _sendWaiting() async {
-    await widget.waitingEdits!.sendNow().timeout(_sendLimit, onTimeout: () {});
+  Future<void> _sendUnsent() async {
+    await widget.waitingEdits!.sendAll().timeout(_sendLimit, onTimeout: () {});
     if (mounted) setState(() => _isSending = false);
   }
 
@@ -86,7 +84,7 @@ class _LogoutDialogState extends State<LogoutDialog> {
             mark: _Mark(icon: Icons.priority_high_rounded, color: c.warning),
             text: _l10n.translate('logout_warning'),
           ),
-          if (_hadWaiting) ...[const SizedBox(height: 8), _waiting(context)],
+          if (_hadUnsent) ...[const SizedBox(height: 8), _unsent(context)],
         ],
       ),
       actions: [
@@ -123,12 +121,11 @@ class _LogoutDialogState extends State<LogoutDialog> {
     );
   }
 
-  Widget _waiting(BuildContext context) {
+  Widget _unsent(BuildContext context) {
     final c = context.colors;
-    return ValueListenableBuilder<List<WaitingEdit>>(
-      valueListenable: widget.waitingEdits!.list,
-      builder: (context, waiting, _) {
-        final count = waiting.changes;
+    return ValueListenableBuilder<int>(
+      valueListenable: widget.waitingEdits!.unsent,
+      builder: (context, count, _) {
         if (count == 0) {
           return _Notice(
             mark: _Mark(icon: Icons.check_rounded, color: c.success),
