@@ -8,13 +8,49 @@ abstract final class SeriesLanguages {
 
   /// Most series first.
   static const common = [
-    'ja', 'en', 'ko', chinese, 'es', 'fr', 'es-la', 'de', 'id', 'it',
+    'ja',
+    'en',
+    'ko',
+    chinese,
+    'es',
+    'fr',
+    'es-la',
+    'de',
+    'id',
+    'it',
   ];
 
   static const others = [
-    'ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'el', 'et', 'eu', 'fi', 'gl',
-    'he', 'hr', 'hu', 'ms', 'nl', 'no', 'pl', 'pt', 'pt-br', 'ro', 'ru',
-    'sr', 'sv', 'th', 'tl', 'tr', 'uk', 'vi',
+    'ar',
+    'bg',
+    'bn',
+    'bs',
+    'ca',
+    'cs',
+    'da',
+    'el',
+    'et',
+    'eu',
+    'fi',
+    'gl',
+    'he',
+    'hr',
+    'hu',
+    'ms',
+    'nl',
+    'no',
+    'pl',
+    'pt',
+    'pt-br',
+    'ro',
+    'ru',
+    'sr',
+    'sv',
+    'th',
+    'tl',
+    'tr',
+    'uk',
+    'vi',
   ];
 
   /// The API matches codes exactly: `zh` alone misses most Chinese series.
@@ -38,8 +74,7 @@ abstract final class SeriesLanguages {
 
   static bool fits(List<String> picked) => toApi(picked).length <= _maxCodes;
 
-  static String nameKey(String code) =>
-      'language_${code.replaceAll('-', '_')}';
+  static String nameKey(String code) => 'language_${code.replaceAll('-', '_')}';
 
   /// [common] in its own order, then [others] by name.
   static List<Map<String, dynamic>> options(LocalizationService l10n) {
