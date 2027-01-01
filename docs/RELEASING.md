@@ -11,7 +11,7 @@ For the maintainer. A release goes from a version bump on `main`, through a tag 
 
 ## Tag
 
-- The tag is `v` plus the pubspec version name, without the build number: `version: 0.5.0+19` is tagged `v0.5.0`. The release workflow fails on a mismatch.
+- The tag is `v` plus the pubspec version name, without the build number: `version: 0.5.0+20` is tagged `v0.5.0`. The release workflow fails on a mismatch.
 - Tag the merge commit on `main` and push the tag:
 
   ```sh
@@ -28,19 +28,25 @@ Pushing the tag (or running **Build and Draft Release** by hand) runs `.github/w
 1. Analyze and test, with the same flags as CI.
 2. Android: `flutter build apk --release --split-per-abi`, signed with the release keystore from the repository secrets.
 3. Windows: `flutter build windows --release`, packaged by Inno Setup from `windows_installer.iss`.
-4. The Windows and Linux files are hashed into `mangabaka-update-manifest.txt`, signed with the `UPDATE_SIGNING_KEY` secret into `mangabaka-update-manifest.txt.sig`.
-5. A **draft** GitHub release `vX.Y.Z` with the APKs, the installer, the signed manifest and generated notes.
+4. The Windows installer is hashed into `mangabaka-update-manifest.txt`, signed with the `UPDATE_SIGNING_KEY` secret into `mangabaka-update-manifest.txt.sig`.
+5. A **draft** GitHub release `MangaBaka App vX.Y.Z` with the APKs, the installer, the signed manifest and generated notes.
 
-Edit the notes, then publish the draft:
+The macOS, iOS and Linux jobs are in the workflow but commented out.
 
-- Tick **Set as a pre-release** for a beta. Store publishing then uses the testing track.
+Rewrite the generated notes for users, in the form of the earlier releases: short bullets under **Features**, **Improvements** and **Fixes**. Then publish the draft:
+
+- Tick **Set as a pre-release** for a beta. Store publishing then uses the testing track, and the in-app updater doesn't offer it: it only looks at the latest release without that mark.
 - Leave it unticked for a stable release. Store publishing then uses the production track.
+
+Google Play gets only the first 500 characters of the notes, so the most important change comes first.
 
 ## Store publishing
 
 Publishing the release runs `.github/workflows/publish-test.yml`. It builds from the tag and uploads to Google Play (the fastlane `publish_to_testing` or `publish_to_production` lane), and to the Microsoft Store, the App Store and the Mac App Store where their credentials are configured. Platforms without credentials are skipped; Android fails loudly instead.
 
 Run it by hand (**Publish Release to App Stores**) to republish a tag, pick a track, or limit the platforms.
+
+A stable release also runs **Update Sideloading Source**, which does nothing as long as no release contains an iOS build.
 
 ## Signing
 
@@ -68,4 +74,4 @@ Before publishing the draft, on the release build itself:
 2. Sign out and sign in again through the browser.
 3. Resize the window down to its 1000×700 minimum. Nothing overflows.
 
-**After publishing**: the previous version offers the update, and the download installs.
+**After publishing**, unless it is marked as a pre-release: the previous version offers the update, and the download installs.

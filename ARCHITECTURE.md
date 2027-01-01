@@ -1,6 +1,6 @@
 # Architecture
 
-MangaBaka App is **feature first**, built on native Flutter state primitives (`ChangeNotifier`, `ValueNotifier`, `ListenableBuilder`, `ValueListenableBuilder`) and `get_it` for dependency injection. Data comes from `api.mangabaka.org`, the user's library is mirrored in a local Drift database, and sign in is OAuth (PKCE on desktop).
+MangaBaka App is **feature first**, built on native Flutter state primitives (`ChangeNotifier`, `ValueNotifier`, `ListenableBuilder`, `ValueListenableBuilder`) and `get_it` for dependency injection. Data comes from `api.mangabaka.org`, the user's library is mirrored in a local Drift database, and sign in is OAuth with PKCE.
 
 Most rules below are enforced by guard tests in `test/guards/`, which scan the source and name the rule they enforce ([docs/TESTING.md](docs/TESTING.md#guard-tests)). Code written before a rule existed is listed in that guard's baseline and is being moved over; new code follows the rule.
 
@@ -8,34 +8,40 @@ Most rules below are enforced by guard tests in `test/guards/`, which scan the s
 
 ```text
 lib/
-├── app/               # Composition root: the app widget, service locator and bootstrap
+├── main.dart          # Entry point and the app widget
 ├── core/
+│   ├── app_bootstrap.dart  # What runs before the first frame
 │   ├── constants/     # App-wide constants and endpoints
 │   ├── database/      # Drift database, tables and DAOs
+│   ├── di/            # The service locator
 │   ├── exceptions/    # Typed AppException hierarchy, ErrorMessages
-│   ├── layout/        # Breakpoints, WidthClass, the DesktopLayout gate
 │   ├── localization/  # LocalizationService and language loading
 │   ├── logging/       # LoggingService and LogRedactor
 │   ├── motion/        # Shared animation durations and curves
+│   ├── navigation/    # ExternalLinks
 │   ├── network/       # ApiClient, retry and rate-limit policy, backend health
 │   ├── settings/      # SettingsManager and persisted preferences
 │   ├── theme/         # Palettes, colour tokens, ThemeController (see its README)
-│   ├── utils/         # Pure helpers and formatters
+│   ├── utils/         # Helpers and formatters
 │   └── widgets/       # Design-system primitives (Mb*, adaptive sheet and form, layout primitives)
 ├── features/
-│   └── <feature>/     # appearance, browse, collections, deeplinks, home, library, lists,
-│       │              # navigation, news, profile, publisher, series, stacks, staff, transfer,
-│       │              # updates
+│   └── <feature>/     # activity, appearance, browse, collections, deeplinks, home, library,
+│       │              # lists, navigation, news, profile, publisher, series, source_lookup,
+│       │              # stacks, staff, transfer, updates
 │       ├── controllers/
 │       ├── models/
 │       ├── screens/
 │       ├── services/
 │       └── widgets/
-├── desktop/           # Desktop shell, pages and widgets
-└── main.dart          # Entry point; hands over to lib/app/
+├── desktop/
+│   ├── desktop_layout.dart  # The DesktopLayout gate
+│   ├── screens/       # Desktop pages and bodies
+│   ├── shell/         # Sidebar and page stack
+│   └── widgets/
+└── shared/            # Route transitions, keyboard and pointer listeners
 ```
 
-`lib/app/` and `lib/core/layout/` arrive with the structure and layout refactors. Until then the app widget lives in `main.dart`, the service locator in `lib/core/di/`, the bootstrap in `lib/core/app_bootstrap.dart`, and `DesktopLayout` in `lib/desktop/`. `lib/shared/` (transitions and pointer listeners) is being folded into `lib/core/`.
+**Planned, not there yet:** the app widget, the service locator and the bootstrap move to `lib/app/`, `DesktopLayout` moves to a new `lib/core/layout/`, and `lib/shared/` is folded into `lib/core/`. The rules and guards below already use the new names; what today's places import against them is in the baseline, or excused in the file.
 
 ## Dependency direction
 
@@ -43,11 +49,11 @@ lib/
 core  ←  features  ←  desktop  ←  app
 ```
 
-- `lib/core/` imports none of the others. It holds what every layer needs and knows nothing about features.
+- `lib/core/` and `lib/shared/` import none of the others. They hold what every layer needs and know nothing about features.
 - A feature may import `core` and other features' public models, services and widgets.
 - Inside a feature, only `screens/` may import `lib/desktop/`, to hand a route to its desktop body. Widgets, controllers and services never do.
 - `lib/desktop/` imports features to reuse their controllers, services and widgets. It never forks them.
-- `lib/app/` is the composition root and may import everything.
+- The composition root may import everything.
 
 ## Feature folders
 
@@ -65,7 +71,7 @@ Subfolders inside these are fine (`widgets/filters/`, `services/import/`). A `ut
 
 ## Dependency injection
 
-- Services and repositories are registered as lazy singletons in the service locator.
+- Services and repositories are registered as singletons in the service locator: lazy, unless the app needs them at startup.
 - `getIt<T>()` is called only in the service locator, the bootstrap, `main.dart`, feature `screens/` and `lib/desktop/screens/`. Everything below a screen receives its dependencies through constructors, so it can be tested with fakes.
 - A service takes the services it needs as constructor parameters.
 - `LocalizationService`, `SettingsManager` and `ThemeController` are ambient singletons reachable from anywhere. No new ones are added.
@@ -105,7 +111,7 @@ Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 ## Layout
 
-Phone portrait, phone landscape, tablets and desktop are handled by width classes and named breakpoints, never orientation. See [docs/LAYOUT.md](docs/LAYOUT.md).
+New layouts are decided by width and named breakpoints, never orientation. See [docs/LAYOUT.md](docs/LAYOUT.md), which also says what is still planned.
 
 ## Testing
 

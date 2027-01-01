@@ -39,7 +39,7 @@ Text('Hi', style: AppTypography.sans(color: context.colors.textMuted))
 | Hover or pressed step of a filled control | `hoverOf(color)` |
 | Drop shadows | `shadowAt(alpha)` (softer automatically on light themes) or `softShadow` |
 | Chrome that recedes behind the page | `backgroundDeep` |
-| Categorical hue (series type) | `CategoryColors.forSeriesType(type, palette)` |
+| Series type or status | `forSeriesType(type)`, `forSeriesStatus(status)` |
 
 Light themes exist, so never assume the background is dark. Something that
 "lightens on hover" should use `hoverOf`, not a blend toward white.
@@ -56,19 +56,22 @@ Light themes exist, so never assume the background is dark. Something that
 | `palette/palette_derivation.dart` | `derivePalette()` turns a few seeds into a full palette that meets the contrast floors (`PaletteContrast`) |
 | `palette/mb_theme_spec.dart` | A user-made theme: seeds, a name, and the share-code format |
 | `palette/color_math.dart` | Contrast, hex, and legible-ink helpers |
-| `presets/theme_presets.dart` | The built-in themes, looked up by stable string id |
+| `presets/` | The built-in themes (`ThemePresets`), looked up by stable string id |
 | `theme_controller.dart` | Resolves settings (mode, dark/light theme ids, accent, custom themes) into palettes. It is the only API for changing them |
 | `mb_colors.dart` / `theme_context.dart` | Put the palette into `ThemeData` and read it back out |
-| `app_theme.dart` | Builds `ThemeData` (every Material component theme) from a palette |
+| `app_theme.dart` / `app_component_themes.dart` | Build `ThemeData` and its Material component themes from a palette |
+| `app_typography.dart` | The fonts and text styles |
+| `category_colors.dart` | An older set of series type colours, left in the search suggestions; use `forSeriesType` |
 | `fixed_colors.dart` | The few colours that deliberately ignore the theme |
 
 ## Adding a token
 
-1. Add the field to `MbPalette`: the constructor, `copyWith`, `lerp` and
-   `tokens`.
+1. Add the field to `MbPalette`: the constructor, `copyWith`, `lerp`,
+   `tokens` and `fromJson`.
 2. Derive it in `derivePalette()`, with a contrast floor if it carries text or
    state.
-3. If it needs a Material component default, set that in `AppTheme.build`.
+3. If it needs a Material component default, set that in
+   `AppComponentThemes`.
 4. `palette_test.dart` covers it across every preset; add it to
    `expectLegible` if it has a legibility requirement.
 
