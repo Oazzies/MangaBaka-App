@@ -148,6 +148,16 @@ void main() {
     expect(phone.published, isEmpty);
   });
 
+  test('a first picture is there also when Android asks early', () async {
+    phone.answer = Completer();
+    final start = service.startInBackground();
+    final run = sync(const []);
+    await pumpEventQueue();
+    phone.answer!.complete();
+    await (start, run).wait;
+    expect(phone.published, isNotEmpty);
+  });
+
   test('covers follow once they arrived', () async {
     await service.startInBackground();
     await sync(const []);

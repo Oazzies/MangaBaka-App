@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -11,6 +12,9 @@ class WidgetPhone {
   bool isPlaced;
   Map<String, Object?>? target;
   bool isBroken = false;
+
+  /// Holds back the answer to `ready`, which other calls may overtake.
+  Completer<void>? answer;
   final calls = <String>[];
   final published = <Map<String, Object?>>[];
 
@@ -28,9 +32,9 @@ class WidgetPhone {
       if (call.method == 'publish') {
         published.add((jsonDecode(call.arguments as String) as Map).cast());
       }
-      return call.method == 'ready'
-          ? {'isPlaced': isPlaced, 'target': target}
-          : null;
+      if (call.method != 'ready') return null;
+      await answer?.future;
+      return {'isPlaced': isPlaced, 'target': target};
     });
     addTearDown(() {
       _messenger.setMockMethodCallHandler(HomeWidgetChannel.channel, null);

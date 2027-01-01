@@ -44,6 +44,9 @@ class HomeWidgetService {
   static const Duration settleTime = Duration(seconds: 1);
 
   bool _isPlaced = false;
+
+  /// The first [sync] can overtake the answer that says whether there is a widget.
+  Future<void> _started = Future.value();
   Timer? _timer;
   StreamSubscription<void>? _changes;
   late final _sources = [
@@ -73,9 +76,11 @@ class HomeWidgetService {
   }
 
   /// For the engine without the app: Android asks for one [sync], and takes the engine down.
-  Future<void> startInBackground() async {
+  Future<void> startInBackground() {
     _channel.listen(onSync: sync, onStop: _stop);
-    _isPlaced = (await _channel.ready()).isPlaced;
+    return _started = _channel.ready().then((start) {
+      _isPlaced = start.isPlaced;
+    });
   }
 
   /// The app is opening and waits for this. A change on its way is safe: it is stored, and the app
@@ -118,6 +123,7 @@ class HomeWidgetService {
   Future<void> sync(List<WidgetTap> taps) async {
     // At once: each is stored before its request, and one that hangs must not hold back the others.
     await Future.wait(taps.map(_save));
+    await _started;
     if (_isPlaced) await publish();
   }
 
