@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -115,6 +116,43 @@ void main() {
       auth.account = 'u2';
       expect(await service().featured(), isNull);
       expect(history.asked, hasLength(2));
+    });
+
+    test('a year without reading is asked again next time', () async {
+      final cards = history.cards;
+      history.cards = [];
+      final reviews = service();
+      expect(await reviews.featured(), isNull);
+      expect(await reviews.featured(), isNull);
+      expect(history.asked, hasLength(1));
+      history.cards = cards;
+      expect(await service().featured(), 2026);
+    });
+
+    test('not when all of it is hidden in the settings', () async {
+      history.cards = [
+        StatisticsFixtures.card(
+          1,
+          DateTime(2026, 5),
+          chapters: 9,
+          contentRating: 'pornographic',
+        ),
+      ];
+      expect(await service().featured(), isNull);
+    });
+
+    test('an answer never lands on the next account', () async {
+      final wait = Completer<void>();
+      history.hold = wait.future;
+      final reviews = service();
+      final answer = reviews.featured();
+      await pumpEventQueue();
+      auth.account = 'u2';
+      wait.complete();
+      expect(await answer, isNull);
+      history.cards = [];
+      auth.account = 'u1';
+      expect(await service().featured(), isNull);
     });
 
     test('a failed check is not remembered', () async {

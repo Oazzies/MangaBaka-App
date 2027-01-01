@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
@@ -25,6 +26,9 @@ class YearInReviewService {
   final AuthorizedApi _api;
   final DateTime Function() _clock;
 
+  /// Kept until the app closes only: a log that is still filling can change it.
+  List<String>? _nothingToFeature;
+
   YearInReviewService({
     required ReadingHistoryService history,
     required AppDatabase database,
@@ -42,8 +46,8 @@ class YearInReviewService {
     for (var year = _clock().year - 1; year >= firstYear; year--) year,
   ];
 
-  /// Last year through January and February, if the account read anything in it. The answer is
-  /// kept on the device: a year that is over does not change.
+  /// Last year through January and February, if the account read anything in it that the
+  /// settings show. That it did is kept on the device: a year that is over does not change.
   Future<int?> featured() async {
     final now = _clock();
     final year = now.year - 1;
@@ -51,20 +55,26 @@ class YearInReviewService {
     if (account == null || now.month > DateTime.february || year < firstYear) {
       return null;
     }
+    final hidden = ContentRatingFilter.excludedByPreference();
+    final asked = [account, '$year', ...hidden];
+    if (listEquals(_nothingToFeature, asked)) return null;
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getStringList(_featuredKey) case [
-      final owner,
-      final known,
-      final read,
-    ] when owner == account && known == '$year') {
-      return bool.parse(read) ? year : null;
-    }
+    if (listEquals(prefs.getStringList(_featuredKey), asked)) return year;
+
     final read = await _history.hasAny(
       DateTime(year),
-      (card) => isInYear(card, year) && isReading(card),
+      (card) =>
+          isInYear(card, year) &&
+          isReading(card) &&
+          !hidden.contains(card.series.contentRating.toLowerCase()),
     );
-    await prefs.setStringList(_featuredKey, [account, '$year', '$read']);
-    return read ? year : null;
+    if (_auth.cachedProfile?.id != account) return null;
+    if (!read) {
+      _nothingToFeature = asked;
+      return null;
+    }
+    await prefs.setStringList(_featuredKey, asked);
+    return year;
   }
 
   Future<YearInReview> load(int year) async {
