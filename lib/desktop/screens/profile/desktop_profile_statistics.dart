@@ -16,8 +16,7 @@ class DesktopProfileCharts extends StatelessWidget {
 
   final ReadingHistoryController history;
 
-  /// Null until they are known, empty when nothing is rated.
-  final List<int>? scores;
+  final List<int> scores;
 
   const DesktopProfileCharts({
     super.key,
@@ -42,12 +41,11 @@ class DesktopProfileCharts extends StatelessWidget {
         ),
       ),
     );
-    final spread = scores?.isEmpty ?? false
-        ? null
-        : _card(
-            l10n.translate('score_spread'),
-            ScoreSpreadChart(scores: scores),
-          );
+    // Also while nothing is rated, so the months keep their width when the scores come in.
+    final spread = _card(
+      l10n.translate('score_spread'),
+      ScoreSpreadChart(scores: scores),
+    );
     return DerivedLayoutBuilder<bool>(
       derive: (constraints) => constraints.maxWidth >= _besideFrom,
       // One Flex in both layouts, so a chart keeps what was picked.
@@ -63,14 +61,12 @@ class DesktopProfileCharts extends StatelessWidget {
             fit: beside ? FlexFit.tight : FlexFit.loose,
             child: months,
           ),
-          if (spread != null) ...[
-            const SizedBox(width: _gap, height: _gap),
-            Flexible(
-              flex: beside ? 1 : 0,
-              fit: beside ? FlexFit.tight : FlexFit.loose,
-              child: spread,
-            ),
-          ],
+          const SizedBox(width: _gap, height: _gap),
+          Flexible(
+            flex: beside ? 1 : 0,
+            fit: beside ? FlexFit.tight : FlexFit.loose,
+            child: spread,
+          ),
         ],
       ),
     );

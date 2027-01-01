@@ -23,7 +23,7 @@ extension _DesktopProfileSections on DesktopProfileScreenState {
         DesktopProfileCharts(
           key: const ValueKey('charts'),
           history: readingHistory,
-          scores: statisticsSettled ? statistics.scoreSpread : null,
+          scores: statistics.scoreSpread,
         ),
         if (inline)
           for (final card in _countCards(l10n)) ...[

@@ -29,7 +29,7 @@ void main() {
     addTearDown(history.dispose);
     await tester.runAsync(history.load);
 
-    Future<(Rect, State)> withScores(List<int>? scores) async {
+    Future<(Rect, State)> withScores(List<int> scores) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.build(inkPalette, showTooltips: false),
@@ -44,13 +44,9 @@ void main() {
       return (tester.getRect(chart), tester.state(chart));
     }
 
-    final waiting = await withScores(null);
+    final waiting = await withScores(const []);
     final height = tester.getSize(find.byType(DesktopProfileCharts)).height;
     expect(await withScores(StatisticsFixtures.full.scoreSpread), waiting);
     expect(tester.getSize(find.byType(DesktopProfileCharts)).height, height);
-
-    final (alone, state) = await withScores(const []);
-    expect(alone.width, greaterThan(waiting.$1.width));
-    expect(state, waiting.$2);
   });
 }
