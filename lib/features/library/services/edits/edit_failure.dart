@@ -22,7 +22,8 @@ abstract final class EditFailure {
 
   /// Sure that the server changed nothing: it said so, or no connection came about.
   static bool neverArrived(Object error) => switch (error) {
-    ApiException(:final statusCode) => statusCode < 500 && statusCode != 408,
+    ApiException(:final statusCode) =>
+      statusCode >= 300 && statusCode < 500 && statusCode != 408,
     AuthException() || SessionExpiredException() => true,
     NetworkException(originalError: SocketException(:final message)) =>
       message.startsWith('Failed host lookup') ||

@@ -24,6 +24,11 @@ void main() {
       (lost(const SocketException('Connection reset by peer')), false),
       (lost(http.ClientException('Connection closed')), false),
       (NetworkException(message: '', code: 'TIMEOUT'), false),
+      (lost(const HandshakeException()), true),
+      (SessionExpiredException(), true),
+      (ApiException(message: '', statusCode: 204), false),
+      (ApiException(message: '', statusCode: 302), true),
+      (ApiException(message: '', statusCode: 408), false),
       (ApiException(message: '', statusCode: 502), false),
     ]) {
       expect(EditFailure.neverArrived(error), neverArrived, reason: '$error');
