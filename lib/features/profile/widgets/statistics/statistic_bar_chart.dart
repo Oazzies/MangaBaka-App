@@ -90,16 +90,20 @@ class _Bar extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     heightFactor: math.max(share, _minShare),
                     child: Center(
-                      child: AnimatedContainer(
-                        duration: AppMotion.fast,
+                      child: ConstrainedBox(
                         constraints: const BoxConstraints(
                           maxWidth: StatisticBarChart._maxBarWidth,
                         ),
-                        decoration: BoxDecoration(
-                          color: bar.value <= 0
-                              ? c.surfaceRaised
-                              : c.accent.withValues(alpha: selected ? 1 : 0.4),
-                          borderRadius: BorderRadius.circular(5),
+                        child: AnimatedContainer(
+                          duration: AppMotion.fast,
+                          decoration: BoxDecoration(
+                            color: bar.value <= 0
+                                ? c.surfaceRaised
+                                : c.accent.withValues(
+                                    alpha: selected ? 1 : 0.4,
+                                  ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
                         ),
                       ),
                     ),

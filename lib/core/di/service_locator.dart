@@ -8,7 +8,6 @@ import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/lists/services/library_lists_service.dart';
 import 'package:mangabaka_app/features/profile/services/profile_auth_service.dart';
 import 'package:mangabaka_app/features/profile/services/snapshot_service.dart';
-import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
 import 'package:mangabaka_app/features/profile/services/statistics_service.dart';
 import 'package:mangabaka_app/core/logging/logging_service.dart';
 import 'package:mangabaka_app/core/network/backend_health_service.dart';
@@ -27,6 +26,8 @@ import 'package:mangabaka_app/features/source_lookup/services/source_lookup_serv
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 // import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
 import 'package:mangabaka_app/features/activity/services/activity_service.dart';
+// import-direction-ok: the composition root, moving to lib/app (ARCHITECTURE.md)
+import 'package:mangabaka_app/features/profile/services/reading_history_service.dart';
 
 final getIt = GetIt.instance;
 
