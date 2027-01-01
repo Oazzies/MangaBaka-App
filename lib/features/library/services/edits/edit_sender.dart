@@ -6,6 +6,7 @@ import 'package:mangabaka_app/features/library/constants/library_constants.dart'
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/edits/edit_failure.dart';
+import 'package:mangabaka_app/features/library/services/edits/series_turns.dart';
 import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 
@@ -42,7 +43,7 @@ class EditSender {
   /// Called with the series whose waiting edits the server turned down, once the others are sent.
   void Function(List<String> seriesIds)? onRefused;
 
-  final Map<String, Future<void>> _turns = {};
+  final turns = SeriesTurns();
 
   /// Completes once the edit is accepted or waits, and throws only when the server refused it.
   /// [what] names the edit in the log and the error code.
@@ -58,7 +59,7 @@ class EditSender {
       return;
     }
     try {
-      final isHeldBack = await _inTurn(seriesId, () async {
+      final isHeldBack = await turns.run(seriesId, () async {
         final Object session;
         try {
           session = await _confirmAccount();
@@ -131,23 +132,10 @@ class EditSender {
     return save;
   }
 
-  /// Writes for one series go out one at a time: they carry absolute values, and two requests in
-  /// flight can land out of order and leave the server behind the local copy.
-  Future<T> _inTurn<T>(String seriesId, Future<T> Function() send) {
-    final previous = _turns[seriesId] ?? Future<void>.value();
-    final run = previous.then((_) => send());
-    final settled = run.then<void>((_) {}, onError: (Object _) {});
-    _turns[seriesId] = settled;
-    settled.whenComplete(() {
-      if (identical(_turns[seriesId], settled)) _turns.remove(seriesId);
-    });
-    return run;
-  }
-
   /// Completes when no edit is on its way for the first time.
   Future<void> get idle async {
     await _lastSave;
-    await Future.wait(_turns.values.toList());
+    await turns.idle;
   }
 
   /// With [keepsRefused] the values stay unsent when the server refuses them.
@@ -235,7 +223,7 @@ class EditSender {
         if (!isMine || !rows.any((r) => r.isWaiting)) continue;
         if (!unsent.isCompared(seriesId, by: sync)) continue;
         try {
-          await _inTurn(seriesId, () => _sendWaitingOf(seriesId));
+          await turns.run(seriesId, () => _sendWaitingOf(seriesId));
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
           if (EditFailure.isRefusal(e)) {
