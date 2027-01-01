@@ -8,6 +8,7 @@ import 'package:mangabaka_app/features/transfer/models/import_record.dart';
 import 'package:mangabaka_app/features/transfer/services/account_reader.dart';
 import 'package:mangabaka_app/features/transfer/services/account_writer.dart';
 import 'package:mangabaka_app/features/transfer/services/backup_store.dart';
+import 'package:mangabaka_app/features/transfer/services/filled_dates.dart';
 
 /// The lists and deletes an import needs besides writing entries.
 class AccountActions {
@@ -44,6 +45,7 @@ class LibraryImporter {
   final AccountReader _reader;
   final BackupStore _backups;
   final AccountWriter _writer;
+  late final FilledDates _dates = FilledDates(_reader.read, _writer);
   final AccountActions _actions;
   final Future<Map<int, Series>> Function()? _knownSeries;
 
@@ -256,7 +258,9 @@ class LibraryImporter {
         },
     ], insertOnly: false);
 
-    final after = await _reader.read();
+    final (after, _) = await _dates.clear(await _reader.read(), {
+      for (final old in restore) old.seriesId: old.values,
+    });
     final failedRemovals = remove.where((id) => after[id] != null).length;
     final failedRestores = restore
         .where((old) => after[old.seriesId]?.values != old.values)

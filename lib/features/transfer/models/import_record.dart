@@ -42,9 +42,7 @@ class PlannedWrite {
   /// Whether [entry] holds what this write asked for.
   bool isIn(AccountEntry? entry) =>
       entry != null &&
-      values.fields.every(
-        (f) => EntryComparison.same(f, entry.values[f], values[f]),
-      ) &&
+      EntryComparison.holds(entry.values, values) &&
       (listIds == null || setEquals(entry.listIds, listIds));
 
   /// Longer than an import takes, so an entry saved after it was saved by something else.
@@ -76,10 +74,7 @@ class PlannedWrite {
       EntryField.finishDate => now.finishDate,
       _ => null,
     };
-    if (date == null) return false;
-    final day = DateTime.utc(at.year, at.month, at.day);
-    // Its day can be the one before or after the day here.
-    return DateTime.parse('${date}T00:00Z').difference(day).inDays.abs() <= 1;
+    return date != null && EntryComparison.isFilledAt(date, at);
   }
 
   PlannedWrite withAfter(AccountEntry? entry) => PlannedWrite(
