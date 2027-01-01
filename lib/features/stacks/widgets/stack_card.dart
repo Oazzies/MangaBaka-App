@@ -52,8 +52,23 @@ class _StackCardState extends State<StackCard> {
 
   void _openOwner() {
     final username = stack.owner.username;
-    if (username != null) PublicProfileScreen.open(context, username);
+    if (username == null) return;
+    _releaseSearch();
+    PublicProfileScreen.open(context, username);
   }
+
+  void _open() {
+    _releaseSearch();
+    StackDetailScreen.open(
+      context,
+      id: stack.id,
+      initial: stack,
+      asOwner: widget.showVisibility,
+    );
+  }
+
+  /// A focused field gets the focus back on return, and with it the keyboard.
+  void _releaseSearch() => FocusManager.instance.primaryFocus?.unfocus();
 
   @override
   void dispose() {
@@ -132,14 +147,7 @@ class _StackCardState extends State<StackCard> {
         onExit: (_) => _exit(),
         child: MbTappable(
           pressedScale: 0.97,
-          onTap:
-              widget.onTap ??
-              () => StackDetailScreen.open(
-                context,
-                id: stack.id,
-                initial: stack,
-                asOwner: widget.showVisibility,
-              ),
+          onTap: widget.onTap ?? _open,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
