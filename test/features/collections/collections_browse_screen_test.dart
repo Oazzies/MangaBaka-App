@@ -16,6 +16,8 @@ import 'package:mangabaka_app/features/publisher/services/publisher_search_servi
 import 'package:mangabaka_app/features/series/models/series_collection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/test_app.dart';
+
 class _FakeCollections extends Fake implements CollectionService {
   final int pages;
   final int perPage;
@@ -191,6 +193,19 @@ void main() {
       await pumpScreen(tester, pages: 1, perPage: 60);
       expect(find.byType(CollectionCard).evaluate().length, lessThan(30));
     });
+  });
+
+  testWidgets('the tabs fit a narrow phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await loadAppFonts();
+    await pumpScreen(
+      tester,
+      pages: 1,
+      perPage: 1,
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   group('publisher search', () {
