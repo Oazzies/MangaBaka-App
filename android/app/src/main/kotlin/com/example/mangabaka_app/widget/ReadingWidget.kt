@@ -47,6 +47,9 @@ class ReadingWidget : AppWidgetProvider() {
             WidgetJob.schedule(context, delayMillis = 0)
             // An app that was never opened is not allowed to run a job.
             WidgetBridge.of(context).sync {}
+        } else if (store.taps.all.isNotEmpty()) {
+            // A restart of the phone loses a job that was planned only just before it.
+            WidgetBridge.of(context).tapped()
         }
     }
 
