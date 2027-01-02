@@ -75,7 +75,7 @@ internal class WidgetBridge private constructor(private val context: Context) {
             }
             "ready" -> {
                 host.isReady = true
-                val isApp = host === app
+                val isApp = host in apps
                 result.success(mapOf("isPlaced" to isPlaced, "target" to target.takeIf { isApp }))
                 if (isApp) {
                     target = null
@@ -100,9 +100,9 @@ internal class WidgetBridge private constructor(private val context: Context) {
         apps.filter { it.isReady }.forEach { it.channel.invokeMethod("placed", isPlaced) }
     }
 
-    /** Opens a series in the app, as soon as it can. */
-    fun open(target: Map<String, Any?>) {
-        val host = app?.takeIf { it.isReady }
+    /** Opens a series in the app of [engine], or in the one that is starting, as soon as it can. */
+    fun open(target: Map<String, Any?>, engine: FlutterEngine?) {
+        val host = apps.find { it.engine === engine && it.isReady }
         if (host == null) this.target = target else host.channel.invokeMethod("open", target)
     }
 

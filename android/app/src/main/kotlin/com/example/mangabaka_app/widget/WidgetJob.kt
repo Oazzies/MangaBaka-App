@@ -7,33 +7,35 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import android.os.PersistableBundle
+import android.os.SystemClock
 
 /** Saves the taps some time after the last one, also while the app is closed. */
 class WidgetJob : JobService() {
-    private var onDone: ((isDone: Boolean) -> Unit)? = null
-
     override fun onStartJob(params: JobParameters): Boolean {
-        isRunning = true
+        val run = params.extras.getLong(RUN)
         val onDone = { isDone: Boolean ->
-            isRunning = false
+            runs.remove(run)
             jobFinished(params, !isDone)
         }
-        this.onDone = onDone
+        runs[run] = onDone
         WidgetBridge.of(this).sync(onDone)
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        isRunning = false
-        onDone?.let(WidgetBridge.of(this)::stopped)
+        runs.remove(params.extras.getLong(RUN))?.let(WidgetBridge.of(this)::stopped)
         return true
     }
 
     companion object {
         private const val ID = 7301
 
-        var isRunning = false
-            private set
+        private const val RUN = "run"
+
+        /** Android may start the next one before it stops the one that it replaces. */
+        private val runs = mutableMapOf<Long, (isDone: Boolean) -> Unit>()
+        val isRunning get() = runs.isNotEmpty()
 
         /** As long as the undo is there. */
         const val TAP_DELAY_MILLIS = 10_000L
@@ -51,6 +53,8 @@ class WidgetJob : JobService() {
         }
 
         private fun builder(context: Context) =
-            JobInfo.Builder(ID, ComponentName(context, WidgetJob::class.java)).setPersisted(true)
+            JobInfo.Builder(ID, ComponentName(context, WidgetJob::class.java))
+                .setPersisted(true)
+                .setExtras(PersistableBundle().apply { putLong(RUN, SystemClock.elapsedRealtimeNanos()) })
     }
 }

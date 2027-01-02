@@ -17,7 +17,7 @@ class MainActivity : FlutterActivity() {
         // A recreated activity already delivered the share it was launched with.
         if (savedInstanceState == null) {
             pendingShare = sharedText(intent)
-            openFromWidget(intent)
+            openFromWidget(intent, engine = null)
         }
         super.onCreate(savedInstanceState)
     }
@@ -50,7 +50,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openFromWidget(intent)
+        openFromWidget(intent, flutterEngine)
         val text = sharedText(intent) ?: return
         val channel = shareChannel
         if (channel == null) {
@@ -75,7 +75,7 @@ class MainActivity : FlutterActivity() {
         return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_SHARE_LENGTH)
     }
 
-    private fun openFromWidget(intent: Intent?) {
+    private fun openFromWidget(intent: Intent?, engine: FlutterEngine?) {
         if (intent == null || intent.action != ACTION_WIDGET) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         WidgetBridge.of(this).open(
@@ -83,6 +83,7 @@ class MainActivity : FlutterActivity() {
                 "id" to intent.getStringExtra(EXTRA_SERIES),
                 "isFinished" to intent.getBooleanExtra(EXTRA_FINISHED, false),
             ),
+            engine,
         )
     }
 

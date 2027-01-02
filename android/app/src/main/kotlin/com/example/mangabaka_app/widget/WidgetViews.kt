@@ -20,7 +20,8 @@ internal class WidgetViews private constructor(private val context: Context, sto
 
     fun widget(isNarrow: Boolean): RemoteViews = when {
         !snapshot.hasRows -> message()
-        isNarrow -> single(rows.first())
+        // The rows can be gone already: the app may publish while this draws.
+        isNarrow && rows.isNotEmpty() -> single(rows.first())
         else -> views(R.layout.widget_list).apply {
             tint(R.id.surface) { it.surface }
             // A newer launcher that asks the service shows old covers next to new titles.
