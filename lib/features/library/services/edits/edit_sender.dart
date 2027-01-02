@@ -6,6 +6,7 @@ import 'package:mangabaka_app/features/library/constants/library_constants.dart'
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/edits/edit_failure.dart';
+import 'package:mangabaka_app/features/library/services/edits/series_turns.dart';
 import 'package:mangabaka_app/features/library/services/edits/unsent_edits.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_local_edits.dart';
 
@@ -42,7 +43,7 @@ class EditSender {
   /// Called with the series whose waiting edits the server turned down, once the others are sent.
   void Function(List<String> seriesIds)? onRefused;
 
-  final Map<String, Future<void>> _turns = {};
+  final turns = SeriesTurns();
 
   /// Completes once the edit is accepted or waits, and throws only when the server refused it.
   /// [what] names the edit in the log and the error code.
@@ -58,7 +59,7 @@ class EditSender {
       return;
     }
     try {
-      final isHeldBack = await _inTurn(seriesId, () async {
+      final isHeldBack = await turns.run(seriesId, () async {
         final Object session;
         try {
           session = await _confirmAccount();
@@ -112,18 +113,26 @@ class EditSender {
     }
   }
 
+  /// Saves an edit as one that waits, for [sendWaitingOf]. Returns what it changes.
+  Future<EntryValues> hold(String seriesId, EditResolver resolve) async =>
+      (await _save(seriesId, resolve, isHeld: true)).$1.values;
+
   Future<void> _lastSave = Future.value();
 
   /// In the order of the calls: of two quick taps the last one has to stand. Also returns the
   /// account, null while it is not known.
-  Future<(SavedEdit, String?)> _save(String seriesId, EditResolver resolve) {
+  Future<(SavedEdit, String?)> _save(
+    String seriesId,
+    EditResolver resolve, {
+    bool isHeld = false,
+  }) {
     final save = _lastSave.then((_) async {
       final owner = await account();
       final saved = await unsent.save(
         seriesId,
         resolve,
         account: owner,
-        isUnreachable: isUnreachable(),
+        isUnreachable: isHeld || isUnreachable(),
       );
       return (saved, owner);
     });
@@ -131,23 +140,10 @@ class EditSender {
     return save;
   }
 
-  /// Writes for one series go out one at a time: they carry absolute values, and two requests in
-  /// flight can land out of order and leave the server behind the local copy.
-  Future<T> _inTurn<T>(String seriesId, Future<T> Function() send) {
-    final previous = _turns[seriesId] ?? Future<void>.value();
-    final run = previous.then((_) => send());
-    final settled = run.then<void>((_) {}, onError: (Object _) {});
-    _turns[seriesId] = settled;
-    settled.whenComplete(() {
-      if (identical(_turns[seriesId], settled)) _turns.remove(seriesId);
-    });
-    return run;
-  }
-
   /// Completes when no edit is on its way for the first time.
   Future<void> get idle async {
     await _lastSave;
-    await Future.wait(_turns.values.toList());
+    await turns.idle;
   }
 
   /// With [keepsRefused] the values stay unsent when the server refuses them.
@@ -235,7 +231,7 @@ class EditSender {
         if (!isMine || !rows.any((r) => r.isWaiting)) continue;
         if (!unsent.isCompared(seriesId, by: sync)) continue;
         try {
-          await _inTurn(seriesId, () => _sendWaitingOf(seriesId));
+          await turns.run(seriesId, () => sendWaitingOf(seriesId));
         } catch (e) {
           _logger.warning('Waiting edits of $seriesId were not accepted: $e');
           if (EditFailure.isRefusal(e)) {
@@ -253,9 +249,13 @@ class EditSender {
   }
 
   /// Again until nothing is left: the user can change the entry while it is being sent. Of values
-  /// turned down together only the wrong one may be, so those go out one by one.
-  Future<void> _sendWaitingOf(String seriesId) async {
-    final failed = <EntryEdit>{};
+  /// turned down together only the wrong one may be, so those go out one by one. To be called in
+  /// turn, with edits that were compared with the website; those in [except] stay.
+  Future<void> sendWaitingOf(
+    String seriesId, {
+    Set<EntryEdit> except = const {},
+  }) async {
+    final failed = {...except};
     var isSplit = false;
     Object? failure;
     while (true) {

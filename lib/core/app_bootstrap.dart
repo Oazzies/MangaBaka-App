@@ -21,6 +21,10 @@ import 'package:window_manager/window_manager.dart';
 import 'package:mangabaka_app/features/profile/services/profile_api.dart';
 // import-direction-ok: moves to lib/app with the composition root
 import 'package:mangabaka_app/features/reminders/screens/reminder_navigation.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/home_widget/services/home_widget_channel.dart';
+// import-direction-ok: moves to lib/app with the composition root
+import 'package:mangabaka_app/features/home_widget/services/home_widget_service.dart';
 
 /// Order matters: error handlers go in before anything that can throw.
 class AppBootstrap {
@@ -44,6 +48,36 @@ class AppBootstrap {
   static Future<void> prepare({
     void Function() registerServices = setupServiceLocator,
   }) async {
+    // Before anything reads the session or the database, which the home screen widget may be using.
+    await const HomeWidgetChannel().attach();
+    await _loadConfig();
+    registerServices();
+
+    // Auth first: the metadata fetch and initial library sync read the session it restores.
+    await getIt<ProfileAuthService>().init();
+    await getIt<ProfileApi>().restore();
+    await getIt<MetadataService>().init();
+
+    await _loadPreferences();
+    AppTheme.applySystemOverlay(ThemeController().current);
+
+    // Last: deep links need settings (for the toggle) and services (to fetch series).
+    await getIt<DeepLinkService>().init();
+    ReminderNavigation.listen();
+  }
+
+  /// What the home screen widget needs while the app is closed: no screen, and no request of its own.
+  static Future<void> runHomeWidget() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    await LoggingService.setup();
+    await _loadConfig();
+    setupServiceLocator();
+    await getIt<ProfileAuthService>().restoreSession();
+    await _loadPreferences();
+    await getIt<HomeWidgetService>().startInBackground();
+  }
+
+  static Future<void> _loadConfig() async {
     try {
       await AppConstants.loadAppVersion();
     } catch (e, st) {
@@ -56,13 +90,9 @@ class AppBootstrap {
     } catch (e, st) {
       LoggingService.logger.severe('Could not load .env', e, st);
     }
-    registerServices();
+  }
 
-    // Auth first: the metadata fetch and initial library sync read the session it restores.
-    await getIt<ProfileAuthService>().init();
-    await getIt<ProfileApi>().restore();
-    await getIt<MetadataService>().init();
-
+  static Future<void> _loadPreferences() async {
     // Each guarded so bad preferences or a bad language pack fall back instead of a blank window.
     await Future.wait([
       SettingsManager().init().catchError((Object e, StackTrace st) {
@@ -72,13 +102,7 @@ class AppBootstrap {
         LoggingService.logger.severe('Localization failed to load', e, st);
       }),
     ]);
-
     ThemeController().init();
-    AppTheme.applySystemOverlay(ThemeController().current);
-
-    // Last: deep links need settings (for the toggle) and services (to fetch series).
-    await getIt<DeepLinkService>().init();
-    ReminderNavigation.listen();
   }
 
   static Future<void> _configureDesktopWindow() async {

@@ -36,6 +36,9 @@ class UnsentEdits {
   int _run = 0;
   final Map<String, int> _waitsSince = {};
 
+  /// Saved as waiting, but only until the account was asked: not to be shown as waiting.
+  final Set<(String, EntryEdit)> checking = {};
+
   /// The library sync that started last.
   int get run => _run;
 
@@ -54,7 +57,7 @@ class UnsentEdits {
   }) => _database.transaction(() async {
     final held = await _database.libraryEntriesDao.getEntryBySeriesId(seriesId);
     final values = resolve(held);
-    if (held == null) {
+    if (held == null || values.isEmpty) {
       return SavedEdit(values, isStored: false, isWaiting: false);
     }
     final entry = held.libraryEntry;

@@ -17,6 +17,7 @@ import 'package:mangabaka_app/features/profile/services/auth/auth_storage.dart';
 import 'package:mangabaka_app/features/profile/services/auth/auth_network_client.dart';
 import 'package:mangabaka_app/features/profile/services/auth/desktop_auth_handler.dart';
 import 'package:mangabaka_app/features/profile/services/auth/library_owner.dart';
+import 'package:mangabaka_app/features/profile/services/auth/token_refreshes.dart';
 
 part 'profile_auth_session_part.dart';
 part 'profile_auth_profile_part.dart';
@@ -102,6 +103,17 @@ class ProfileAuthService extends ChangeNotifier {
 
   Future<void> init() async {
     _logger.info('Initializing ProfileAuthService...');
+    if (!await restoreSession() || !_hasSessionCache) return;
+    fetchProfile(forceRefresh: true).then(
+      (_) {},
+      onError: (e) {
+        _logger.fine('Background profile refresh on init failed: $e');
+      },
+    );
+  }
+
+  /// Reads the stored session without a request. Returns false when it could not be read.
+  Future<bool> restoreSession() async {
     try {
       _hasSessionCache = await hasSession();
       if (_hasSessionCache) {
@@ -116,18 +128,14 @@ class ProfileAuthService extends ChangeNotifier {
             'Loaded cached profile for: ${_cachedProfile!.preferredUsername ?? _cachedProfile!.id}',
           );
         }
-        fetchProfile(forceRefresh: true).then(
-          (_) {},
-          onError: (e) {
-            _logger.fine('Background profile refresh on init failed: $e');
-          },
-        );
       } else {
         _logger.fine('No active session found');
       }
+      return true;
     } catch (e, st) {
       // Startup must not fail on a damaged cache: the user just signs in.
       _logger.warning('Failed to load cached profile during init', e, st);
+      return false;
     }
   }
 
@@ -143,26 +151,15 @@ class ProfileAuthService extends ChangeNotifier {
     return raw.split(' ').where((s) => s.isNotEmpty).toList();
   }
 
-  /// Rotating refresh tokens: a parallel refresh would reuse a revoked token and kill the session.
-  Future<void>? _refreshInFlight;
-  bool _refreshInFlightForced = false;
+  late final _refreshes = TokenRefreshes(
+    ({required force}) => _runRefreshImpl(this, force: force),
+  );
 
-  Future<void> _refreshIfNeeded({bool force = false}) {
-    final current = _refreshInFlight;
-    if (current != null && (!force || _refreshInFlightForced)) return current;
-    final run = current == null
-        ? _runRefreshImpl(this, force: force)
-        // The running check may find the token fresh; a 401 says it is not.
-        : current
-              .then((_) {}, onError: (Object _) {})
-              .then((_) => _runRefreshImpl(this, force: true));
-    late final Future<void> tracked;
-    tracked = run.whenComplete(() {
-      if (identical(_refreshInFlight, tracked)) _refreshInFlight = null;
-    });
-    _refreshInFlight = tracked;
-    _refreshInFlightForced = force;
-    return tracked;
+  /// Before another part of the app takes over the session: a refresh under way is finished, and
+  /// none starts after it.
+  Future<void> retire() {
+    _refreshes.retire();
+    return _awaitRefreshQuietly(this);
   }
 
   void _notifyStateChanged() => notifyListeners();

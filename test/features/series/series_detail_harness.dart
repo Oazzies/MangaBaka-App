@@ -168,6 +168,10 @@ class MockProfileAuthService extends ChangeNotifier
   @override
   Future<void> init() async {}
   @override
+  Future<bool> restoreSession() async => true;
+  @override
+  Future<void> retire() async {}
+  @override
   Future<void> login() async {}
   @override
   Future<void> logout() async {}

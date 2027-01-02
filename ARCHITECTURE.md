@@ -25,8 +25,8 @@ lib/
 │   ├── utils/         # Helpers and formatters
 │   └── widgets/       # Design-system primitives (Mb*, adaptive sheet and form, layout primitives)
 ├── features/
-│   └── <feature>/     # activity, appearance, browse, collections, deeplinks, home, library,
-│       │              # lists, navigation, news, profile, publisher, reminders, series,
+│   └── <feature>/     # activity, appearance, browse, collections, deeplinks, home, home_widget,
+│       │              # library, lists, navigation, news, profile, publisher, reminders, series,
 │       │              # series_review, source_lookup, stacks, staff, transfer, updates
 │       ├── controllers/
 │       ├── models/
@@ -116,6 +116,14 @@ New layouts are decided by width and named breakpoints, never orientation. See [
 ## Testing
 
 Unit, widget, guard and smoke tests, the shared fake harness, and the screenshot harness are described in [docs/TESTING.md](docs/TESTING.md).
+
+## Home screen widget (Android)
+
+- Android draws the widget and keeps what it shows: `WidgetSnapshots` publishes a snapshot, and the Kotlin code in `android/app/src/main/kotlin/.../widget/` shows it and counts the taps. It never reads the database or the session.
+- About ten seconds after the last tap `WidgetJob` hands the taps to Dart: to the running app, or to an engine of its own that runs `homeWidgetMain` in `lib/main.dart` and ends after one save. It is an expedited job that waits by itself: newer Android versions hold a job with a delay back for up to half an hour.
+- **Only one engine at a time uses the session and the database**, because two that renew the same refresh token sign the user out. `WidgetBridge` decides which. An app that starts waits in `HomeWidgetChannel.attach` until the other one is gone, so nothing may read the session or the database before that call.
+- A change made away from the app goes through `LibraryService.raiseLibraryEntryProgress`: saved like any other edit, but sent only after the number in the account was looked up, and never to lower it.
+- `ReadingWidget` keeps its class name and package. Android ties the widgets on people's home screens to it.
 
 ## Local database
 
