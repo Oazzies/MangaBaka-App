@@ -43,7 +43,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// Drift does not pick up the tables' custom indexes getter, so they are created here.
   static final List<Index> _indexes = [
@@ -166,6 +166,7 @@ class AppDatabase extends _$AppDatabase {
             libraryEntriesTable.progressVolume,
             libraryEntriesTable.numberOfRereads,
             libraryEntriesTable.rating,
+            libraryEntriesTable.priority,
             libraryEntriesTable.seriesId,
             libraryEntriesTable.createdAtMs,
             libraryEntriesTable.updatedAtMs,

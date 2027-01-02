@@ -169,6 +169,7 @@ class _EntryListItemState extends State<EntryListItem> {
   ) {
     final isInLibrary = entry != null;
     final showBadge = widget.ranking != null && style.isGrid;
+    final priority = widget.isLibrary ? entry?.plannedPriority : null;
 
     if (!style.isGrid && DesktopLayout.isActive(context)) {
       return SeriesHoverPreview(
@@ -179,6 +180,7 @@ class _EntryListItemState extends State<EntryListItem> {
               series: widget.series,
               style: style,
               displayTitle: displayTitle,
+              priority: priority,
               progress:
                   isInLibrary &&
                       (settings.showLibraryProgress ||
@@ -223,6 +225,7 @@ class _EntryListItemState extends State<EntryListItem> {
               displayTitle: displayTitle,
               entry: entry,
               optimisticProgress: _optimisticProgress,
+              priority: priority,
               // A grid cell's hover border doubles as its keyboard focus ring.
               hovered: _hovered || FocusRing.shows(Focus.maybeOf(context)),
             ),

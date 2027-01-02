@@ -3,6 +3,7 @@ import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/core/utils/json_utils.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart'
     as api;
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/series/models/series.dart' as api;
 import 'package:mangabaka_app/features/series/models/series_titles.dart';
 
@@ -54,6 +55,7 @@ class DbToApiMapper {
       progressVolume: dbEntry.libraryEntry.progressVolume,
       numberOfRereads: dbEntry.libraryEntry.numberOfRereads,
       rating: dbEntry.libraryEntry.rating,
+      priority: ReadingPriority.parse(dbEntry.libraryEntry.priority),
       createdAt: _fromMs(dbEntry.libraryEntry.createdAtMs),
       updatedAt: _fromMs(dbEntry.libraryEntry.updatedAtMs),
       series: seriesFromDb(dbEntry.series),

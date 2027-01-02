@@ -13,6 +13,7 @@ void main() {
     }
     expect(EntryEdit.note.encode('  '), EntryEdit.note.encode(null));
     expect(EntryEdit.note.encode(' a '), EntryEdit.note.encode('a'));
+    expect(EntryEdit.priority.encode(null), EntryEdit.priority.encode(20));
   });
 
   test('a request carries the API names, and 0 for a cleared number', () {
@@ -20,9 +21,10 @@ void main() {
       const {
         EntryEdit.state: 'paused',
         EntryEdit.chapter: null,
+        EntryEdit.priority: 30,
         EntryEdit.note: null,
       }.toRequest(),
-      {'state': 'paused', 'progress_chapter': 0, 'note': null},
+      {'state': 'paused', 'progress_chapter': 0, 'priority': 30, 'note': null},
     );
   });
 

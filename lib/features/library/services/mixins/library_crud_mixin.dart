@@ -5,6 +5,7 @@ import 'package:mangabaka_app/features/library/constants/library_constants.dart'
 import 'package:mangabaka_app/core/exceptions/app_exceptions.dart';
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
 import 'package:mangabaka_app/features/library/models/library_batch_add_result.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/services/authorized_api.dart';
 import 'package:mangabaka_app/features/library/services/edits/completing_edits.dart';
 import 'package:mangabaka_app/features/library/services/library_batch_add.dart';
@@ -61,6 +62,15 @@ mixin LibraryCrudMixin on LibraryServiceBase {
         (_) => {EntryEdit.rating: rating},
         what: 'rating',
       );
+
+  Future<void> updateLibraryEntryPriority(
+    String seriesId,
+    ReadingPriority priority,
+  ) => editSender.edit(
+    seriesId,
+    (_) => {EntryEdit.priority: priority.value},
+    what: 'priority',
+  );
 
   Future<void> updateLibraryEntryNote(String seriesId, String? note) =>
       editSender.edit(

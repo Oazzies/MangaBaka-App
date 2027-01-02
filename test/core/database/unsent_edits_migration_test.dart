@@ -58,6 +58,6 @@ void main() {
     );
     final edit = (await db.unsentEditsDao.all()).single;
     expect((edit.value, edit.isWaiting, edit.sent), ('6', false, null));
-    expect(raw.select('PRAGMA user_version').single.values.single, 6);
+    expect(raw.select('PRAGMA user_version').single.values.single, 7);
   });
 }

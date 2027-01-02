@@ -4,9 +4,11 @@ import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/core/utils/widget_utils.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_progress_overlay.dart';
+import 'package:mangabaka_app/features/series/widgets/priority_mark.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 class EntryListLayoutHelper {
@@ -90,6 +92,7 @@ class CoverOnlyGridItem extends StatelessWidget {
   final Series series;
   final LibraryEntry? entry;
   final int? progressOverride;
+  final ReadingPriority? priority;
   final bool hovered;
   final LibraryService library;
 
@@ -99,6 +102,7 @@ class CoverOnlyGridItem extends StatelessWidget {
     required this.library,
     this.entry,
     this.progressOverride,
+    this.priority,
     this.hovered = false,
   });
 
@@ -133,6 +137,7 @@ class CoverOnlyGridItem extends StatelessWidget {
                 l10n: l10n,
                 library: library,
               ),
+              PriorityCoverBadge(priority: priority),
             ],
           );
         },
@@ -146,6 +151,7 @@ class CompactGridItem extends StatelessWidget {
   final String displayTitle;
   final LibraryEntry? entry;
   final int? progressOverride;
+  final ReadingPriority? priority;
   final bool hovered;
   final LibraryService library;
 
@@ -156,6 +162,7 @@ class CompactGridItem extends StatelessWidget {
     required this.displayTitle,
     this.entry,
     this.progressOverride,
+    this.priority,
     this.hovered = false,
   });
 
@@ -206,15 +213,15 @@ class CompactGridItem extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-            child: Text(
-              displayTitle,
+            child: PriorityTitle(
+              title: displayTitle,
+              priority: priority,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: hovered ? context.colors.accent : context.colors.text,
                 fontSize: 12,
               ),
               maxLines: settings.compactGridTitleRows,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
             ),
           ),

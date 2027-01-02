@@ -120,10 +120,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
     if (entries.isEmpty) return Future.value();
     return _guard('Failed to upsert library entries', () async {
       await db.transaction(() async {
-        final uniqueSeriesIds = entries
-            .map((e) => e.series.id)
-            .toSet()
-            .toList();
+        final uniqueSeriesIds = {for (final e in entries) e.series.id}.toList();
 
         for (final chunk in _chunked(uniqueSeriesIds)) {
           await (delete(
@@ -143,6 +140,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
                 progressVolume: Value(e.progressVolume),
                 numberOfRereads: Value(e.numberOfRereads),
                 rating: Value(e.rating),
+                priority: Value(e.priority),
                 seriesId: e.series.id,
                 createdAtMs: Value(e.createdAt?.millisecondsSinceEpoch),
                 updatedAtMs: Value(e.updatedAt?.millisecondsSinceEpoch),
@@ -185,6 +183,7 @@ class LibraryEntriesDao extends DatabaseAccessor<AppDatabase>
                 progressVolume: Value(asInt(e['progress_volume'])),
                 numberOfRereads: Value(asInt(e['number_of_rereads'])),
                 rating: Value(asInt(e['rating'])),
+                priority: Value(asInt(e['priority'])),
                 seriesId: e['series_id'].toString(),
                 createdAtMs: Value(asMs(e['created_at'])),
                 updatedAtMs: Value(asMs(e['updated_at'])),
