@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangabaka_app/core/constants/app_constants.dart';
 import 'package:mangabaka_app/core/database/database.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/services/mixins/library_sync_mixin.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +25,10 @@ final libraryEdits = <String, (Object, LibraryEdit)>{
     (l) => l.updateLibraryEntryProgress('42', progressVolume: 7),
   ),
   'rating': (90, (l) => l.updateLibraryEntryRating('42', 90)),
+  'priority': (
+    30,
+    (l) => l.updateLibraryEntryPriority('42', ReadingPriority.high),
+  ),
   'note': ('new', (l) => l.updateLibraryEntryNote('42', 'new')),
   'state': ('dropped', (l) => l.updateLibraryEntryState('42', 'dropped')),
 };
@@ -34,6 +39,7 @@ Object? heldField(LibraryEntriesTableData? entry, String field) =>
       'progress_chapter' => entry?.progressChapter,
       'progress_volume' => entry?.progressVolume,
       'rating' => entry?.rating,
+      'priority' => entry?.priority,
       _ => entry?.note,
     };
 
@@ -69,6 +75,7 @@ class LibraryFeedFake {
         'progress_chapter': 10,
         'progress_volume': 2,
         'rating': 50,
+        'priority': 20,
         'note': 'old',
         'list_ids': <int>[],
         'updated_at': '2026-01-01T00:00:00.000Z',

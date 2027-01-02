@@ -4,6 +4,7 @@ import 'package:mangabaka_app/core/settings/settings_enums.dart';
 import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item_layouts.dart';
@@ -80,6 +81,7 @@ class EntryListItemContent extends StatelessWidget {
   final String displayTitle;
   final LibraryEntry? entry;
   final int? optimisticProgress;
+  final ReadingPriority? priority;
   final bool hovered;
   final LibraryService library;
 
@@ -92,6 +94,7 @@ class EntryListItemContent extends StatelessWidget {
     required this.displayTitle,
     required this.entry,
     this.optimisticProgress,
+    this.priority,
     this.hovered = false,
   });
 
@@ -104,6 +107,7 @@ class EntryListItemContent extends StatelessWidget {
           library: library,
           entry: entry,
           progressOverride: optimisticProgress,
+          priority: priority,
           hovered: hovered,
         );
       case AppListStyle.compactGrid:
@@ -111,6 +115,7 @@ class EntryListItemContent extends StatelessWidget {
           series: series,
           library: library,
           displayTitle: displayTitle,
+          priority: priority,
           hovered: hovered,
           entry: entry,
           progressOverride: optimisticProgress,
@@ -119,17 +124,20 @@ class EntryListItemContent extends StatelessWidget {
         return MinimalListItem(
           series: series,
           displayTitle: displayTitle,
+          priority: priority,
         );
       case AppListStyle.compact:
         return CompactListItem(
           series: series,
           displayTitle: displayTitle,
+          priority: priority,
           l10n: l10n,
         );
       case AppListStyle.comfortable:
         return ComfortableListItem(
           series: series,
           displayTitle: displayTitle,
+          priority: priority,
           l10n: l10n,
         );
     }

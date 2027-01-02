@@ -9,6 +9,7 @@ class LibraryEntriesTable extends Table {
   IntColumn get progressVolume => integer().nullable()();
   IntColumn get numberOfRereads => integer().nullable()();
   IntColumn get rating => integer().nullable()();
+  IntColumn get priority => integer().nullable()();
   TextColumn get seriesId => text().references(SeriesTable, #id)();
   IntColumn get createdAtMs => integer().nullable()();
   IntColumn get updatedAtMs => integer().nullable()();

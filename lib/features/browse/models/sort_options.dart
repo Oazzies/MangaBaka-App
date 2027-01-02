@@ -32,6 +32,8 @@ Map<String, String> searchSortOptions(
     if (library) ...{
       'my_score_desc': l10n.translate('my_rating_desc'),
       'my_score_asc': l10n.translate('my_rating_asc'),
+      'priority_desc': l10n.translate('priority_desc'),
+      'priority_asc': l10n.translate('priority_asc'),
     },
     'score_desc': l10n.translate('rating_desc'),
     'score_asc': l10n.translate('rating_asc'),

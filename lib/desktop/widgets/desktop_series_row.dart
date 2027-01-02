@@ -7,8 +7,10 @@ import 'package:mangabaka_app/core/theme/app_typography.dart';
 import 'package:mangabaka_app/core/widgets/derived_layout_builder.dart';
 import 'package:mangabaka_app/core/widgets/focus_ring.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_rating_stars.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/series/widgets/entry_list_item_layouts.dart';
+import 'package:mangabaka_app/features/series/widgets/priority_mark.dart';
 import 'package:mangabaka_app/core/theme/theme_context.dart';
 
 part 'desktop_series_table_part.dart';
@@ -17,6 +19,7 @@ class DesktopSeriesRow extends StatefulWidget {
   final Series series;
   final AppListStyle style;
   final String displayTitle;
+  final ReadingPriority? priority;
 
   final Widget? progress;
 
@@ -27,6 +30,7 @@ class DesktopSeriesRow extends StatefulWidget {
     required this.series,
     required this.style,
     required this.displayTitle,
+    this.priority,
     this.progress,
     this.trailing,
   });
@@ -123,10 +127,9 @@ class _DesktopSeriesRowState extends State<DesktopSeriesRow> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.displayTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          PriorityTitle(
+            title: widget.displayTitle,
+            priority: widget.priority,
             style: AppTypography.sans(
               color: context.colors.text,
               fontSize: _style == AppListStyle.comfortable ? 15.5 : 14.5,

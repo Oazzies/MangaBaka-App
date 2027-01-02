@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangabaka_app/core/database/database.dart' as db;
 import 'package:mangabaka_app/features/library/services/mappers/db_to_api_mapper.dart';
@@ -124,6 +125,7 @@ void main() {
         progressChapter: 5,
         progressVolume: 1,
         numberOfRereads: 0,
+        priority: 30,
       );
 
       final combined = db.LibraryEntryWithSeries(
@@ -137,7 +139,15 @@ void main() {
       expect(apiEntry.state, 'reading');
       expect(apiEntry.progressChapter, 5);
       expect(apiEntry.progressVolume, 1);
+      expect(apiEntry.priority, 30);
       expect(apiEntry.series.id, '1');
+
+      // A row from before the app stored it, until the next sync.
+      final older = db.LibraryEntryWithSeries(
+        libraryEntry: dbEntry.copyWith(priority: const Value(null)),
+        series: dbSeries,
+      );
+      expect(DbToApiMapper.libraryEntryFromDb(older).priority, 20);
     });
   });
 }

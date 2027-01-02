@@ -20,6 +20,7 @@ void main() {
     (EntryEdit.rating, 80, 60),
     (EntryEdit.rating, null, 60),
     (EntryEdit.rating, 80, null),
+    (EntryEdit.priority, 30, 10),
   ]) {
     test('the newest ${field.name} wins, $own or $website', () {
       expect(settle(field, own, website, isWebsiteNewer: false), own);

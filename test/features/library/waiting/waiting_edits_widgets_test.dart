@@ -148,10 +148,11 @@ void main() {
     expect(
       describeEdits({
         EntryEdit.note: null,
+        EntryEdit.priority: 30,
         EntryEdit.volume: null,
         EntryEdit.rating: null,
       }, l10n),
-      'volumes 0 · rating_unrated · notes',
+      'volumes 0 · rating_unrated · priority priority_high · notes',
     );
   });
 }

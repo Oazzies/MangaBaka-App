@@ -8,6 +8,7 @@ import 'package:mangabaka_app/core/localization/localization_service.dart';
 import 'package:mangabaka_app/features/series/models/series.dart';
 import 'package:mangabaka_app/features/library/services/library_service.dart';
 import 'package:mangabaka_app/features/library/models/library_entry.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/core/settings/settings_manager.dart';
 import 'package:mangabaka_app/features/series/widgets/complete_series_dialog.dart';
 import 'package:mangabaka_app/features/series/widgets/delete_from_library_dialog.dart';
@@ -55,6 +56,25 @@ mixin SeriesDetailActionsMixin<T extends StatefulWidget> on State<T> {
         ),
       ),
     );
+  }
+
+  Future<bool> updatePriority(ReadingPriority priority) async {
+    try {
+      await libraryService.updateLibraryEntryPriority(
+        librarySeriesId,
+        priority,
+      );
+      return true;
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.show(
+          context,
+          LocalizationService().translate('failed_to_update'),
+          isError: true,
+        );
+      }
+      return false;
+    }
   }
 
   void showUpdateNoteDialog(LibraryEntry entry) {

@@ -14,7 +14,11 @@ void main() {
   setUp(h.setUp);
   tearDown(h.tearDown);
 
-  Map<String, dynamic> entry(int seriesId, List<int> lists) => {
+  Map<String, dynamic> entry(
+    int seriesId,
+    List<int> lists, {
+    int priority = 20,
+  }) => {
     'type': 'entry',
     'action': 'upsert',
     'revision': 1,
@@ -22,6 +26,7 @@ void main() {
       'id': 1000 + seriesId,
       'series_id': seriesId,
       'state': 'reading',
+      'priority': priority,
       'list_ids': lists,
     },
   };
@@ -179,6 +184,25 @@ void main() {
     h.requests.clear();
     await h.withServer(server([]), () => h.service.syncLibrary());
     expect(h.requests.single.url.queryParameters['cursor'], 'c');
+  });
+
+  test('priorities set before the app stored them arrive on their own', () async {
+    await h.withServer(
+      server([entry(42, [])]),
+      () => h.service.syncLibrary(),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(libraryFeedDataKey, 2);
+    h.requests.clear();
+
+    await h.withServer(
+      server([entry(42, [], priority: 30)]),
+      () => h.service.syncLibrary(),
+    );
+    final feed = h.requests.firstWhere((r) => r.url.path.endsWith('/changes'));
+    expect(feed.url.queryParameters.containsKey('cursor'), isFalse);
+    expect((await h.entryFor('42'))?.priority, 30);
+    expect(h.requests.map((r) => r.method).toSet(), {'GET'});
   });
 
   test('clearing the library clears lists', () async {

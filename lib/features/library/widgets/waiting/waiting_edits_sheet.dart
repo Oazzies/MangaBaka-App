@@ -5,6 +5,7 @@ import 'package:mangabaka_app/core/theme/theme_context.dart';
 import 'package:mangabaka_app/core/widgets/adaptive_sheet.dart';
 import 'package:mangabaka_app/core/widgets/design/mb_button.dart';
 import 'package:mangabaka_app/features/library/models/entry_edit.dart';
+import 'package:mangabaka_app/features/library/models/reading_priority.dart';
 import 'package:mangabaka_app/features/library/models/waiting_edit.dart';
 import 'package:mangabaka_app/features/library/services/edits/waiting_edits.dart';
 import 'package:mangabaka_app/features/lists/widgets/series_pick_row.dart';
@@ -158,6 +159,9 @@ String describeEdits(EntryValues values, LocalizationService l10n) => [
           null => l10n.translate('rating_unrated'),
           final rating => '${l10n.translate('rating')} $rating',
         },
+        EntryEdit.priority =>
+          '${l10n.translate('priority')} '
+              '${l10n.translate(ReadingPriority.of(ReadingPriority.parse(values[field])).labelKey)}',
         EntryEdit.note => l10n.translate('notes'),
         EntryEdit.removal => '',
       },

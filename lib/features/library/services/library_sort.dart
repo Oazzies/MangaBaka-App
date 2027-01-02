@@ -25,6 +25,10 @@ abstract final class LibrarySort {
         return _byUserScore(a, b, descending: true);
       case 'my_score_asc':
         return _byUserScore(a, b, descending: false);
+      case 'priority_desc':
+        return _byPriority(a, b, descending: true);
+      case 'priority_asc':
+        return _byPriority(a, b, descending: false);
       case 'popularity_desc':
       case 'rating_desc':
       case 'score_desc':
@@ -99,6 +103,25 @@ abstract final class LibrarySort {
     if (ra == null) return 1;
     if (rb == null) return -1;
     final cmp = descending ? rb.compareTo(ra) : ra.compareTo(rb);
+    return cmp != 0 ? cmp : _byTitle(a, b);
+  }
+
+  /// A series that isn't planned shows no priority, so those follow as in Recently Updated.
+  static int _byPriority(
+    LibraryEntry a,
+    LibraryEntry b, {
+    required bool descending,
+  }) {
+    final pa = a.plannedPriority;
+    final pb = b.plannedPriority;
+    if (pa == null && pb == null) {
+      return _byNewest(a, b, a.updatedAt, b.updatedAt);
+    }
+    if (pa == null) return 1;
+    if (pb == null) return -1;
+    final cmp = descending
+        ? pb.value.compareTo(pa.value)
+        : pa.value.compareTo(pb.value);
     return cmp != 0 ? cmp : _byTitle(a, b);
   }
 
